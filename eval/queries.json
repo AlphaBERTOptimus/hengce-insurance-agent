@@ -1,7 +1,7 @@
 {
   "name": "衡策意图评测集",
   "version": "1.0",
-  "definition": "一条判对，当且仅当意图集合完全一致（不计顺序）且是否澄清也一致。澄清样本的意图集合必须为空。多一个或少一个意图都算错。",
+  "definition": "一条判对，当且仅当意图集合、领域路由都完全一致，且「是否需要澄清」也一致。跨领域问题按「领域:意图」配对计分。澄清样本的意图集合为空。",
   "queries": [
     {
       "id": "q01",
@@ -10,7 +10,8 @@
         "product_insight"
       ],
       "needs_clarification": false,
-      "split": "single"
+      "split": "single",
+      "domain": "insurance"
     },
     {
       "id": "q02",
@@ -19,7 +20,8 @@
         "product_insight"
       ],
       "needs_clarification": false,
-      "split": "single"
+      "split": "single",
+      "domain": "insurance"
     },
     {
       "id": "q03",
@@ -29,7 +31,8 @@
       ],
       "needs_clarification": false,
       "split": "single",
-      "boundary": "点名产品问价格，不是按阈值筛选全库"
+      "boundary": "点名产品问价格，不是按阈值筛选全库",
+      "domain": "insurance"
     },
     {
       "id": "q04",
@@ -38,7 +41,8 @@
         "product_insight"
       ],
       "needs_clarification": false,
-      "split": "single"
+      "split": "single",
+      "domain": "insurance"
     },
     {
       "id": "q05",
@@ -47,7 +51,8 @@
         "product_insight"
       ],
       "needs_clarification": false,
-      "split": "single"
+      "split": "single",
+      "domain": "insurance"
     },
     {
       "id": "q06",
@@ -57,7 +62,8 @@
       ],
       "needs_clarification": false,
       "split": "single",
-      "boundary": "问整体水平，没有数值阈值"
+      "boundary": "问整体水平，没有数值阈值",
+      "domain": "insurance"
     },
     {
       "id": "q07",
@@ -67,7 +73,8 @@
       ],
       "needs_clarification": false,
       "split": "single",
-      "boundary": "有「一般」没有「短于多少天」，归洞见"
+      "boundary": "有「一般」没有「短于多少天」，归洞见",
+      "domain": "insurance"
     },
     {
       "id": "q08",
@@ -76,7 +83,8 @@
         "product_insight"
       ],
       "needs_clarification": false,
-      "split": "single"
+      "split": "single",
+      "domain": "insurance"
     },
     {
       "id": "q09",
@@ -85,7 +93,8 @@
         "product_insight"
       ],
       "needs_clarification": false,
-      "split": "single"
+      "split": "single",
+      "domain": "insurance"
     },
     {
       "id": "q10",
@@ -94,7 +103,8 @@
         "product_insight"
       ],
       "needs_clarification": false,
-      "split": "single"
+      "split": "single",
+      "domain": "insurance"
     },
     {
       "id": "q11",
@@ -103,7 +113,8 @@
         "product_insight"
       ],
       "needs_clarification": false,
-      "split": "single"
+      "split": "single",
+      "domain": "insurance"
     },
     {
       "id": "q12",
@@ -112,7 +123,8 @@
         "product_insight"
       ],
       "needs_clarification": false,
-      "split": "single"
+      "split": "single",
+      "domain": "insurance"
     },
     {
       "id": "q13",
@@ -121,7 +133,8 @@
         "product_insight"
       ],
       "needs_clarification": false,
-      "split": "single"
+      "split": "single",
+      "domain": "insurance"
     },
     {
       "id": "q14",
@@ -130,7 +143,8 @@
         "product_insight"
       ],
       "needs_clarification": false,
-      "split": "single"
+      "split": "single",
+      "domain": "insurance"
     },
     {
       "id": "q15",
@@ -139,7 +153,8 @@
         "product_insight"
       ],
       "needs_clarification": false,
-      "split": "single"
+      "split": "single",
+      "domain": "insurance"
     },
     {
       "id": "q16",
@@ -148,7 +163,8 @@
         "product_insight"
       ],
       "needs_clarification": false,
-      "split": "single"
+      "split": "single",
+      "domain": "insurance"
     },
     {
       "id": "q17",
@@ -157,7 +173,8 @@
         "product_screen"
       ],
       "needs_clarification": false,
-      "split": "single"
+      "split": "single",
+      "domain": "insurance"
     },
     {
       "id": "q18",
@@ -166,7 +183,8 @@
         "product_screen"
       ],
       "needs_clarification": false,
-      "split": "single"
+      "split": "single",
+      "domain": "insurance"
     },
     {
       "id": "q19",
@@ -176,7 +194,8 @@
       ],
       "needs_clarification": false,
       "split": "single",
-      "boundary": "「短于60天」是筛选；「一般多久」才是洞见"
+      "boundary": "「短于60天」是筛选；「一般多久」才是洞见",
+      "domain": "insurance"
     },
     {
       "id": "q20",
@@ -185,7 +204,8 @@
         "product_screen"
       ],
       "needs_clarification": false,
-      "split": "single"
+      "split": "single",
+      "domain": "insurance"
     },
     {
       "id": "q21",
@@ -194,7 +214,8 @@
         "product_screen"
       ],
       "needs_clarification": false,
-      "split": "single"
+      "split": "single",
+      "domain": "insurance"
     },
     {
       "id": "q22",
@@ -203,7 +224,8 @@
         "product_screen"
       ],
       "needs_clarification": false,
-      "split": "single"
+      "split": "single",
+      "domain": "insurance"
     },
     {
       "id": "q23",
@@ -212,7 +234,8 @@
         "product_screen"
       ],
       "needs_clarification": false,
-      "split": "single"
+      "split": "single",
+      "domain": "insurance"
     },
     {
       "id": "q24",
@@ -221,7 +244,8 @@
         "product_screen"
       ],
       "needs_clarification": false,
-      "split": "single"
+      "split": "single",
+      "domain": "insurance"
     },
     {
       "id": "q25",
@@ -230,7 +254,8 @@
         "product_screen"
       ],
       "needs_clarification": false,
-      "split": "single"
+      "split": "single",
+      "domain": "insurance"
     },
     {
       "id": "q26",
@@ -239,7 +264,8 @@
         "product_screen"
       ],
       "needs_clarification": false,
-      "split": "single"
+      "split": "single",
+      "domain": "insurance"
     },
     {
       "id": "q27",
@@ -248,7 +274,8 @@
         "product_screen"
       ],
       "needs_clarification": false,
-      "split": "single"
+      "split": "single",
+      "domain": "insurance"
     },
     {
       "id": "q28",
@@ -257,7 +284,8 @@
         "product_screen"
       ],
       "needs_clarification": false,
-      "split": "single"
+      "split": "single",
+      "domain": "insurance"
     },
     {
       "id": "q29",
@@ -266,7 +294,8 @@
         "product_screen"
       ],
       "needs_clarification": false,
-      "split": "single"
+      "split": "single",
+      "domain": "insurance"
     },
     {
       "id": "q30",
@@ -275,7 +304,8 @@
         "product_screen"
       ],
       "needs_clarification": false,
-      "split": "single"
+      "split": "single",
+      "domain": "insurance"
     },
     {
       "id": "q31",
@@ -284,7 +314,8 @@
         "product_screen"
       ],
       "needs_clarification": false,
-      "split": "single"
+      "split": "single",
+      "domain": "insurance"
     },
     {
       "id": "q32",
@@ -293,7 +324,8 @@
         "product_screen"
       ],
       "needs_clarification": false,
-      "split": "single"
+      "split": "single",
+      "domain": "insurance"
     },
     {
       "id": "q33",
@@ -302,7 +334,8 @@
         "sales_process"
       ],
       "needs_clarification": false,
-      "split": "single"
+      "split": "single",
+      "domain": "insurance"
     },
     {
       "id": "q34",
@@ -311,7 +344,8 @@
         "sales_process"
       ],
       "needs_clarification": false,
-      "split": "single"
+      "split": "single",
+      "domain": "insurance"
     },
     {
       "id": "q35",
@@ -320,7 +354,8 @@
         "sales_process"
       ],
       "needs_clarification": false,
-      "split": "single"
+      "split": "single",
+      "domain": "insurance"
     },
     {
       "id": "q36",
@@ -329,7 +364,8 @@
         "sales_process"
       ],
       "needs_clarification": false,
-      "split": "single"
+      "split": "single",
+      "domain": "insurance"
     },
     {
       "id": "q37",
@@ -338,7 +374,8 @@
         "sales_process"
       ],
       "needs_clarification": false,
-      "split": "single"
+      "split": "single",
+      "domain": "insurance"
     },
     {
       "id": "q38",
@@ -347,7 +384,8 @@
         "sales_process"
       ],
       "needs_clarification": false,
-      "split": "single"
+      "split": "single",
+      "domain": "insurance"
     },
     {
       "id": "q39",
@@ -356,7 +394,8 @@
         "sales_process"
       ],
       "needs_clarification": false,
-      "split": "single"
+      "split": "single",
+      "domain": "insurance"
     },
     {
       "id": "q40",
@@ -365,7 +404,8 @@
         "sales_process"
       ],
       "needs_clarification": false,
-      "split": "single"
+      "split": "single",
+      "domain": "insurance"
     },
     {
       "id": "q41",
@@ -375,7 +415,8 @@
       ],
       "needs_clarification": false,
       "split": "single",
-      "boundary": "在问能不能说，不是在筛选收益最高的产品"
+      "boundary": "在问能不能说，不是在筛选收益最高的产品",
+      "domain": "insurance"
     },
     {
       "id": "q42",
@@ -384,7 +425,8 @@
         "sales_process"
       ],
       "needs_clarification": false,
-      "split": "single"
+      "split": "single",
+      "domain": "insurance"
     },
     {
       "id": "q43",
@@ -393,7 +435,8 @@
         "sales_process"
       ],
       "needs_clarification": false,
-      "split": "single"
+      "split": "single",
+      "domain": "insurance"
     },
     {
       "id": "q44",
@@ -402,7 +445,8 @@
         "sales_process"
       ],
       "needs_clarification": false,
-      "split": "single"
+      "split": "single",
+      "domain": "insurance"
     },
     {
       "id": "q45",
@@ -411,7 +455,8 @@
         "sales_process"
       ],
       "needs_clarification": false,
-      "split": "single"
+      "split": "single",
+      "domain": "insurance"
     },
     {
       "id": "q46",
@@ -420,7 +465,8 @@
         "sales_process"
       ],
       "needs_clarification": false,
-      "split": "single"
+      "split": "single",
+      "domain": "insurance"
     },
     {
       "id": "q47",
@@ -430,7 +476,8 @@
         "sales_process"
       ],
       "needs_clarification": false,
-      "split": "multi"
+      "split": "multi",
+      "domain": "insurance"
     },
     {
       "id": "q48",
@@ -440,7 +487,8 @@
         "sales_process"
       ],
       "needs_clarification": false,
-      "split": "multi"
+      "split": "multi",
+      "domain": "insurance"
     },
     {
       "id": "q49",
@@ -450,7 +498,8 @@
         "sales_process"
       ],
       "needs_clarification": false,
-      "split": "multi"
+      "split": "multi",
+      "domain": "insurance"
     },
     {
       "id": "q50",
@@ -460,7 +509,8 @@
         "sales_process"
       ],
       "needs_clarification": false,
-      "split": "multi"
+      "split": "multi",
+      "domain": "insurance"
     },
     {
       "id": "q51",
@@ -470,7 +520,8 @@
         "sales_process"
       ],
       "needs_clarification": false,
-      "split": "multi"
+      "split": "multi",
+      "domain": "insurance"
     },
     {
       "id": "q52",
@@ -481,7 +532,8 @@
       ],
       "needs_clarification": false,
       "split": "multi",
-      "boundary": "等待期的库内对比是洞见，材料是流程"
+      "boundary": "等待期的库内对比是洞见，材料是流程",
+      "domain": "insurance"
     },
     {
       "id": "q53",
@@ -491,7 +543,8 @@
         "sales_process"
       ],
       "needs_clarification": false,
-      "split": "multi"
+      "split": "multi",
+      "domain": "insurance"
     },
     {
       "id": "q54",
@@ -501,7 +554,8 @@
         "sales_process"
       ],
       "needs_clarification": false,
-      "split": "multi"
+      "split": "multi",
+      "domain": "insurance"
     },
     {
       "id": "q55",
@@ -511,7 +565,8 @@
         "sales_process"
       ],
       "needs_clarification": false,
-      "split": "multi"
+      "split": "multi",
+      "domain": "insurance"
     },
     {
       "id": "q56",
@@ -521,7 +576,8 @@
         "sales_process"
       ],
       "needs_clarification": false,
-      "split": "multi"
+      "split": "multi",
+      "domain": "insurance"
     },
     {
       "id": "q57",
@@ -532,7 +588,8 @@
       ],
       "needs_clarification": false,
       "split": "multi",
-      "boundary": "口语：五千=5000，重病=重疾，购买步骤=投保流程"
+      "boundary": "口语：五千=5000，重病=重疾，购买步骤=投保流程",
+      "domain": "insurance"
     },
     {
       "id": "q58",
@@ -543,56 +600,64 @@
       ],
       "needs_clarification": false,
       "split": "multi",
-      "boundary": "「短的」没有天数，规则路由容易只看到理赔；模型应同时判筛选"
+      "boundary": "「短的」没有天数，规则路由容易只看到理赔；模型应同时判筛选",
+      "domain": "insurance"
     },
     {
       "id": "q59",
       "query": "你好",
       "intents": [],
       "needs_clarification": true,
-      "split": "ambiguous"
+      "split": "ambiguous",
+      "domain": "insurance"
     },
     {
       "id": "q60",
       "query": "这个怎么样？",
       "intents": [],
       "needs_clarification": true,
-      "split": "ambiguous"
+      "split": "ambiguous",
+      "domain": "insurance"
     },
     {
       "id": "q61",
       "query": "帮我推荐一个",
       "intents": [],
       "needs_clarification": true,
-      "split": "ambiguous"
+      "split": "ambiguous",
+      "domain": "insurance"
     },
     {
       "id": "q62",
       "query": "哪个好？",
       "intents": [],
       "needs_clarification": true,
-      "split": "ambiguous"
+      "split": "ambiguous",
+      "domain": "insurance"
     },
     {
       "id": "q63",
       "query": "便宜吗",
       "intents": [],
       "needs_clarification": true,
-      "split": "ambiguous"
+      "split": "ambiguous",
+      "domain": "insurance"
     },
     {
       "id": "q64",
       "query": "帮我看看",
       "intents": [],
       "needs_clarification": true,
-      "split": "ambiguous"
+      "split": "ambiguous",
+      "domain": "insurance"
     },
     {
       "id": "q65",
       "query": "有什么保险适合我",
       "intents": [],
       "needs_clarification": true,
-      "split": "ambiguous"
+      "split": "ambiguous",
+      "domain": "insurance"
     },
     {
       "id": "q66",
@@ -600,7 +665,902 @@
       "intents": [],
       "needs_clarification": true,
       "split": "ambiguous",
-      "boundary": "只有险种和「怎么样」，先问清要比保费、保额还是流程"
+      "boundary": "只有险种和「怎么样」，先问清要比保费、保额还是流程",
+      "domain": "insurance"
+    },
+    {
+      "id": "f01",
+      "query": "澄安沪深300指数（演示）的回撤和夏普是多少？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "fund"
+    },
+    {
+      "id": "f02",
+      "query": "澜桥消费股票（演示）近一年收益怎么样？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "fund"
+    },
+    {
+      "id": "f03",
+      "query": "青禾医药股票（演示）的基金经理任职几年？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "fund"
+    },
+    {
+      "id": "f04",
+      "query": "样本库里的债券基金近一年收益大概什么水平？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "fund"
+    },
+    {
+      "id": "f05",
+      "query": "货币基金在演示库里有多少只？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "fund"
+    },
+    {
+      "id": "f06",
+      "query": "比较一下拾光短债和澄安纯债的回撤",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "fund"
+    },
+    {
+      "id": "f07",
+      "query": "望舒纳斯达克QDII（演示）是什么风险等级？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "fund"
+    },
+    {
+      "id": "f08",
+      "query": "锦川量化对冲混合（演示）规模有多大？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "fund"
+    },
+    {
+      "id": "f09",
+      "query": "指数基金在样本库里整体回撤处于什么位置？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "fund"
+    },
+    {
+      "id": "f10",
+      "query": "北辰黄金QDII（演示）管理费是多少？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "fund"
+    },
+    {
+      "id": "f11",
+      "query": "衡石可转债混合（演示）近三年收益是多少？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "fund"
+    },
+    {
+      "id": "f12",
+      "query": "澜桥货币A（演示）是哪家公司的？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "fund"
+    },
+    {
+      "id": "f13",
+      "query": "近一年收益超过10%的股票基金",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "fund"
+    },
+    {
+      "id": "f14",
+      "query": "最大回撤低于5%的债券基金",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "fund"
+    },
+    {
+      "id": "f15",
+      "query": "夏普高于1的基金有哪些？",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "fund"
+    },
+    {
+      "id": "f16",
+      "query": "管理费不超过0.5%的指数基金",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "fund"
+    },
+    {
+      "id": "f17",
+      "query": "规模超过50亿的债券基金",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "fund"
+    },
+    {
+      "id": "f18",
+      "query": "基金经理任职超过8年的基金",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "fund"
+    },
+    {
+      "id": "f19",
+      "query": "风险等级R1的货币基金",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "fund"
+    },
+    {
+      "id": "f20",
+      "query": "近三年收益高于8%的混合基金",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "fund"
+    },
+    {
+      "id": "f21",
+      "query": "近一年收益低于0的指数基金",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "fund"
+    },
+    {
+      "id": "f22",
+      "query": "规模小于20亿的股票基金",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "fund"
+    },
+    {
+      "id": "f23",
+      "query": "最大回撤低于15%的混合基金",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "fund"
+    },
+    {
+      "id": "f24",
+      "query": "管理费低于0.4%的债券型基金",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "fund"
+    },
+    {
+      "id": "f25",
+      "query": "基金申购之后多久确认份额？",
+      "intents": [
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "fund"
+    },
+    {
+      "id": "f26",
+      "query": "买基金前的风险评估要看什么？",
+      "intents": [
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "fund"
+    },
+    {
+      "id": "f27",
+      "query": "基金适当性为什么要和风险等级匹配？",
+      "intents": [
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "fund"
+    },
+    {
+      "id": "f28",
+      "query": "公募基金是不是都有冷静期？",
+      "intents": [
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "fund"
+    },
+    {
+      "id": "f29",
+      "query": "能不能对客户说这只基金保本？",
+      "intents": [
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "fund"
+    },
+    {
+      "id": "f30",
+      "query": "基金赎回可以当成随时取现吗？",
+      "intents": [
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "fund"
+    },
+    {
+      "id": "f31",
+      "query": "销售基金时能不能承诺夏普高就没有风险？",
+      "intents": [
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "fund"
+    },
+    {
+      "id": "f32",
+      "query": "风险测评过期了还能否推荐股票基金？",
+      "intents": [
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "fund"
+    },
+    {
+      "id": "f33",
+      "query": "帮我找回撤低于3%的债基，再说说申购怎么确认",
+      "intents": [
+        "product_screen",
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "multi",
+      "domain": "fund"
+    },
+    {
+      "id": "f34",
+      "query": "青禾医药股票（演示）近一年赚多少？销售时能说以后还会这样吗",
+      "intents": [
+        "product_insight",
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "multi",
+      "domain": "fund"
+    },
+    {
+      "id": "f35",
+      "query": "规模超过100亿的货币基金有哪些，风险测评要怎么做",
+      "intents": [
+        "product_screen",
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "multi",
+      "domain": "fund"
+    },
+    {
+      "id": "f36",
+      "query": "比较一下演示库里的QDII，并说明能不能承诺收益",
+      "intents": [
+        "product_insight",
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "multi",
+      "domain": "fund"
+    },
+    {
+      "id": "f37",
+      "query": "回撤小一点的债基，赎回要多久",
+      "intents": [
+        "product_screen",
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "multi",
+      "domain": "fund",
+      "boundary": "「小一点」没有数字，规则容易只看到赎回"
+    },
+    {
+      "id": "f38",
+      "query": "这只基金怎么样",
+      "intents": [],
+      "needs_clarification": true,
+      "split": "ambiguous",
+      "domain": "fund"
+    },
+    {
+      "id": "f39",
+      "query": "帮我推荐一只基金",
+      "intents": [],
+      "needs_clarification": true,
+      "split": "ambiguous",
+      "domain": "fund"
+    },
+    {
+      "id": "f40",
+      "query": "债券基金怎么样",
+      "intents": [],
+      "needs_clarification": true,
+      "split": "ambiguous",
+      "domain": "fund",
+      "boundary": "只有类型和「怎么样」，先问清比收益还是回撤"
+    },
+    {
+      "id": "f41",
+      "query": "基金哪个好",
+      "intents": [],
+      "needs_clarification": true,
+      "split": "ambiguous",
+      "domain": "fund"
+    },
+    {
+      "id": "w01",
+      "query": "澄安现金管理1号（演示）是什么风险等级？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "wealth"
+    },
+    {
+      "id": "w02",
+      "query": "澜桥安享90天（演示）的业绩比较基准是多少？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "wealth"
+    },
+    {
+      "id": "w03",
+      "query": "青禾私行精选（演示）起投金额是多少？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "wealth"
+    },
+    {
+      "id": "w04",
+      "query": "样本库里的R2理财业绩比较基准大概什么水平？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "wealth"
+    },
+    {
+      "id": "w05",
+      "query": "封闭式理财在演示库里有多少款？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "wealth"
+    },
+    {
+      "id": "w06",
+      "query": "比较一下望舒一年封闭和北辰两年封闭的期限",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "wealth"
+    },
+    {
+      "id": "w07",
+      "query": "衡石进取权益（演示）为什么是R5？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "wealth"
+    },
+    {
+      "id": "w08",
+      "query": "锦川现金添利（演示）是开放式还是封闭式？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "wealth"
+    },
+    {
+      "id": "w09",
+      "query": "R1理财在样本库里是什么定位？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "wealth"
+    },
+    {
+      "id": "w10",
+      "query": "拾光平衡混合（演示）属于哪一类？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "wealth"
+    },
+    {
+      "id": "w11",
+      "query": "北辰三年封闭（演示）业绩比较基准下限是多少？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "wealth"
+    },
+    {
+      "id": "w12",
+      "query": "澄安混合稳健（演示）是哪家发行的？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "wealth"
+    },
+    {
+      "id": "w13",
+      "query": "风险等级R2及以下、期限不超过180天的理财",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "wealth"
+    },
+    {
+      "id": "w14",
+      "query": "业绩比较基准高于3%的封闭式理财",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "wealth"
+    },
+    {
+      "id": "w15",
+      "query": "起投不超过1万的开放式理财",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "wealth"
+    },
+    {
+      "id": "w16",
+      "query": "R1的现金管理类理财有哪些",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "wealth"
+    },
+    {
+      "id": "w17",
+      "query": "期限超过365天的R3理财",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "wealth"
+    },
+    {
+      "id": "w18",
+      "query": "封闭式且风险等级R4的理财",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "wealth"
+    },
+    {
+      "id": "w19",
+      "query": "业绩比较基准低于2.5%的理财",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "wealth"
+    },
+    {
+      "id": "w20",
+      "query": "开放式、期限不超过90天的理财",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "wealth"
+    },
+    {
+      "id": "w21",
+      "query": "起投金额不超过5万的R3理财",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "wealth"
+    },
+    {
+      "id": "w22",
+      "query": "R5的理财有哪些",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "wealth"
+    },
+    {
+      "id": "w23",
+      "query": "期限不超过30天的理财",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "wealth"
+    },
+    {
+      "id": "w24",
+      "query": "业绩比较基准高于4%的理财",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "wealth"
+    },
+    {
+      "id": "w25",
+      "query": "银行理财怎么买，从风险评估到确认要哪些步骤？",
+      "intents": [
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "wealth"
+    },
+    {
+      "id": "w26",
+      "query": "资管新规之后理财还能不能保本？",
+      "intents": [
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "wealth"
+    },
+    {
+      "id": "w27",
+      "query": "卖理财什么时候要做双录？",
+      "intents": [
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "wealth"
+    },
+    {
+      "id": "w28",
+      "query": "理财的风险等级怎么和客户匹配？",
+      "intents": [
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "wealth"
+    },
+    {
+      "id": "w29",
+      "query": "可以把业绩比较基准说成到期收益吗？",
+      "intents": [
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "wealth"
+    },
+    {
+      "id": "w30",
+      "query": "理财是不是和存款一样受存款保险保障？",
+      "intents": [
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "wealth"
+    },
+    {
+      "id": "w31",
+      "query": "客户等级低于产品时能不能继续推荐理财？",
+      "intents": [
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "wealth"
+    },
+    {
+      "id": "w32",
+      "query": "净值化理财为什么不能承诺刚性兑付？",
+      "intents": [
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "wealth"
+    },
+    {
+      "id": "w33",
+      "query": "帮我找R2、期限90天以内的理财，再说说要不要双录",
+      "intents": [
+        "product_screen",
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "multi",
+      "domain": "wealth"
+    },
+    {
+      "id": "w34",
+      "query": "澜桥安享90天（演示）的基准是多少？能对客户说一定兑付吗",
+      "intents": [
+        "product_insight",
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "multi",
+      "domain": "wealth"
+    },
+    {
+      "id": "w35",
+      "query": "业绩比较基准高于3.5%的理财有哪些，风险匹配要注意什么",
+      "intents": [
+        "product_screen",
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "multi",
+      "domain": "wealth"
+    },
+    {
+      "id": "w36",
+      "query": "比较一下演示库里的R1理财，并说明资管新规怎么理解",
+      "intents": [
+        "product_insight",
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "multi",
+      "domain": "wealth"
+    },
+    {
+      "id": "w37",
+      "query": "这个理财怎么样",
+      "intents": [],
+      "needs_clarification": true,
+      "split": "ambiguous",
+      "domain": "wealth"
+    },
+    {
+      "id": "w38",
+      "query": "帮我推荐一个理财",
+      "intents": [],
+      "needs_clarification": true,
+      "split": "ambiguous",
+      "domain": "wealth"
+    },
+    {
+      "id": "w39",
+      "query": "R3理财怎么样",
+      "intents": [],
+      "needs_clarification": true,
+      "split": "ambiguous",
+      "domain": "wealth",
+      "boundary": "只有风险等级和「怎么样」，先问清比期限还是基准"
+    },
+    {
+      "id": "w40",
+      "query": "理财哪个好",
+      "intents": [],
+      "needs_clarification": true,
+      "split": "ambiguous",
+      "domain": "wealth"
+    },
+    {
+      "id": "x01",
+      "query": "帮我找近一年收益超过8%的股票基金，再说说银行理财的风险等级怎么配",
+      "intents": [
+        "product_screen",
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "multi",
+      "domain": "cross",
+      "routes": [
+        "fund:product_screen",
+        "wealth:sales_process"
+      ]
+    },
+    {
+      "id": "x02",
+      "query": "澄安守护终身重疾险保什么？另外货币基金申购有没有冷静期？",
+      "intents": [
+        "product_insight",
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "multi",
+      "domain": "cross",
+      "routes": [
+        "insurance:product_insight",
+        "fund:sales_process"
+      ]
+    },
+    {
+      "id": "x03",
+      "query": "年缴保费低于5000的重疾险，以及规模超过50亿的债券基金",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "multi",
+      "domain": "cross",
+      "routes": [
+        "insurance:product_screen",
+        "fund:product_screen"
+      ]
+    },
+    {
+      "id": "x04",
+      "query": "卖理财能不能把业绩比较基准说成收益？顺便说说保险犹豫期",
+      "intents": [
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "multi",
+      "domain": "cross",
+      "routes": [
+        "wealth:sales_process",
+        "insurance:sales_process"
+      ]
+    },
+    {
+      "id": "x05",
+      "query": "风险等级R2、期限不超过180天的理财有哪些？再看短债基金的回撤水平",
+      "intents": [
+        "product_screen",
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "multi",
+      "domain": "cross",
+      "routes": [
+        "wealth:product_screen",
+        "fund:product_insight"
+      ]
+    },
+    {
+      "id": "x06",
+      "query": "青禾百万医疗险一年多少钱？货币基金赎回算不算随时到账？",
+      "intents": [
+        "product_insight",
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "multi",
+      "domain": "cross",
+      "routes": [
+        "insurance:product_insight",
+        "fund:sales_process"
+      ]
     }
   ]
 }

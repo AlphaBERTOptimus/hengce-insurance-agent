@@ -8,7 +8,7 @@ import yaml
 
 from .catalog import products
 from .paths import intents_path, skills_dir
-from .schema import INTENT_LABELS
+from .schema import DOMAIN_LABELS, INTENT_LABELS
 
 ANSWER_SYSTEM = """你是「衡策」，银行与保险机构演示用的保险助手。你只讨论仓库里的虚构演示产品和演示知识库。
 
@@ -23,10 +23,11 @@ ANSWER_SYSTEM = """你是「衡策」，银行与保险机构演示用的保险�
 8. 工具返回 ok=false 时，向用户追问，不要用别的产品凑数。
 """
 
-ROUTER_SYSTEM = """你是衡策的意图路由器。只判断用户想办什么，不回答保险问题。
-输出必须符合给定结构。澄清时 product_insight、product_screen、sales_process 全部为 false，并给出一句中文追问。
-不澄清时，needs_clarification 为 false，clarifying_question 为空字符串。
-一句话可以同时命中多个意图。置信度取 0 到 1。rationale 用一句中文，供演示界面展示。
+ROUTER_SYSTEM = """你是衡策的意图路由器。只判断用户想办什么，不回答产品问题。
+领域有三个：保险、基金、理财。每个领域都只有三个意图：产品洞见、产品筛选、产品业务流程。
+一句话可以同时命中多个领域、多个意图。澄清时九个领域意图布尔值全部为 false，并给出一句中文追问。
+不澄清时 needs_clarification 为 false，clarifying_question 为空字符串。
+置信度取 0 到 1。rationale 用一句中文，供演示界面展示。
 """
 
 
@@ -50,15 +51,20 @@ def router_user_prompt(query: str, history: list[dict] | None = None) -> str:
     lines.append("")
     lines.append("示例：")
     for shot in spec["few_shots"]:
+        domains = shot.get("domains") or (["insurance"] if shot["intents"] else [])
         payload = {
-            "product_insight": "product_insight" in shot["intents"],
-            "product_screen": "product_screen" in shot["intents"],
-            "sales_process": "sales_process" in shot["intents"],
             "needs_clarification": shot["needs_clarification"],
             "clarifying_question": shot.get("clarifying_question", ""),
             "confidence": 0.86,
             "rationale": shot["why"],
         }
+        for domain in ("insurance", "fund", "wealth"):
+            for intent, short in (
+                ("product_insight", "insight"),
+                ("product_screen", "screen"),
+                ("sales_process", "process"),
+            ):
+                payload[f"{domain}_{short}"] = domain in domains and intent in shot["intents"]
         lines.append(f"用户：{shot['query']}")
         lines.append(json.dumps(payload, ensure_ascii=False))
     if history:
@@ -73,27 +79,24 @@ def router_user_prompt(query: str, history: list[dict] | None = None) -> str:
     return "\n".join(lines)
 
 
-def skill_excerpt(intent_id: str) -> str:
-    folder = {
-        "product_insight": "product_insight",
-        "product_screen": "product_screen",
-        "sales_process": "sales_process",
-    }[intent_id]
-    path = skills_dir() / folder / "SKILL.md"
-    text = path.read_text(encoding="utf-8")
+def skill_excerpt(domain_id: str, intent_id: str) -> str:
+    folder = skills_dir() / intent_id if domain_id == "insurance" else skills_dir() / domain_id / intent_id
+    text = (folder / "SKILL.md").read_text(encoding="utf-8")
     if text.startswith("---"):
         text = text.split("---", 2)[-1]
     return text.strip()
 
 
-def answer_preamble(intent_ids: list[str]) -> str:
-    labels = "、".join(INTENT_LABELS[item] for item in intent_ids)
+def answer_preamble(routes: list[tuple[str, str]]) -> str:
+    labels = "、".join(
+        f"{DOMAIN_LABELS[domain]}·{INTENT_LABELS[intent]}" for domain, intent in routes
+    )
     chunks = [
-        f"【路由结果】本轮意图：{labels}。只调用这些意图对应的工具。",
-        "数字以工具返回为准。回答使用简体中文。",
+        f"【路由结果】本轮：{labels}。只调用这些领域和意图对应的工具。",
+        "数字以工具返回为准。回答使用简体中文。不同领域的产品不要混在同一个筛选条件里。",
     ]
-    for intent_id in intent_ids:
-        chunks.append(f"\n## 技能：{INTENT_LABELS[intent_id]}\n")
-        chunks.append(skill_excerpt(intent_id))
+    for domain, intent in routes:
+        chunks.append(f"\n## 技能：{DOMAIN_LABELS[domain]} / {INTENT_LABELS[intent]}\n")
+        chunks.append(skill_excerpt(domain, intent))
     chunks.append("\n下面是用户原话：")
     return "\n".join(chunks)

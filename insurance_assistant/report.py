@@ -15,22 +15,47 @@ SPLIT_LABELS = {
 }
 
 
+def _prediction(decision) -> dict:
+    return {
+        "intents": [] if decision.needs_clarification else decision.intents,
+        "needs_clarification": decision.needs_clarification,
+        "rationale": decision.rationale,
+        "domains": [] if decision.needs_clarification else decision.domains,
+        "routes": [f"{domain}:{intent}" for domain, intent in decision.effective_routes],
+    }
+
+
 def baseline_metrics() -> dict:
     rows = load_queries()
     predictions = []
     for row in rows:
         decision = classify_rule(row["query"])
-        predictions.append(
-            {
-                "intents": decision.intents,
-                "needs_clarification": decision.needs_clarification,
-                "rationale": decision.rationale,
-            }
-        )
+        predictions.append(_prediction(decision))
     metrics = score(rows, predictions)
     metrics["router"] = "规则路由"
     metrics["note"] = "这是不调用大模型的规则基线，用来对照模型路由器。它不是模型准确率。"
+    metrics["by_domain"] = _by_domain(rows, predictions)
     return metrics
+
+
+def _by_domain(rows: list[dict], predictions: list[dict]) -> dict:
+    from .evalkit import _pairs
+
+    grouped: dict[str, tuple[list, list]] = {}
+    for row, pred in zip(rows, predictions):
+        key = row.get("domain") or ""
+        if not key:
+            domains = {item.split(":", 1)[0] for item in _pairs(row)}
+            if len(domains) > 1:
+                key = "cross"
+            elif len(domains) == 1:
+                key = next(iter(domains))
+            else:
+                key = "general"
+        grouped.setdefault(key, ([], []))
+        grouped[key][0].append(row)
+        grouped[key][1].append(pred)
+    return {key: score(items, preds) for key, (items, preds) in grouped.items() if items}
 
 
 def render_report(llm: dict | None = None) -> str:
@@ -136,6 +161,7 @@ def render_report(llm: dict | None = None) -> str:
       <p class="sub">主指标看集合是否完全一致。Jaccard 和 F1 只解释错在多标还是漏标，演示时先报准确率。</p>
     </article>
   </section>
+  {_domain_cards(base)}
   {_baseline_compare(base, llm)}
   <h2>分意图</h2>
   <table>
@@ -156,6 +182,23 @@ def render_report(llm: dict | None = None) -> str:
 </main>
 </body>
 </html>"""
+
+
+def _domain_cards(base: dict) -> str:
+    labels = {"insurance": "保险", "fund": "基金", "wealth": "理财", "cross": "跨领域", "general": "未分领域"}
+    cards = []
+    for key in ("insurance", "fund", "wealth", "cross"):
+        metrics = (base.get("by_domain") or {}).get(key)
+        if not metrics:
+            continue
+        cards.append(
+            f"<article class='panel metric'><span>{labels[key]}</span>"
+            f"<b>{_pct(metrics['accuracy'])}</b>"
+            f"<span>{metrics['correct']}/{metrics['n']}</span></article>"
+        )
+    if not cards:
+        return ""
+    return "<h2>分领域准确率</h2><div class='grid'>" + "".join(cards) + "</div>"
 
 
 def _baseline_compare(base: dict, llm: dict | None) -> str:

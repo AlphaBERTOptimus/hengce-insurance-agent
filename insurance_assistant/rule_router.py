@@ -8,7 +8,7 @@ from __future__ import annotations
 import re
 
 from .catalog import INSURER_ALIASES, mentioned_insurers, mentioned_products
-from .schema import INTENT_LABELS, Decision
+from .schema import DOMAIN_LABELS, INTENT_LABELS, Decision
 from .slots import detect_categories, has_screen_constraint
 
 _PROCESS = (
@@ -80,7 +80,7 @@ def _compact(text: str) -> str:
     return re.sub(r"[\s？?。！!，,、]", "", text).lower()
 
 
-def classify_rule(query: str, history: list[str] | None = None) -> Decision:
+def _classify_insurance(query: str, history: list[str] | None = None) -> Decision:
     history = history or []
     raw = query.strip()
     compact = _compact(raw)
@@ -93,7 +93,8 @@ def classify_rule(query: str, history: list[str] | None = None) -> Decision:
 
     categories = detect_categories(raw)
     process = any(token in raw for token in _PROCESS)
-    insight_word = any(token in raw for token in _INSIGHT)
+    insight_source = raw.replace("业绩比较基准", "")
+    insight_word = any(token in insight_source for token in _INSIGHT)
     screen = has_screen_constraint(raw)
     insurers = mentioned_insurers(raw)
 
@@ -179,6 +180,66 @@ def _open_reason(compact: str) -> str:
     if any(token in compact for token in ("便宜", "推荐")):
         return "想筛选但没有险种。"
     return "没有产品、筛选条件或流程主题。"
+
+
+def classify_rule(
+    query: str,
+    history: list[str] | None = None,
+    domain_lock: str | None = None,
+) -> Decision:
+    """Route a query onto one or more domains, then onto the three shared intents."""
+    from .domains.routing import detect_domains, non_insurance_routes
+
+    history = history or []
+    detected = detect_domains(query, history)
+    lock = domain_lock if domain_lock not in (None, "", "auto") else None
+    if lock and not detected:
+        detected = {lock}
+
+    if not detected or (detected == {"insurance"} and lock in (None, "insurance")):
+        decision = _classify_insurance(query, history)
+        _tag_insurance(decision)
+        return decision
+
+    routes: list[tuple[str, str]] = []
+    notes: list[str] = []
+    if "insurance" in detected:
+        insurance = _classify_insurance(query, history)
+        if not insurance.needs_clarification:
+            routes.extend(("insurance", intent) for intent in insurance.ordered_intents())
+            if insurance.rationale:
+                notes.append(insurance.rationale)
+    routes.extend(non_insurance_routes(query, detected))
+    if not routes:
+        names = "、".join(DOMAIN_LABELS[item] for item in sorted(detected))
+        return _clarify(
+            f"您想看{names}里的具体产品、按指标筛选，还是问购买和合规？",
+            "领域有了，但没有具体意图。",
+        )
+    intents: list[str] = []
+    domains: list[str] = []
+    for domain, intent in routes:
+        if domain not in domains:
+            domains.append(domain)
+        if intent not in intents:
+            intents.append(intent)
+    return Decision(
+        intents=intents,
+        domains=domains,
+        routes=routes,
+        needs_clarification=False,
+        rationale="；".join(note for note in notes if note) or "按领域路由到共享意图。",
+        router="rule",
+    )
+
+
+def _tag_insurance(decision: Decision) -> None:
+    if decision.needs_clarification:
+        decision.domains = []
+        decision.routes = []
+        return
+    decision.domains = ["insurance"]
+    decision.routes = [("insurance", intent) for intent in decision.ordered_intents()]
 
 
 def _clarify(question: str, rationale: str) -> Decision:

@@ -3,9 +3,19 @@
 from __future__ import annotations
 
 from .config import Settings
-from .paths import skills_dir
 from .prompts import ANSWER_SYSTEM
-from .toolbox import product_insight, screen_products_tool, search_process_kb
+from .domains.registry import skill_dir
+from .toolbox import (
+    fund_insight_tool,
+    fund_process_tool,
+    fund_screen_tool,
+    product_insight,
+    screen_products_tool,
+    search_process_kb,
+    wealth_insight_tool,
+    wealth_process_tool,
+    wealth_screen_tool,
+)
 
 
 def build_model(settings: Settings, *, temperature: float, max_tokens: int, stream: bool):
@@ -41,51 +51,30 @@ def build_answer_agent(settings: Settings):
         behavior=PermissionBehavior.ALLOW,
         message="演示只读工具，自动允许。",
     )
-    root = skills_dir()
-    toolkit = Toolkit(
-        tool_groups=[
+    specs = [
+        ("insurance_product_insight", "保险·产品洞见", product_insight, None, "insurance", "product_insight"),
+        ("insurance_product_screen", "保险·产品筛选", screen_products_tool, "screen_products", "insurance", "product_screen"),
+        ("insurance_sales_process", "保险·业务流程", search_process_kb, None, "insurance", "sales_process"),
+        ("fund_product_insight", "基金·产品洞见", fund_insight_tool, "fund_insight", "fund", "product_insight"),
+        ("fund_product_screen", "基金·产品筛选", fund_screen_tool, "fund_screen", "fund", "product_screen"),
+        ("fund_sales_process", "基金·业务流程", fund_process_tool, "fund_process", "fund", "sales_process"),
+        ("wealth_product_insight", "理财·产品洞见", wealth_insight_tool, "wealth_insight", "wealth", "product_insight"),
+        ("wealth_product_screen", "理财·产品筛选", wealth_screen_tool, "wealth_screen", "wealth", "product_screen"),
+        ("wealth_sales_process", "理财·业务流程", wealth_process_tool, "wealth_process", "wealth", "sales_process"),
+    ]
+    groups = []
+    for name, description, func, tool_name, domain, intent in specs:
+        tool = FunctionTool(func, name=tool_name, is_read_only=True, permission=allow) if tool_name else FunctionTool(func, is_read_only=True, permission=allow)
+        groups.append(
             ToolGroup(
-                name="product_insight",
-                description="点名某款演示产品，或比较样本库里某类产品的整体水平时使用。",
-                instructions="调用 product_insight。点名用 lookup，全库或某险种对比用 compare_market。",
-                tools=[
-                    FunctionTool(
-                        product_insight,
-                        is_read_only=True,
-                        permission=allow,
-                    )
-                ],
-                skills_or_loaders=[str(root / "product_insight")],
-            ),
-            ToolGroup(
-                name="product_screen",
-                description="用户给出保费、保额、年龄、等待期、豁免、保障期限等筛选或排序条件时使用。",
-                instructions="调用 screen_products，把阈值写成数字。不要口头筛选。",
-                tools=[
-                    FunctionTool(
-                        screen_products_tool,
-                        name="screen_products",
-                        is_read_only=True,
-                        permission=allow,
-                    )
-                ],
-                skills_or_loaders=[str(root / "product_screen")],
-            ),
-            ToolGroup(
-                name="sales_process",
-                description="投保、健康告知、犹豫期、理赔、双录、适当性或销售合规问题时使用。",
-                instructions="调用 search_process_kb，回答必须写来源文件名。",
-                tools=[
-                    FunctionTool(
-                        search_process_kb,
-                        is_read_only=True,
-                        permission=allow,
-                    )
-                ],
-                skills_or_loaders=[str(root / "sales_process")],
-            ),
-        ]
-    )
+                name=name,
+                description=description,
+                instructions=f"只在{description}时调用对应工具，数字必须来自工具。",
+                tools=[tool],
+                skills_or_loaders=[skill_dir(domain, intent)],
+            )
+        )
+    toolkit = Toolkit(tool_groups=groups)
     state = AgentState()
     state.permission_context.mode = PermissionMode.BYPASS
     return Agent(

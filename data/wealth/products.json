@@ -1,0 +1,327 @@
+{
+  "schema_version": "1.0",
+  "dataset": "sample",
+  "disclaimer": "全部为虚构银行理财。发行机构和业绩比较基准都不是真实产品，也不受存款保险保障。",
+  "products": [
+    {
+      "id": "WM-01",
+      "name": "澄安现金管理1号（演示）",
+      "issuer": "澄安理财",
+      "aliases": [
+        "澄安现金管理"
+      ],
+      "risk_grade": "R1",
+      "term_days": 1,
+      "benchmark_low": 1.5,
+      "benchmark_high": 2.0,
+      "min_amount": 1,
+      "open_type": "开放式",
+      "product_type": "现金管理类",
+      "summary": "随存随取的现金管理类演示。",
+      "sales_cautions": [
+        "业绩比较基准不是承诺收益。演示产品不受存款保险保障。"
+      ],
+      "sample": true
+    },
+    {
+      "id": "WM-02",
+      "name": "澜桥安享90天（演示）",
+      "issuer": "澜桥理财",
+      "aliases": [
+        "澜桥安享"
+      ],
+      "risk_grade": "R2",
+      "term_days": 90,
+      "benchmark_low": 2.4,
+      "benchmark_high": 2.8,
+      "min_amount": 10000,
+      "open_type": "封闭式",
+      "product_type": "固定收益类",
+      "summary": "90天封闭固收演示。",
+      "sales_cautions": [
+        "业绩比较基准不是承诺收益。演示产品不受存款保险保障。"
+      ],
+      "sample": true
+    },
+    {
+      "id": "WM-03",
+      "name": "青禾稳健180天（演示）",
+      "issuer": "青禾理财",
+      "aliases": [
+        "青禾稳健"
+      ],
+      "risk_grade": "R2",
+      "term_days": 180,
+      "benchmark_low": 2.6,
+      "benchmark_high": 3.2,
+      "min_amount": 10000,
+      "open_type": "封闭式",
+      "product_type": "固定收益类",
+      "summary": "半年封闭固收演示。",
+      "sales_cautions": [
+        "业绩比较基准不是承诺收益。演示产品不受存款保险保障。"
+      ],
+      "sample": true
+    },
+    {
+      "id": "WM-04",
+      "name": "锦川半年开（演示）",
+      "issuer": "锦川理财",
+      "aliases": [
+        "锦川半年开"
+      ],
+      "risk_grade": "R2",
+      "term_days": 180,
+      "benchmark_low": 2.5,
+      "benchmark_high": 3.0,
+      "min_amount": 10000,
+      "open_type": "开放式",
+      "product_type": "固定收益类",
+      "summary": "每半年开放一次的演示。",
+      "sales_cautions": [
+        "业绩比较基准不是承诺收益。演示产品不受存款保险保障。"
+      ],
+      "sample": true
+    },
+    {
+      "id": "WM-05",
+      "name": "望舒一年封闭（演示）",
+      "issuer": "望舒理财",
+      "aliases": [
+        "望舒一年"
+      ],
+      "risk_grade": "R3",
+      "term_days": 365,
+      "benchmark_low": 3.2,
+      "benchmark_high": 4.0,
+      "min_amount": 50000,
+      "open_type": "封闭式",
+      "product_type": "固定收益类",
+      "summary": "一年期封闭演示。",
+      "sales_cautions": [
+        "业绩比较基准不是承诺收益。演示产品不受存款保险保障。"
+      ],
+      "sample": true
+    },
+    {
+      "id": "WM-06",
+      "name": "北辰两年封闭（演示）",
+      "issuer": "北辰理财",
+      "aliases": [
+        "北辰两年"
+      ],
+      "risk_grade": "R3",
+      "term_days": 730,
+      "benchmark_low": 3.4,
+      "benchmark_high": 4.2,
+      "min_amount": 50000,
+      "open_type": "封闭式",
+      "product_type": "固定收益类",
+      "summary": "两年封闭演示。",
+      "sales_cautions": [
+        "业绩比较基准不是承诺收益。演示产品不受存款保险保障。"
+      ],
+      "sample": true
+    },
+    {
+      "id": "WM-07",
+      "name": "拾光月开（演示）",
+      "issuer": "拾光理财",
+      "aliases": [
+        "拾光月开"
+      ],
+      "risk_grade": "R2",
+      "term_days": 30,
+      "benchmark_low": 2.2,
+      "benchmark_high": 2.6,
+      "min_amount": 10000,
+      "open_type": "开放式",
+      "product_type": "固定收益类",
+      "summary": "按月开放的演示。",
+      "sales_cautions": [
+        "业绩比较基准不是承诺收益。演示产品不受存款保险保障。"
+      ],
+      "sample": true
+    },
+    {
+      "id": "WM-08",
+      "name": "衡石固收增强（演示）",
+      "issuer": "衡石理财",
+      "aliases": [
+        "衡石固收"
+      ],
+      "risk_grade": "R3",
+      "term_days": 365,
+      "benchmark_low": 3.0,
+      "benchmark_high": 3.8,
+      "min_amount": 100000,
+      "open_type": "开放式",
+      "product_type": "固定收益类",
+      "summary": "固收增强演示，起投10万。",
+      "sales_cautions": [
+        "业绩比较基准不是承诺收益。演示产品不受存款保险保障。"
+      ],
+      "sample": true
+    },
+    {
+      "id": "WM-09",
+      "name": "澄安混合稳健（演示）",
+      "issuer": "澄安理财",
+      "aliases": [
+        "澄安混合"
+      ],
+      "risk_grade": "R3",
+      "term_days": 540,
+      "benchmark_low": 3.5,
+      "benchmark_high": 5.0,
+      "min_amount": 100000,
+      "open_type": "封闭式",
+      "product_type": "混合类",
+      "summary": "含少量权益的混合演示。",
+      "sales_cautions": [
+        "业绩比较基准不是承诺收益。演示产品不受存款保险保障。"
+      ],
+      "sample": true
+    },
+    {
+      "id": "WM-10",
+      "name": "澜桥权益打新（演示）",
+      "issuer": "澜桥理财",
+      "aliases": [
+        "澜桥打新"
+      ],
+      "risk_grade": "R4",
+      "term_days": 365,
+      "benchmark_low": 4.0,
+      "benchmark_high": 8.0,
+      "min_amount": 200000,
+      "open_type": "封闭式",
+      "product_type": "权益类",
+      "summary": "权益打新演示，波动更大。",
+      "sales_cautions": [
+        "业绩比较基准不是承诺收益。演示产品不受存款保险保障。"
+      ],
+      "sample": true
+    },
+    {
+      "id": "WM-11",
+      "name": "青禾私行精选（演示）",
+      "issuer": "青禾理财",
+      "aliases": [
+        "青禾私行"
+      ],
+      "risk_grade": "R4",
+      "term_days": 1095,
+      "benchmark_low": 4.5,
+      "benchmark_high": 7.0,
+      "min_amount": 1000000,
+      "open_type": "封闭式",
+      "product_type": "混合类",
+      "summary": "私行起点100万的演示。",
+      "sales_cautions": [
+        "业绩比较基准不是承诺收益。演示产品不受存款保险保障。"
+      ],
+      "sample": true
+    },
+    {
+      "id": "WM-12",
+      "name": "锦川现金添利（演示）",
+      "issuer": "锦川理财",
+      "aliases": [
+        "锦川现金"
+      ],
+      "risk_grade": "R1",
+      "term_days": 1,
+      "benchmark_low": 1.6,
+      "benchmark_high": 2.1,
+      "min_amount": 1,
+      "open_type": "开放式",
+      "product_type": "现金管理类",
+      "summary": "另一只现金管理演示。",
+      "sales_cautions": [
+        "业绩比较基准不是承诺收益。演示产品不受存款保险保障。"
+      ],
+      "sample": true
+    },
+    {
+      "id": "WM-13",
+      "name": "望舒季开（演示）",
+      "issuer": "望舒理财",
+      "aliases": [
+        "望舒季开"
+      ],
+      "risk_grade": "R2",
+      "term_days": 90,
+      "benchmark_low": 2.3,
+      "benchmark_high": 2.9,
+      "min_amount": 10000,
+      "open_type": "开放式",
+      "product_type": "固定收益类",
+      "summary": "按季开放演示。",
+      "sales_cautions": [
+        "业绩比较基准不是承诺收益。演示产品不受存款保险保障。"
+      ],
+      "sample": true
+    },
+    {
+      "id": "WM-14",
+      "name": "北辰三年封闭（演示）",
+      "issuer": "北辰理财",
+      "aliases": [
+        "北辰三年"
+      ],
+      "risk_grade": "R3",
+      "term_days": 1095,
+      "benchmark_low": 3.6,
+      "benchmark_high": 4.5,
+      "min_amount": 50000,
+      "open_type": "封闭式",
+      "product_type": "固定收益类",
+      "summary": "三年封闭演示。",
+      "sales_cautions": [
+        "业绩比较基准不是承诺收益。演示产品不受存款保险保障。"
+      ],
+      "sample": true
+    },
+    {
+      "id": "WM-15",
+      "name": "拾光平衡混合（演示）",
+      "issuer": "拾光理财",
+      "aliases": [
+        "拾光平衡"
+      ],
+      "risk_grade": "R3",
+      "term_days": 365,
+      "benchmark_low": 3.0,
+      "benchmark_high": 4.5,
+      "min_amount": 50000,
+      "open_type": "开放式",
+      "product_type": "混合类",
+      "summary": "开放式混合演示。",
+      "sales_cautions": [
+        "业绩比较基准不是承诺收益。演示产品不受存款保险保障。"
+      ],
+      "sample": true
+    },
+    {
+      "id": "WM-16",
+      "name": "衡石进取权益（演示）",
+      "issuer": "衡石理财",
+      "aliases": [
+        "衡石进取"
+      ],
+      "risk_grade": "R5",
+      "term_days": 730,
+      "benchmark_low": 0.0,
+      "benchmark_high": 10.0,
+      "min_amount": 300000,
+      "open_type": "封闭式",
+      "product_type": "权益类",
+      "summary": "高风险权益演示，基准下限可以为0。",
+      "sales_cautions": [
+        "业绩比较基准不是承诺收益。演示产品不受存款保险保障。"
+      ],
+      "sample": true
+    }
+  ]
+}

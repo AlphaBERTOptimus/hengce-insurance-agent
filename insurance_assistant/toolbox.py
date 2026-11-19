@@ -111,6 +111,19 @@ def search_process_kb(query: str, top_k: int = 4) -> str:
     return _dump(search_kb(query, top_k=top_k or 4))
 
 
+def execute_routes(routes: list[tuple[str, str]], query: str) -> list[dict]:
+    """Run one tool per (domain, intent) pair. Domains do not share catalogs."""
+    from .domains.registry import execute_domain
+
+    traces: list[dict] = []
+    for domain, intent in routes:
+        if domain == "insurance":
+            traces.extend(execute_intents([intent], query))
+        else:
+            traces.append(execute_domain(domain, intent, query))
+    return traces
+
+
 def execute_intents(intents: list[str], query: str) -> list[dict]:
     """Run the structured tools for a routed turn and keep a display trace."""
     traces: list[dict] = []
@@ -172,8 +185,8 @@ def collect_products(traces: list[dict]) -> list[dict]:
     for trace in traces:
         for product in trace["result"].get("products") or []:
             if product.get("id") and product["id"] not in seen:
-                # Market comparisons can be long; keep detail lookups and screens.
-                if trace["result"].get("type") == "market" and len(trace["result"].get("products") or []) > 8:
+                result_type = str(trace["result"].get("type") or "")
+                if result_type.endswith("market") and len(trace["result"].get("products") or []) > 8:
                     continue
                 found.append(product)
                 seen.add(product["id"])
@@ -218,6 +231,167 @@ def _split(value: str) -> list[str]:
         if chunk and chunk not in parts:
             parts.append(chunk)
     return parts
+
+
+def fund_insight_tool(mode: str = "lookup", product_names: str = "", fund_type: str = "", query: str = "") -> str:
+    """查询演示基金详情，或按类型做样本对比。
+
+    Args:
+        mode: lookup 或 compare_market。
+        product_names: 基金名称，多个用顿号分隔。
+        fund_type: 股票型、混合型、债券型、货币型、指数型、QDII。可留空。
+        query: 用户原话。可留空。
+    """
+    from .domains.fund import compare_funds, lookup_funds
+
+    if mode == "compare_market":
+        return _dump(compare_funds(fund_type or None))
+    return _dump(lookup_funds(query=query, product_names=product_names))
+
+
+def fund_screen_tool(
+    fund_types: str = "",
+    risk_level: str = "",
+    min_return_1y: float | None = None,
+    max_return_1y: float | None = None,
+    min_return_3y: float | None = None,
+    max_return_3y: float | None = None,
+    max_drawdown: float | None = None,
+    min_sharpe: float | None = None,
+    max_management_fee: float | None = None,
+    min_size_yi: float | None = None,
+    max_size_yi: float | None = None,
+    min_manager_tenure: int | None = None,
+    sort_by: str = "return_1y",
+    sort_order: str = "desc",
+    limit: int = 8,
+) -> str:
+    """按收益、回撤、夏普、费率、规模、任职年限筛选演示基金。
+
+    Args:
+        fund_types: 基金类型，多个用顿号分隔。
+        risk_level: R1 到 R5。
+        min_return_1y: 近一年收益下限，单位百分比。
+        max_return_1y: 近一年收益上限，单位百分比。
+        min_return_3y: 近三年收益下限，单位百分比。
+        max_return_3y: 近三年收益上限，单位百分比。
+        max_drawdown: 最大回撤上限，单位百分比，正数。
+        min_sharpe: 夏普比率下限。
+        max_management_fee: 管理费上限，单位百分比。
+        min_size_yi: 规模下限，单位亿元。
+        max_size_yi: 规模上限，单位亿元。
+        min_manager_tenure: 基金经理任职年限下限。
+        sort_by: return_1y、return_3y、max_drawdown、sharpe、management_fee、size_yi。
+        sort_order: asc 或 desc。
+        limit: 返回条数。
+    """
+    from .domains.fund import screen_funds
+
+    types = [item for item in fund_types.replace("，", "、").split("、") if item]
+    return _dump(
+        screen_funds(
+            fund_types=types or None,
+            risk_level=risk_level or None,
+            min_return_1y=min_return_1y,
+            max_return_1y=max_return_1y,
+            min_return_3y=min_return_3y,
+            max_return_3y=max_return_3y,
+            max_drawdown=max_drawdown,
+            min_sharpe=min_sharpe,
+            max_management_fee=max_management_fee,
+            min_size_yi=min_size_yi,
+            max_size_yi=max_size_yi,
+            min_manager_tenure=min_manager_tenure,
+            sort_by=sort_by,
+            sort_order=sort_order,
+            limit=limit,
+        )
+    )
+
+
+def fund_process_tool(query: str, top_k: int = 4) -> str:
+    """检索基金申购赎回、风险评估、适当性、冷静期和不得承诺收益的演示知识库。
+
+    Args:
+        query: 用户原话。
+        top_k: 段落数。
+    """
+    from .domains.fund import search_fund_kb
+
+    return _dump(search_fund_kb(query, top_k=top_k or 4))
+
+
+def wealth_insight_tool(mode: str = "lookup", product_names: str = "", risk_grade: str = "", query: str = "") -> str:
+    """查询演示理财产品，或按风险等级做样本对比。
+
+    Args:
+        mode: lookup 或 compare_market。
+        product_names: 产品名称，多个用顿号分隔。
+        risk_grade: R1 到 R5。可留空。
+        query: 用户原话。可留空。
+    """
+    from .domains.wealth import compare_wealth, lookup_wealth
+
+    if mode == "compare_market":
+        return _dump(compare_wealth(risk_grade or None))
+    return _dump(lookup_wealth(query=query, product_names=product_names))
+
+
+def wealth_screen_tool(
+    risk_grades: str = "",
+    max_term_days: int | None = None,
+    min_term_days: int | None = None,
+    max_min_amount: float | None = None,
+    min_benchmark: float | None = None,
+    max_benchmark: float | None = None,
+    open_type: str = "",
+    sort_by: str = "benchmark_low",
+    sort_order: str = "desc",
+    limit: int = 8,
+) -> str:
+    """按风险等级、期限、业绩比较基准、起投金额和开放方式筛选演示理财。
+
+    Args:
+        risk_grades: R1 到 R5，多个用顿号分隔。
+        max_term_days: 期限上限，天。
+        min_term_days: 期限下限，天。
+        max_min_amount: 起投金额上限，元。
+        min_benchmark: 业绩比较基准下限的最低值，百分比。
+        max_benchmark: 业绩比较基准下限的最高值，百分比。
+        open_type: 开放式或封闭式。
+        sort_by: benchmark_low 或 term_days 或 min_amount。
+        sort_order: asc 或 desc。
+        limit: 返回条数。
+    """
+    from .domains.wealth import screen_wealth
+
+    grades = [item for item in risk_grades.replace("，", "、").split("、") if item]
+    return _dump(
+        screen_wealth(
+            risk_grades=grades or None,
+            max_term_days=max_term_days,
+            min_term_days=min_term_days,
+            max_min_amount=max_min_amount,
+            min_benchmark=min_benchmark,
+            max_benchmark=max_benchmark,
+            open_type=open_type or None,
+            sort_by=sort_by,
+            sort_order=sort_order,
+            limit=limit,
+        )
+    )
+
+
+def wealth_process_tool(query: str, top_k: int = 4) -> str:
+    """检索理财购买、资管新规、双录和风险匹配的演示知识库。
+
+    Args:
+        query: 用户原话。
+        top_k: 段落数。
+    """
+    from .domains.wealth import search_wealth_kb
+
+    return _dump(search_wealth_kb(query, top_k=top_k or 4))
 
 
 def _aspect(query: str) -> str:

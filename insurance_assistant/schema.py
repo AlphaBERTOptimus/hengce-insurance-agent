@@ -14,9 +14,20 @@ INTENT_LABELS = {
 }
 
 
+DOMAIN_ORDER = ("insurance", "fund", "wealth")
+
+DOMAIN_LABELS = {
+    "insurance": "保险",
+    "fund": "基金",
+    "wealth": "理财",
+}
+
+
 @dataclass
 class Decision:
     intents: list[str] = field(default_factory=list)
+    domains: list[str] = field(default_factory=list)
+    routes: list[tuple[str, str]] = field(default_factory=list)
     needs_clarification: bool = False
     clarifying_question: str = ""
     confidence: float | None = None
@@ -34,8 +45,36 @@ class Decision:
             return []
         return self.ordered_intents()
 
+    @property
+    def effective_routes(self) -> list[tuple[str, str]]:
+        if self.needs_clarification:
+            return []
+        if self.routes:
+            return [(domain, intent) for domain, intent in self.routes if intent in INTENT_ORDER]
+        return [("insurance", intent) for intent in self.effective_intents]
+
     def labels(self) -> list[dict[str, str]]:
         return [
             {"id": item, "name": INTENT_LABELS[item]}
             for item in self.effective_intents
+        ]
+
+    def domain_labels(self) -> list[dict[str, str]]:
+        present = []
+        for domain, _intent in self.effective_routes:
+            if domain not in present:
+                present.append(domain)
+        if not present and not self.needs_clarification:
+            present = [item for item in self.domains if item in DOMAIN_LABELS]
+        return [{"id": item, "name": DOMAIN_LABELS[item]} for item in present]
+
+    def route_labels(self) -> list[dict[str, str]]:
+        return [
+            {
+                "domain": domain,
+                "domain_name": DOMAIN_LABELS.get(domain, domain),
+                "intent": intent,
+                "intent_name": INTENT_LABELS[intent],
+            }
+            for domain, intent in self.effective_routes
         ]

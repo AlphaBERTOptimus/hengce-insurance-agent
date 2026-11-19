@@ -14,12 +14,18 @@ from .schema import Decision
 
 
 class IntentDecisionModel(BaseModel):
-    """Structured route. Clarification forces every intent flag off."""
+    """Nine flags: three domains times three shared intents."""
 
-    product_insight: bool = Field(description="产品洞见：点名产品，或做样本库对比")
-    product_screen: bool = Field(description="产品筛选：按保费、保额、年龄等条件过滤或排序")
-    sales_process: bool = Field(description="业务流程：投保、告知、犹豫期、理赔或销售合规")
-    needs_clarification: bool = Field(description="信息不足，必须先追问。为 true 时三个意图都要是 false")
+    insurance_insight: bool = Field(description="保险·产品洞见")
+    insurance_screen: bool = Field(description="保险·产品筛选")
+    insurance_process: bool = Field(description="保险·业务流程")
+    fund_insight: bool = Field(description="基金·产品洞见")
+    fund_screen: bool = Field(description="基金·产品筛选")
+    fund_process: bool = Field(description="基金·申赎与合规")
+    wealth_insight: bool = Field(description="理财·产品洞见")
+    wealth_screen: bool = Field(description="理财·产品筛选")
+    wealth_process: bool = Field(description="理财·购买与合规")
+    needs_clarification: bool = Field(description="信息不足必须先追问。为 true 时九个意图都要是 false")
     clarifying_question: str = Field(description="需要澄清时的一句中文追问，否则空字符串")
     confidence: float = Field(description="0 到 1")
     rationale: str = Field(description="一句中文，说明为什么这样路由")
@@ -29,6 +35,7 @@ async def classify_llm(
     settings: Settings,
     query: str,
     history: list[dict] | None = None,
+    domain_lock: str | None = None,
 ) -> Decision:
     from agentscope.agent import Agent, InjectionConfig, ReActConfig
     from agentscope.message import UserMsg
@@ -45,8 +52,11 @@ async def classify_llm(
         react_config=ReActConfig(max_iters=5),
         injection_config=InjectionConfig(timezone="Asia/Shanghai"),
     )
+    prompt = router_user_prompt(query, history)
+    if domain_lock and domain_lock not in (None, "", "auto"):
+        prompt += f"\n界面当前锁定领域：{domain_lock}。没有明确指向其他领域时，只路由到这个领域。"
     message = await agent.reply(
-        UserMsg(name="user", content=router_user_prompt(query, history)),
+        UserMsg(name="user", content=prompt),
         structured_schema=IntentDecisionModel,
     )
     payload = message.structured_output or _json_from_text(message.get_text_content())
@@ -56,20 +66,39 @@ async def classify_llm(
 
 
 def decision_from_payload(payload: dict) -> Decision:
+    pairs = (
+        ("insurance", "insight", "product_insight"),
+        ("insurance", "screen", "product_screen"),
+        ("insurance", "process", "sales_process"),
+        ("fund", "insight", "product_insight"),
+        ("fund", "screen", "product_screen"),
+        ("fund", "process", "sales_process"),
+        ("wealth", "insight", "product_insight"),
+        ("wealth", "screen", "product_screen"),
+        ("wealth", "process", "sales_process"),
+    )
+    routes: list[tuple[str, str]] = []
     raw: list[str] = []
-    if payload.get("product_insight"):
-        raw.append("product_insight")
-    if payload.get("product_screen"):
-        raw.append("product_screen")
-    if payload.get("sales_process"):
-        raw.append("sales_process")
+    domains: list[str] = []
+    for domain, short, intent in pairs:
+        if payload.get(f"{domain}_{short}") or (
+            domain == "insurance" and payload.get({"insight": "product_insight", "screen": "product_screen", "process": "sales_process"}[short])
+        ):
+            routes.append((domain, intent))
+            if intent not in raw:
+                raw.append(intent)
+            if domain not in domains:
+                domains.append(domain)
     try:
         confidence = float(payload.get("confidence") or 0)
     except (TypeError, ValueError):
         confidence = 0.0
+    clarify = bool(payload.get("needs_clarification"))
     return Decision(
-        intents=raw,
-        needs_clarification=bool(payload.get("needs_clarification")),
+        intents=[] if clarify else raw,
+        domains=[] if clarify else domains,
+        routes=[] if clarify else routes,
+        needs_clarification=clarify,
         clarifying_question=(payload.get("clarifying_question") or "").strip(),
         confidence=max(0.0, min(1.0, confidence)),
         rationale=(payload.get("rationale") or "").strip(),

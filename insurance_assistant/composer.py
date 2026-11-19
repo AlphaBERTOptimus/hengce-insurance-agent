@@ -34,6 +34,18 @@ def compose(decision: Decision, traces: list[dict]) -> str:
             blocks.append(_market(result))
         elif result.get("type") == "kb":
             blocks.append(_kb(result))
+        elif result.get("type") == "fund_screen":
+            blocks.append(_fund_screen(result))
+        elif result.get("type") == "fund_lookup":
+            blocks.append(_fund_lookup(result))
+        elif result.get("type") == "fund_market":
+            blocks.append(_fund_market(result))
+        elif result.get("type") == "wealth_screen":
+            blocks.append(_wealth_screen(result))
+        elif result.get("type") == "wealth_lookup":
+            blocks.append(_wealth_lookup(result))
+        elif result.get("type") == "wealth_market":
+            blocks.append(_wealth_market(result))
     blocks.append(DISCLAIMER)
     return "\n\n".join(block for block in blocks if block.strip())
 
@@ -146,6 +158,90 @@ def _market(result: dict) -> str:
             f"等待期 {row['waiting_days_min']}–{row['waiting_days_max']} 天。"
         )
     return "\n".join(lines)
+
+
+def _fund_screen(result: dict) -> str:
+    if not result.get("ok"):
+        return result.get("error", "基金筛选没有执行。")
+    lines = [f"基金样本筛到 {result['matched']} 只。收益和回撤都是虚构演示数字，不是承诺。"]
+    for index, product in enumerate(result["products"], start=1):
+        lines.append(
+            f"{index}. **{product['name']}**（{product['company']}，{product['fund_type']}，{product['risk_level']}）"
+            f"近一年 {product['return_1y']}%，近三年 {product['return_3y']}%，"
+            f"最大回撤 {product['max_drawdown']}%，夏普 {product['sharpe']}，"
+            f"管理费 {product['management_fee']}%，规模 {product['size_yi']} 亿，"
+            f"{product['manager']}任职 {product['manager_tenure_years']} 年。"
+        )
+    return "\n".join(lines)
+
+
+def _fund_lookup(result: dict) -> str:
+    if not result.get("ok"):
+        return result.get("error", "没有找到基金。")
+    lines = []
+    for product in result["products"]:
+        lines.append(_fund_screen({"ok": True, "matched": 1, "products": [product]}).split("\n", 1)[-1])
+        if product.get("summary"):
+            lines.append(product["summary"])
+        if product.get("sales_cautions"):
+            lines.append("销售时注意：" + "".join(product["sales_cautions"]))
+    return "\n".join(lines)
+
+
+def _fund_market(result: dict) -> str:
+    if not result.get("ok"):
+        return result.get("error", "无法对比基金。")
+    span = result.get("return_1y") or {}
+    lines = [
+        f"演示基金库「{result['fund_type']}」共 {result['count']} 只。"
+        f"近一年收益从 {span.get('min')}% 到 {span.get('max')}%，中位数 {span.get('median')}%。",
+        result.get("note") or "",
+    ]
+    for row in result.get("by_type") or []:
+        ret = row["return_1y"]
+        lines.append(
+            f"- {row['fund_type']} {row['count']} 只，近一年 {ret['min']}%–{ret['max']}%，"
+            f"样本里最大的回撤 {row['drawdown_max']}%。"
+        )
+    return "\n".join(line for line in lines if line)
+
+
+def _wealth_screen(result: dict) -> str:
+    if not result.get("ok"):
+        return result.get("error", "理财筛选没有执行。")
+    lines = [f"理财样本筛到 {result['matched']} 款。业绩比较基准是演示区间，不是承诺收益。"]
+    for index, product in enumerate(result["products"], start=1):
+        lines.append(
+            f"{index}. **{product['name']}**（{product['issuer']}，{product['risk_grade']}，{product['open_type']}）"
+            f"期限 {product['term_days']} 天，业绩比较基准 {product['benchmark_low']}%–{product['benchmark_high']}%，"
+            f"起投 {_money(product['min_amount'])} 元，{product['product_type']}。"
+        )
+    return "\n".join(lines)
+
+
+def _wealth_lookup(result: dict) -> str:
+    if not result.get("ok"):
+        return result.get("error", "没有找到理财产品。")
+    lines = []
+    for product in result["products"]:
+        lines.append(_wealth_screen({"ok": True, "matched": 1, "products": [product]}).split("\n", 1)[-1])
+        if product.get("summary"):
+            lines.append(product["summary"])
+        if product.get("sales_cautions"):
+            lines.append("销售时注意：" + "".join(product["sales_cautions"]))
+    return "\n".join(lines)
+
+
+def _wealth_market(result: dict) -> str:
+    if not result.get("ok"):
+        return result.get("error", "无法对比理财。")
+    lines = [f"演示理财库「{result['risk_grade']}」共 {result['count']} 款。", result.get("note") or ""]
+    for row in result.get("by_grade") or []:
+        lines.append(
+            f"- {row['risk_grade']} {row['count']} 款，业绩比较基准下限 "
+            f"{row['benchmark_low_min']}%–{row['benchmark_low_max']}%。"
+        )
+    return "\n".join(line for line in lines if line)
 
 
 def _kb(result: dict) -> str:

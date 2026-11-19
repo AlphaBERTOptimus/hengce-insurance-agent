@@ -1,0 +1,421 @@
+{
+  "schema_version": "1.0",
+  "dataset": "sample",
+  "disclaimer": "全部为虚构演示基金。公司、经理和收益数字都不是真实产品。",
+  "products": [
+    {
+      "id": "FD-01",
+      "name": "澄安沪深300指数（演示）",
+      "company": "澄安基金",
+      "aliases": [
+        "澄安沪深300"
+      ],
+      "fund_type": "指数型",
+      "risk_level": "R3",
+      "return_1y": 8.2,
+      "return_3y": 4.1,
+      "max_drawdown": 18.0,
+      "sharpe": 0.62,
+      "management_fee": 0.5,
+      "size_yi": 42,
+      "manager": "周衡",
+      "manager_tenure_years": 6,
+      "summary": "跟踪沪深300的演示指数基金。",
+      "sales_cautions": [
+        "收益、回撤和夏普都是虚构演示，不能说成历史实绩或未来承诺。"
+      ],
+      "sample": true
+    },
+    {
+      "id": "FD-02",
+      "name": "澜桥消费股票（演示）",
+      "company": "澜桥基金",
+      "aliases": [
+        "澜桥消费"
+      ],
+      "fund_type": "股票型",
+      "risk_level": "R4",
+      "return_1y": -6.4,
+      "return_3y": 9.1,
+      "max_drawdown": 32.0,
+      "sharpe": 0.41,
+      "management_fee": 1.5,
+      "size_yi": 18,
+      "manager": "陈桥",
+      "manager_tenure_years": 3,
+      "summary": "消费行业股票基金演示。",
+      "sales_cautions": [
+        "收益、回撤和夏普都是虚构演示，不能说成历史实绩或未来承诺。"
+      ],
+      "sample": true
+    },
+    {
+      "id": "FD-03",
+      "name": "青禾医药股票（演示）",
+      "company": "青禾基金",
+      "aliases": [
+        "青禾医药"
+      ],
+      "fund_type": "股票型",
+      "risk_level": "R4",
+      "return_1y": 12.4,
+      "return_3y": 7.2,
+      "max_drawdown": 28.0,
+      "sharpe": 0.55,
+      "management_fee": 1.5,
+      "size_yi": 9,
+      "manager": "林禾",
+      "manager_tenure_years": 8,
+      "summary": "医药主题股票基金演示。",
+      "sales_cautions": [
+        "收益、回撤和夏普都是虚构演示，不能说成历史实绩或未来承诺。"
+      ],
+      "sample": true
+    },
+    {
+      "id": "FD-04",
+      "name": "锦川量化对冲混合（演示）",
+      "company": "锦川基金",
+      "aliases": [
+        "锦川量化"
+      ],
+      "fund_type": "混合型",
+      "risk_level": "R3",
+      "return_1y": 5.1,
+      "return_3y": 6.0,
+      "max_drawdown": 8.0,
+      "sharpe": 1.1,
+      "management_fee": 1.2,
+      "size_yi": 25,
+      "manager": "赵川",
+      "manager_tenure_years": 5,
+      "summary": "量化对冲混合基金演示，回撤相对小。",
+      "sales_cautions": [
+        "收益、回撤和夏普都是虚构演示，不能说成历史实绩或未来承诺。"
+      ],
+      "sample": true
+    },
+    {
+      "id": "FD-05",
+      "name": "望舒均衡混合（演示）",
+      "company": "望舒基金",
+      "aliases": [
+        "望舒均衡"
+      ],
+      "fund_type": "混合型",
+      "risk_level": "R3",
+      "return_1y": 3.2,
+      "return_3y": 5.4,
+      "max_drawdown": 14.0,
+      "sharpe": 0.7,
+      "management_fee": 1.2,
+      "size_yi": 60,
+      "manager": "苏衡",
+      "manager_tenure_years": 10,
+      "summary": "股债均衡的混合基金演示。",
+      "sales_cautions": [
+        "收益、回撤和夏普都是虚构演示，不能说成历史实绩或未来承诺。"
+      ],
+      "sample": true
+    },
+    {
+      "id": "FD-06",
+      "name": "北辰成长混合（演示）",
+      "company": "北辰基金",
+      "aliases": [
+        "北辰成长"
+      ],
+      "fund_type": "混合型",
+      "risk_level": "R4",
+      "return_1y": 15.6,
+      "return_3y": 8.4,
+      "max_drawdown": 24.0,
+      "sharpe": 0.66,
+      "management_fee": 1.5,
+      "size_yi": 12,
+      "manager": "韩辰",
+      "manager_tenure_years": 2,
+      "summary": "偏成长的混合基金演示。",
+      "sales_cautions": [
+        "收益、回撤和夏普都是虚构演示，不能说成历史实绩或未来承诺。"
+      ],
+      "sample": true
+    },
+    {
+      "id": "FD-07",
+      "name": "拾光短债债券（演示）",
+      "company": "拾光基金",
+      "aliases": [
+        "拾光短债"
+      ],
+      "fund_type": "债券型",
+      "risk_level": "R2",
+      "return_1y": 2.8,
+      "return_3y": 3.1,
+      "max_drawdown": 0.6,
+      "sharpe": 1.8,
+      "management_fee": 0.3,
+      "size_yi": 80,
+      "manager": "钱光",
+      "manager_tenure_years": 7,
+      "summary": "短债基金演示，回撤很低。",
+      "sales_cautions": [
+        "收益、回撤和夏普都是虚构演示，不能说成历史实绩或未来承诺。"
+      ],
+      "sample": true
+    },
+    {
+      "id": "FD-08",
+      "name": "衡石信用债券（演示）",
+      "company": "衡石基金",
+      "aliases": [
+        "衡石信用"
+      ],
+      "fund_type": "债券型",
+      "risk_level": "R2",
+      "return_1y": 3.4,
+      "return_3y": 3.6,
+      "max_drawdown": 2.1,
+      "sharpe": 1.4,
+      "management_fee": 0.4,
+      "size_yi": 35,
+      "manager": "吴石",
+      "manager_tenure_years": 4,
+      "summary": "信用债基金演示。",
+      "sales_cautions": [
+        "收益、回撤和夏普都是虚构演示，不能说成历史实绩或未来承诺。"
+      ],
+      "sample": true
+    },
+    {
+      "id": "FD-09",
+      "name": "澄安利率债（演示）",
+      "company": "澄安基金",
+      "aliases": [
+        "澄安利率债"
+      ],
+      "fund_type": "债券型",
+      "risk_level": "R2",
+      "return_1y": 2.2,
+      "return_3y": 2.9,
+      "max_drawdown": 1.2,
+      "sharpe": 1.2,
+      "management_fee": 0.3,
+      "size_yi": 120,
+      "manager": "周衡",
+      "manager_tenure_years": 9,
+      "summary": "利率债基金演示，规模较大。",
+      "sales_cautions": [
+        "收益、回撤和夏普都是虚构演示，不能说成历史实绩或未来承诺。"
+      ],
+      "sample": true
+    },
+    {
+      "id": "FD-10",
+      "name": "澜桥货币A（演示）",
+      "company": "澜桥基金",
+      "aliases": [
+        "澜桥货币"
+      ],
+      "fund_type": "货币型",
+      "risk_level": "R1",
+      "return_1y": 1.6,
+      "return_3y": 1.8,
+      "max_drawdown": 0.0,
+      "sharpe": 3.0,
+      "management_fee": 0.15,
+      "size_yi": 300,
+      "manager": "陈桥",
+      "manager_tenure_years": 6,
+      "summary": "货币基金演示。",
+      "sales_cautions": [
+        "收益、回撤和夏普都是虚构演示，不能说成历史实绩或未来承诺。"
+      ],
+      "sample": true
+    },
+    {
+      "id": "FD-11",
+      "name": "青禾货币B（演示）",
+      "company": "青禾基金",
+      "aliases": [
+        "青禾货币"
+      ],
+      "fund_type": "货币型",
+      "risk_level": "R1",
+      "return_1y": 1.7,
+      "return_3y": 1.9,
+      "max_drawdown": 0.0,
+      "sharpe": 3.2,
+      "management_fee": 0.25,
+      "size_yi": 50,
+      "manager": "林禾",
+      "manager_tenure_years": 1,
+      "summary": "另一只货币基金演示，经理任职较短。",
+      "sales_cautions": [
+        "收益、回撤和夏普都是虚构演示，不能说成历史实绩或未来承诺。"
+      ],
+      "sample": true
+    },
+    {
+      "id": "FD-12",
+      "name": "锦川红利指数（演示）",
+      "company": "锦川基金",
+      "aliases": [
+        "锦川红利"
+      ],
+      "fund_type": "指数型",
+      "risk_level": "R3",
+      "return_1y": 6.1,
+      "return_3y": 8.0,
+      "max_drawdown": 16.0,
+      "sharpe": 0.58,
+      "management_fee": 0.5,
+      "size_yi": 22,
+      "manager": "赵川",
+      "manager_tenure_years": 4,
+      "summary": "红利指数基金演示。",
+      "sales_cautions": [
+        "收益、回撤和夏普都是虚构演示，不能说成历史实绩或未来承诺。"
+      ],
+      "sample": true
+    },
+    {
+      "id": "FD-13",
+      "name": "望舒纳斯达克QDII（演示）",
+      "company": "望舒基金",
+      "aliases": [
+        "望舒纳斯达克"
+      ],
+      "fund_type": "QDII",
+      "risk_level": "R4",
+      "return_1y": 18.2,
+      "return_3y": 11.0,
+      "max_drawdown": 22.0,
+      "sharpe": 0.72,
+      "management_fee": 1.8,
+      "size_yi": 15,
+      "manager": "苏衡",
+      "manager_tenure_years": 5,
+      "summary": "境外指数 QDII 演示。",
+      "sales_cautions": [
+        "收益、回撤和夏普都是虚构演示，不能说成历史实绩或未来承诺。"
+      ],
+      "sample": true
+    },
+    {
+      "id": "FD-14",
+      "name": "北辰黄金QDII（演示）",
+      "company": "北辰基金",
+      "aliases": [
+        "北辰黄金"
+      ],
+      "fund_type": "QDII",
+      "risk_level": "R3",
+      "return_1y": 9.0,
+      "return_3y": 6.2,
+      "max_drawdown": 12.0,
+      "sharpe": 0.5,
+      "management_fee": 0.8,
+      "size_yi": 8,
+      "manager": "韩辰",
+      "manager_tenure_years": 3,
+      "summary": "黄金主题 QDII 演示。",
+      "sales_cautions": [
+        "收益、回撤和夏普都是虚构演示，不能说成历史实绩或未来承诺。"
+      ],
+      "sample": true
+    },
+    {
+      "id": "FD-15",
+      "name": "拾光中证500指数（演示）",
+      "company": "拾光基金",
+      "aliases": [
+        "拾光中证500"
+      ],
+      "fund_type": "指数型",
+      "risk_level": "R4",
+      "return_1y": -2.1,
+      "return_3y": 2.4,
+      "max_drawdown": 26.0,
+      "sharpe": 0.3,
+      "management_fee": 0.5,
+      "size_yi": 28,
+      "manager": "钱光",
+      "manager_tenure_years": 7,
+      "summary": "中证500指数基金演示。",
+      "sales_cautions": [
+        "收益、回撤和夏普都是虚构演示，不能说成历史实绩或未来承诺。"
+      ],
+      "sample": true
+    },
+    {
+      "id": "FD-16",
+      "name": "衡石可转债混合（演示）",
+      "company": "衡石基金",
+      "aliases": [
+        "衡石可转债"
+      ],
+      "fund_type": "混合型",
+      "risk_level": "R3",
+      "return_1y": 4.5,
+      "return_3y": 5.5,
+      "max_drawdown": 11.0,
+      "sharpe": 0.64,
+      "management_fee": 1.0,
+      "size_yi": 16,
+      "manager": "吴石",
+      "manager_tenure_years": 6,
+      "summary": "可转债混合基金演示。",
+      "sales_cautions": [
+        "收益、回撤和夏普都是虚构演示，不能说成历史实绩或未来承诺。"
+      ],
+      "sample": true
+    },
+    {
+      "id": "FD-17",
+      "name": "澄安纯债债券（演示）",
+      "company": "澄安基金",
+      "aliases": [
+        "澄安纯债"
+      ],
+      "fund_type": "债券型",
+      "risk_level": "R2",
+      "return_1y": 3.1,
+      "return_3y": 3.4,
+      "max_drawdown": 1.5,
+      "sharpe": 1.6,
+      "management_fee": 0.3,
+      "size_yi": 45,
+      "manager": "周衡",
+      "manager_tenure_years": 11,
+      "summary": "纯债基金演示，经理任职最长之一。",
+      "sales_cautions": [
+        "收益、回撤和夏普都是虚构演示，不能说成历史实绩或未来承诺。"
+      ],
+      "sample": true
+    },
+    {
+      "id": "FD-18",
+      "name": "澜桥新能源股票（演示）",
+      "company": "澜桥基金",
+      "aliases": [
+        "澜桥新能源"
+      ],
+      "fund_type": "股票型",
+      "risk_level": "R5",
+      "return_1y": 22.0,
+      "return_3y": -1.2,
+      "max_drawdown": 40.0,
+      "sharpe": 0.35,
+      "management_fee": 1.5,
+      "size_yi": 6,
+      "manager": "陈桥",
+      "manager_tenure_years": 2,
+      "summary": "高波动新能源股票基金演示。",
+      "sales_cautions": [
+        "收益、回撤和夏普都是虚构演示，不能说成历史实绩或未来承诺。"
+      ],
+      "sample": true
+    }
+  ]
+}

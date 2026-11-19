@@ -24,7 +24,12 @@ def test_eval_set_covers_the_three_shapes():
 def test_perfect_score_is_one():
     rows = load_queries()
     perfect = [
-        {"intents": row["intents"], "needs_clarification": row["needs_clarification"]}
+        {
+            "intents": row["intents"],
+            "needs_clarification": row["needs_clarification"],
+            "domain": row.get("domain"),
+            "routes": row.get("routes"),
+        }
         for row in rows
     ]
     metrics = score(rows, perfect)
@@ -40,9 +45,11 @@ def test_rule_baseline_prints_failures():
         decision = classify_rule(row["query"])
         preds.append(
             {
-                "intents": decision.intents,
+                "intents": [] if decision.needs_clarification else decision.intents,
                 "needs_clarification": decision.needs_clarification,
                 "rationale": decision.rationale,
+                "domains": [] if decision.needs_clarification else decision.domains,
+                "routes": [f"{domain}:{intent}" for domain, intent in decision.effective_routes],
             }
         )
     metrics = score(rows, preds)

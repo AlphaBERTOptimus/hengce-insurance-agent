@@ -51,4 +51,21 @@ def test_ambiguous_question():
 def test_report_mentions_accuracy():
     html = _client().get("/report").text
     assert "意图评测" in html
-    assert "98.5%" in html or "98.4%" in html
+    assert "分领域准确率" in html
+    assert "98.5%" in html
+
+
+def test_fund_and_cross_domain():
+    client = _client()
+    fund = client.post("/api/chat", json={"message": "最大回撤低于5%的债券基金"}).json()
+    assert any(item["id"] == "fund" for item in fund["domains"])
+    assert [item["id"] for item in fund["intents"]] == ["product_screen"]
+    assert fund["products"]
+    assert all(item["domain"] == "fund" for item in fund["products"])
+    cross = client.post(
+        "/api/chat",
+        json={"message": "年缴保费低于5000的重疾险，以及规模超过50亿的债券基金"},
+    ).json()
+    pairs = {(item["domain"], item["intent"]) for item in cross["routes"]}
+    assert ("insurance", "product_screen") in pairs
+    assert ("fund", "product_screen") in pairs

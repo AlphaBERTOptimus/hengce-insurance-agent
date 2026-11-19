@@ -1,34 +1,32 @@
-const EXAMPLES = [
-  {
-    title: "产品洞见",
-    items: [
-      "澄安守护终身重疾险的等待期、免责和亮点是什么？",
-      "样本库里的意外险，保额和保费大概是什么水平？",
-    ],
-  },
-  {
-    title: "产品筛选",
-    items: [
-      "30岁能买、含豁免、保额不低于30万的终身重疾",
-      "保费最低的三款意外险",
-    ],
-  },
-  {
-    title: "业务流程",
-    items: [
-      "健康告知没填清楚会怎样？",
-      "卖年金险时哪些话不能说？",
-    ],
-  },
-  {
-    title: "多意图",
-    items: ["帮我找年缴保费低于5000的重疾险，再说说怎么买"],
-  },
-  {
-    title: "含糊，先追问",
-    items: ["这个怎么样？"],
-  },
-];
+const DOMAIN_EXAMPLES = {
+  auto: [
+    { title: "跨领域", items: ["帮我找近一年收益超过8%的股票基金，再说说银行理财的风险等级怎么配", "年缴保费低于5000的重疾险，以及规模超过50亿的债券基金"] },
+    { title: "保险", items: ["帮我找年缴保费低于5000的重疾险，再说说怎么买", "这个怎么样？"] },
+    { title: "基金", items: ["最大回撤低于5%的债券基金", "公募基金是不是都有冷静期？"] },
+    { title: "理财", items: ["风险等级R2及以下、期限不超过180天的理财", "资管新规之后理财还能不能保本？"] },
+  ],
+  insurance: [
+    { title: "产品洞见", items: ["澄安守护终身重疾险的等待期、免责和亮点是什么？", "样本库里的意外险，保额和保费大概是什么水平？"] },
+    { title: "产品筛选", items: ["30岁能买、含豁免、保额不低于30万的终身重疾", "保费最低的三款意外险"] },
+    { title: "业务流程", items: ["健康告知没填清楚会怎样？", "卖年金险时哪些话不能说？"] },
+    { title: "多意图", items: ["帮我找年缴保费低于5000的重疾险，再说说怎么买"] },
+    { title: "含糊，先追问", items: ["这个怎么样？"] },
+  ],
+  fund: [
+    { title: "产品洞见", items: ["澄安沪深300指数（演示）的回撤和夏普是多少？", "样本库里的债券基金近一年收益大概什么水平？"] },
+    { title: "产品筛选", items: ["近一年收益超过10%的股票基金", "最大回撤低于5%的债券基金", "夏普高于1的基金有哪些？"] },
+    { title: "业务流程", items: ["买基金前的风险评估要看什么？", "能不能对客户说这只基金保本？"] },
+    { title: "多意图", items: ["帮我找回撤低于3%的债基，再说说申购怎么确认"] },
+    { title: "含糊，先追问", items: ["债券基金怎么样"] },
+  ],
+  wealth: [
+    { title: "产品洞见", items: ["澜桥安享90天（演示）的业绩比较基准是多少？", "样本库里的R2理财业绩比较基准大概什么水平？"] },
+    { title: "产品筛选", items: ["风险等级R2及以下、期限不超过180天的理财", "业绩比较基准高于3%的封闭式理财"] },
+    { title: "业务流程", items: ["资管新规之后理财还能不能保本？", "卖理财什么时候要做双录？"] },
+    { title: "多意图", items: ["帮我找R2、期限90天以内的理财，再说说要不要双录"] },
+    { title: "含糊，先追问", items: ["这个理财怎么样"] },
+  ],
+};
 
 const ARG_LABEL = {
   categories: "险种",
@@ -62,20 +60,47 @@ const send = document.querySelector("#send");
 const inspector = document.querySelector("#inspector");
 const statusEl = document.querySelector("#status");
 let sessionId = sessionStorage.getItem("hengce-session") || "";
+let domain = sessionStorage.getItem("hengce-domain") || "auto";
 let busy = false;
 
-document.querySelector("#examples").innerHTML = EXAMPLES.map(
-  (group) => `
+const domainBar = document.querySelector("#domains");
+domainBar.innerHTML = [
+  ["auto", "自动"],
+  ["insurance", "保险"],
+  ["fund", "基金"],
+  ["wealth", "理财"],
+]
+  .map(([id, name]) => `<button type="button" data-domain="${id}" class="${id === domain ? "active" : ""}">${name}</button>`)
+  .join("");
+domainBar.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-domain]");
+  if (!button) return;
+  domain = button.dataset.domain;
+  sessionStorage.setItem("hengce-domain", domain);
+  for (const item of domainBar.querySelectorAll("button")) item.classList.toggle("active", item.dataset.domain === domain);
+  renderExamples();
+});
+
+function renderExamples() {
+  const groups = DOMAIN_EXAMPLES[domain] || DOMAIN_EXAMPLES.auto;
+  const placeholders = {
+    auto: "例如：年缴保费低于 5000 的重疾险，以及规模超过 50 亿的债券基金",
+    insurance: "例如：帮我找年缴保费低于 5000 的重疾险，再说说怎么买",
+    fund: "例如：最大回撤低于 5% 的债券基金",
+    wealth: "例如：风险等级 R2 及以下、期限不超过 180 天的理财",
+  };
+  input.placeholder = placeholders[domain] || placeholders.auto;
+  document.querySelector("#examples").innerHTML = groups
+    .map(
+      (group) => `
     <section class="group">
       <p>${group.title}</p>
-      ${group.items
-        .map(
-          (item) =>
-            `<button type="button" class="example" data-ask="${escapeHtml(item)}">${escapeHtml(item)}</button>`,
-        )
-        .join("")}
+      ${group.items.map((item) => `<button type="button" class="example" data-ask="${escapeHtml(item)}">${escapeHtml(item)}</button>`).join("")}
     </section>`,
-).join("");
+    )
+    .join("");
+}
+renderExamples();
 
 document.body.addEventListener("click", (event) => {
   const button = event.target.closest("[data-ask]");
@@ -121,11 +146,12 @@ renderInspector(null);
 async function loadMeta() {
   try {
     const payload = await (await fetch("/api/meta")).json();
-    const accuracy = Math.round(payload.baseline_accuracy * 1000) / 10;
-    const model = payload.llm
-      ? `模型 ${payload.model}`
-      : "未配置模型，当前是规则路由";
-    statusEl.textContent = `${model} · ${payload.product_count} 款虚构产品 · 规则基线 ${accuracy}%（${payload.baseline_correct}/${payload.eval_size}）`;
+    const model = payload.llm ? `模型 ${payload.model}` : "未配置模型，当前是规则路由";
+    const domains = payload.by_domain || {};
+    const bits = ["insurance", "fund", "wealth"]
+      .filter((key) => domains[key])
+      .map((key) => `${{ insurance: "保险", fund: "基金", wealth: "理财" }[key]} ${Math.round(domains[key].accuracy * 1000) / 10}%`);
+    statusEl.textContent = `${model} · 规则基线 ${bits.join(" / ")}`;
   } catch (error) {
     statusEl.textContent = "演示库暂时没有读到。";
   }
@@ -157,7 +183,7 @@ async function submit(raw) {
     const response = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message, session_id: sessionId || null }),
+      body: JSON.stringify({ message, session_id: sessionId || null, domain }),
     });
     if (!response.ok) throw new Error("服务没有返回结果");
     const payload = await response.json();
@@ -205,11 +231,11 @@ function appendPending() {
 function appendAssistant(payload) {
   const node = document.createElement("article");
   node.className = "bubble assistant";
-  const chips = payload.needs_clarification
-    ? `<span class="chip clarify">待澄清</span>`
-    : (payload.intents || [])
-        .map((item) => `<span class="chip ${chipClass(item.id)}">${escapeHtml(item.name)}</span>`)
-        .join("");
+  const routeChips = payload.needs_clarification
+    ? [`<span class="chip clarify">待澄清</span>`]
+    : (payload.routes && payload.routes.length ? payload.routes : (payload.intents || []).map((item) => ({ domain_name: "", intent_name: item.name, intent: item.id })))
+        .map((item) => `<span class="chip domain">${escapeHtml(item.domain_name || "")}</span><span class="chip ${chipClass(item.intent)}">${escapeHtml(item.intent_name)}</span>`);
+  const chips = Array.isArray(routeChips) ? routeChips.join("") : routeChips;
   node.innerHTML = `
     <div class="chips">${chips}</div>
     <div class="body">
@@ -264,8 +290,16 @@ function renderTools(tools) {
 function renderCards(products) {
   if (!products.length) return "";
   return `<div class="cards">${products
-    .map(
-      (product) => `
+    .map((product) => {
+      if (product.domain === "fund") return fundCard(product);
+      if (product.domain === "wealth") return wealthCard(product);
+      return insuranceCard(product);
+    })
+    .join("")}</div>`;
+}
+
+function insuranceCard(product) {
+  return `
       <article class="card">
         <div class="card-top"><span class="cat">${escapeHtml(product.category)}</span><span class="sample">样本</span></div>
         <h3>${escapeHtml(product.name)}</h3>
@@ -279,9 +313,41 @@ function renderCards(products) {
         </dl>
         <p class="basis">${escapeHtml(product.premium_basis || "")}</p>
         <button class="ask" type="button" data-ask="${escapeHtml(product.name)}">看这款详情</button>
-      </article>`,
-    )
-    .join("")}</div>`;
+      </article>`;
+}
+
+function fundCard(product) {
+  return `
+      <article class="card">
+        <div class="card-top"><span class="cat">${escapeHtml(product.fund_type)} · ${escapeHtml(product.risk_level)}</span><span class="sample">样本</span></div>
+        <h3>${escapeHtml(product.name)}</h3>
+        <p class="insurer">${escapeHtml(product.company || product.insurer)}</p>
+        <dl class="facts">
+          <div><dt>近一年</dt><dd>${product.return_1y}%</dd></div>
+          <div><dt>近三年</dt><dd>${product.return_3y}%</dd></div>
+          <div><dt>最大回撤</dt><dd>${product.max_drawdown}%</dd></div>
+          <div><dt>夏普</dt><dd>${product.sharpe}</dd></div>
+          <div><dt>管理费</dt><dd>${product.management_fee}%</dd></div>
+          <div><dt>规模</dt><dd>${product.size_yi} 亿 · 任职 ${product.manager_tenure_years} 年</dd></div>
+        </dl>
+        <p class="basis">${escapeHtml(product.premium_basis || "")}</p>
+      </article>`;
+}
+
+function wealthCard(product) {
+  return `
+      <article class="card">
+        <div class="card-top"><span class="cat">${escapeHtml(product.risk_grade)} · ${escapeHtml(product.open_type)}</span><span class="sample">样本</span></div>
+        <h3>${escapeHtml(product.name)}</h3>
+        <p class="insurer">${escapeHtml(product.issuer || product.insurer)}</p>
+        <dl class="facts">
+          <div><dt>期限</dt><dd>${product.term_days} 天</dd></div>
+          <div><dt>业绩比较基准</dt><dd>${product.benchmark_low}%–${product.benchmark_high}%</dd></div>
+          <div><dt>起投</dt><dd>${money(product.min_amount)} 元</dd></div>
+          <div><dt>类型</dt><dd>${escapeHtml(product.product_type || "")}</dd></div>
+        </dl>
+        <p class="basis">${escapeHtml(product.premium_basis || "业绩比较基准不是承诺收益")}</p>
+      </article>`;
 }
 
 function renderCites(passages) {

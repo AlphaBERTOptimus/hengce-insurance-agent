@@ -156,3 +156,62 @@ def search_kb(query: str, top_k: int = 4) -> dict:
 def reset_index() -> None:
     global _INDEX
     _INDEX = None
+
+
+def search_directory(query: str, directory, boosts, top_k: int = 4) -> dict:
+    """Search one domain's markdown folder. `boosts` maps phrases to a filename prefix."""
+    from pathlib import Path
+
+    passages: list[Passage] = []
+    folder = Path(directory)
+    for path in sorted(folder.glob("*.md")):
+        raw = path.read_text(encoding="utf-8")
+        parts = _HEADING.split(raw)
+        intro = parts[0].strip()
+        if intro:
+            title = "概述"
+            for line in intro.splitlines():
+                if line.startswith("# "):
+                    title = line[2:].strip()
+                    break
+            passages.append(Passage(path.name, title, intro))
+        for part in parts[1:]:
+            lines = part.strip().splitlines()
+            if not lines:
+                continue
+            title = lines[0].strip()
+            body = "\n".join(lines[1:]).strip()
+            passages.append(Passage(path.name, title, body or title))
+
+    def score(passage: Passage) -> float:
+        text = f"{passage.title}\n{passage.body}"
+        value = 0.0
+        for phrases, prefix in boosts:
+            if passage.doc.startswith(prefix) and any(phrase in query for phrase in phrases):
+                value += 8
+        q_grams = _bigrams(query)
+        p_grams = _bigrams(text)
+        if q_grams and p_grams:
+            value += len(q_grams & p_grams) / len(q_grams) * 3
+        return value
+
+    ranked = [(score(item), item) for item in passages]
+    ranked = [item for item in ranked if item[0] > 0]
+    ranked.sort(key=lambda item: item[0], reverse=True)
+    chosen = ranked[: max(1, top_k)]
+    return {
+        "ok": bool(chosen),
+        "type": "kb",
+        "query": query,
+        "passages": [
+            {
+                "doc": passage.doc,
+                "title": passage.title,
+                "excerpt": passage.excerpt(),
+                "score": round(value, 2),
+            }
+            for value, passage in chosen
+        ],
+        "sample": True,
+        "note": "段落来自演示知识库，不是法律意见。",
+    }

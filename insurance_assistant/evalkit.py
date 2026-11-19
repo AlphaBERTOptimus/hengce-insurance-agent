@@ -50,7 +50,7 @@ def score(rows: list[dict], predictions: list[dict]) -> dict:
         guessed = set(pred.get("intents") or [])
         gold_flag = bool(row["needs_clarification"])
         pred_flag = bool(pred.get("needs_clarification"))
-        hit = gold == guessed and gold_flag == pred_flag
+        hit = gold == guessed and gold_flag == pred_flag and _pairs(row) == _pairs(pred)
         exact += int(hit)
         if not gold and not guessed:
             jaccards.append(1.0)
@@ -84,6 +84,8 @@ def score(rows: list[dict], predictions: list[dict]) -> dict:
             "predicted_clarification": pred_flag,
             "rationale": pred.get("rationale") or "",
             "boundary": row.get("boundary") or "",
+            "expected_routes": sorted(_pairs(row)),
+            "predicted_routes": sorted(_pairs(pred)),
         }
         if hit and len(successes) < 8:
             successes.append(item)
@@ -108,6 +110,20 @@ def score(rows: list[dict], predictions: list[dict]) -> dict:
         "successes": successes,
         "labels": INTENT_LABELS,
     }
+
+
+def _pairs(item: dict) -> set[str]:
+    if item.get("needs_clarification"):
+        return set()
+    routes = item.get("routes") or []
+    if routes:
+        return {route if isinstance(route, str) else f"{route[0]}:{route[1]}" for route in routes}
+    intents = item.get("intents") or []
+    domains = item.get("domains")
+    if not domains:
+        single = item.get("domain")
+        domains = [single] if single else (["insurance"] if intents else [])
+    return {f"{domain}:{intent}" for domain in domains for intent in intents}
 
 
 def _prf(counts: dict) -> dict:

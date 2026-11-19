@@ -23,6 +23,7 @@ STATIC = Path(__file__).resolve().parent / "static"
 class ChatIn(BaseModel):
     message: str = Field(min_length=1, max_length=2000)
     session_id: str | None = None
+    domain: str | None = None
 
 
 class ResetIn(BaseModel):
@@ -56,12 +57,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "eval_size": profile["size"],
             "baseline_accuracy": base["accuracy"],
             "baseline_correct": base["correct"],
+            "by_domain": {
+                key: {
+                    "accuracy": item["accuracy"],
+                    "correct": item["correct"],
+                    "n": item["n"],
+                }
+                for key, item in (base.get("by_domain") or {}).items()
+            },
             "llm_accuracy": None if not llm else llm["metrics"]["accuracy"],
         }
 
     @app.post("/api/chat")
     async def chat(body: ChatIn) -> JSONResponse:
-        payload = await app.state.service.answer(body.message, body.session_id)
+        payload = await app.state.service.answer(body.message, body.session_id, body.domain)
         return JSONResponse(payload)
 
     @app.post("/api/session/reset")

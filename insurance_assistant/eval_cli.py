@@ -57,9 +57,11 @@ def _score_rule(rows: list[dict]) -> dict:
         decision = classify_rule(row["query"])
         predictions.append(
             {
-                "intents": decision.intents,
+                "intents": [] if decision.needs_clarification else decision.intents,
                 "needs_clarification": decision.needs_clarification,
                 "rationale": decision.rationale,
+                "domains": [] if decision.needs_clarification else decision.domains,
+                "routes": [f"{domain}:{intent}" for domain, intent in decision.effective_routes],
             }
         )
     return score(rows, predictions)
@@ -78,9 +80,11 @@ async def _score_model(settings, rows: list[dict]) -> tuple[dict, float]:
             decision = await classify_llm(settings, row["query"])
             print(f"[{index + 1}/{len(rows)}] {row['id']} {decision.effective_intents or '澄清'}", flush=True)
             return {
-                "intents": decision.intents,
+                "intents": [] if decision.needs_clarification else decision.intents,
                 "needs_clarification": decision.needs_clarification,
                 "rationale": decision.rationale,
+                "domains": [] if decision.needs_clarification else decision.domains,
+                "routes": [f"{domain}:{intent}" for domain, intent in decision.effective_routes],
             }
 
     predictions = await asyncio.gather(*(one(index, row) for index, row in enumerate(rows)))

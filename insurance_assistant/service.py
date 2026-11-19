@@ -13,17 +13,23 @@ from .factory import build_answer_agent
 from .prompts import answer_preamble
 from .rule_router import classify_rule
 from .schema import Decision
-from .toolbox import collect_passages, collect_products, execute_intents
+from .toolbox import collect_passages, collect_products, execute_intents, execute_routes
 
 _TOOL_TITLES = {
     "product_insight": "产品洞见",
     "screen_products": "产品筛选",
     "search_process_kb": "业务流程检索",
 }
-_INTENT_TOOL = {
-    "product_insight": "product_insight",
-    "product_screen": "screen_products",
-    "sales_process": "search_process_kb",
+_ROUTE_TOOL = {
+    ("insurance", "product_insight"): "product_insight",
+    ("insurance", "product_screen"): "screen_products",
+    ("insurance", "sales_process"): "search_process_kb",
+    ("fund", "product_insight"): "fund_insight",
+    ("fund", "product_screen"): "fund_screen",
+    ("fund", "sales_process"): "fund_process",
+    ("wealth", "product_insight"): "wealth_insight",
+    ("wealth", "product_screen"): "wealth_screen",
+    ("wealth", "sales_process"): "wealth_process",
 }
 
 
@@ -50,7 +56,12 @@ class ChatService:
         self.sessions[new_id] = Session()
         return new_id
 
-    async def answer(self, message: str, session_id: str | None = None) -> dict:
+    async def answer(
+        self,
+        message: str,
+        session_id: str | None = None,
+        domain: str | None = None,
+    ) -> dict:
         started = time.perf_counter()
         session_id, session = self.session(session_id)
         text = (message or "").strip()
@@ -72,7 +83,7 @@ class ChatService:
             text = text[:2000]
 
         history = list(session.messages)
-        decision, router_note = await self._route(text, history)
+        decision, router_note = await self._route(text, history, domain)
         intents = decision.effective_intents
 
         if decision.needs_clarification:
@@ -88,23 +99,25 @@ class ChatService:
         mode = decision.router
         if self.settings.llm_enabled and decision.router == "llm":
             try:
-                answer, traces = await self._agent_answer(session, text, history, intents)
+                answer, traces = await self._agent_answer(session, text, history, decision)
                 called = {item["name"] for item in traces if item.get("ok")}
                 missing = [
-                    _INTENT_TOOL[item] for item in intents if _INTENT_TOOL[item] not in called
+                    _ROUTE_TOOL[(domain, intent)]
+                    for domain, intent in decision.effective_routes
+                    if _ROUTE_TOOL[(domain, intent)] not in called
                 ]
                 if missing:
-                    traces = execute_intents(intents, text)
+                    traces = _run_tools(decision, text)
                     answer = compose(decision, traces)
                     mode = "fallback"
                     router_note = (router_note + " 模型未调用完整工具，已改用结构化结果。").strip()
             except Exception as exc:  # noqa: BLE001 - demo must keep answering
-                traces = execute_intents(intents, text)
+                traces = _run_tools(decision, text)
                 answer = compose(decision, traces)
                 mode = "fallback"
                 router_note = f"模型作答失败（{exc.__class__.__name__}），已改用结构化工具。"
         else:
-            traces = execute_intents(intents, text)
+            traces = _run_tools(decision, text)
             answer = compose(decision, traces)
             mode = "rule" if decision.router == "rule" else mode
 
@@ -117,21 +130,24 @@ class ChatService:
         payload["router"] = mode
         return payload
 
-    async def _route(self, query: str, history: list[dict]) -> tuple[Decision, str]:
+    async def _route(
+        self,
+        query: str,
+        history: list[dict],
+        domain: str | None,
+    ) -> tuple[Decision, str]:
+        user_history = [item["content"] for item in history if item["role"] == "user"]
         if not self.settings.llm_enabled:
-            return classify_rule(query, [item["content"] for item in history if item["role"] == "user"]), ""
+            return classify_rule(query, user_history, domain_lock=domain), ""
         try:
             from .llm_router import classify_llm
 
-            decision = await classify_llm(self.settings, query, history)
+            decision = await classify_llm(self.settings, query, history, domain_lock=domain)
             if decision.needs_clarification and not decision.clarifying_question:
-                decision.clarifying_question = "您想查具体产品、按条件筛选，还是问投保和合规流程？"
+                decision.clarifying_question = "您想查具体产品、按条件筛选，还是问购买和合规？"
             return decision, ""
         except Exception as exc:  # noqa: BLE001
-            decision = classify_rule(
-                query,
-                [item["content"] for item in history if item["role"] == "user"],
-            )
+            decision = classify_rule(query, user_history, domain_lock=domain)
             decision.router = "fallback"
             return decision, f"模型路由失败（{exc.__class__.__name__}），已改用规则路由。"
 
@@ -140,16 +156,21 @@ class ChatService:
         session: Session,
         query: str,
         history: list[dict],
-        intents: list[str],
+        decision: Decision,
     ) -> tuple[str, list[dict]]:
         from agentscope.event import EventType
         from agentscope.message import AssistantMsg, Msg, UserMsg
 
+        routes = decision.effective_routes or [
+            ("insurance", intent) for intent in decision.effective_intents
+        ]
         if session.agent is None:
             session.agent = build_answer_agent(self.settings)
             _seed(session.agent, history)
-        session.agent.state.tool_context.activated_groups = list(intents)
-        wrapped = answer_preamble(intents) + "\n" + query
+        session.agent.state.tool_context.activated_groups = [
+            f"{domain}_{intent}" for domain, intent in routes
+        ]
+        wrapped = answer_preamble(routes) + "\n" + query
         chunks: list[str] = []
         final: Msg | None = None
         async for event in session.agent.reply_stream(
@@ -178,6 +199,13 @@ class ChatService:
         session.messages.append({"role": "user", "content": query})
         session.messages.append({"role": "assistant", "content": answer})
         session.messages = session.messages[-16:]
+
+
+def _run_tools(decision: Decision, text: str) -> list[dict]:
+    routes = decision.effective_routes
+    if routes:
+        return execute_routes(routes, text)
+    return execute_intents(decision.effective_intents, text)
 
 
 def _seed(agent, history: list[dict]) -> None:
@@ -258,6 +286,8 @@ def _payload(
         "session_id": session_id,
         "answer": answer,
         "intents": decision.labels(),
+        "domains": decision.domain_labels(),
+        "routes": decision.route_labels(),
         "needs_clarification": decision.needs_clarification,
         "clarifying_question": decision.clarifying_question if decision.needs_clarification else "",
         "confidence": decision.confidence,

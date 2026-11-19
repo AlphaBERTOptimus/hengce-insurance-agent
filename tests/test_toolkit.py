@@ -17,13 +17,23 @@ def test_each_intent_has_a_tool_and_a_skill():
     )
     agent = build_answer_agent(settings)
     names = [group.name for group in agent.toolkit.tool_groups]
-    assert names == ["basic", "product_insight", "product_screen", "sales_process"]
+    assert names[0] == "basic"
+    assert "insurance_product_insight" in names
+    assert "fund_product_screen" in names
+    assert "wealth_sales_process" in names
+    assert len(names) == 10
     text = asyncio.run(
         agent.toolkit.get_skill_instructions(
-            ["product_insight", "product_screen", "sales_process"]
+            [
+                "insurance_product_insight",
+                "insurance_product_screen",
+                "insurance_sales_process",
+                "fund_product_insight",
+                "wealth_product_insight",
+            ]
         )
     )
     assert text is not None
     assert "product-insight" in text
-    assert "product-screen" in text
-    assert "sales-process" in text
+    assert "fund-product-insight" in text
+    assert "wealth-product-insight" in text
