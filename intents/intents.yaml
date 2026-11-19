@@ -1,0 +1,117 @@
+version: 1
+intents:
+  - id: product_insight
+    name: 产品洞见
+    tool: product_insight
+    skill: product-insight
+    description: >
+      用户点名演示库中的某款或某几款产品，想看保额、保费口径、等待期、免责、亮点或领取方式；
+      或者不问具体阈值，而要某险种在样本库里的整体水平、差异和数量。
+  - id: product_screen
+    name: 产品筛选
+    tool: screen_products
+    skill: product-screen
+    description: >
+      用户给出可以计算的条件：险种、年缴保费上下限、保额、投保年龄、等待期、是否豁免、保障期限，
+      或要求按保费排序、只要前几款。筛选必须走工具，不能靠模型记忆。
+  - id: sales_process
+    name: 产品业务流程
+    tool: search_process_kb
+    skill: sales-process
+    description: >
+      用户问怎么买、投保和核保步骤、健康告知、犹豫期和退保、理赔材料，
+      或销售合规：可回溯、双录、适当性、信息披露、不得承诺收益和误导。
+
+clarify_policy: |
+  必须澄清，且三个意图都标为 false 的情况：
+  - 寒暄、帮我看看、这个怎么样、哪个好、推荐一个，且当前句和最近对话里都没有产品名或险种。
+  - 只说便宜、性价比、推荐，但没有险种。
+  - 只说了保险公司，没有具体产品，也没有筛选条件。
+  - 只有险种加上「怎么样 / 好不好」，没有对比维度，也没有数值条件。
+  不要澄清的情况：
+  - 「怎么买」「健康告知」「犹豫期」「理赔」「双录」本身就是业务流程。
+  - 「年缴保费低于某数的某险种」条件已经够筛，不要再追问。
+  - 最近对话里已经出现产品名时，「这款」沿用该产品，不算含糊。
+  多意图：同一句里既筛选又问流程，或既点名产品又问合规，要同时标 true。
+
+few_shots:
+  - query: 澜桥安心终身重疾险的免责有哪些
+    intents: [product_insight]
+    needs_clarification: false
+    why: 点名产品问免责，属于产品洞见
+    clarifying_question: ""
+  - query: 样本库里年金险的交费水平差多少
+    intents: [product_insight]
+    needs_clarification: false
+    why: 问某险种在样本库中的整体水平
+    clarifying_question: ""
+  - query: 锦川高端医疗险和澄安中端医疗险差在哪
+    intents: [product_insight]
+    needs_clarification: false
+    why: 比较两款点名产品
+    clarifying_question: ""
+  - query: 年保费不超过2000的医疗险
+    intents: [product_screen]
+    needs_clarification: false
+    why: 有险种和保费上限，属于筛选
+    clarifying_question: ""
+  - query: 给8岁孩子筛保额20万以上的意外险
+    intents: [product_screen]
+    needs_clarification: false
+    why: 有年龄、保额和险种
+    clarifying_question: ""
+  - query: 含豁免并且等待期不超过90天的重疾，按保费排序
+    intents: [product_screen]
+    needs_clarification: false
+    why: 多个可计算条件，属于筛选
+    clarifying_question: ""
+  - query: 投保流程走到缴费之后还要做什么
+    intents: [sales_process]
+    needs_clarification: false
+    why: 在问承保步骤
+    clarifying_question: ""
+  - query: 犹豫期内可以全额退吗
+    intents: [sales_process]
+    needs_clarification: false
+    why: 在问犹豫期规则
+    clarifying_question: ""
+  - query: 出险第一时间要做什么
+    intents: [sales_process]
+    needs_clarification: false
+    why: 在问理赔报案
+    clarifying_question: ""
+  - query: 帮我找保费低一些的重疾险，再讲讲双录
+    intents: [product_screen, sales_process]
+    needs_clarification: false
+    why: 既要按保费筛选，又问双录
+    clarifying_question: ""
+  - query: 望舒快返年金（演示）是什么产品？销售时能承诺收益吗
+    intents: [product_insight, sales_process]
+    needs_clarification: false
+    why: 点名产品，同时问能否承诺收益
+    clarifying_question: ""
+  - query: 50万保额、预算5000以内的终身重疾，健康告知会问什么
+    intents: [product_screen, sales_process]
+    needs_clarification: false
+    why: 有筛选条件，又问健康告知
+    clarifying_question: ""
+  - query: 这个如何
+    intents: []
+    needs_clarification: true
+    why: 没有产品或险种，指代不明
+    clarifying_question: 您指的是哪一款产品？
+  - query: 给点建议
+    intents: []
+    needs_clarification: true
+    why: 没有险种、预算或流程主题
+    clarifying_question: 想看哪一类，预算大概多少？
+  - query: 有没有便宜点的
+    intents: []
+    needs_clarification: true
+    why: 想筛选但没说险种
+    clarifying_question: 想看重疾险、医疗险、寿险、意外险还是年金险？
+  - query: 在吗
+    intents: []
+    needs_clarification: true
+    why: 只是寒暄
+    clarifying_question: 您想查产品、筛选，还是问投保流程？

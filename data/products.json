@@ -1,0 +1,1091 @@
+{
+  "schema_version": "1.0",
+  "dataset": "sample",
+  "disclaimer": "全部为虚构演示产品。公司名、产品名和数字都不是真实在售产品，可按同一字段替换成公开产品资料。",
+  "premium_field": "annual_premium 是该产品 premium_basis 所描述人群的演示价格。premium_mode=single 表示趸交，年缴筛选默认排除。",
+  "categories": {
+    "重疾险": 7,
+    "医疗险": 6,
+    "寿险": 4,
+    "意外险": 5,
+    "年金险": 5
+  },
+  "products": [
+    {
+      "sample": true,
+      "premium_mode": "annual",
+      "coverage_amount_wan": 50,
+      "sales_cautions": [
+        "演示数字不能说成市场最低价或保证收益。"
+      ],
+      "id": "CI-01",
+      "name": "澄安守护终身重疾险",
+      "insurer": "澄安人寿",
+      "category": "重疾险",
+      "aliases": [
+        "澄安守护"
+      ],
+      "annual_premium": 4680,
+      "premium_basis": "30岁男性、50万保额、20年交的演示年缴保费",
+      "reference_profile": {
+        "age": 30,
+        "gender": "男",
+        "pay_years": 20
+      },
+      "min_issue_age": 0,
+      "max_issue_age": 55,
+      "coverage_period": "终身",
+      "pay_period": "20年交",
+      "waiting_days": 90,
+      "waiver": true,
+      "coverage_summary": "终身重疾一次赔付基本保额，轻症额外赔付，含投保人豁免。",
+      "highlights": [
+        "110种重疾赔100%基本保额",
+        "60种轻症赔30%",
+        "含投保人豁免"
+      ],
+      "exclusions": [
+        "投保前已患的重大疾病",
+        "故意行为与违法犯罪",
+        "遗传性疾病（演示表述）"
+      ],
+      "suitable_for": "想用中等预算锁定终身重疾保额的家庭经济支柱"
+    },
+    {
+      "sample": true,
+      "premium_mode": "annual",
+      "coverage_amount_wan": 30,
+      "sales_cautions": [
+        "演示数字不能说成市场最低价或保证收益。"
+      ],
+      "id": "CI-02",
+      "name": "澜桥安心终身重疾险",
+      "insurer": "澜桥保险",
+      "category": "重疾险",
+      "aliases": [
+        "澜桥安心"
+      ],
+      "annual_premium": 3920,
+      "premium_basis": "30岁男性、30万保额、20年交的演示年缴保费",
+      "reference_profile": {
+        "age": 30,
+        "gender": "男",
+        "pay_years": 20
+      },
+      "min_issue_age": 0,
+      "max_issue_age": 50,
+      "coverage_period": "终身",
+      "pay_period": "20年交",
+      "waiting_days": 90,
+      "waiver": true,
+      "coverage_summary": "保额较低的终身重疾，重疾赔付一次，含投保人豁免。",
+      "highlights": [
+        "重疾一次赔",
+        "轻症赔20%",
+        "含投保人豁免"
+      ],
+      "exclusions": [
+        "投保前已患的重大疾病",
+        "酒后驾驶",
+        "战争与核辐射（演示表述）"
+      ],
+      "suitable_for": "预算更紧、仍希望覆盖终身的投保人"
+    },
+    {
+      "sample": true,
+      "premium_mode": "annual",
+      "coverage_amount_wan": 30,
+      "sales_cautions": [
+        "不要把0岁费率说成30岁成人也能按此价格投保。",
+        "等待期180天，不能说成马上生效。"
+      ],
+      "id": "CI-03",
+      "name": "青禾童安重疾险",
+      "insurer": "青禾健康险",
+      "category": "重疾险",
+      "aliases": [
+        "青禾童安"
+      ],
+      "annual_premium": 1860,
+      "premium_basis": "0岁男孩、30万保额、20年交的演示年缴保费，不是成人费率",
+      "reference_profile": {
+        "age": 0,
+        "gender": "男",
+        "pay_years": 20
+      },
+      "min_issue_age": 0,
+      "max_issue_age": 17,
+      "coverage_period": "至30周岁",
+      "pay_period": "20年交",
+      "waiting_days": 180,
+      "waiver": false,
+      "coverage_summary": "只承保少儿、保障到30周岁的定期重疾，等待期较长，不含豁免。",
+      "highlights": [
+        "少儿特定疾病额外赔",
+        "保障至30周岁",
+        "杠杆较高的少儿方案"
+      ],
+      "exclusions": [
+        "先天性疾病（演示表述）",
+        "投保前已确诊疾病",
+        "故意行为"
+      ],
+      "suitable_for": "为0到17岁儿童准备一笔定期重疾保额的家庭"
+    },
+    {
+      "sample": true,
+      "premium_mode": "annual",
+      "coverage_amount_wan": 50,
+      "sales_cautions": [
+        "演示数字不能说成市场最低价或保证收益。"
+      ],
+      "id": "CI-04",
+      "name": "锦川多次赔终身重疾险",
+      "insurer": "锦川人寿",
+      "category": "重疾险",
+      "aliases": [
+        "锦川多次赔"
+      ],
+      "annual_premium": 7360,
+      "premium_basis": "30岁男性、50万保额、20年交的演示年缴保费",
+      "reference_profile": {
+        "age": 30,
+        "gender": "男",
+        "pay_years": 20
+      },
+      "min_issue_age": 0,
+      "max_issue_age": 50,
+      "coverage_period": "终身",
+      "pay_period": "20年交",
+      "waiting_days": 90,
+      "waiver": true,
+      "coverage_summary": "重疾分组多次赔付的终身产品，保费显著高于单次赔方案。",
+      "highlights": [
+        "重疾分3组最多赔3次",
+        "间隔期180天（演示）",
+        "含投保人豁免"
+      ],
+      "exclusions": [
+        "投保前已患的重大疾病",
+        "故意行为",
+        "艾滋病相关约定除外情形（演示表述）"
+      ],
+      "suitable_for": "预算充足、在意多次重疾赔付的家庭"
+    },
+    {
+      "sample": true,
+      "premium_mode": "annual",
+      "coverage_amount_wan": 20,
+      "sales_cautions": [
+        "演示数字不能说成市场最低价或保证收益。"
+      ],
+      "id": "CI-05",
+      "name": "望舒优选定期重疾险",
+      "insurer": "望舒寿险",
+      "category": "重疾险",
+      "aliases": [
+        "望舒优选"
+      ],
+      "annual_premium": 2450,
+      "premium_basis": "30岁男性、20万保额、20年交、保至70周岁的演示年缴保费",
+      "reference_profile": {
+        "age": 30,
+        "gender": "男",
+        "pay_years": 20
+      },
+      "min_issue_age": 18,
+      "max_issue_age": 50,
+      "coverage_period": "至70周岁",
+      "pay_period": "20年交",
+      "waiting_days": 90,
+      "waiver": false,
+      "coverage_summary": "保到70周岁的定期重疾，保额和保费都偏低，不含豁免。",
+      "highlights": [
+        "定期杠杆",
+        "保至70周岁",
+        "健康告知相对简化（演示）"
+      ],
+      "exclusions": [
+        "投保前已患的重大疾病",
+        "故意自伤",
+        "酒后驾驶"
+      ],
+      "suitable_for": "只想覆盖工作年限、不追求终身的成年人"
+    },
+    {
+      "sample": true,
+      "premium_mode": "annual",
+      "coverage_amount_wan": 40,
+      "sales_cautions": [
+        "附加住院津贴未计入演示年缴，不能合并报价。"
+      ],
+      "id": "CI-06",
+      "name": "北辰银保终身重疾险",
+      "insurer": "北辰养老",
+      "category": "重疾险",
+      "aliases": [
+        "北辰银保"
+      ],
+      "annual_premium": 5480,
+      "premium_basis": "30岁男性、40万保额、20年交的演示年缴保费",
+      "reference_profile": {
+        "age": 30,
+        "gender": "男",
+        "pay_years": 20
+      },
+      "min_issue_age": 0,
+      "max_issue_age": 55,
+      "coverage_period": "终身",
+      "pay_period": "20年交",
+      "waiting_days": 90,
+      "waiver": true,
+      "coverage_summary": "银行渠道演示用的终身重疾，保额40万，含投保人豁免。",
+      "highlights": [
+        "终身保障",
+        "含投保人豁免",
+        "可附加演示用的住院津贴（未计入年缴）"
+      ],
+      "exclusions": [
+        "投保前已患的重大疾病",
+        "遗传性疾病（演示表述）",
+        "故意行为"
+      ],
+      "suitable_for": "希望在银行网点一次讲清的终身重疾客户"
+    },
+    {
+      "sample": true,
+      "premium_mode": "annual",
+      "coverage_amount_wan": 50,
+      "sales_cautions": [
+        "演示数字不能说成市场最低价或保证收益。"
+      ],
+      "id": "CI-07",
+      "name": "拾光定期重疾险",
+      "insurer": "拾光保险",
+      "category": "重疾险",
+      "aliases": [
+        "拾光定期重疾"
+      ],
+      "annual_premium": 3180,
+      "premium_basis": "30岁男性、50万保额、20年交、保至70周岁的演示年缴保费",
+      "reference_profile": {
+        "age": 30,
+        "gender": "男",
+        "pay_years": 20
+      },
+      "min_issue_age": 18,
+      "max_issue_age": 55,
+      "coverage_period": "至70周岁",
+      "pay_period": "20年交",
+      "waiting_days": 90,
+      "waiver": false,
+      "coverage_summary": "50万保额、保至70周岁的定期重疾，年缴低于同保额终身方案。",
+      "highlights": [
+        "50万保额",
+        "保至70周岁",
+        "不含豁免所以保费更低"
+      ],
+      "exclusions": [
+        "投保前已患的重大疾病",
+        "故意行为",
+        "药物滥用（演示表述）"
+      ],
+      "suitable_for": "要高保额、接受保障到70岁为止的成年人"
+    },
+    {
+      "sample": true,
+      "premium_mode": "annual",
+      "coverage_amount_wan": 200,
+      "sales_cautions": [
+        "一年期产品不能说成保证续保终身，除非条款写明。"
+      ],
+      "id": "HI-01",
+      "name": "青禾百万医疗险",
+      "insurer": "青禾健康险",
+      "category": "医疗险",
+      "aliases": [
+        "青禾百万"
+      ],
+      "annual_premium": 428,
+      "premium_basis": "30岁男性、有社保、首年演示保费",
+      "reference_profile": {
+        "age": 30,
+        "gender": "男",
+        "pay_years": 1
+      },
+      "min_issue_age": 0,
+      "max_issue_age": 60,
+      "coverage_period": "1年",
+      "pay_period": "1年交",
+      "waiting_days": 30,
+      "waiver": false,
+      "coverage_summary": "一年期百万医疗，住院医疗保额200万，保证续保以条款演示为准。",
+      "highlights": [
+        "一般医疗200万",
+        "重疾绿通（演示服务）",
+        "有社保费率"
+      ],
+      "exclusions": [
+        "美容整形",
+        "既往症",
+        "高风险运动（演示表述）"
+      ],
+      "suitable_for": "已有社保、想补住院大额费用的个人"
+    },
+    {
+      "sample": true,
+      "premium_mode": "annual",
+      "coverage_amount_wan": 200,
+      "sales_cautions": [
+        "演示数字不能说成市场最低价或保证收益。"
+      ],
+      "id": "HI-02",
+      "name": "澄安中端医疗险",
+      "insurer": "澄安人寿",
+      "category": "医疗险",
+      "aliases": [
+        "澄安中端"
+      ],
+      "annual_premium": 2860,
+      "premium_basis": "30岁男性、有社保、含特需部的首年演示保费",
+      "reference_profile": {
+        "age": 30,
+        "gender": "男",
+        "pay_years": 1
+      },
+      "min_issue_age": 0,
+      "max_issue_age": 55,
+      "coverage_period": "1年",
+      "pay_period": "1年交",
+      "waiting_days": 30,
+      "waiver": false,
+      "coverage_summary": "覆盖特需部和部分私立医院的一年期中端医疗。",
+      "highlights": [
+        "特需部",
+        "住院垫付（演示服务）",
+        "免赔额5千（演示）"
+      ],
+      "exclusions": [
+        "牙科保健",
+        "既往症",
+        "生育相关（演示表述）"
+      ],
+      "suitable_for": "在意住院环境和特需部的城市家庭"
+    },
+    {
+      "sample": true,
+      "premium_mode": "annual",
+      "coverage_amount_wan": 100,
+      "sales_cautions": [
+        "168元是演示保费，不能说成报销所有医疗费。免赔额以内不赔。"
+      ],
+      "id": "HI-03",
+      "name": "衡石惠民保医疗险",
+      "insurer": "衡石财险",
+      "category": "医疗险",
+      "aliases": [
+        "衡石惠民"
+      ],
+      "annual_premium": 168,
+      "premium_basis": "不限年龄段的演示统一保费，带病可投规则见演示说明",
+      "reference_profile": {
+        "age": 30,
+        "gender": "不限",
+        "pay_years": 1
+      },
+      "min_issue_age": 0,
+      "max_issue_age": 65,
+      "coverage_period": "1年",
+      "pay_period": "1年交",
+      "waiting_days": 30,
+      "waiver": false,
+      "coverage_summary": "低保费、保额100万的普惠型一年期医疗，免赔额较高。",
+      "highlights": [
+        "保费168元",
+        "免赔额2万（演示）",
+        "投保年龄放到65岁"
+      ],
+      "exclusions": [
+        "美容",
+        "既往症中已列明的责任除外（演示）",
+        "故意行为"
+      ],
+      "suitable_for": "预算很低、能接受高免赔额的客户"
+    },
+    {
+      "sample": true,
+      "premium_mode": "annual",
+      "coverage_amount_wan": 20,
+      "sales_cautions": [
+        "不能说成百万医疗，保额只有20万且不含社保外。"
+      ],
+      "id": "HI-04",
+      "name": "澜桥住院医疗险",
+      "insurer": "澜桥保险",
+      "category": "医疗险",
+      "aliases": [
+        "澜桥住院"
+      ],
+      "annual_premium": 1320,
+      "premium_basis": "30岁男性、社保内住院的首年演示保费",
+      "reference_profile": {
+        "age": 30,
+        "gender": "男",
+        "pay_years": 1
+      },
+      "min_issue_age": 0,
+      "max_issue_age": 60,
+      "coverage_period": "1年",
+      "pay_period": "1年交",
+      "waiting_days": 90,
+      "waiver": false,
+      "coverage_summary": "只保社保内住院、保额20万，等待期90天，比百万医疗更窄。",
+      "highlights": [
+        "社保内住院",
+        "0免赔（演示）",
+        "等待期90天"
+      ],
+      "exclusions": [
+        "社保外费用",
+        "门诊",
+        "既往症"
+      ],
+      "suitable_for": "只想补社保内住院自付部分的客户"
+    },
+    {
+      "sample": true,
+      "premium_mode": "annual",
+      "coverage_amount_wan": 600,
+      "sales_cautions": [
+        "16800元是35岁演示价，不能说成全家统一价格。"
+      ],
+      "id": "HI-05",
+      "name": "锦川高端医疗险",
+      "insurer": "锦川人寿",
+      "category": "医疗险",
+      "aliases": [
+        "锦川高端"
+      ],
+      "annual_premium": 16800,
+      "premium_basis": "35岁男性、含昂贵医院的首年演示保费",
+      "reference_profile": {
+        "age": 35,
+        "gender": "男",
+        "pay_years": 1
+      },
+      "min_issue_age": 18,
+      "max_issue_age": 50,
+      "coverage_period": "1年",
+      "pay_period": "1年交",
+      "waiting_days": 30,
+      "waiver": false,
+      "coverage_summary": "覆盖昂贵私立和境外指定医院的一年期高端医疗。",
+      "highlights": [
+        "保额600万",
+        "私立与境外医院（演示清单）",
+        "直付服务"
+      ],
+      "exclusions": [
+        "试验性治疗",
+        "既往症",
+        "未列明地区"
+      ],
+      "suitable_for": "预算高、需要私立或跨境就医的客户"
+    },
+    {
+      "sample": true,
+      "premium_mode": "annual",
+      "coverage_amount_wan": 2,
+      "sales_cautions": [
+        "限额2万，不能说成大病都能报。"
+      ],
+      "id": "HI-06",
+      "name": "望舒门急诊医疗险",
+      "insurer": "望舒寿险",
+      "category": "医疗险",
+      "aliases": [
+        "望舒门急诊"
+      ],
+      "annual_premium": 960,
+      "premium_basis": "30岁男性、门急诊年度限额2万的首年演示保费",
+      "reference_profile": {
+        "age": 30,
+        "gender": "男",
+        "pay_years": 1
+      },
+      "min_issue_age": 0,
+      "max_issue_age": 55,
+      "coverage_period": "1年",
+      "pay_period": "1年交",
+      "waiting_days": 30,
+      "waiver": false,
+      "coverage_summary": "只保门急诊、年度限额2万元，不替代百万医疗。",
+      "highlights": [
+        "门急诊",
+        "年度限额2万",
+        "小额高频"
+      ],
+      "exclusions": [
+        "住院",
+        "牙科美容",
+        "体检"
+      ],
+      "suitable_for": "经常看门诊、已另有住院医疗的客户"
+    },
+    {
+      "sample": true,
+      "premium_mode": "annual",
+      "coverage_amount_wan": 100,
+      "sales_cautions": [
+        "等待期只针对疾病身故，讲解时不要说成所有身故都不赔。"
+      ],
+      "id": "LI-01",
+      "name": "澄安定期寿险",
+      "insurer": "澄安人寿",
+      "category": "寿险",
+      "aliases": [
+        "澄安定期寿险"
+      ],
+      "annual_premium": 860,
+      "premium_basis": "30岁男性、100万保额、保至60周岁、20年交的演示年缴",
+      "reference_profile": {
+        "age": 30,
+        "gender": "男",
+        "pay_years": 20
+      },
+      "min_issue_age": 18,
+      "max_issue_age": 50,
+      "coverage_period": "至60周岁",
+      "pay_period": "20年交",
+      "waiting_days": 180,
+      "waiver": false,
+      "coverage_summary": "保至60周岁的定期寿险，疾病身故有180天等待期，意外身故无等待期（演示）。",
+      "highlights": [
+        "100万身故保额",
+        "杠杆高",
+        "保至60周岁"
+      ],
+      "exclusions": [
+        "两年内自杀",
+        "故意犯罪",
+        "等待期内疾病身故"
+      ],
+      "suitable_for": "家庭负债期需要高额身故保障的成年人"
+    },
+    {
+      "sample": true,
+      "premium_mode": "annual",
+      "coverage_amount_wan": 200,
+      "sales_cautions": [
+        "演示数字不能说成市场最低价或保证收益。"
+      ],
+      "id": "LI-02",
+      "name": "望舒定寿优享",
+      "insurer": "望舒寿险",
+      "category": "寿险",
+      "aliases": [
+        "望舒定寿"
+      ],
+      "annual_premium": 1460,
+      "premium_basis": "30岁男性、200万保额、保至70周岁、20年交的演示年缴",
+      "reference_profile": {
+        "age": 30,
+        "gender": "男",
+        "pay_years": 20
+      },
+      "min_issue_age": 18,
+      "max_issue_age": 55,
+      "coverage_period": "至70周岁",
+      "pay_period": "20年交",
+      "waiting_days": 180,
+      "waiver": false,
+      "coverage_summary": "保额200万、保至70周岁的定期寿险。",
+      "highlights": [
+        "200万保额",
+        "保至70周岁",
+        "可选免体检额（演示）"
+      ],
+      "exclusions": [
+        "两年内自杀",
+        "故意犯罪",
+        "等待期内疾病身故"
+      ],
+      "suitable_for": "希望身故保障拉长到70岁的家庭支柱"
+    },
+    {
+      "sample": true,
+      "premium_mode": "annual",
+      "coverage_amount_wan": null,
+      "sales_cautions": [
+        "不得把演示利率说成保证收益或存款利率。",
+        "减保规则以条款为准，不能承诺随时足额取出。"
+      ],
+      "id": "LI-03",
+      "name": "锦川增额终身寿（演示）",
+      "insurer": "锦川人寿",
+      "category": "寿险",
+      "aliases": [
+        "锦川增额终身寿"
+      ],
+      "annual_premium": 20000,
+      "premium_basis": "30岁男性、10年交、年交2万元的演示计划，现价增长不是承诺",
+      "reference_profile": {
+        "age": 30,
+        "gender": "男",
+        "pay_years": 10
+      },
+      "min_issue_age": 0,
+      "max_issue_age": 65,
+      "coverage_period": "终身",
+      "pay_period": "10年交",
+      "waiting_days": 0,
+      "waiver": false,
+      "coverage_summary": "增额终身寿演示计划。身故保额和现金价值按演示利率增长，不是保证收益。",
+      "highlights": [
+        "保额逐年递增（演示）",
+        "可减保取现（演示规则）",
+        "终身有效"
+      ],
+      "exclusions": [
+        "两年内自杀",
+        "故意犯罪"
+      ],
+      "suitable_for": "有长期储蓄需求、能接受利益演示不等于承诺的客户"
+    },
+    {
+      "sample": true,
+      "premium_mode": "annual",
+      "coverage_amount_wan": 20,
+      "sales_cautions": [
+        "满期给付不是额外再送的收益，不要说成本金加高利息。"
+      ],
+      "id": "LI-04",
+      "name": "北辰两全保险（演示）",
+      "insurer": "北辰养老",
+      "category": "寿险",
+      "aliases": [
+        "北辰两全"
+      ],
+      "annual_premium": 6000,
+      "premium_basis": "30岁男性、20万保额、10年交、保至70周岁的演示年缴",
+      "reference_profile": {
+        "age": 30,
+        "gender": "男",
+        "pay_years": 10
+      },
+      "min_issue_age": 0,
+      "max_issue_age": 55,
+      "coverage_period": "至70周岁",
+      "pay_period": "10年交",
+      "waiting_days": 180,
+      "waiver": false,
+      "coverage_summary": "满期给付与身故给付二选一的两全演示产品，满期金以条款为准。",
+      "highlights": [
+        "满期给付（演示）",
+        "身故保障",
+        "保至70周岁"
+      ],
+      "exclusions": [
+        "两年内自杀",
+        "故意犯罪",
+        "等待期内疾病身故"
+      ],
+      "suitable_for": "既要到期返还演示、又要身故责任的客户"
+    },
+    {
+      "sample": true,
+      "premium_mode": "annual",
+      "coverage_amount_wan": 50,
+      "sales_cautions": [
+        "疾病住院不赔。职业类别改变可能影响承保。"
+      ],
+      "id": "AI-01",
+      "name": "衡石综合意外险",
+      "insurer": "衡石财险",
+      "category": "意外险",
+      "aliases": [
+        "衡石综合意外"
+      ],
+      "annual_premium": 198,
+      "premium_basis": "18到65岁职业类别1至2类的演示年缴",
+      "reference_profile": {
+        "age": 30,
+        "gender": "不限",
+        "pay_years": 1
+      },
+      "min_issue_age": 18,
+      "max_issue_age": 65,
+      "coverage_period": "1年",
+      "pay_period": "1年交",
+      "waiting_days": 0,
+      "waiver": false,
+      "coverage_summary": "一年期综合意外，意外身故伤残50万，含意外医疗1万（演示）。",
+      "highlights": [
+        "意外身故50万",
+        "意外医疗1万",
+        "无等待期"
+      ],
+      "exclusions": [
+        "疾病",
+        "高风险职业",
+        "酒后驾驶"
+      ],
+      "suitable_for": "1到2类职业、需要基础意外保障的成年人"
+    },
+    {
+      "sample": true,
+      "premium_mode": "annual",
+      "coverage_amount_wan": 100,
+      "sales_cautions": [
+        "不能说成综合意外。自己开车出事故不在保障内。"
+      ],
+      "id": "AI-02",
+      "name": "拾光交通意外险",
+      "insurer": "拾光保险",
+      "category": "意外险",
+      "aliases": [
+        "拾光交通"
+      ],
+      "annual_premium": 68,
+      "premium_basis": "1到70岁、仅限客运交通工具的演示年缴",
+      "reference_profile": {
+        "age": 30,
+        "gender": "不限",
+        "pay_years": 1
+      },
+      "min_issue_age": 1,
+      "max_issue_age": 70,
+      "coverage_period": "1年",
+      "pay_period": "1年交",
+      "waiting_days": 0,
+      "waiver": false,
+      "coverage_summary": "只保民航、轨道、轮船、客运汽车的交通意外，不保日常意外。",
+      "highlights": [
+        "交通意外100万",
+        "保费68元",
+        "1岁到70岁"
+      ],
+      "exclusions": [
+        "自驾车",
+        "疾病",
+        "非客运交通工具"
+      ],
+      "suitable_for": "经常乘坐公共交通、已有综合意外的人"
+    },
+    {
+      "sample": true,
+      "premium_mode": "annual",
+      "coverage_amount_wan": 20,
+      "sales_cautions": [
+        "演示数字不能说成市场最低价或保证收益。"
+      ],
+      "id": "AI-03",
+      "name": "澜桥少儿意外险",
+      "insurer": "澜桥保险",
+      "category": "意外险",
+      "aliases": [
+        "澜桥少儿"
+      ],
+      "annual_premium": 128,
+      "premium_basis": "5岁儿童、意外医疗含社保内的演示年缴",
+      "reference_profile": {
+        "age": 5,
+        "gender": "不限",
+        "pay_years": 1
+      },
+      "min_issue_age": 0,
+      "max_issue_age": 17,
+      "coverage_period": "1年",
+      "pay_period": "1年交",
+      "waiting_days": 0,
+      "waiver": false,
+      "coverage_summary": "0到17岁少儿意外，身故伤残20万，意外医疗2万（演示）。",
+      "highlights": [
+        "少儿意外医疗",
+        "含猫爪狗咬（演示）",
+        "无等待期"
+      ],
+      "exclusions": [
+        "疾病",
+        "监护人故意行为",
+        "高风险运动"
+      ],
+      "suitable_for": "为儿童补充意外医疗的家庭"
+    },
+    {
+      "sample": true,
+      "premium_mode": "annual",
+      "coverage_amount_wan": 30,
+      "sales_cautions": [
+        "不是贷款强制产品。不得暗示不买就不能贷款。"
+      ],
+      "id": "AI-04",
+      "name": "澄安借款人意外险",
+      "insurer": "澄安人寿",
+      "category": "意外险",
+      "aliases": [
+        "澄安借款人"
+      ],
+      "annual_premium": 260,
+      "premium_basis": "18到60岁、保额与演示贷款余额挂钩的年缴",
+      "reference_profile": {
+        "age": 35,
+        "gender": "不限",
+        "pay_years": 1
+      },
+      "min_issue_age": 18,
+      "max_issue_age": 60,
+      "coverage_period": "1年",
+      "pay_period": "1年交",
+      "waiting_days": 0,
+      "waiver": false,
+      "coverage_summary": "面向借款人的一年期意外，保额30万演示，用于覆盖贷款余额说明。",
+      "highlights": [
+        "意外身故30万",
+        "全残赔付",
+        "无等待期"
+      ],
+      "exclusions": [
+        "疾病",
+        "酒后驾驶",
+        "高风险职业"
+      ],
+      "suitable_for": "有短期贷款、希望意外发生时覆盖余额的借款人"
+    },
+    {
+      "sample": true,
+      "premium_mode": "annual",
+      "coverage_amount_wan": 10,
+      "sales_cautions": [
+        "保额只有10万。对老年人销售要放慢语速，不得混淆成理财。"
+      ],
+      "id": "AI-05",
+      "name": "青禾银发意外险",
+      "insurer": "青禾健康险",
+      "category": "意外险",
+      "aliases": [
+        "青禾银发"
+      ],
+      "annual_premium": 399,
+      "premium_basis": "60岁、1到2类的演示年缴，骨折津贴为演示责任",
+      "reference_profile": {
+        "age": 60,
+        "gender": "不限",
+        "pay_years": 1
+      },
+      "min_issue_age": 50,
+      "max_issue_age": 80,
+      "coverage_period": "1年",
+      "pay_period": "1年交",
+      "waiting_days": 0,
+      "waiver": false,
+      "coverage_summary": "50到80岁可投的意外险，保额只有10万，含骨折津贴（演示）。",
+      "highlights": [
+        "最高投到80岁",
+        "骨折津贴",
+        "意外医疗5千（演示）"
+      ],
+      "exclusions": [
+        "疾病",
+        "故意行为",
+        "酒后驾驶"
+      ],
+      "suitable_for": "50岁以上、买不了普通综合意外的客户"
+    },
+    {
+      "sample": true,
+      "premium_mode": "annual",
+      "coverage_amount_wan": null,
+      "sales_cautions": [
+        "不得承诺领取金额会随市场上涨。",
+        "提早退保可能只退现金价值，损失要讲清。"
+      ],
+      "id": "AN-01",
+      "name": "北辰养老年金（演示）",
+      "insurer": "北辰养老",
+      "category": "年金险",
+      "aliases": [
+        "北辰养老年金"
+      ],
+      "annual_premium": 12000,
+      "premium_basis": "30岁男性、10年交、年交1.2万、60岁起领的演示计划",
+      "reference_profile": {
+        "age": 30,
+        "gender": "男",
+        "pay_years": 10
+      },
+      "min_issue_age": 18,
+      "max_issue_age": 55,
+      "coverage_period": "终身",
+      "pay_period": "10年交",
+      "waiting_days": 0,
+      "waiver": false,
+      "coverage_summary": "60岁开始按演示金额领取养老年金，领取金额不是存款利息。",
+      "highlights": [
+        "60岁起领",
+        "终身领取（演示）",
+        "可附加演示用的身故责任"
+      ],
+      "exclusions": [
+        "故意犯罪",
+        "两年内自杀（身故责任）"
+      ],
+      "suitable_for": "有稳定结余、为退休准备现金流的30到55岁客户"
+    },
+    {
+      "sample": true,
+      "premium_mode": "annual",
+      "coverage_amount_wan": null,
+      "sales_cautions": [
+        "不能说成教育金账户保证覆盖全部学费。"
+      ],
+      "id": "AN-02",
+      "name": "锦川成长教育金（演示）",
+      "insurer": "锦川人寿",
+      "category": "年金险",
+      "aliases": [
+        "锦川成长教育金"
+      ],
+      "annual_premium": 8000,
+      "premium_basis": "0岁男孩、5年交、年交8千、25岁领取的演示计划",
+      "reference_profile": {
+        "age": 0,
+        "gender": "男",
+        "pay_years": 5
+      },
+      "min_issue_age": 0,
+      "max_issue_age": 12,
+      "coverage_period": "至25周岁",
+      "pay_period": "5年交",
+      "waiting_days": 0,
+      "waiver": false,
+      "coverage_summary": "为儿童设计的教育金演示，25周岁按约定领取，不是学费报销。",
+      "highlights": [
+        "25岁领取",
+        "投保年龄0到12岁",
+        "演示用的成长金"
+      ],
+      "exclusions": [
+        "故意行为",
+        "投保人对被保险人的故意伤害"
+      ],
+      "suitable_for": "想为12岁以下孩子准备一笔到期领取的家庭"
+    },
+    {
+      "sample": true,
+      "premium_mode": "single",
+      "coverage_amount_wan": null,
+      "sales_cautions": [
+        "5万元是趸交，筛选年缴保费时不应把它当成每年交5万。",
+        "不得承诺领取利率。"
+      ],
+      "id": "AN-03",
+      "name": "澄安即期年金（演示）",
+      "insurer": "澄安人寿",
+      "category": "年金险",
+      "aliases": [
+        "澄安即期"
+      ],
+      "annual_premium": 50000,
+      "premium_basis": "50岁、趸交5万元后按演示开始领取，这不是年缴保费",
+      "reference_profile": {
+        "age": 50,
+        "gender": "不限",
+        "pay_years": 1
+      },
+      "min_issue_age": 40,
+      "max_issue_age": 70,
+      "coverage_period": "终身",
+      "pay_period": "趸交",
+      "waiting_days": 0,
+      "waiver": false,
+      "coverage_summary": "趸交后进入领取期的即期年金演示。保费字段是一次交清金额。",
+      "highlights": [
+        "趸交",
+        "交费后开始领取（演示）",
+        "终身领取选项"
+      ],
+      "exclusions": [
+        "故意犯罪"
+      ],
+      "suitable_for": "40岁以上、手头有一笔钱想换成演示现金流的客户"
+    },
+    {
+      "sample": true,
+      "premium_mode": "annual",
+      "coverage_amount_wan": null,
+      "sales_cautions": [
+        "快返不是额外赠送。必须说明现金价值和解约损失。"
+      ],
+      "id": "AN-04",
+      "name": "望舒快返年金（演示）",
+      "insurer": "望舒寿险",
+      "category": "年金险",
+      "aliases": [
+        "望舒快返"
+      ],
+      "annual_premium": 24000,
+      "premium_basis": "40岁男性、10年交、年交2.4万、第5年给付的演示计划",
+      "reference_profile": {
+        "age": 40,
+        "gender": "男",
+        "pay_years": 10
+      },
+      "min_issue_age": 25,
+      "max_issue_age": 60,
+      "coverage_period": "至80周岁",
+      "pay_period": "10年交",
+      "waiting_days": 0,
+      "waiver": false,
+      "coverage_summary": "缴费期内就开始按演示返还的年金，返还来自保费结构，不是额外收益。",
+      "highlights": [
+        "第5年给付（演示）",
+        "年交2.4万",
+        "保障至80周岁"
+      ],
+      "exclusions": [
+        "故意犯罪",
+        "两年内自杀（身故责任）"
+      ],
+      "suitable_for": "能承受较高年交、在意缴费期就有现金流演示的客户"
+    },
+    {
+      "sample": true,
+      "premium_mode": "annual",
+      "coverage_amount_wan": null,
+      "sales_cautions": [
+        "前期退保损失可能很大，不能说成灵活存取。"
+      ],
+      "id": "AN-05",
+      "name": "拾光延迟年金（演示）",
+      "insurer": "拾光保险",
+      "category": "年金险",
+      "aliases": [
+        "拾光延迟年金"
+      ],
+      "annual_premium": 6000,
+      "premium_basis": "0岁、20年交、年交6千、60岁起领的演示计划",
+      "reference_profile": {
+        "age": 0,
+        "gender": "男",
+        "pay_years": 20
+      },
+      "min_issue_age": 0,
+      "max_issue_age": 55,
+      "coverage_period": "终身",
+      "pay_period": "20年交",
+      "waiting_days": 0,
+      "waiver": false,
+      "coverage_summary": "领取期放在60岁的低年交年金演示，前期现金价值增长慢。",
+      "highlights": [
+        "年交6千",
+        "60岁起领",
+        "终身（演示）"
+      ],
+      "exclusions": [
+        "故意犯罪"
+      ],
+      "suitable_for": "想用较低年交为很久以后准备领取的家庭"
+    }
+  ]
+}

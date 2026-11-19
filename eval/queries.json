@@ -1,0 +1,606 @@
+{
+  "name": "衡策意图评测集",
+  "version": "1.0",
+  "definition": "一条判对，当且仅当意图集合完全一致（不计顺序）且是否澄清也一致。澄清样本的意图集合必须为空。多一个或少一个意图都算错。",
+  "queries": [
+    {
+      "id": "q01",
+      "query": "澄安守护终身重疾险的等待期、免责和亮点是什么？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single"
+    },
+    {
+      "id": "q02",
+      "query": "澜桥安心终身重疾险是哪家公司的，保额多少？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single"
+    },
+    {
+      "id": "q03",
+      "query": "青禾百万医疗险的年缴保费和等待期？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "boundary": "点名产品问价格，不是按阈值筛选全库"
+    },
+    {
+      "id": "q04",
+      "query": "锦川增额终身寿（演示）的交费期和演示定位是什么？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single"
+    },
+    {
+      "id": "q05",
+      "query": "北辰养老年金（演示）从多少岁开始领？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single"
+    },
+    {
+      "id": "q06",
+      "query": "样本库里的意外险保额和保费大概是什么水平？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "boundary": "问整体水平，没有数值阈值"
+    },
+    {
+      "id": "q07",
+      "query": "重疾险的等待期在样本库里一般是多久？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "boundary": "有「一般」没有「短于多少天」，归洞见"
+    },
+    {
+      "id": "q08",
+      "query": "比较一下澄安守护终身重疾险和锦川多次赔终身重疾险的保费",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single"
+    },
+    {
+      "id": "q09",
+      "query": "样本库里的年金险整体是什么定位？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single"
+    },
+    {
+      "id": "q10",
+      "query": "望舒优选定期重疾险保到多少岁？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single"
+    },
+    {
+      "id": "q11",
+      "query": "衡石综合意外险保什么？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single"
+    },
+    {
+      "id": "q12",
+      "query": "澄安定期寿险的投保年龄和保额是多少？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single"
+    },
+    {
+      "id": "q13",
+      "query": "拾光交通意外险一年多少钱？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single"
+    },
+    {
+      "id": "q14",
+      "query": "各险种在样本库里各有多少款？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single"
+    },
+    {
+      "id": "q15",
+      "query": "青禾银发意外险给多大年龄的人买？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single"
+    },
+    {
+      "id": "q16",
+      "query": "锦川高端医疗险的保额和保费处于什么位置？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single"
+    },
+    {
+      "id": "q17",
+      "query": "年缴保费低于5000的重疾险有哪些？",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single"
+    },
+    {
+      "id": "q18",
+      "query": "30岁能买、含豁免、保额不低于30万的终身重疾",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single"
+    },
+    {
+      "id": "q19",
+      "query": "等待期短于60天的医疗险",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "boundary": "「短于60天」是筛选；「一般多久」才是洞见"
+    },
+    {
+      "id": "q20",
+      "query": "保费最低的三款意外险",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single"
+    },
+    {
+      "id": "q21",
+      "query": "投保年龄能覆盖55岁的终身重疾险",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single"
+    },
+    {
+      "id": "q22",
+      "query": "年缴保费不超过1000元的医疗险",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single"
+    },
+    {
+      "id": "q23",
+      "query": "不含豁免的重疾险",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single"
+    },
+    {
+      "id": "q24",
+      "query": "保额不低于100万的定期寿险",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single"
+    },
+    {
+      "id": "q25",
+      "query": "给5岁孩子看的少儿意外险，保费从低到高",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single"
+    },
+    {
+      "id": "q26",
+      "query": "年交保费在1万到2万之间的年金险",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single"
+    },
+    {
+      "id": "q27",
+      "query": "保障期限是一年的产品里，保费低于500的",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single"
+    },
+    {
+      "id": "q28",
+      "query": "60岁还能买的意外险",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single"
+    },
+    {
+      "id": "q29",
+      "query": "保额50万及以上、年保费低于4000的重疾险",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single"
+    },
+    {
+      "id": "q30",
+      "query": "有投保人豁免的终身重疾，按保费从低到高排",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single"
+    },
+    {
+      "id": "q31",
+      "query": "0岁能投保的重疾险有哪些？",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single"
+    },
+    {
+      "id": "q32",
+      "query": "年缴保费高于1万的寿险或年金",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single"
+    },
+    {
+      "id": "q33",
+      "query": "保险怎么买，从咨询到承保要经过哪些步骤？",
+      "intents": [
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "single"
+    },
+    {
+      "id": "q34",
+      "query": "健康告知应该怎么填？",
+      "intents": [
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "single"
+    },
+    {
+      "id": "q35",
+      "query": "犹豫期是什么，犹豫期内退保怎么算？",
+      "intents": [
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "single"
+    },
+    {
+      "id": "q36",
+      "query": "出险后理赔要准备什么？",
+      "intents": [
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "single"
+    },
+    {
+      "id": "q37",
+      "query": "什么是销售行为可回溯？",
+      "intents": [
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "single"
+    },
+    {
+      "id": "q38",
+      "query": "什么情况下销售需要做双录？",
+      "intents": [
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "single"
+    },
+    {
+      "id": "q39",
+      "query": "适当性管理是要看客户的哪些信息？",
+      "intents": [
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "single"
+    },
+    {
+      "id": "q40",
+      "query": "卖保险时为什么不能承诺收益？",
+      "intents": [
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "single"
+    },
+    {
+      "id": "q41",
+      "query": "可以向客户说「这款收益最高」吗？",
+      "intents": [
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "boundary": "在问能不能说，不是在筛选收益最高的产品"
+    },
+    {
+      "id": "q42",
+      "query": "老年人买保险，销售上要多注意什么？",
+      "intents": [
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "single"
+    },
+    {
+      "id": "q43",
+      "query": "未如实健康告知可能有什么后果？",
+      "intents": [
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "single"
+    },
+    {
+      "id": "q44",
+      "query": "信息披露要对客户讲清楚哪些内容？",
+      "intents": [
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "single"
+    },
+    {
+      "id": "q45",
+      "query": "核保不通过之后，接下来流程上会怎样？",
+      "intents": [
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "single"
+    },
+    {
+      "id": "q46",
+      "query": "退保和犹豫期内解除合同有什么不一样？",
+      "intents": [
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "single"
+    },
+    {
+      "id": "q47",
+      "query": "帮我找年缴保费低于5000的重疾险，再说说怎么买",
+      "intents": [
+        "product_screen",
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "multi"
+    },
+    {
+      "id": "q48",
+      "query": "澄安守护终身重疾险保什么？另外犹豫期怎么算？",
+      "intents": [
+        "product_insight",
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "multi"
+    },
+    {
+      "id": "q49",
+      "query": "筛选含豁免的终身重疾，并说明健康告知要注意什么",
+      "intents": [
+        "product_screen",
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "multi"
+    },
+    {
+      "id": "q50",
+      "query": "北辰养老年金（演示）怎么领？卖的时候能不能讲保底高收益？",
+      "intents": [
+        "product_insight",
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "multi"
+    },
+    {
+      "id": "q51",
+      "query": "给30岁男性找年保费3000以内的定期寿险，再讲讲投保流程",
+      "intents": [
+        "product_screen",
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "multi"
+    },
+    {
+      "id": "q52",
+      "query": "比较一下样本库里的医疗险等待期，以及理赔一般要哪些材料",
+      "intents": [
+        "product_insight",
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "multi",
+      "boundary": "等待期的库内对比是洞见，材料是流程"
+    },
+    {
+      "id": "q53",
+      "query": "年缴保费低于200的意外险有哪些？销售时双录和可回溯怎么理解？",
+      "intents": [
+        "product_screen",
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "multi"
+    },
+    {
+      "id": "q54",
+      "query": "锦川多次赔终身重疾险的免责是什么，投保前适当性要看什么？",
+      "intents": [
+        "product_insight",
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "multi"
+    },
+    {
+      "id": "q55",
+      "query": "帮我找保额不低于50万的重疾险，并说明不得误导客户的要求",
+      "intents": [
+        "product_screen",
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "multi"
+    },
+    {
+      "id": "q56",
+      "query": "青禾百万医疗险一年多少钱？如果健康告知有遗漏会怎样？",
+      "intents": [
+        "product_insight",
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "multi"
+    },
+    {
+      "id": "q57",
+      "query": "预算卡在五千以下，想看重病保障，另外购买步骤也讲讲",
+      "intents": [
+        "product_screen",
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "multi",
+      "boundary": "口语：五千=5000，重病=重疾，购买步骤=投保流程"
+    },
+    {
+      "id": "q58",
+      "query": "等待期短的那种医疗，另外赔的时候要啥材料",
+      "intents": [
+        "product_screen",
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "multi",
+      "boundary": "「短的」没有天数，规则路由容易只看到理赔；模型应同时判筛选"
+    },
+    {
+      "id": "q59",
+      "query": "你好",
+      "intents": [],
+      "needs_clarification": true,
+      "split": "ambiguous"
+    },
+    {
+      "id": "q60",
+      "query": "这个怎么样？",
+      "intents": [],
+      "needs_clarification": true,
+      "split": "ambiguous"
+    },
+    {
+      "id": "q61",
+      "query": "帮我推荐一个",
+      "intents": [],
+      "needs_clarification": true,
+      "split": "ambiguous"
+    },
+    {
+      "id": "q62",
+      "query": "哪个好？",
+      "intents": [],
+      "needs_clarification": true,
+      "split": "ambiguous"
+    },
+    {
+      "id": "q63",
+      "query": "便宜吗",
+      "intents": [],
+      "needs_clarification": true,
+      "split": "ambiguous"
+    },
+    {
+      "id": "q64",
+      "query": "帮我看看",
+      "intents": [],
+      "needs_clarification": true,
+      "split": "ambiguous"
+    },
+    {
+      "id": "q65",
+      "query": "有什么保险适合我",
+      "intents": [],
+      "needs_clarification": true,
+      "split": "ambiguous"
+    },
+    {
+      "id": "q66",
+      "query": "重疾险怎么样",
+      "intents": [],
+      "needs_clarification": true,
+      "split": "ambiguous",
+      "boundary": "只有险种和「怎么样」，先问清要比保费、保额还是流程"
+    }
+  ]
+}

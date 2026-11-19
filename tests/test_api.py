@@ -1,0 +1,54 @@
+from fastapi.testclient import TestClient
+
+from insurance_assistant.config import Settings
+from insurance_assistant.web import create_app
+
+
+def _client() -> TestClient:
+    settings = Settings(
+        api_key="",
+        base_url=None,
+        model="",
+        provider="none",
+        router_temperature=0,
+        answer_temperature=0.3,
+        host="127.0.0.1",
+        port=9,
+    )
+    return TestClient(create_app(settings))
+
+
+def test_home_is_chinese():
+    response = _client().get("/")
+    assert response.status_code == 200
+    assert "衡策" in response.text
+    assert "产品洞见" in response.text
+
+
+def test_multi_intent_hero():
+    response = _client().post(
+        "/api/chat",
+        json={"message": "帮我找年缴保费低于5000的重疾险，再说说怎么买"},
+    )
+    body = response.json()
+    assert [item["id"] for item in body["intents"]] == ["product_screen", "sales_process"]
+    names = [item["name"] for item in body["products"]]
+    assert "澄安守护终身重疾险" in names
+    assert "锦川多次赔终身重疾险" not in names
+    assert any(item["doc"].startswith("01-") for item in body["passages"])
+    assert "不构成投保建议" in body["answer"]
+    assert body["tool_calls"][0]["name"] == "screen_products"
+    assert body["tool_calls"][0]["arguments"]["max_annual_premium"] == 5000
+
+
+def test_ambiguous_question():
+    body = _client().post("/api/chat", json={"message": "这个怎么样？"}).json()
+    assert body["needs_clarification"] is True
+    assert body["intents"] == []
+    assert "哪一款" in body["answer"]
+
+
+def test_report_mentions_accuracy():
+    html = _client().get("/report").text
+    assert "意图评测" in html
+    assert "98.5%" in html or "98.4%" in html
