@@ -125,6 +125,28 @@ input.addEventListener("keydown", (event) => {
   }
 });
 
+document.querySelector("#sample-family").addEventListener("click", async () => {
+  if (busy) return;
+  busy = true;
+  appendUser("用示例家庭做家庭保障规划");
+  const pending = appendPending();
+  try {
+    const response = await fetch("/api/plan/example", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ session_id: sessionId || null }),
+    });
+    const payload = await response.json();
+    sessionId = payload.session_id;
+    sessionStorage.setItem("hengce-session", sessionId);
+    pending.remove();
+    appendAssistant(payload);
+    renderInspector(payload);
+  } finally {
+    busy = false;
+  }
+});
+
 document.querySelector("#reset").addEventListener("click", async () => {
   const response = await fetch("/api/session/reset", {
     method: "POST",
@@ -239,6 +261,7 @@ function appendAssistant(payload) {
   node.innerHTML = `
     <div class="chips">${chips}</div>
     <div class="body">
+      ${renderFamily(payload.family_plan)}
       ${renderCards(payload.products || [])}
       ${renderCites(payload.passages || [])}
       ${renderMarkdown(payload.answer || "")}
@@ -285,6 +308,17 @@ function renderTools(tools) {
       return `<p class="tool-name">${escapeHtml(tool.title)} ${tool.ok ? "" : "· 未成功"}</p><pre class="args">${escapeHtml(args || "无参数")}</pre>`;
     })
     .join("");
+}
+
+function renderFamily(plan) {
+  if (!plan || !plan.complete) return "";
+  const rows = (plan.kept || [])
+    .map(
+      (item) =>
+        `<li>${escapeHtml(item.role)} · ${escapeHtml(item.name)} · 示例年缴 ${item.premium} 元</li>`,
+    )
+    .join("");
+  return `<div class="cite"><b>规则引擎 · 草稿报告</b><br />年度保费预算 ${plan.premium_budget} 元，示例年缴合计 ${plan.spent} 元。<ul>${rows}</ul><a href="${plan.pdf_url}">下载 PDF</a><p class="basis">示例费率，非真实报价。草稿不得发给客户。</p></div>`;
 }
 
 function renderCards(products) {

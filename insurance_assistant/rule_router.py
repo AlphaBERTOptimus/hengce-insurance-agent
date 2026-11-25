@@ -182,6 +182,27 @@ def _open_reason(compact: str) -> str:
     return "没有产品、筛选条件或流程主题。"
 
 
+_FAMILY_PLAN_CUES = (
+    "家庭保障",
+    "保障规划",
+    "保障缺口",
+    "家庭画像",
+    "双十原则",
+    "生命价值",
+    "遗属需求",
+    "示例家庭",
+    "三口之家",
+    "家庭年收入",
+    "规划家庭",
+    "家庭的保障",
+)
+
+
+def is_family_plan(query: str) -> bool:
+    """Family planning is a separate intent. Loose words like 保障期限 must not match."""
+    return any(cue in query for cue in _FAMILY_PLAN_CUES)
+
+
 def classify_rule(
     query: str,
     history: list[str] | None = None,
@@ -191,6 +212,15 @@ def classify_rule(
     from .domains.routing import detect_domains, non_insurance_routes
 
     history = history or []
+    if is_family_plan(query):
+        return Decision(
+            intents=["family_plan"],
+            domains=["insurance"],
+            routes=[("insurance", "family_plan")],
+            needs_clarification=False,
+            rationale="这是家庭保障规划：只做保险缺口测算和产品匹配，不进入基金或理财。",
+            router="rule",
+        )
     detected = detect_domains(query, history)
     lock = domain_lock if domain_lock not in (None, "", "auto") else None
     if lock and not detected:

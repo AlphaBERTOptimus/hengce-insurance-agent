@@ -93,7 +93,11 @@ def score(rows: list[dict], predictions: list[dict]) -> dict:
             failures.append(item)
 
     per_intent = {intent: _prf(stats[intent]) for intent in INTENT_ORDER}
-    f1_values = [item["f1"] for item in per_intent.values()]
+    f1_values = [
+        item["f1"]
+        for item in per_intent.values()
+        if item["tp"] + item["fp"] + item["fn"] > 0
+    ]
     return {
         "n": len(rows),
         "correct": exact,

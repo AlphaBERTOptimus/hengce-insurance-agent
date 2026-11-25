@@ -394,6 +394,25 @@ def wealth_process_tool(query: str, top_k: int = 4) -> str:
     return _dump(search_wealth_kb(query, top_k=top_k or 4))
 
 
+def plan_family_tool(query: str) -> str:
+    """启动家庭保障规划。保额和保费由规则引擎计算，调用方不得改写。
+
+    Args:
+        query: 用户原话。画像不齐时只追问，不算缺口。
+    """
+    from .family.planner import plan_family
+
+    result = plan_family(None, query, use_sample="示例家庭" in query or "三口之家" in query)
+    return _dump(
+        {
+            "ok": True,
+            "complete": result["complete"],
+            "answer": result["answer"],
+            "draft": result.get("draft", True),
+        }
+    )
+
+
 def _aspect(query: str) -> str:
     for token in ("等待期", "保费", "豁免", "保额", "领取"):
         if token in query:

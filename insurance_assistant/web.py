@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -15,6 +16,7 @@ from .config import Settings, load_settings
 from .evalkit import dataset_profile
 from .paths import kb_dir, reports_dir
 from .report import baseline_metrics, render_report
+from .schema import Decision
 from .service import ChatService
 
 STATIC = Path(__file__).resolve().parent / "static"
@@ -28,6 +30,10 @@ class ChatIn(BaseModel):
 
 class ResetIn(BaseModel):
     session_id: str | None = None
+
+
+class ConfirmIn(BaseModel):
+    advisor_name: str = Field(min_length=1, max_length=40)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -76,6 +82,57 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.post("/api/session/reset")
     def reset(body: ResetIn) -> dict:
         return {"session_id": app.state.service.reset(body.session_id)}
+
+    @app.post("/api/plan/example")
+    def plan_example(body: ResetIn) -> JSONResponse:
+        session_id, session = app.state.service.session(body.session_id)
+        decision = Decision(
+            intents=["family_plan"],
+            domains=["insurance"],
+            routes=[("insurance", "family_plan")],
+            rationale="一键载入虚构三口之家。",
+            router="rule",
+        )
+        payload = app.state.service._family_plan(
+            session_id,
+            session,
+            "用示例家庭做家庭保障规划",
+            decision,
+            time.perf_counter(),
+            settings,
+        )
+        return JSONResponse(payload)
+
+    @app.get("/api/plan/{plan_id}.pdf")
+    def plan_pdf(plan_id: str) -> FileResponse:
+        path = Path("/tmp/hengce-plans") / f"{plan_id}.pdf"
+        if not path.is_file():
+            return JSONResponse({"ok": False, "error": "报告不存在"}, status_code=404)
+        return FileResponse(path, media_type="application/pdf", filename=f"family-plan-{plan_id}.pdf")
+
+    @app.post("/api/plan/{plan_id}/confirm")
+    def plan_confirm(plan_id: str, body: ConfirmIn) -> JSONResponse:
+        stored = app.state.service.plans.get(plan_id)
+        if not stored or not stored.get("plan"):
+            return JSONResponse({"ok": False, "error": "找不到这份规划"}, status_code=404)
+        from .family.planner import plan_family
+
+        result = plan_family(
+            stored["profile"],
+            "",
+            draft=False,
+            advisor_name=body.advisor_name,
+            plan_id=plan_id,
+        )
+        app.state.service.plans[plan_id] = result
+        return JSONResponse(
+            {
+                "ok": True,
+                "draft": False,
+                "pdf_url": f"/api/plan/{plan_id}.pdf",
+                "advisor_name": body.advisor_name,
+            }
+        )
 
     @app.get("/api/catalog.csv")
     def catalog_csv() -> Response:

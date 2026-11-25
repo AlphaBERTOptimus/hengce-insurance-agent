@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from .config import Settings
+from .paths import repo_root
 from .prompts import ANSWER_SYSTEM
 from .domains.registry import skill_dir
 from .toolbox import (
@@ -74,6 +75,28 @@ def build_answer_agent(settings: Settings):
                 skills_or_loaders=[skill_dir(domain, intent)],
             )
         )
+    from .toolbox import plan_family_tool
+
+    family_root = repo_root() / "skills" / "family"
+    groups.append(
+        ToolGroup(
+            name="insurance_family_plan",
+            description="家庭保障规划。保额和保费只能引用规则引擎，不能心算或改写。",
+            instructions="依次使用画像、缺口、匹配、合规和报告技能。不要改数字。",
+            tools=[
+                FunctionTool(
+                    plan_family_tool,
+                    name="plan_family",
+                    is_read_only=True,
+                    permission=allow,
+                )
+            ],
+            skills_or_loaders=[
+                str(family_root / name)
+                for name in ("profile", "gap", "match", "report", "compliance")
+            ],
+        )
+    )
     toolkit = Toolkit(tool_groups=groups)
     state = AgentState()
     state.permission_context.mode = PermissionMode.BYPASS

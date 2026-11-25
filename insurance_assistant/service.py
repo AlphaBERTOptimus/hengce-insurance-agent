@@ -37,12 +37,15 @@ _ROUTE_TOOL = {
 class Session:
     messages: list[dict] = field(default_factory=list)
     agent: object | None = None
+    family_profile: dict = field(default_factory=dict)
+    family_plan_id: str | None = None
 
 
 class ChatService:
     def __init__(self, settings: Settings | None = None) -> None:
         self.settings = settings or load_settings()
         self.sessions: dict[str, Session] = {}
+        self.plans: dict[str, dict] = {}
 
     def session(self, session_id: str | None) -> tuple[str, Session]:
         if not session_id or session_id not in self.sessions:
@@ -85,6 +88,8 @@ class ChatService:
         history = list(session.messages)
         decision, router_note = await self._route(text, history, domain)
         intents = decision.effective_intents
+        if any(intent == "family_plan" for _domain, intent in decision.effective_routes):
+            return self._family_plan(session_id, session, text, decision, started, settings=self.settings)
 
         if decision.needs_clarification:
             answer = decision.clarifying_question or "能再说得具体一点吗？"
@@ -128,6 +133,20 @@ class ChatService:
         if router_note:
             payload["rationale"] = f"{payload['rationale']} {router_note}".strip()
         payload["router"] = mode
+        return payload
+
+    def _family_plan(self, session_id, session, text, decision, started, settings):
+        from .family.planner import plan_family
+
+        use_sample = "示例家庭" in text or "三口之家" in text
+        result = plan_family(session.family_profile, text, use_sample=use_sample, draft=True)
+        session.family_profile = result["profile"]
+        self._remember(session, text, result["answer"])
+        if result.get("plan"):
+            session.family_plan_id = result["plan"]["id"]
+            self.plans[result["plan"]["id"]] = result
+        payload = _payload(session_id, decision, result["answer"], result["skills"], started, settings)
+        payload["family_plan"] = _public_plan(result)
         return payload
 
     async def _route(
@@ -199,6 +218,33 @@ class ChatService:
         session.messages.append({"role": "user", "content": query})
         session.messages.append({"role": "assistant", "content": answer})
         session.messages = session.messages[-16:]
+
+
+def _public_plan(result: dict) -> dict | None:
+    if not result.get("complete"):
+        return {"complete": False, "draft": True}
+    plan = result["plan"]
+    gap = plan["gap"]
+    return {
+        "complete": True,
+        "id": plan["id"],
+        "draft": plan["draft"],
+        "pdf_url": f"/api/plan/{plan['id']}.pdf",
+        "premium_budget": gap["premium_budget"],
+        "spent": plan["allocation"]["spent"],
+        "household": gap["household"],
+        "kept": [
+            {
+                "role": item["role"],
+                "name": item["name"],
+                "category": item["category"],
+                "coverage": item["coverage"],
+                "premium": item["premium"],
+            }
+            for item in plan["allocation"]["kept"]
+        ],
+        "compliance_ok": plan["compliance"]["ok"],
+    }
 
 
 def _run_tools(decision: Decision, text: str) -> list[dict]:
