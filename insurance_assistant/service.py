@@ -233,17 +233,55 @@ def _public_plan(result: dict) -> dict | None:
         "premium_budget": gap["premium_budget"],
         "spent": plan["allocation"]["spent"],
         "household": gap["household"],
-        "kept": [
+        "label": plan["label"],
+        "household_income": plan["profile"]["household_income"],
+        "mortgage": plan["profile"]["mortgage"],
+        "other_debt": plan["profile"].get("other_debt") or 0,
+        "liquid_assets": plan["profile"].get("liquid_assets") or 0,
+        "members": [
             {
                 "role": item["role"],
-                "name": item["name"],
-                "category": item["category"],
-                "coverage": item["coverage"],
-                "premium": item["premium"],
+                "age": item["age"],
+                "gender": item["gender"],
+                "annual_income": item.get("annual_income") or 0,
             }
-            for item in plan["allocation"]["kept"]
+            for item in plan["profile"]["members"]
         ],
+        "methods": [
+            {
+                "id": method,
+                "name": {"double_ten": "双十原则", "human_life": "生命价值法", "survivor": "遗属需求法"}[method],
+                **gap["household"][method],
+            }
+            for method in ("double_ten", "human_life", "survivor")
+        ],
+        "recommended": [
+            {"role": person["role"], **person["recommended"]}
+            for person in gap["members"]
+        ],
+        "kept": [_public_match(item) for item in plan["allocation"]["kept"]],
+        "deferred": [_public_match(item) for item in plan["allocation"]["deferred"]],
         "compliance_ok": plan["compliance"]["ok"],
+    }
+
+
+def _public_match(item: dict) -> dict:
+    return {
+        "role": item.get("role"),
+        "name": item.get("name"),
+        "company": item.get("company"),
+        "category": item.get("category"),
+        "coverage": item.get("coverage"),
+        "premium": item.get("premium"),
+        "highlights": item.get("highlights") or [],
+        "reason": item.get("reason") or "",
+        "rate_note": item.get("rate_note") or "示例费率，非真实报价。",
+        "coverage_period": item.get("coverage_period"),
+        "pay_period": item.get("pay_period"),
+        "age_band": item.get("age_band"),
+        "rate": item.get("rate"),
+        "alternatives": item.get("alternatives") or [],
+        "kept": bool(item.get("kept", True)),
     }
 
 

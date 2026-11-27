@@ -157,6 +157,7 @@ document.querySelector("#reset").addEventListener("click", async () => {
   sessionId = payload.session_id;
   sessionStorage.setItem("hengce-session", sessionId);
   thread.innerHTML = "";
+  document.querySelector(".shell").classList.remove("showing-plan");
   renderEmpty();
   renderInspector(null);
 });
@@ -251,6 +252,16 @@ function appendPending() {
 }
 
 function appendAssistant(payload) {
+  if (payload.family_plan && payload.family_plan.complete) {
+    const board = document.createElement("section");
+    board.className = "plan-board";
+    board.innerHTML = renderPlanBoard(payload);
+    thread.appendChild(board);
+    document.querySelector(".shell").classList.add("showing-plan");
+    bindPlanBoard(board, payload.family_plan);
+    board.scrollIntoView({ block: "start" });
+    return;
+  }
   const node = document.createElement("article");
   node.className = "bubble assistant";
   const routeChips = payload.needs_clarification
@@ -310,15 +321,172 @@ function renderTools(tools) {
     .join("");
 }
 
-function renderFamily(plan) {
-  if (!plan || !plan.complete) return "";
-  const rows = (plan.kept || [])
-    .map(
-      (item) =>
-        `<li>${escapeHtml(item.role)} · ${escapeHtml(item.name)} · 示例年缴 ${item.premium} 元</li>`,
-    )
+function renderPlanBoard(payload) {
+  const plan = payload.family_plan;
+  const ratio = plan.premium_budget ? Math.min(100, Math.round((plan.spent / plan.premium_budget) * 100)) : 0;
+  const people = (plan.members || [])
+    .map((member) => `<span>${escapeHtml(member.role)} ${member.age}岁</span>`)
     .join("");
-  return `<div class="cite"><b>规则引擎 · 草稿报告</b><br />年度保费预算 ${plan.premium_budget} 元，示例年缴合计 ${plan.spent} 元。<ul>${rows}</ul><a href="${plan.pdf_url}">下载 PDF</a><p class="basis">示例费率，非真实报价。草稿不得发给客户。</p></div>`;
+  const debt = Number(plan.mortgage || 0) + Number(plan.other_debt || 0);
+  const recommended = { term_life: 0, critical: 0, medical: 0, accident: 0 };
+  for (const item of plan.recommended || []) {
+    for (const key of Object.keys(recommended)) recommended[key] += Number(item[key] || 0);
+  }
+  const maxByKind = {};
+  for (const kind of Object.keys(recommended)) {
+    maxByKind[kind] = Math.max(...(plan.methods || []).map((method) => method[kind] || 0), recommended[kind], 1);
+  }
+  return `
+    <p class="plan-lead">${escapeHtml(payload.answer || "")}</p>
+    <div class="kpi-row">
+      <article class="kpi"><span>家庭成员</span><strong class="people">${people}</strong></article>
+      <article class="kpi"><span>家庭年收入</span><strong>${wan(plan.household_income)}</strong></article>
+      <article class="kpi"><span>负债 / 可变现</span><strong>${wan(debt)} / ${wan(plan.liquid_assets)}</strong></article>
+      <article class="kpi"><span>预算 / 示例年缴</span><strong>${money(plan.premium_budget)} / ${money(plan.spent)} 元</strong>
+        <div class="meter" aria-label="预算使用 ${ratio}%"><i style="width:${ratio}%"></i></div>
+        <span>已用 ${ratio}%</span>
+      </article>
+    </div>
+    <div class="method-row">
+      ${(plan.methods || []).map((method) => methodCard(method, maxByKind, false)).join("")}
+      ${methodCard({ name: "建议保额", ...recommended }, maxByKind, true)}
+    </div>
+    <div class="recommend-strip">
+      ${(plan.recommended || []).map((item) => `<p><b>${escapeHtml(item.role)}</b> 寿险 ${wan(item.term_life)} · 重疾 ${wan(item.critical)} · 医疗 ${wan(item.medical)} · 意外 ${wan(item.accident)}</p>`).join("")}
+    </div>
+    <h2 class="board-title">推荐产品</h2>
+    <div class="filters" data-filter-group="role">
+      ${filterButton("role", "all", "全部成员", true)}
+      ${(plan.members || []).map((member) => filterButton("role", member.role, member.role, false)).join("")}
+    </div>
+    <div class="filters" data-filter-group="category">
+      ${filterButton("category", "all", "全部险种", true)}
+      ${["定期寿险", "重疾险", "医疗险", "意外险"].map((name) => filterButton("category", name, name, false)).join("")}
+    </div>
+    <p class="grid-empty" hidden>这个筛选下没有纳入预算的产品。</p>
+    <div class="product-grid">
+      ${(plan.kept || []).map((item) => productTile(item)).join("")}
+    </div>
+    <article class="action-card">
+      <div>
+        <h3>${plan.draft ? "草稿报告 · 12 页" : "正式底稿"}</h3>
+        <div class="notices">
+          <p class="notice">草稿不得发给客户</p>
+          <p class="notice">若需替换已有保单，请勿先退保</p>
+        </div>
+      </div>
+      <div class="action-buttons">
+        <a class="pdf-link" href="${plan.pdf_url}" target="_blank" rel="noopener">预览 / 下载草稿 PDF</a>
+        <label class="sr" for="advisor-${plan.id}">顾问姓名</label>
+        <input id="advisor-${plan.id}" class="advisor-name" placeholder="顾问姓名（演示）" />
+        <button type="button" class="confirm-plan" data-plan="${plan.id}">顾问确认并生成正式版</button>
+        <p class="confirm-status"></p>
+      </div>
+    </article>`;
+}
+
+function methodCard(method, maxByKind, featured) {
+  const rows = [
+    ["term_life", "定期寿险"],
+    ["critical", "重疾险"],
+    ["medical", "医疗险"],
+    ["accident", "意外险"],
+  ].map(([key, label]) => {
+    const width = Math.round(((method[key] || 0) / maxByKind[key]) * 100);
+    return `<div class="bar-row"><span>${label}</span><span class="track"><i style="width:${width}%"></i></span><b>${wan(method[key])}</b></div>`;
+  }).join("");
+  const note = featured ? `<p class="method-note">三种口径取中位数，再取整到 10 万</p>` : "";
+  return `<article class="method-card${featured ? " featured" : ""}"><h3>${escapeHtml(method.name)}</h3>${note}${rows}</article>`;
+}
+
+function filterButton(group, value, label, on) {
+  return `<button type="button" class="${on ? "on" : ""}" data-filter-group="${group}" data-filter="${escapeHtml(value)}">${escapeHtml(label)}</button>`;
+}
+
+function productTile(item) {
+  const tags = (item.highlights || []).map((tag) => `<span>${escapeHtml(tag)}</span>`).join("");
+  const alts = (item.alternatives || []).map((alt) => `<li>${escapeHtml(alt.company)} · ${escapeHtml(alt.name)} · ${money(alt.premium)} 元</li>`).join("");
+  return `<article class="product-tile" data-role="${escapeHtml(item.role)}" data-category="${escapeHtml(item.category)}">
+    <div class="badge ${badgeClass(item.category)}">${escapeHtml(item.category)} · ${escapeHtml(item.role)}</div>
+    <h3>${escapeHtml(item.name)}</h3>
+    <p class="co">${escapeHtml(item.company || "")}</p>
+    <p class="cover">推荐保额 <b>${wan(item.coverage)}</b></p>
+    <p class="premium">${money(item.premium)} 元<small>示例年缴 · 示例费率，非真实报价</small></p>
+    <div class="tags">${tags}</div>
+    <p class="reason">${escapeHtml(item.reason || "")}</p>
+    <button type="button" class="tile-more">查看责任与备选</button>
+    <div class="tile-detail">
+      <p>${escapeHtml(item.coverage_period || "")} · ${escapeHtml(item.pay_period || "")} · 费率档 ${item.age_band || "—"} 岁</p>
+      <p>${escapeHtml(item.rate_note || "")}</p>
+      ${alts ? `<p>同险种备选（示例年缴更高）</p><ul>${alts}</ul>` : "<p>没有更贵的备选档。</p>"}
+    </div>
+  </article>`;
+}
+
+function bindPlanBoard(board, plan) {
+  const state = { role: "all", category: "all" };
+  board.addEventListener("click", async (event) => {
+    const filter = event.target.closest("[data-filter]");
+    if (filter && board.contains(filter)) {
+      state[filter.dataset.filterGroup] = filter.dataset.filter;
+      board.querySelectorAll(`[data-filter-group="${filter.dataset.filterGroup}"]`).forEach((button) => {
+        button.classList.toggle("on", button.dataset.filter === filter.dataset.filter);
+      });
+      board.querySelectorAll(".product-tile").forEach((tile) => {
+        const roleOk = state.role === "all" || tile.dataset.role === state.role;
+        const categoryOk = state.category === "all" || tile.dataset.category === state.category;
+        tile.hidden = !(roleOk && categoryOk);
+      });
+      const empty = board.querySelector(".grid-empty");
+      const visible = [...board.querySelectorAll(".product-tile")].some((tile) => !tile.hidden);
+      if (empty) empty.hidden = visible;
+      return;
+    }
+    const more = event.target.closest(".tile-more");
+    if (more) {
+      const tile = more.closest(".product-tile");
+      tile.classList.toggle("open");
+      more.textContent = tile.classList.contains("open") ? "收起" : "查看责任与备选";
+      if (tile.classList.contains("open")) tile.scrollIntoView({ block: "nearest" });
+      return;
+    }
+    const confirm = event.target.closest(".confirm-plan");
+    if (!confirm) return;
+    const name = board.querySelector(".advisor-name").value.trim();
+    const status = board.querySelector(".confirm-status");
+    if (!name) {
+      status.textContent = "请先填写顾问姓名。演示不采集真实客户。";
+      return;
+    }
+    confirm.disabled = true;
+    const response = await fetch(`/api/plan/${plan.id}/confirm`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ advisor_name: name }),
+    });
+    const body = await response.json();
+    confirm.disabled = false;
+    if (!response.ok) {
+      status.textContent = body.error || "确认没有完成。";
+      return;
+    }
+    status.textContent = `${name} 已确认。正式版已去掉水印，金额没有改。`;
+    board.querySelector(".action-card h3").textContent = "正式底稿 · 水印已去除";
+  });
+}
+
+function badgeClass(category) {
+  return { 定期寿险: "life", 重疾险: "ci", 医疗险: "med", 意外险: "acc" }[category] || "life";
+}
+
+function wan(amount) {
+  const value = Number(amount || 0);
+  if (value % 10000 === 0) return `${value / 10000} 万`;
+  return `${(value / 10000).toFixed(2)} 万`;
+}
+
+function renderFamily(plan) {
+  return "";
 }
 
 function renderCards(products) {

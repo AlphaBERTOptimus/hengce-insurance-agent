@@ -137,8 +137,30 @@ def match_member(member_gap: dict) -> list[dict]:
         best["target"] = target
         best["status"] = "matched"
         best["shortfall"] = max(0, target - best["coverage"])
+        best["highlights"] = _highlights(category, best)
+        best["reason"] = f"在 {len(options)} 款可投保的{category}里，按示例年缴从低到高取第一款。"
+        best["alternatives"] = [
+            {
+                "id": item["id"],
+                "name": item["name"],
+                "company": item["company"],
+                "premium": item["premium"],
+                "coverage": item["coverage"],
+            }
+            for item in options[1:3]
+        ]
         chosen.append(best)
     return chosen
+
+
+def _highlights(category: str, product: dict) -> list[str]:
+    phrase = {
+        "定期寿险": "身故按保额给付",
+        "重疾险": "确诊按保额给付",
+        "医疗险": "住院医疗报销",
+        "意外险": "意外身故与伤残",
+    }[category]
+    return [product["coverage_period"], product["pay_period"], phrase]
 
 
 def allocate_budget(matches: list[dict], budget: int) -> dict:

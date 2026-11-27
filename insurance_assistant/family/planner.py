@@ -9,22 +9,10 @@ from pathlib import Path
 from .catalog import allocate_budget, match_member
 from .compliance import check_plan, standard_statements
 from .gap import calculate_gap
-from .pdf_report import yuan_text
 from .pdf_report import build_pdf
 from .profile import empty_profile, merge_utterance, missing_question, sample_family
 
 PLAN_DIR = Path("/tmp/hengce-plans")
-METHOD_TITLES = {
-    "double_ten": "双十原则",
-    "human_life": "生命价值法",
-    "survivor": "遗属需求法",
-}
-KIND_TITLES = {
-    "term_life": "定期寿险",
-    "critical": "重疾险",
-    "medical": "医疗险",
-    "accident": "意外险",
-}
 
 
 def plan_family(
@@ -108,36 +96,8 @@ def plan_family(
 
 
 def _explain(plan: dict) -> str:
-    gap = plan["gap"]
-    lines = [
-        "家庭保障规划已按规则算完。下面的金额都来自测算模块，我不会另算一版。",
-        f"画像：{plan['label']}。家庭年收入 {yuan_text(plan['profile']['household_income'])}，"
-        f"房贷 {yuan_text(plan['profile']['mortgage'])}。",
-        f"双十原则给出的年度保费预算是 {gap['premium_budget']} 元（家庭年收入的 10%）。",
-    ]
-    for method, title in METHOD_TITLES.items():
-        total = gap["household"][method]["term_life"]
-        lines.append(f"{title}的全家定期寿险缺口合计 {yuan_text(total)}。三种口径的明细在报告里，逐人列出。")
-    lines.append("建议保额取三种口径的中位数，再取整到 10 万元。医疗险按没有则建议 200 万元。")
-    allocation = plan["allocation"]
-    if allocation["kept"]:
-        lines.append("预算内匹配到的虚构产品和示例年缴：")
-        for item in allocation["kept"]:
-            lines.append(
-                f"- {item['role']} · {item['name']} · 保额 {yuan_text(item['coverage'])} · 示例年缴 {item['premium']} 元。"
-                "示例费率，非真实报价。"
-            )
-    lines.append(
-        f"示例年缴合计 {allocation['spent']} 元，预算剩余 {allocation['remaining']} 元。"
-        "超出预算的项目写在报告第七页，没有被删成零需求。"
-    )
-    lines.append("若需替换已有保单，请勿先退保。")
-    lines.append("这是给持牌中介顾问的底稿，不构成投保建议，不涉及保费收取或佣金。")
-    if plan["draft"]:
-        lines.append("报告每页都有水印「草稿，不得发给客户」。顾问确认后才会去掉水印。")
-    else:
-        lines.append(f"顾问 {plan['advisor_name']} 已确认，水印已去除。")
-    return "\n".join(lines)
+    draft = "草稿还带着水印，确认前不要发给客户。" if plan["draft"] else "顾问已确认，水印已去掉。"
+    return f"已按规则为{plan['label']}排好方案。缺口、产品和报告都在下面。{draft}"
 
 
 def _trace(name: str, title: str, arguments: dict) -> dict:
