@@ -238,6 +238,52 @@ def is_claims_qa(query: str) -> bool:
     return any(cue in query for cue in _CLAIMS_CUES)
 
 
+_CLAUSE_CUES = (
+    "条款对比",
+    "条款快查",
+    "条款摘要",
+    "示例条款",
+    "條款對比",
+    "條款快查",
+    "條款摘要",
+    "示例條款",
+    "橫向對比",
+)
+
+
+def is_clause_compare(query: str) -> bool:
+    """Do not treat a plain「比较两款保费」as clause comparison. That stays product insight."""
+    return any(cue in query for cue in _CLAUSE_CUES)
+
+
+_UNDERWRITING_CUES = (
+    "核保初筛",
+    "核保初篩",
+    "示例核保",
+    "体检异常",
+    "體檢異常",
+    "甲状腺结节",
+    "甲狀腺結節",
+    "TI-RADS",
+    "乳腺结节",
+    "乳腺結節",
+    "脂肪肝",
+    "乙肝小三阳",
+    "小三陽",
+    "原发性高血压",
+    "原發性高血壓",
+    "旧保单体检",
+    "舊保單體檢",
+    "覆盖盲区",
+    "覆蓋盲區",
+)
+
+
+def is_underwriting_screen(query: str) -> bool:
+    """Bare「核保不通过」stays a process question."""
+    return any(cue in query for cue in _UNDERWRITING_CUES)
+
+
 def classify_rule(
     query: str,
     history: list[str] | None = None,
@@ -263,6 +309,24 @@ def classify_rule(
             routes=[("insurance", "claims_qa")],
             needs_clarification=False,
             rationale="这是理赔问答：只引用固定清单，不判断能否获赔。",
+            router="rule",
+        )
+    if is_clause_compare(query):
+        return Decision(
+            intents=["clause_compare"],
+            domains=["insurance"],
+            routes=[("insurance", "clause_compare")],
+            needs_clarification=False,
+            rationale="这是条款快查或横向对比：只引用虚构产品库里的字段。",
+            router="rule",
+        )
+    if is_underwriting_screen(query):
+        return Decision(
+            intents=["underwriting_screen"],
+            domains=["insurance"],
+            routes=[("insurance", "underwriting_screen")],
+            needs_clarification=False,
+            rationale="这是核保初筛或旧保单体检：只给常见口径，不承诺承保。",
             router="rule",
         )
     detected = detect_domains(query, history)

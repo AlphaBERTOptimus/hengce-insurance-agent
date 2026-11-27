@@ -92,6 +92,10 @@ class ChatService:
         intents = decision.effective_intents
         if any(intent == "claims_qa" for _domain, intent in decision.effective_routes):
             return self._claims(session_id, session, text, decision, started, market or "cn")
+        if any(intent == "clause_compare" for _domain, intent in decision.effective_routes):
+            return self._clause(session_id, session, text, decision, started, market or "cn", currency or "CNY")
+        if any(intent == "underwriting_screen" for _domain, intent in decision.effective_routes):
+            return self._underwriting(session_id, session, text, decision, started, market or "cn")
         if any(intent == "family_plan" for _domain, intent in decision.effective_routes):
             return self._family_plan(
                 session_id,
@@ -146,6 +150,40 @@ class ChatService:
         if router_note:
             payload["rationale"] = f"{payload['rationale']} {router_note}".strip()
         payload["router"] = mode
+        return payload
+
+    def _clause(self, session_id, session, text, decision, started, market, currency):
+        from .clause_compare import compare_clauses
+
+        guide = compare_clauses(text, market=market if market in {"cn", "hk"} else "cn", currency=currency)
+        self._remember(session, text, guide["lead"])
+        title = "條款對比" if guide["market"] == "hk" else "条款对比"
+        payload = _payload(
+            session_id,
+            decision,
+            guide["lead"],
+            [_card_trace("clause_compare", title, {"market": guide["market"], "columns": len(guide["columns"])})],
+            started,
+            self.settings,
+        )
+        payload["clause_compare"] = guide
+        return payload
+
+    def _underwriting(self, session_id, session, text, decision, started, market):
+        from .underwriting import screen_underwriting
+
+        guide = screen_underwriting(text, market=market if market in {"cn", "hk"} else "cn")
+        self._remember(session, text, guide["lead"])
+        title = "核保初篩" if guide["market"] == "hk" else "核保初筛"
+        payload = _payload(
+            session_id,
+            decision,
+            guide["lead"],
+            [_card_trace("underwriting_screen", title, {"market": guide["market"], "findings": len(guide["findings"])})],
+            started,
+            self.settings,
+        )
+        payload["underwriting"] = guide
         return payload
 
     def _claims(self, session_id, session, text, decision, started, market):
@@ -414,6 +452,10 @@ def _convert_public(payload: dict) -> dict:
     converted = walk(payload)
     converted["currency"] = "USD"
     return converted
+
+
+def _card_trace(name: str, title: str, arguments: dict) -> dict:
+    return {"name": name, "title": title, "arguments": arguments, "ok": True, "result": {"ok": True}}
 
 
 def _run_tools(decision: Decision, text: str) -> list[dict]:

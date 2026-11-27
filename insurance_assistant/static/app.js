@@ -74,6 +74,8 @@ const CHROME = {
     sample: "示例家庭规划",
     claimsFlow: "示例理赔问答",
     claimsPitfall: "等待期示例",
+    clause: "示例条款对比",
+    underwrite: "示例核保初筛",
     reset: "新对话",
     kicker: "示例问题",
     note: "点一句就能看意图怎么落。多意图和含糊问题都在里面。",
@@ -101,6 +103,8 @@ const CHROME = {
     sample: "示例家庭規劃",
     claimsFlow: "示例理賠問答",
     claimsPitfall: "等候期示例",
+    clause: "示例條款對比",
+    underwrite: "示例核保初篩",
     reset: "新對話",
     kicker: "示例問題",
     note: "點「示例家庭規劃」即可跑通虛構跨境家庭。金額由規則引擎按 1 USD = 7.8 HKD 換算。",
@@ -150,6 +154,8 @@ function applyChrome() {
   document.querySelector("#sample-family").textContent = copy.sample;
   document.querySelector("#claims-flow").textContent = copy.claimsFlow;
   document.querySelector("#claims-pitfall").textContent = copy.claimsPitfall;
+  document.querySelector("#clause-demo").textContent = copy.clause;
+  document.querySelector("#underwrite-demo").textContent = copy.underwrite;
   document.querySelector("#reset").textContent = copy.reset;
   document.querySelector(".rail-kicker").textContent = copy.kicker;
   document.querySelector(".rail-note").textContent = copy.note;
@@ -292,6 +298,21 @@ document.querySelector("#claims-flow").addEventListener("click", () => {
 });
 document.querySelector("#claims-pitfall").addEventListener("click", () => {
   submit((CLAIMS_ASK[market] || CLAIMS_ASK.cn).pitfall);
+});
+
+const CLAUSE_ASK = {
+  cn: "示例条款对比：请把澄安守护终身重疾险、锦川多次赔终身重疾险和望舒优选定期重疾险做条款横向对比。",
+  hk: "示例條款對比：請把青洲危疾保（演示）、石澳危疾計劃（演示）和維港多重危疾（演示）做條款橫向對比。",
+};
+const UNDERWRITE_ASK = {
+  cn: "示例核保初筛：甲状腺结节 TI-RADS 3级、乳腺结节、轻度脂肪肝。旧保单体检：已有重疾30万，没有定期寿险，也没有百万医疗。",
+  hk: "示例核保初篩：甲狀腺結節 TI-RADS 3級、輕度脂肪肝、原發性高血壓1級。舊保單體檢：已有危疾，沒有定期人壽，也沒有高端醫療。",
+};
+document.querySelector("#clause-demo").addEventListener("click", () => {
+  submit(CLAUSE_ASK[market] || CLAUSE_ASK.cn);
+});
+document.querySelector("#underwrite-demo").addEventListener("click", () => {
+  submit(UNDERWRITE_ASK[market] || UNDERWRITE_ASK.cn);
 });
 
 document.querySelector("#sample-family").addEventListener("click", async () => {
@@ -442,6 +463,22 @@ function appendPending() {
 }
 
 function appendAssistant(payload) {
+  if (payload.clause_compare) {
+    const board = document.createElement("section");
+    board.className = "claims-board";
+    board.innerHTML = renderClause(payload.clause_compare);
+    thread.appendChild(board);
+    board.scrollIntoView({ block: "start" });
+    return;
+  }
+  if (payload.underwriting) {
+    const board = document.createElement("section");
+    board.className = "claims-board";
+    board.innerHTML = renderUnderwriting(payload.underwriting);
+    thread.appendChild(board);
+    board.scrollIntoView({ block: "start" });
+    return;
+  }
   if (payload.claims) {
     const board = document.createElement("section");
     board.className = "claims-board";
@@ -477,6 +514,58 @@ function appendAssistant(payload) {
     </div>`;
   thread.appendChild(node);
   node.scrollIntoView({ block: "end" });
+}
+
+function renderClause(guide) {
+  const head = (guide.columns || [])
+    .map((column) => `<th><b>${escapeHtml(column.name)}</b><small>${escapeHtml(column.company)} · ${escapeHtml(column.category)}</small></th>`)
+    .join("");
+  const body = (guide.rows || [])
+    .map((row) => {
+      const cells = row.cells.map((cell) => `<td class="${row.diff ? "diff" : ""}">${escapeHtml(cell)}</td>`).join("");
+      return `<tr class="${row.diff ? "diff" : ""}"><th>${escapeHtml(row.label)}</th>${cells}</tr>`;
+    })
+    .join("");
+  return `
+    <p class="claims-lead">${escapeHtml(guide.lead || "")}</p>
+    <div class="compare-scroll">
+      <table class="compare-table">
+        <thead><tr><th></th>${head}</tr></thead>
+        <tbody>${body}</tbody>
+      </table>
+    </div>`;
+}
+
+function renderUnderwriting(guide) {
+  const findings = (guide.findings || [])
+    .map((item) => {
+      const badges = (item.outcomes || [])
+        .map((badge) => `<span class="uw-badge${badge.likely ? " on" : ""}">${escapeHtml(badge.label)}</span>`)
+        .join("");
+      const notes = (item.outcomes || [])
+        .filter((badge) => badge.likely)
+        .map((badge) => `<li>${escapeHtml(badge.label)}：${escapeHtml(badge.note)}</li>`)
+        .join("");
+      return `<article class="doc-card">
+        <h3>${escapeHtml(item.label)}</h3>
+        <p class="uw-focus">${(item.focus || []).map((part) => escapeHtml(part)).join(" · ")}</p>
+        <div class="uw-badges">${badges}</div>
+        <ul>${notes}</ul>
+        <p>${escapeHtml((guide.market === "hk" ? "待補資料：" : "待补资料：") + (item.reports || []).join("、"))}</p>
+        <p>${escapeHtml((item.directions || []).join("；"))}</p>
+      </article>`;
+    })
+    .join("");
+  const policy = guide.policy
+    ? `<article class="pitfall-card"><h3>${escapeHtml(guide.policy.title)}</h3><ul>${guide.policy.gaps
+        .map((gap) => `<li>${escapeHtml(gap)}</li>`)
+        .join("")}</ul><p>${escapeHtml(guide.policy.replace)}</p></article>`
+    : "";
+  return `
+    <p class="claims-lead">${escapeHtml(guide.lead || "")}</p>
+    <div class="doc-grid">${findings}</div>
+    ${policy}
+    <p class="claims-compliance">${escapeHtml(guide.compliance || "")}</p>`;
 }
 
 function renderClaims(payload) {
