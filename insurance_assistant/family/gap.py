@@ -54,8 +54,28 @@ def _median(values: list[int]) -> int:
     return ordered[len(ordered) // 2]
 
 
-def calculate_gap(profile: dict) -> dict:
-    """Return integer-only gaps. `profile` is the normalized family portrait."""
+def calculate_gap(profile: dict, *, market: str = "cn") -> dict:
+    """Return integer-only gaps. `profile` is the normalized family portrait.
+
+    `market="cn"` keeps the original constants. Hong Kong uses a separate
+    parameter set and does not change the mainland figures.
+    """
+    if market == "hk":
+        from .hk import HK_ASSUMPTIONS, HK_CHILD_ACCIDENT, HK_CHILD_CI, HK_CI_TREATMENT, HK_EDUCATION_PER_YEAR, HK_MEDICAL_SUM
+
+        education_per_year = HK_EDUCATION_PER_YEAR
+        child_ci = HK_CHILD_CI
+        child_accident = HK_CHILD_ACCIDENT
+        medical_sum = HK_MEDICAL_SUM
+        ci_treatment = HK_CI_TREATMENT
+        assumptions = HK_ASSUMPTIONS
+    else:
+        education_per_year = EDUCATION_PER_YEAR
+        child_ci = CHILD_CI
+        child_accident = CHILD_ACCIDENT
+        medical_sum = MEDICAL_SUM
+        ci_treatment = CI_TREATMENT_RESERVE
+        assumptions = ASSUMPTIONS
     members = profile["members"]
     household_income = int(profile["household_income"])
     mortgage = int(profile.get("mortgage") or 0)
@@ -72,7 +92,7 @@ def calculate_gap(profile: dict) -> dict:
         max(0, EDUCATION_AGE - youngest) if youngest is not None else LIVING_YEARS_WITHOUT_CHILD
     )
     education = sum(
-        EDUCATION_PER_YEAR * max(0, EDUCATION_AGE - int(child["age"])) for child in children
+        education_per_year * max(0, EDUCATION_AGE - int(child["age"])) for child in children
     )
     living_pv = yuan(Decimal(household_income) * INCOME_REPLACEMENT * annuity_factor(living_years))
     existing_life_total = sum(int(item.get("existing_life") or 0) for item in members)
@@ -106,21 +126,21 @@ def calculate_gap(profile: dict) -> dict:
             methods = {
                 "double_ten": {
                     "term_life": 0,
-                    "critical": _gap(CHILD_CI, existing_ci),
-                    "medical": 0 if has_medical else MEDICAL_SUM,
-                    "accident": _gap(CHILD_ACCIDENT, existing_accident),
+                    "critical": _gap(child_ci, existing_ci),
+                    "medical": 0 if has_medical else medical_sum,
+                    "accident": _gap(child_accident, existing_accident),
                 },
                 "human_life": {
                     "term_life": 0,
-                    "critical": _gap(CHILD_CI, existing_ci),
-                    "medical": 0 if has_medical else MEDICAL_SUM,
-                    "accident": _gap(CHILD_ACCIDENT, existing_accident),
+                    "critical": _gap(child_ci, existing_ci),
+                    "medical": 0 if has_medical else medical_sum,
+                    "accident": _gap(child_accident, existing_accident),
                 },
                 "survivor": {
                     "term_life": 0,
-                    "critical": _gap(CHILD_CI, existing_ci),
-                    "medical": 0 if has_medical else MEDICAL_SUM,
-                    "accident": _gap(CHILD_ACCIDENT, existing_accident),
+                    "critical": _gap(child_ci, existing_ci),
+                    "medical": 0 if has_medical else medical_sum,
+                    "accident": _gap(child_accident, existing_accident),
                 },
             }
         else:
@@ -128,19 +148,19 @@ def calculate_gap(profile: dict) -> dict:
                 "double_ten": {
                     "term_life": _gap(income * 10, existing_life),
                     "critical": _gap(income * CI_INCOME_YEARS, existing_ci),
-                    "medical": 0 if has_medical else MEDICAL_SUM,
+                    "medical": 0 if has_medical else medical_sum,
                     "accident": _gap(income * CI_INCOME_YEARS, existing_accident),
                 },
                 "human_life": {
                     "term_life": _gap(hlv, existing_life),
                     "critical": _gap(min(yuan(Decimal(hlv) * Decimal("0.3")), income * CI_INCOME_YEARS), existing_ci),
-                    "medical": 0 if has_medical else MEDICAL_SUM,
+                    "medical": 0 if has_medical else medical_sum,
                     "accident": _gap(yuan(Decimal(hlv) * Decimal("0.5")), existing_accident),
                 },
                 "survivor": {
                     "term_life": _gap(survivor_life, 0),
-                    "critical": _gap(CI_TREATMENT_RESERVE + income * 3, existing_ci),
-                    "medical": 0 if has_medical else MEDICAL_SUM,
+                    "critical": _gap(ci_treatment + income * 3, existing_ci),
+                    "medical": 0 if has_medical else medical_sum,
                     "accident": _gap(max(yuan(Decimal(mortgage + other_debt) * share * Decimal("0.5")), income * CI_INCOME_YEARS), existing_accident),
                 },
             }
@@ -150,7 +170,7 @@ def calculate_gap(profile: dict) -> dict:
                 _median([methods[name][kind] for name in ("double_ten", "human_life", "survivor")])
             )
             if kind == "medical":
-                recommended[kind] = 0 if has_medical else MEDICAL_SUM
+                recommended[kind] = 0 if has_medical else medical_sum
         people.append(
             {
                 "role": member["role"],
@@ -172,7 +192,8 @@ def calculate_gap(profile: dict) -> dict:
         for method in ("double_ten", "human_life", "survivor")
     }
     return {
-        "assumptions": ASSUMPTIONS,
+        "assumptions": assumptions,
+        "market": market,
         "inputs": {
             "household_income": household_income,
             "mortgage": mortgage,

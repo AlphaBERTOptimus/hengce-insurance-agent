@@ -64,6 +64,8 @@ class ChatService:
         message: str,
         session_id: str | None = None,
         domain: str | None = None,
+        market: str | None = None,
+        currency: str | None = None,
     ) -> dict:
         started = time.perf_counter()
         session_id, session = self.session(session_id)
@@ -89,7 +91,16 @@ class ChatService:
         decision, router_note = await self._route(text, history, domain)
         intents = decision.effective_intents
         if any(intent == "family_plan" for _domain, intent in decision.effective_routes):
-            return self._family_plan(session_id, session, text, decision, started, settings=self.settings)
+            return self._family_plan(
+                session_id,
+                session,
+                text,
+                decision,
+                started,
+                settings=self.settings,
+                market=market or "cn",
+                currency=currency or "HKD",
+            )
 
         if decision.needs_clarification:
             answer = decision.clarifying_question or "能再说得具体一点吗？"
@@ -135,11 +146,18 @@ class ChatService:
         payload["router"] = mode
         return payload
 
-    def _family_plan(self, session_id, session, text, decision, started, settings):
+    def _family_plan(self, session_id, session, text, decision, started, settings, market="cn", currency="HKD"):
         from .family.planner import plan_family
 
         use_sample = "示例家庭" in text or "三口之家" in text
-        result = plan_family(session.family_profile, text, use_sample=use_sample, draft=True)
+        result = plan_family(
+            session.family_profile,
+            text,
+            use_sample=use_sample,
+            draft=True,
+            market=market if market in {"cn", "hk"} else "cn",
+            currency=currency if currency in {"HKD", "USD", "CNY"} else "HKD",
+        )
         session.family_profile = result["profile"]
         self._remember(session, text, result["answer"])
         if result.get("plan"):
@@ -225,7 +243,7 @@ def _public_plan(result: dict) -> dict | None:
         return {"complete": False, "draft": True}
     plan = result["plan"]
     gap = plan["gap"]
-    return {
+    payload = {
         "complete": True,
         "id": plan["id"],
         "draft": plan["draft"],
@@ -250,7 +268,11 @@ def _public_plan(result: dict) -> dict | None:
         "methods": [
             {
                 "id": method,
-                "name": {"double_ten": "双十原则", "human_life": "生命价值法", "survivor": "遗属需求法"}[method],
+                "name": (
+                    {"double_ten": "雙十原則", "human_life": "生命價值法", "survivor": "遺屬需求法"}
+                    if plan.get("market") == "hk"
+                    else {"double_ten": "双十原则", "human_life": "生命价值法", "survivor": "遗属需求法"}
+                )[method],
                 **gap["household"][method],
             }
             for method in ("double_ten", "human_life", "survivor")
@@ -262,11 +284,26 @@ def _public_plan(result: dict) -> dict | None:
         "kept": [_public_match(item) for item in plan["allocation"]["kept"]],
         "deferred": [_public_match(item) for item in plan["allocation"]["deferred"]],
         "compliance_ok": plan["compliance"]["ok"],
+        "market": plan.get("market") or "cn",
+        "currency": plan.get("currency") or "CNY",
+        "base_currency": plan.get("base_currency") or "CNY",
+        "categories": _categories(plan),
+        "comparisons": {
+            "critical": [_public_match(item) for item in (plan.get("comparisons") or {}).get("critical") or []],
+            "savings": [_public_match(item) for item in (plan.get("comparisons") or {}).get("savings") or []],
+        },
+        "savings": [_public_match(item) for item in plan.get("savings") or []],
+        "notices": _notices(plan),
+        "fx_note": plan.get("statements") and _fx_note(plan) or "",
     }
+    if (plan.get("market") == "hk") and plan.get("currency") == "USD":
+        payload = _convert_public(payload)
+    return payload
 
 
 def _public_match(item: dict) -> dict:
     return {
+        "id": item.get("id"),
         "role": item.get("role"),
         "name": item.get("name"),
         "company": item.get("company"),
@@ -282,7 +319,75 @@ def _public_match(item: dict) -> dict:
         "rate": item.get("rate"),
         "alternatives": item.get("alternatives") or [],
         "kept": bool(item.get("kept", True)),
+        "policy_currencies": item.get("policy_currencies") or [],
+        "pay_years": item.get("pay_years"),
+        "payouts": item.get("payouts"),
+        "illustration": item.get("illustration") or [],
     }
+
+
+def _categories(plan: dict) -> list[str]:
+    if plan.get("market") == "hk":
+        return ["定期人壽", "危疾保險", "高端醫療", "意外保障", "多元貨幣儲蓄"]
+    return ["定期寿险", "重疾险", "医疗险", "意外险"]
+
+
+def _notices(plan: dict) -> list[str]:
+    if plan.get("market") == "hk":
+        return [
+            "草稿不得發給客戶",
+            "如需替換現有保單，請先完成新保單核保並審慎評估替換風險，切勿先行退保。",
+            "示例費率與假設演示並非官方保單利益說明書（Benefit Illustration），亦不構成要約或投資建議。",
+        ]
+    return ["草稿不得发给客户", "若需替换已有保单，请勿先退保"]
+
+
+def _fx_note(plan: dict) -> str:
+    if plan.get("market") != "hk":
+        return ""
+    from .family.money import FX_NOTE
+
+    return FX_NOTE
+
+
+_MONEY_KEYS = {
+    "premium_budget",
+    "spent",
+    "household_income",
+    "mortgage",
+    "other_debt",
+    "liquid_assets",
+    "premium",
+    "coverage",
+    "target",
+    "annual_income",
+    "term_life",
+    "critical",
+    "medical",
+    "accident",
+    "premiums_paid",
+    "illustrated_cash_value",
+    "zero_rate_cash_value",
+    "remaining",
+    "rate",
+}
+
+
+def _convert_public(payload: dict) -> dict:
+    from .family.money import convert_amount
+
+    def walk(value, key=None):
+        if isinstance(value, dict):
+            return {item_key: walk(item_value, item_key) for item_key, item_value in value.items()}
+        if isinstance(value, list):
+            return [walk(item) for item in value]
+        if key in _MONEY_KEYS and isinstance(value, int) and not isinstance(value, bool):
+            return convert_amount(value, "HKD", "USD")
+        return value
+
+    converted = walk(payload)
+    converted["currency"] = "USD"
+    return converted
 
 
 def _run_tools(decision: Decision, text: str) -> list[dict]:

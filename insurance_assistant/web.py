@@ -26,6 +26,8 @@ class ChatIn(BaseModel):
     message: str = Field(min_length=1, max_length=2000)
     session_id: str | None = None
     domain: str | None = None
+    market: str | None = None
+    currency: str | None = None
 
 
 class ResetIn(BaseModel):
@@ -34,6 +36,16 @@ class ResetIn(BaseModel):
 
 class ConfirmIn(BaseModel):
     advisor_name: str = Field(min_length=1, max_length=40)
+
+
+class PlanExampleIn(BaseModel):
+    session_id: str | None = None
+    market: str = "cn"
+    currency: str = "HKD"
+
+
+class DisplayIn(BaseModel):
+    currency: str = "HKD"
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -76,7 +88,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.post("/api/chat")
     async def chat(body: ChatIn) -> JSONResponse:
-        payload = await app.state.service.answer(body.message, body.session_id, body.domain)
+        payload = await app.state.service.answer(
+            body.message,
+            body.session_id,
+            body.domain,
+            market=body.market,
+            currency=body.currency,
+        )
         return JSONResponse(payload)
 
     @app.post("/api/session/reset")
@@ -84,13 +102,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {"session_id": app.state.service.reset(body.session_id)}
 
     @app.post("/api/plan/example")
-    def plan_example(body: ResetIn) -> JSONResponse:
+    def plan_example(body: PlanExampleIn) -> JSONResponse:
         session_id, session = app.state.service.session(body.session_id)
+        market = body.market if body.market in {"cn", "hk"} else "cn"
         decision = Decision(
             intents=["family_plan"],
             domains=["insurance"],
             routes=[("insurance", "family_plan")],
-            rationale="一键载入虚构三口之家。",
+            rationale="一键载入虚构三口之家。" if market == "cn" else "一鍵載入虛構跨境家庭。",
             router="rule",
         )
         payload = app.state.service._family_plan(
@@ -100,8 +119,25 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             decision,
             time.perf_counter(),
             settings,
+            market=market,
+            currency=body.currency,
         )
         return JSONResponse(payload)
+
+    @app.post("/api/plan/{plan_id}/display")
+    def plan_display(plan_id: str, body: DisplayIn) -> JSONResponse:
+        from .family.pdf_report import build_pdf
+        from .family.planner import PLAN_DIR
+        from .service import _public_plan
+
+        stored = app.state.service.plans.get(plan_id)
+        if not stored or not stored.get("plan"):
+            return JSONResponse({"ok": False, "error": "找不到这份规划"}, status_code=404)
+        plan = stored["plan"]
+        if plan.get("market") == "hk":
+            plan["currency"] = body.currency if body.currency in {"HKD", "USD"} else "HKD"
+            build_pdf(plan, PLAN_DIR / f"{plan_id}.pdf")
+        return JSONResponse({"answer": stored.get("answer") or "", "family_plan": _public_plan(stored)})
 
     @app.get("/api/plan/{plan_id}.pdf")
     def plan_pdf(plan_id: str) -> FileResponse:
@@ -117,12 +153,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return JSONResponse({"ok": False, "error": "找不到这份规划"}, status_code=404)
         from .family.planner import plan_family
 
+        stored_plan = stored["plan"]
         result = plan_family(
             stored["profile"],
             "",
             draft=False,
             advisor_name=body.advisor_name,
             plan_id=plan_id,
+            market=stored_plan.get("market") or "cn",
+            currency=stored_plan.get("currency") or "CNY",
         )
         app.state.service.plans[plan_id] = result
         return JSONResponse(

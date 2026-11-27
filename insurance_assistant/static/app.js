@@ -61,7 +61,63 @@ const inspector = document.querySelector("#inspector");
 const statusEl = document.querySelector("#status");
 let sessionId = sessionStorage.getItem("hengce-session") || "";
 let domain = sessionStorage.getItem("hengce-domain") || "auto";
+let market = sessionStorage.getItem("hengce-market") || "cn";
+let currency = sessionStorage.getItem("hengce-currency") || "HKD";
 let busy = false;
+let metaCache = null;
+
+const CHROME = {
+  cn: {
+    brand: "保险 · 基金 · 理财",
+    report: "评测报告",
+    csv: "样本 CSV",
+    sample: "示例家庭规划",
+    reset: "新对话",
+    kicker: "示例问题",
+    note: "点一句就能看意图怎么落。多意图和含糊问题都在里面。",
+    legends: ["产品洞见", "产品筛选", "业务流程", "先追问"],
+    domains: { auto: "自动", insurance: "保险", fund: "基金", wealth: "理财" },
+    send: "发送",
+    fine: "虚构演示产品与演示知识库，不构成投保建议、收益承诺或法律意见。",
+    empty: [
+      "把客户的一句话交给意图路由。可以点名一款演示产品，按保费、年龄、豁免筛选，也可以问投保和合规。",
+      "一句话里可以同时问两件事。说不清的问题，我会先追问，而不是直接推荐。",
+    ],
+    pending: "正在识别意图，并查询演示库…",
+    sampleAsk: "用示例家庭做家庭保障规划",
+    placeholders: {
+      auto: "例如：年缴保费低于 5000 的重疾险，以及规模超过 50 亿的债券基金",
+      insurance: "例如：帮我找年缴保费低于 5000 的重疾险，再说说怎么买",
+      fund: "例如：最大回撤低于 5% 的债券基金",
+      wealth: "例如：风险等级 R2 及以下、期限不超过 180 天的理财",
+    },
+  },
+  hk: {
+    brand: "保險 · 基金 · 理財",
+    report: "評測報告",
+    csv: "樣本 CSV",
+    sample: "示例家庭規劃",
+    reset: "新對話",
+    kicker: "示例問題",
+    note: "點「示例家庭規劃」即可跑通虛構跨境家庭。金額由規則引擎按 1 USD = 7.8 HKD 換算。",
+    legends: ["產品洞見", "產品篩選", "業務流程", "先追問"],
+    domains: { auto: "自動", insurance: "保險", fund: "基金", wealth: "理財" },
+    send: "發送",
+    fine: "虛構演示產品與演示知識庫，不構成要約、投資建議或收益承諾。",
+    empty: [
+      "這是給香港持牌保險經紀與獨立理財師的演示。點「示例家庭規劃」，即可看到虛構跨境家庭的保障缺口、產品卡和繁體草稿。",
+      "港元與美元按示例匯率換算，不經大模型估算。多元貨幣儲蓄的現金價值只是假設演示。",
+    ],
+    pending: "正在按規則編排家庭保障規劃…",
+    sampleAsk: "用示例家庭做家庭保障規劃",
+    placeholders: {
+      auto: "例如：為虛構跨境家庭做家庭保障規劃",
+      insurance: "例如：為虛構跨境家庭做家庭保障規劃",
+      fund: "例如：最大回撤低於 5% 的債券基金",
+      wealth: "例如：風險等級 R2 及以下、期限不超過 180 天的理財",
+    },
+  },
+};
 
 const domainBar = document.querySelector("#domains");
 domainBar.innerHTML = [
@@ -81,14 +137,41 @@ domainBar.addEventListener("click", (event) => {
   renderExamples();
 });
 
+function applyChrome() {
+  const copy = CHROME[market] || CHROME.cn;
+  document.documentElement.lang = market === "hk" ? "zh-HK" : "zh-CN";
+  document.querySelector("#brand-sub").textContent = copy.brand;
+  document.querySelector(".top-actions a[href='/report']").textContent = copy.report;
+  document.querySelector(".top-actions a[href='/api/catalog.csv']").textContent = copy.csv;
+  document.querySelector("#sample-family").textContent = copy.sample;
+  document.querySelector("#reset").textContent = copy.reset;
+  document.querySelector(".rail-kicker").textContent = copy.kicker;
+  document.querySelector(".rail-note").textContent = copy.note;
+  document.querySelectorAll(".legend dd").forEach((node, index) => {
+    node.textContent = copy.legends[index] || node.textContent;
+  });
+  document.querySelectorAll("#domains button").forEach((button) => {
+    button.textContent = copy.domains[button.dataset.domain] || button.textContent;
+  });
+  document.querySelector("#send").textContent = copy.send;
+  document.querySelector(".fine").textContent = copy.fine;
+  document.querySelector("#market-cn").classList.toggle("on", market === "cn");
+  document.querySelector("#market-hk").classList.toggle("on", market === "hk");
+  const currencyBar = document.querySelector("#currency-switch");
+  const fx = document.querySelector("#fx-note");
+  currencyBar.hidden = market !== "hk";
+  fx.hidden = market !== "hk";
+  currencyBar.querySelectorAll("button").forEach((button) => {
+    button.classList.toggle("on", button.dataset.currency === currency);
+  });
+  paintStatus();
+}
+
 function renderExamples() {
-  const groups = DOMAIN_EXAMPLES[domain] || DOMAIN_EXAMPLES.auto;
-  const placeholders = {
-    auto: "例如：年缴保费低于 5000 的重疾险，以及规模超过 50 亿的债券基金",
-    insurance: "例如：帮我找年缴保费低于 5000 的重疾险，再说说怎么买",
-    fund: "例如：最大回撤低于 5% 的债券基金",
-    wealth: "例如：风险等级 R2 及以下、期限不超过 180 天的理财",
-  };
+  const groups = market === "hk"
+    ? [{ title: "香港示範", items: ["用示例家庭做家庭保障規劃", "並排比較危疾保險", "並排比較多元貨幣儲蓄"] }]
+    : DOMAIN_EXAMPLES[domain] || DOMAIN_EXAMPLES.auto;
+  const placeholders = (CHROME[market] || CHROME.cn).placeholders;
   input.placeholder = placeholders[domain] || placeholders.auto;
   document.querySelector("#examples").innerHTML = groups
     .map(
@@ -100,12 +183,74 @@ function renderExamples() {
     )
     .join("");
 }
+applyChrome();
 renderExamples();
+
+document.querySelector("#market-cn").addEventListener("click", () => setMarket("cn"));
+document.querySelector("#market-hk").addEventListener("click", () => setMarket("hk"));
+document.querySelector("#currency-switch").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-currency]");
+  if (!button || market !== "hk") return;
+  setCurrency(button.dataset.currency);
+});
+
+function setMarket(next) {
+  if (next === market) return;
+  market = next;
+  if (market === "cn") currency = "HKD";
+  sessionStorage.setItem("hengce-market", market);
+  sessionStorage.setItem("hengce-currency", currency);
+  thread.innerHTML = "";
+  document.querySelector(".shell").classList.remove("showing-plan");
+  applyChrome();
+  renderExamples();
+  renderEmpty();
+  renderInspector(null);
+}
+
+async function setCurrency(next) {
+  currency = next;
+  sessionStorage.setItem("hengce-currency", currency);
+  applyChrome();
+  const board = document.querySelector(".plan-board");
+  const planId = board?.querySelector(".confirm-plan")?.dataset.plan;
+  if (!planId) return;
+  const response = await fetch(`/api/plan/${planId}/display`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ currency }),
+  });
+  const payload = await response.json();
+  if (!payload.family_plan) return;
+  const fresh = document.createElement("section");
+  fresh.className = "plan-board";
+  fresh.innerHTML = renderPlanBoard(payload);
+  board.replaceWith(fresh);
+  bindPlanBoard(fresh, payload.family_plan);
+}
+
+async function showCompare(id) {
+  if (!document.getElementById(id)) {
+    document.querySelector("#sample-family").click();
+    for (let attempt = 0; attempt < 25 && !document.getElementById(id); attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    }
+  }
+  document.getElementById(id)?.scrollIntoView({ block: "start" });
+}
 
 document.body.addEventListener("click", (event) => {
   const button = event.target.closest("[data-ask]");
   if (!button) return;
   const text = button.dataset.ask;
+  if (market === "hk" && (text.includes("示例家庭") || text.includes("家庭保障規劃"))) {
+    document.querySelector("#sample-family").click();
+    return;
+  }
+  if (market === "hk" && (text.includes("危疾") || text.includes("多元貨幣"))) {
+    showCompare(text.includes("危疾") ? "compare-ci" : "compare-savings");
+    return;
+  }
   if (button.classList.contains("ask")) {
     submit(`展开讲讲${text}的保障、免责和保费口径`);
     return;
@@ -128,13 +273,17 @@ input.addEventListener("keydown", (event) => {
 document.querySelector("#sample-family").addEventListener("click", async () => {
   if (busy) return;
   busy = true;
-  appendUser("用示例家庭做家庭保障规划");
+  appendUser((CHROME[market] || CHROME.cn).sampleAsk);
   const pending = appendPending();
   try {
     const response = await fetch("/api/plan/example", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ session_id: sessionId || null }),
+      body: JSON.stringify({
+        session_id: sessionId || null,
+        market,
+        currency: market === "hk" ? currency : "CNY",
+      }),
     });
     const payload = await response.json();
     sessionId = payload.session_id;
@@ -168,25 +317,36 @@ renderInspector(null);
 
 async function loadMeta() {
   try {
-    const payload = await (await fetch("/api/meta")).json();
-    const model = payload.llm ? `模型 ${payload.model}` : "未配置模型，当前是规则路由";
-    const domains = payload.by_domain || {};
-    const bits = ["insurance", "fund", "wealth"]
-      .filter((key) => domains[key])
-      .map((key) => `${{ insurance: "保险", fund: "基金", wealth: "理财" }[key]} ${Math.round(domains[key].accuracy * 1000) / 10}%`);
-    statusEl.textContent = `${model} · 规则基线 ${bits.join(" / ")}`;
+    metaCache = await (await fetch("/api/meta")).json();
+    paintStatus();
   } catch (error) {
-    statusEl.textContent = "演示库暂时没有读到。";
+    statusEl.textContent = market === "hk" ? "演示庫暫時沒有讀到。" : "演示库暂时没有读到。";
   }
+}
+
+function paintStatus() {
+  if (!metaCache) return;
+  const names = (CHROME[market] || CHROME.cn).domains;
+  const model = metaCache.llm
+    ? `${market === "hk" ? "模型" : "模型"} ${metaCache.model}`
+    : market === "hk"
+      ? "未配置模型，目前是規則路由"
+      : "未配置模型，当前是规则路由";
+  const domains = metaCache.by_domain || {};
+  const bits = ["insurance", "fund", "wealth"]
+    .filter((key) => domains[key])
+    .map((key) => `${names[key]} ${Math.round(domains[key].accuracy * 1000) / 10}%`);
+  const baseline = market === "hk" ? "規則基線" : "规则基线";
+  statusEl.textContent = `${model} · ${baseline} ${bits.join(" / ")}`;
 }
 
 function renderEmpty() {
   if (thread.childElementCount) return;
+  const lines = (CHROME[market] || CHROME.cn).empty;
   thread.innerHTML = `
-    <div class="bubble assistant">
+    <div class="bubble assistant" data-empty="1">
       <div class="body">
-        <p>把客户的一句话交给意图路由。可以点名一款演示产品，按保费、年龄、豁免筛选，也可以问投保和合规。</p>
-        <p>一句话里可以同时问两件事。说不清的问题，我会先追问，而不是直接推荐。</p>
+        ${lines.map((line) => `<p>${escapeHtml(line)}</p>`).join("")}
       </div>
     </div>`;
 }
@@ -197,7 +357,7 @@ async function submit(raw) {
   busy = true;
   send.disabled = true;
   input.value = "";
-  if (thread.querySelector(".bubble.assistant .body p")?.textContent.startsWith("把客户的一句话")) {
+  if (thread.querySelector("[data-empty]")) {
     thread.innerHTML = "";
   }
   appendUser(message);
@@ -206,7 +366,13 @@ async function submit(raw) {
     const response = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message, session_id: sessionId || null, domain }),
+      body: JSON.stringify({
+      message,
+      session_id: sessionId || null,
+      domain,
+      market,
+      currency: market === "hk" ? currency : "CNY",
+    }),
     });
     if (!response.ok) throw new Error("服务没有返回结果");
     const payload = await response.json();
@@ -246,7 +412,7 @@ function appendUser(text) {
 function appendPending() {
   const node = document.createElement("article");
   node.className = "bubble assistant";
-  node.innerHTML = `<div class="body"><p class="pending">正在识别意图，并查询演示库…</p></div>`;
+  node.innerHTML = `<div class="body"><p class="pending">${escapeHtml((CHROME[market] || CHROME.cn).pending)}</p></div>`;
   thread.appendChild(node);
   return node;
 }
@@ -321,11 +487,90 @@ function renderTools(tools) {
     .join("");
 }
 
+let activePlan = null;
+
+function labelsFor(plan) {
+  if (plan.market === "hk") {
+    return {
+      age: "歲",
+      members: "家庭成員",
+      income: "家庭年收入",
+      debt: "負債 / 流動資產",
+      budget: "保費預算 / 示例年繳",
+      used: "已用",
+      kinds: { term_life: "定期人壽", critical: "危疾保險", medical: "高端醫療", accident: "意外保障" },
+      recommend: "建議保額",
+      median: "三種口徑取中位數，再取整到 10 萬",
+      bits: ["定期人壽", "危疾", "高端醫療", "意外"],
+      products: "推薦產品",
+      allMembers: "全部成員",
+      allKinds: "全部險種",
+      empty: "這個篩選下沒有納入預算的產品。",
+      cover: "建議保額",
+      premiumNote: "示例年繳 · 示例費率，非真實報價",
+      more: "查看責任與備選",
+      less: "收起",
+      alt: "同險種備選（示例年繳較高）",
+      noAlt: "沒有更貴的備選。",
+      band: "費率檔",
+      draft: "草稿報告",
+      finalTitle: "正式底稿",
+      pdf: "預覽 / 下載草稿 PDF",
+      advisor: "持牌顧問姓名（演示）",
+      confirm: "持牌顧問確認並生成正式版",
+      needName: "請先填寫顧問姓名。演示不採集真實客戶。",
+      confirmed: (name) => `${name} 已確認。正式版已去掉水印，金額沒有改。`,
+      confirmedTitle: "正式底稿 · 水印已去除",
+      compareCi: "危疾保險並排比較",
+      compareSave: "多元貨幣儲蓄並排比較",
+      compareNote: "並排數字由規則引擎生成。假設現金價值並非保證回報，亦非官方保單利益說明書。",
+      addCompare: "加入比較",
+    };
+  }
+  return {
+    age: "岁",
+    members: "家庭成员",
+    income: "家庭年收入",
+    debt: "负债 / 可变现",
+    budget: "预算 / 示例年缴",
+    used: "已用",
+    kinds: { term_life: "定期寿险", critical: "重疾险", medical: "医疗险", accident: "意外险" },
+    recommend: "建议保额",
+    median: "三种口径取中位数，再取整到 10 万",
+    bits: ["寿险", "重疾", "医疗", "意外"],
+    products: "推荐产品",
+    allMembers: "全部成员",
+    allKinds: "全部险种",
+    empty: "这个筛选下没有纳入预算的产品。",
+    cover: "推荐保额",
+    premiumNote: "示例年缴 · 示例费率，非真实报价",
+    more: "查看责任与备选",
+    less: "收起",
+    alt: "同险种备选（示例年缴更高）",
+    noAlt: "没有更贵的备选档。",
+    band: "费率档",
+    draft: "草稿报告 · 12 页",
+    finalTitle: "正式底稿",
+    pdf: "预览 / 下载草稿 PDF",
+    advisor: "顾问姓名（演示）",
+    confirm: "顾问确认并生成正式版",
+    needName: "请先填写顾问姓名。演示不采集真实客户。",
+    confirmed: (name) => `${name} 已确认。正式版已去掉水印，金额没有改。`,
+    confirmedTitle: "正式底稿 · 水印已去除",
+    compareCi: "",
+    compareSave: "",
+    compareNote: "",
+    addCompare: "",
+  };
+}
+
 function renderPlanBoard(payload) {
   const plan = payload.family_plan;
+  activePlan = plan;
+  const copy = labelsFor(plan);
   const ratio = plan.premium_budget ? Math.min(100, Math.round((plan.spent / plan.premium_budget) * 100)) : 0;
   const people = (plan.members || [])
-    .map((member) => `<span>${escapeHtml(member.role)} ${member.age}岁</span>`)
+    .map((member) => `<span>${escapeHtml(member.role)} ${member.age}${copy.age}</span>`)
     .join("");
   const debt = Number(plan.mortgage || 0) + Number(plan.other_debt || 0);
   const recommended = { term_life: 0, critical: 0, medical: 0, accident: 0 };
@@ -339,63 +584,95 @@ function renderPlanBoard(payload) {
   return `
     <p class="plan-lead">${escapeHtml(payload.answer || "")}</p>
     <div class="kpi-row">
-      <article class="kpi"><span>家庭成员</span><strong class="people">${people}</strong></article>
-      <article class="kpi"><span>家庭年收入</span><strong>${wan(plan.household_income)}</strong></article>
-      <article class="kpi"><span>负债 / 可变现</span><strong>${wan(debt)} / ${wan(plan.liquid_assets)}</strong></article>
-      <article class="kpi"><span>预算 / 示例年缴</span><strong>${money(plan.premium_budget)} / ${money(plan.spent)} 元</strong>
-        <div class="meter" aria-label="预算使用 ${ratio}%"><i style="width:${ratio}%"></i></div>
-        <span>已用 ${ratio}%</span>
+      <article class="kpi"><span>${copy.members}</span><strong class="people">${people}</strong></article>
+      <article class="kpi"><span>${copy.income}</span><strong>${wan(plan.household_income)}</strong></article>
+      <article class="kpi"><span>${copy.debt}</span><strong>${wan(debt)} / ${wan(plan.liquid_assets)}</strong></article>
+      <article class="kpi"><span>${copy.budget}</span><strong>${plan.market === "hk" ? `${premiumText(plan.premium_budget)} / ${premiumText(plan.spent)}` : `${money(plan.premium_budget)} / ${money(plan.spent)} 元`}</strong>
+        <div class="meter" aria-label="${copy.used} ${ratio}%"><i style="width:${ratio}%"></i></div>
+        <span>${copy.used} ${ratio}%</span>
       </article>
     </div>
     <div class="method-row">
       ${(plan.methods || []).map((method) => methodCard(method, maxByKind, false)).join("")}
-      ${methodCard({ name: "建议保额", ...recommended }, maxByKind, true)}
+      ${methodCard({ name: copy.recommend, ...recommended }, maxByKind, true)}
     </div>
     <div class="recommend-strip">
-      ${(plan.recommended || []).map((item) => `<p><b>${escapeHtml(item.role)}</b> 寿险 ${wan(item.term_life)} · 重疾 ${wan(item.critical)} · 医疗 ${wan(item.medical)} · 意外 ${wan(item.accident)}</p>`).join("")}
+      ${(plan.recommended || []).map((item) => `<p><b>${escapeHtml(item.role)}</b> ${copy.bits[0]} ${wan(item.term_life)} · ${copy.bits[1]} ${wan(item.critical)} · ${copy.bits[2]} ${wan(item.medical)} · ${copy.bits[3]} ${wan(item.accident)}</p>`).join("")}
     </div>
-    <h2 class="board-title">推荐产品</h2>
+    ${compareSection(plan, copy)}
+    <h2 class="board-title">${copy.products}</h2>
     <div class="filters" data-filter-group="role">
-      ${filterButton("role", "all", "全部成员", true)}
+      ${filterButton("role", "all", copy.allMembers, true)}
       ${(plan.members || []).map((member) => filterButton("role", member.role, member.role, false)).join("")}
     </div>
     <div class="filters" data-filter-group="category">
-      ${filterButton("category", "all", "全部险种", true)}
-      ${["定期寿险", "重疾险", "医疗险", "意外险"].map((name) => filterButton("category", name, name, false)).join("")}
+      ${filterButton("category", "all", copy.allKinds, true)}
+      ${(plan.categories || ["定期寿险", "重疾险", "医疗险", "意外险"]).map((name) => filterButton("category", name, name, false)).join("")}
     </div>
-    <p class="grid-empty" hidden>这个筛选下没有纳入预算的产品。</p>
+    <p class="grid-empty" hidden>${copy.empty}</p>
     <div class="product-grid">
-      ${(plan.kept || []).map((item) => productTile(item)).join("")}
+      ${[...(plan.kept || []), ...(plan.savings || [])].map((item) => productTile(item)).join("")}
     </div>
     <article class="action-card">
       <div>
-        <h3>${plan.draft ? "草稿报告 · 12 页" : "正式底稿"}</h3>
+        <h3>${plan.draft ? copy.draft : copy.finalTitle}</h3>
         <div class="notices">
-          <p class="notice">草稿不得发给客户</p>
-          <p class="notice">若需替换已有保单，请勿先退保</p>
+          ${(plan.notices || ["草稿不得发给客户", "若需替换已有保单，请勿先退保"]).map((line, index) => `<p class="notice${index === 2 ? " wide" : ""}">${escapeHtml(line)}</p>`).join("")}
         </div>
       </div>
       <div class="action-buttons">
-        <a class="pdf-link" href="${plan.pdf_url}" target="_blank" rel="noopener">预览 / 下载草稿 PDF</a>
-        <label class="sr" for="advisor-${plan.id}">顾问姓名</label>
-        <input id="advisor-${plan.id}" class="advisor-name" placeholder="顾问姓名（演示）" />
-        <button type="button" class="confirm-plan" data-plan="${plan.id}">顾问确认并生成正式版</button>
+        <a class="pdf-link" href="${plan.pdf_url}" target="_blank" rel="noopener">${copy.pdf}</a>
+        <label class="sr" for="advisor-${plan.id}">${copy.advisor}</label>
+        <input id="advisor-${plan.id}" class="advisor-name" placeholder="${copy.advisor}" />
+        <button type="button" class="confirm-plan" data-plan="${plan.id}">${copy.confirm}</button>
         <p class="confirm-status"></p>
       </div>
     </article>`;
 }
 
+function compareSection(plan, copy) {
+  if (plan.market !== "hk") return "";
+  const critical = (plan.comparisons && plan.comparisons.critical) || [];
+  const savings = (plan.comparisons && plan.comparisons.savings) || [];
+  return `
+    <section class="compare-block" id="compare-ci">
+      <h2 class="board-title">${copy.compareCi}</h2>
+      <div class="compare-row" data-compare-row="critical">${critical.map((item) => compareCard(item, false)).join("")}</div>
+    </section>
+    <section class="compare-block" id="compare-savings">
+      <h2 class="board-title">${copy.compareSave}</h2>
+      <p class="compare-note">${copy.compareNote}</p>
+      <div class="compare-row" data-compare-row="savings">${savings.map((item) => compareCard(item, true)).join("")}</div>
+    </section>`;
+}
+
+function compareCard(item, savings) {
+  const table = savings
+    ? `<table><thead><tr><th>年期</th><th>已繳</th><th>0%</th><th>2% 假設</th></tr></thead><tbody>${(item.illustration || [])
+        .map(
+          (row) =>
+            `<tr><td>第 ${row.year} 年</td><td>${premiumText(row.premiums_paid)}</td><td>${premiumText(row.zero_rate_cash_value)}</td><td>${premiumText(row.illustrated_cash_value)}</td></tr>`,
+        )
+        .join("")}</tbody></table>`
+    : "";
+  const currencies = (item.policy_currencies || []).join(" / ");
+  return `<article class="compare-card">
+    <div class="badge ${badgeClass(item.category)}">${escapeHtml(item.category)}</div>
+    <h3>${escapeHtml(item.name)}</h3>
+    <p>${escapeHtml(item.company || "")}</p>
+    <p class="premium">${premiumText(item.premium)}<small>${activePlan && activePlan.market === "hk" ? "示例年繳" : "示例年缴"}</small></p>
+    ${currencies ? `<p>保單貨幣 ${escapeHtml(currencies)}</p>` : `<p>${escapeHtml(item.pay_period || "")} · ${item.payouts ? `${item.payouts} 次賠付示範` : ""}</p>`}
+    ${table}
+  </article>`;
+}
+
 function methodCard(method, maxByKind, featured) {
-  const rows = [
-    ["term_life", "定期寿险"],
-    ["critical", "重疾险"],
-    ["medical", "医疗险"],
-    ["accident", "意外险"],
-  ].map(([key, label]) => {
+  const copy = labelsFor(activePlan || { market: "cn" });
+  const rows = Object.entries(copy.kinds).map(([key, label]) => {
     const width = Math.round(((method[key] || 0) / maxByKind[key]) * 100);
     return `<div class="bar-row"><span>${label}</span><span class="track"><i style="width:${width}%"></i></span><b>${wan(method[key])}</b></div>`;
   }).join("");
-  const note = featured ? `<p class="method-note">三种口径取中位数，再取整到 10 万</p>` : "";
+  const note = featured ? `<p class="method-note">${copy.median}</p>` : "";
   return `<article class="method-card${featured ? " featured" : ""}"><h3>${escapeHtml(method.name)}</h3>${note}${rows}</article>`;
 }
 
@@ -404,21 +681,25 @@ function filterButton(group, value, label, on) {
 }
 
 function productTile(item) {
+  const copy = labelsFor(activePlan || { market: "cn" });
   const tags = (item.highlights || []).map((tag) => `<span>${escapeHtml(tag)}</span>`).join("");
-  const alts = (item.alternatives || []).map((alt) => `<li>${escapeHtml(alt.company)} · ${escapeHtml(alt.name)} · ${money(alt.premium)} 元</li>`).join("");
-  return `<article class="product-tile" data-role="${escapeHtml(item.role)}" data-category="${escapeHtml(item.category)}">
-    <div class="badge ${badgeClass(item.category)}">${escapeHtml(item.category)} · ${escapeHtml(item.role)}</div>
+  const alts = (item.alternatives || []).map((alt) => `<li>${escapeHtml(alt.company)} · ${escapeHtml(alt.name)} · ${premiumText(alt.premium)}</li>`).join("");
+  const comparable = item.category === "危疾保險" || item.category === "多元貨幣儲蓄";
+  const compareButton = comparable ? `<button type="button" class="tile-more" data-compare="${escapeHtml(item.id || "")}">${copy.addCompare}</button>` : "";
+  return `<article class="product-tile" data-id="${escapeHtml(item.id || "")}" data-role="${escapeHtml(item.role || "")}" data-category="${escapeHtml(item.category)}">
+    <div class="badge ${badgeClass(item.category)}">${escapeHtml(item.category)} · ${escapeHtml(item.role || "")}</div>
     <h3>${escapeHtml(item.name)}</h3>
     <p class="co">${escapeHtml(item.company || "")}</p>
-    <p class="cover">推荐保额 <b>${wan(item.coverage)}</b></p>
-    <p class="premium">${money(item.premium)} 元<small>示例年缴 · 示例费率，非真实报价</small></p>
+    <p class="cover">${item.category === "多元貨幣儲蓄" ? `供款 <b>${escapeHtml(item.pay_period || "")}</b>` : `${copy.cover} <b>${wan(item.coverage)}</b>`}</p>
+    <p class="premium">${premiumText(item.premium)}<small>${copy.premiumNote}</small></p>
     <div class="tags">${tags}</div>
     <p class="reason">${escapeHtml(item.reason || "")}</p>
-    <button type="button" class="tile-more">查看责任与备选</button>
+    <button type="button" class="tile-more">${copy.more}</button>
+    ${compareButton}
     <div class="tile-detail">
-      <p>${escapeHtml(item.coverage_period || "")} · ${escapeHtml(item.pay_period || "")} · 费率档 ${item.age_band || "—"} 岁</p>
+      <p>${escapeHtml(item.coverage_period || "")} · ${escapeHtml(item.pay_period || "")} · ${copy.band} ${item.age_band || "—"} ${copy.age}</p>
       <p>${escapeHtml(item.rate_note || "")}</p>
-      ${alts ? `<p>同险种备选（示例年缴更高）</p><ul>${alts}</ul>` : "<p>没有更贵的备选档。</p>"}
+      ${alts ? `<p>${copy.alt}</p><ul>${alts}</ul>` : `<p>${copy.noAlt}</p>`}
     </div>
   </article>`;
 }
@@ -442,11 +723,17 @@ function bindPlanBoard(board, plan) {
       if (empty) empty.hidden = visible;
       return;
     }
+    const compare = event.target.closest("[data-compare]");
+    if (compare) {
+      addToCompare(board, plan, compare.dataset.compare, compare.closest(".product-tile").dataset.category);
+      return;
+    }
     const more = event.target.closest(".tile-more");
     if (more) {
+      const copy = labelsFor(plan);
       const tile = more.closest(".product-tile");
       tile.classList.toggle("open");
-      more.textContent = tile.classList.contains("open") ? "收起" : "查看责任与备选";
+      more.textContent = tile.classList.contains("open") ? copy.less : copy.more;
       if (tile.classList.contains("open")) tile.scrollIntoView({ block: "nearest" });
       return;
     }
@@ -454,8 +741,9 @@ function bindPlanBoard(board, plan) {
     if (!confirm) return;
     const name = board.querySelector(".advisor-name").value.trim();
     const status = board.querySelector(".confirm-status");
+    const copy = labelsFor(plan);
     if (!name) {
-      status.textContent = "请先填写顾问姓名。演示不采集真实客户。";
+      status.textContent = copy.needName;
       return;
     }
     confirm.disabled = true;
@@ -470,19 +758,50 @@ function bindPlanBoard(board, plan) {
       status.textContent = body.error || "确认没有完成。";
       return;
     }
-    status.textContent = `${name} 已确认。正式版已去掉水印，金额没有改。`;
-    board.querySelector(".action-card h3").textContent = "正式底稿 · 水印已去除";
+    status.textContent = copy.confirmed(name);
+    board.querySelector(".action-card h3").textContent = copy.confirmedTitle;
   });
 }
 
+function addToCompare(board, plan, id, category) {
+  const group = category === "多元貨幣儲蓄" ? "savings" : "critical";
+  const pool = [...(plan.kept || []), ...(plan.savings || []), ...((plan.comparisons && plan.comparisons.critical) || []), ...((plan.comparisons && plan.comparisons.savings) || [])];
+  const item = pool.find((entry) => entry.id === id);
+  if (!item) return;
+  const row = board.querySelector(`[data-compare-row="${group}"]`);
+  if (!row) return;
+  const current = [...row.querySelectorAll(".compare-card")];
+  if (current.length >= 3) current[current.length - 1].remove();
+  row.insertAdjacentHTML("afterbegin", compareCard(item, group === "savings"));
+  while (row.children.length > 3) row.lastElementChild.remove();
+}
+
 function badgeClass(category) {
-  return { 定期寿险: "life", 重疾险: "ci", 医疗险: "med", 意外险: "acc" }[category] || "life";
+  return {
+    定期寿险: "life",
+    重疾险: "ci",
+    医疗险: "med",
+    意外险: "acc",
+    定期人壽: "life",
+    危疾保險: "ci",
+    高端醫療: "med",
+    意外保障: "acc",
+    多元貨幣儲蓄: "save",
+  }[category] || "life";
 }
 
 function wan(amount) {
   const value = Number(amount || 0);
-  if (value % 10000 === 0) return `${value / 10000} 万`;
-  return `${(value / 10000).toFixed(2)} 万`;
+  const unit = activePlan && activePlan.market === "hk" ? "萬" : "万";
+  const body = value % 10000 === 0 ? `${value / 10000} ${unit}` : `${(value / 10000).toFixed(2)} ${unit}`;
+  if (!activePlan || activePlan.market !== "hk") return body;
+  return `${activePlan.currency === "USD" ? "US$" : "HK$"}${body}`;
+}
+
+function premiumText(amount) {
+  if (!activePlan || activePlan.market !== "hk") return `${money(amount)} 元`;
+  const prefix = activePlan.currency === "USD" ? "US$" : "HK$";
+  return `${prefix}${money(amount)}`;
 }
 
 function renderFamily(plan) {

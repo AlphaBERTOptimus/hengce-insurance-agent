@@ -70,6 +70,10 @@ def _h1(pdf: PlanPDF, text: str) -> None:
 
 
 def build_pdf(plan: dict, destination: Path) -> Path:
+    if plan.get("market") == "hk":
+        from .hk_pdf import build_hk_pdf
+
+        return build_hk_pdf(plan, destination)
     draft = bool(plan["draft"])
     pdf = PlanPDF(draft=draft)
     profile = plan["profile"]
