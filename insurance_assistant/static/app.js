@@ -72,6 +72,8 @@ const CHROME = {
     report: "评测报告",
     csv: "样本 CSV",
     sample: "示例家庭规划",
+    claimsFlow: "示例理赔问答",
+    claimsPitfall: "等待期示例",
     reset: "新对话",
     kicker: "示例问题",
     note: "点一句就能看意图怎么落。多意图和含糊问题都在里面。",
@@ -97,6 +99,8 @@ const CHROME = {
     report: "評測報告",
     csv: "樣本 CSV",
     sample: "示例家庭規劃",
+    claimsFlow: "示例理賠問答",
+    claimsPitfall: "等候期示例",
     reset: "新對話",
     kicker: "示例問題",
     note: "點「示例家庭規劃」即可跑通虛構跨境家庭。金額由規則引擎按 1 USD = 7.8 HKD 換算。",
@@ -144,6 +148,8 @@ function applyChrome() {
   document.querySelector(".top-actions a[href='/report']").textContent = copy.report;
   document.querySelector(".top-actions a[href='/api/catalog.csv']").textContent = copy.csv;
   document.querySelector("#sample-family").textContent = copy.sample;
+  document.querySelector("#claims-flow").textContent = copy.claimsFlow;
+  document.querySelector("#claims-pitfall").textContent = copy.claimsPitfall;
   document.querySelector("#reset").textContent = copy.reset;
   document.querySelector(".rail-kicker").textContent = copy.kicker;
   document.querySelector(".rail-note").textContent = copy.note;
@@ -268,6 +274,24 @@ input.addEventListener("keydown", (event) => {
     event.preventDefault();
     submit(input.value);
   }
+});
+
+const CLAIMS_ASK = {
+  cn: {
+    flow: "重疾、百万医疗、意外和定寿的理赔流程怎么走？住院理赔、重疾确诊、意外门急诊和身故理赔分别要准备哪些材料？",
+    pitfall: "等待期内确诊或既往症怎么处理？免赔额和医保报销顺序怎么算？理赔时效和异议申诉流程是什么？",
+  },
+  hk: {
+    flow: "香港高端醫療、自願醫保和危疾的理賠流程如何走？住院預批（Pre-authorization）與直付要注意什麼？理賠單據清單有哪些？",
+    pitfall: "等候期及已有病症（Pre-existing condition）的常見界線是什麼？索償時限怎麼算？",
+  },
+};
+
+document.querySelector("#claims-flow").addEventListener("click", () => {
+  submit((CLAIMS_ASK[market] || CLAIMS_ASK.cn).flow);
+});
+document.querySelector("#claims-pitfall").addEventListener("click", () => {
+  submit((CLAIMS_ASK[market] || CLAIMS_ASK.cn).pitfall);
 });
 
 document.querySelector("#sample-family").addEventListener("click", async () => {
@@ -418,6 +442,14 @@ function appendPending() {
 }
 
 function appendAssistant(payload) {
+  if (payload.claims) {
+    const board = document.createElement("section");
+    board.className = "claims-board";
+    board.innerHTML = renderClaims(payload);
+    thread.appendChild(board);
+    board.scrollIntoView({ block: "start" });
+    return;
+  }
   if (payload.family_plan && payload.family_plan.complete) {
     const board = document.createElement("section");
     board.className = "plan-board";
@@ -445,6 +477,39 @@ function appendAssistant(payload) {
     </div>`;
   thread.appendChild(node);
   node.scrollIntoView({ block: "end" });
+}
+
+function renderClaims(payload) {
+  const guide = payload.claims;
+  const steps = (guide.steps || [])
+    .map(
+      (step, index) =>
+        `<li class="step"><b>${index + 1}</b><span>${escapeHtml(step.title)}</span><p>${escapeHtml(step.detail)}</p></li>`,
+    )
+    .join("");
+  const documents = (guide.documents || [])
+    .map(
+      (group) =>
+        `<article class="doc-card"><h3>${escapeHtml(group.scene)}</h3><ul>${(group.items || [])
+          .map((item) => `<li>${escapeHtml(item)}</li>`)
+          .join("")}</ul></article>`,
+    )
+    .join("");
+  const pitfalls = (guide.pitfalls || [])
+    .map(
+      (item) =>
+        `<article class="pitfall-card"><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.text)}</p></article>`,
+    )
+    .join("");
+  const docTitle = guide.market === "hk" ? "必備單據" : "必备材料";
+  const pitTitle = guide.market === "hk" ? "界線與注意點" : "高频踩坑与注意点";
+  return `
+    <p class="claims-lead">${escapeHtml(guide.lead || payload.answer || "")}</p>
+    <ol class="steps">${steps}</ol>
+    ${documents ? `<h2 class="board-title">${docTitle}</h2><div class="doc-grid">${documents}</div>` : ""}
+    <h2 class="board-title">${pitTitle}</h2>
+    <div class="pitfall-list">${pitfalls}</div>
+    <p class="claims-compliance">${escapeHtml(guide.compliance || "")}</p>`;
 }
 
 function renderInspector(payload) {

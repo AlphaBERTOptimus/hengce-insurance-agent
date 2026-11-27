@@ -203,6 +203,41 @@ def is_family_plan(query: str) -> bool:
     return any(cue in query for cue in _FAMILY_PLAN_CUES)
 
 
+_CLAIMS_CUES = (
+    "理赔流程",
+    "理赔问答",
+    "示例理赔",
+    "住院理赔",
+    "既往症",
+    "免赔额",
+    "医保报销",
+    "理赔时效",
+    "异议申诉",
+    "身故理赔",
+    "重疾理赔",
+    "定寿理赔",
+    "意外理赔",
+    "百万医疗理赔",
+    "门急诊理赔",
+    "核赔通知",
+    "理賠",
+    "索償",
+    "預批",
+    "Pre-authorization",
+    "Pre-existing",
+    "直付",
+    "已有病症",
+    "等候期",
+    "自願醫保",
+    "理賠單據",
+)
+
+
+def is_claims_qa(query: str) -> bool:
+    """Claims Q&A uses specific phrases so older「理赔要准备什么」queries stay on sales_process."""
+    return any(cue in query for cue in _CLAIMS_CUES)
+
+
 def classify_rule(
     query: str,
     history: list[str] | None = None,
@@ -219,6 +254,15 @@ def classify_rule(
             routes=[("insurance", "family_plan")],
             needs_clarification=False,
             rationale="这是家庭保障规划：只做保险缺口测算和产品匹配，不进入基金或理财。",
+            router="rule",
+        )
+    if is_claims_qa(query):
+        return Decision(
+            intents=["claims_qa"],
+            domains=["insurance"],
+            routes=[("insurance", "claims_qa")],
+            needs_clarification=False,
+            rationale="这是理赔问答：只引用固定清单，不判断能否获赔。",
             router="rule",
         )
     detected = detect_domains(query, history)

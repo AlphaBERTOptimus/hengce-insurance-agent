@@ -5,13 +5,14 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 
-INTENT_ORDER = ("product_insight", "product_screen", "sales_process", "family_plan")
+INTENT_ORDER = ("product_insight", "product_screen", "sales_process", "family_plan", "claims_qa")
 
 INTENT_LABELS = {
     "product_insight": "产品洞见",
     "product_screen": "产品筛选",
     "sales_process": "产品业务流程",
     "family_plan": "家庭保障规划",
+    "claims_qa": "理赔问答",
 }
 
 

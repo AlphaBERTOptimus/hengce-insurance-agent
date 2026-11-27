@@ -90,6 +90,8 @@ class ChatService:
         history = list(session.messages)
         decision, router_note = await self._route(text, history, domain)
         intents = decision.effective_intents
+        if any(intent == "claims_qa" for _domain, intent in decision.effective_routes):
+            return self._claims(session_id, session, text, decision, started, market or "cn")
         if any(intent == "family_plan" for _domain, intent in decision.effective_routes):
             return self._family_plan(
                 session_id,
@@ -144,6 +146,30 @@ class ChatService:
         if router_note:
             payload["rationale"] = f"{payload['rationale']} {router_note}".strip()
         payload["router"] = mode
+        return payload
+
+    def _claims(self, session_id, session, text, decision, started, market):
+        from .claims.guide import answer_claims
+
+        guide = answer_claims(text, market=market if market in {"cn", "hk"} else "cn")
+        self._remember(session, text, guide["lead"])
+        payload = _payload(
+            session_id,
+            decision,
+            guide["lead"],
+            [
+                {
+                    "name": "claims_guide",
+                    "title": "理賠問答" if guide["market"] == "hk" else "理赔问答",
+                    "arguments": {"market": guide["market"], "topics": "、".join(guide["topics"])},
+                    "ok": True,
+                    "result": {"ok": True},
+                }
+            ],
+            started,
+            self.settings,
+        )
+        payload["claims"] = guide
         return payload
 
     def _family_plan(self, session_id, session, text, decision, started, settings, market="cn", currency="HKD"):
