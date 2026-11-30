@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from decimal import Decimal, ROUND_HALF_UP
 
+from .profile import is_child_member
+
 DISCOUNT_RATE = Decimal("0.03")
 INCOME_REPLACEMENT = Decimal("0.70")
 RETIRE_AGE = 60
@@ -81,10 +83,14 @@ def calculate_gap(profile: dict, *, market: str = "cn") -> dict:
     mortgage = int(profile.get("mortgage") or 0)
     other_debt = int(profile.get("other_debt") or 0)
     liquid_assets = int(profile.get("liquid_assets") or 0)
-    children = [item for item in members if item["role"] == "子女"]
-    earners = [item for item in members if int(item.get("annual_income") or 0) > 0]
+    children = [item for item in members if is_child_member(item)]
+    earners = [
+        item
+        for item in members
+        if int(item.get("annual_income") or 0) > 0 and not is_child_member(item)
+    ]
     if not earners:
-        earners = [item for item in members if item["role"] != "子女"] or members[:1]
+        earners = [item for item in members if not is_child_member(item)] or members[:1]
     income_total = sum(int(item.get("annual_income") or 0) for item in earners) or household_income
 
     youngest = min((int(item["age"]) for item in children), default=None)
@@ -122,7 +128,7 @@ def calculate_gap(profile: dict, *, market: str = "cn") -> dict:
         existing_ci = int(member.get("existing_ci") or 0)
         existing_accident = int(member.get("existing_accident") or 0)
         has_medical = bool(member.get("existing_medical"))
-        if member["role"] == "子女":
+        if is_child_member(member):
             methods = {
                 "double_ten": {
                     "term_life": 0,

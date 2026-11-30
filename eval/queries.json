@@ -1561,6 +1561,32 @@
         "insurance:product_insight",
         "fund:sales_process"
       ]
+    },
+    {
+      "id": "fp01",
+      "query": "帮我做下家庭保险缺口计算，我38岁，年收入30万，家庭年收入50万，孩子10岁，房贷100万，我已经买了百万医疗险，还需要买什么？",
+      "intents": [
+        "family_plan"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance",
+      "routes": [
+        "insurance:family_plan"
+      ]
+    },
+    {
+      "id": "fp02",
+      "query": "帮我做家庭保险缺口计算：我38岁女，年收入30万；丈夫40岁男，年收入20万；儿子10岁。房贷100万，我已经买了百万医疗险，还需要买什么？",
+      "intents": [
+        "family_plan"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance",
+      "routes": [
+        "insurance:family_plan"
+      ]
     }
   ]
 }

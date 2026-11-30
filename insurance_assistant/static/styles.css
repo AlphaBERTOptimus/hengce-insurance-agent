@@ -274,7 +274,7 @@ pre.args {
 .shell.showing-plan { grid-template-columns: 232px minmax(0, 1fr); }
 .shell.showing-plan .inspector { display: none; }
 .plan-board { margin: 4px 18px 24px; display: flex; flex-direction: column; gap: 12px; }
-.plan-lead { margin: 0; font-size: 15px; line-height: 1.55; }
+.plan-lead { margin: 0; font-size: 15px; line-height: 1.55; white-space: pre-wrap; }
 .kpi-row, .method-row { display: grid; gap: 10px; }
 .kpi-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .method-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }

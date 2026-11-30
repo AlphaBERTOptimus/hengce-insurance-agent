@@ -52,6 +52,11 @@ def plan_family(
         }
 
     gap = calculate_gap(current)
+    if current.get("annual_budget"):
+        gap["premium_budget"] = int(current["annual_budget"])
+        gap["assumptions"] = list(gap["assumptions"]) + [
+            f"本次年度保费预算改用口述年预算 {int(current['annual_budget'])} 元，不用家庭年收入的 10%。"
+        ]
     skills.append(_trace("calculate_protection_gap", "缺口测算", {"premium_budget": gap["premium_budget"]}))
     matches = []
     for person in gap["members"]:
@@ -203,8 +208,77 @@ def _explain(plan: dict) -> str:
     if plan.get("market") == "hk":
         draft = "草稿仍有水印，確認前不得發給客戶。" if plan["draft"] else "持牌顧問已確認，水印已去掉。"
         return f"已按規則為{plan['label']}排好方案。缺口、產品和報告都在下面。{draft}"
-    draft = "草稿还带着水印，确认前不要发给客户。" if plan["draft"] else "顾问已确认，水印已去掉。"
-    return f"已按规则为{plan['label']}排好方案。缺口、产品和报告都在下面。{draft}"
+    if plan.get("profile", {}).get("sample"):
+        draft = "草稿还带着水印，确认前不要发给客户。" if plan["draft"] else "顾问已确认，水印已去掉。"
+        return f"已按规则为{plan['label']}排好方案。缺口、产品和报告都在下面。{draft}"
+    return _explain_gap(plan)
+
+
+def _explain_gap(plan: dict) -> str:
+    profile = plan["profile"]
+    gap = plan["gap"]
+    by_role = {item["role"]: item for item in profile.get("members") or []}
+    lines = ["已按规则测算家庭保险缺口。下面的金额都来自规则引擎。"]
+    for note in profile.get("notes") or []:
+        lines.append(note)
+    for person in gap["members"]:
+        member = by_role.get(person["role"], {})
+        lines.append(_member_line(person, member))
+    lines.append("产品只匹配仍有缺口的险种。已经覆盖的险种不再推荐。")
+    allocation = plan.get("allocation") or {}
+    picked = list(allocation.get("kept") or []) + list(allocation.get("deferred") or [])
+    if picked:
+        lines.append("仍有缺口、因此匹配了虚构演示产品：")
+        for item in picked:
+            flag = "纳入今年预算" if item.get("kept") else "超出年预算，先不纳入"
+            lines.append(
+                f"- {item.get('role')}{item.get('category')}：{item.get('name')}，"
+                f"匹配保额{_wan(int(item.get('coverage') or 0))}，示例年缴{int(item.get('premium') or 0)}元（{flag}）。"
+            )
+    else:
+        lines.append("四类缺口都已覆盖，没有新的产品需要匹配。")
+    if plan["draft"]:
+        lines.append("示例费率，非真实报价。不涉及保费收取或佣金。草稿还带着水印，确认前不要发给客户。")
+    else:
+        lines.append("示例费率，非真实报价。不涉及保费收取或佣金。顾问已确认，水印已去掉。")
+    return "\n".join(lines)
+
+
+def _member_line(person: dict, member: dict) -> str:
+    gender = person.get("gender") or ""
+    assumed = "，性别按女性估算" if member.get("gender_assumed") else ""
+    bits = [_coverage_phrase(person, member, kind, label) for kind, label in (
+        ("medical", "医疗"),
+        ("term_life", "定期寿险"),
+        ("critical", "重疾险"),
+        ("accident", "意外险"),
+    )]
+    return f"{person['role']}（{person['age']}岁，{gender}{assumed}）：" + "；".join(bits) + "。"
+
+
+def _coverage_phrase(person: dict, member: dict, kind: str, label: str) -> str:
+    recommended = int(person["recommended"][kind])
+    if kind == "medical":
+        if member.get("existing_medical"):
+            return "医疗已覆盖，不再推荐"
+        return f"医疗缺口{_wan(recommended)}"
+    existing = int(member.get({"term_life": "existing_life", "critical": "existing_ci", "accident": "existing_accident"}[kind]) or 0)
+    child = bool(member.get("is_child") or person["role"] in {"子女", "儿子", "女儿", "孩子"})
+    if kind == "term_life" and child:
+        return "定期寿险不配置"
+    if recommended <= 0 and existing > 0:
+        return f"{label}已覆盖（已有{_wan(existing)}），不再推荐"
+    if existing > 0:
+        return f"{label}建议缺口{_wan(recommended)}（已有{_wan(existing)}，已从三种口径里扣除）"
+    return f"{label}建议缺口{_wan(recommended)}"
+
+
+def _wan(amount: int) -> str:
+    if amount % 10_000 == 0:
+        return f"{amount // 10_000}万"
+    if abs(amount) < 10_000:
+        return f"{amount}元"
+    return f"{amount / 10_000:.2f}万"
 
 
 def _trace(name: str, title: str, arguments: dict) -> dict:

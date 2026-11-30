@@ -186,6 +186,10 @@ _FAMILY_PLAN_CUES = (
     "家庭保障",
     "保障规划",
     "保障缺口",
+    "家庭保险缺口",
+    "保险缺口",
+    "缺口计算",
+    "还缺什么保险",
     "家庭画像",
     "双十原则",
     "生命价值",
@@ -197,10 +201,56 @@ _FAMILY_PLAN_CUES = (
     "家庭的保障",
 )
 
+# These only count when the sentence also carries personal facts, so a bare
+# product question is not pulled into the family gap flow.
+_GAP_WITH_FACTS = (
+    "还需要买什么",
+    "还要买什么",
+    "还缺什么",
+    "还需要哪些保险",
+    "还要买哪些",
+)
+
+
+def _personal_fact_score(query: str) -> int:
+    score = 0
+    if re.search(r"\d+\s*岁", query):
+        score += 1
+    if re.search(r"年收入|收入\s*\d", query):
+        score += 1
+    if re.search(r"房贷|负债", query):
+        score += 1
+    if re.search(r"丈夫|妻子|老公|老婆|儿子|女儿|孩子|本人", query):
+        score += 1
+    return score
+
 
 def is_family_plan(query: str) -> bool:
     """Family planning is a separate intent. Loose words like 保障期限 must not match."""
-    return any(cue in query for cue in _FAMILY_PLAN_CUES)
+    if any(cue in query for cue in _FAMILY_PLAN_CUES):
+        return True
+    return any(cue in query for cue in _GAP_WITH_FACTS) and _personal_fact_score(query) >= 2
+
+
+def _continues_family_plan(query: str, history: list[str] | None) -> bool:
+    """A short profile reply stays on the gap flow. A new product question does not."""
+    history = history or []
+    if not any(is_family_plan(item) for item in history):
+        return False
+    if is_family_plan(query):
+        return True
+    if is_claims_qa(query) or is_clause_compare(query) or is_underwriting_screen(query):
+        return False
+    if mentioned_products(query):
+        return False
+    if re.search(r"年缴|低于|不超过|以内|等待期|豁免|最便宜|怎么买|怎么样|对比|比较|基金|理财", query):
+        return False
+    return bool(
+        re.search(
+            r"\d+\s*岁|[男女]|年收入|房贷|负债|没有负债|没有保障|百万医疗|重疾|定寿|寿险|意外|社保|预算|本人|丈夫|妻子|儿子|女儿|孩子",
+            query,
+        )
+    )
 
 
 _CLAIMS_CUES = (
@@ -293,7 +343,7 @@ def classify_rule(
     from .domains.routing import detect_domains, non_insurance_routes
 
     history = history or []
-    if is_family_plan(query):
+    if is_family_plan(query) or _continues_family_plan(query, history):
         return Decision(
             intents=["family_plan"],
             domains=["insurance"],
