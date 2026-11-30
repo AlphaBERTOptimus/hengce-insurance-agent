@@ -166,6 +166,8 @@ python eval/run_eval.py
 
 一条判对，要意图集合、领域路由和「要不要澄清」都一致。跨领域按 `领域:意图` 配对计分。配置密钥后，评测报告会把模型结果和规则基线并排。
 
+意图说明、正例、负例和范围外写在 `insurance_assistant/intents/catalog.yaml`。没有模型密钥时，规则路由仍用原来的条件；目录里 `split: train` 的例句会补充措辞和负例守卫，`split: test` 只参加评测、不进索引。模型路由器的提示词使用同一份目录。页面上的「意图树」（`/intents`）给客户看领域、意图、技能和例句，不展示准确率。数字用 `python -m insurance_assistant.intent_report` 看。
+
 ## 家庭保障规划
 
 第四个意图，只做保险，不进基金和理财。五个技能按顺序执行：画像采集、缺口测算、产品匹配、报告生成、合规检查。测算在 `insurance_assistant/family/gap.py`，对话只转述整数。

@@ -193,6 +193,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def report() -> HTMLResponse:
         return HTMLResponse(render_report(_read_llm_report()))
 
+    @app.get("/intents")
+    def intents_page() -> HTMLResponse:
+        from .intent_tree import render_intent_html
+
+        return HTMLResponse(render_intent_html())
+
+    @app.get("/api/intents")
+    def intents_api() -> dict:
+        from .intent_tree import public_catalog
+
+        return public_catalog()
+
     return app
 
 

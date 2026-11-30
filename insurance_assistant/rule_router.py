@@ -339,7 +339,34 @@ def classify_rule(
     history: list[str] | None = None,
     domain_lock: str | None = None,
 ) -> Decision:
-    """Route a query onto one or more domains, then onto the three shared intents."""
+    """Route a query, then let the intent catalog correct misses from its train split."""
+
+    decision = _classify_core(query, history, domain_lock)
+    if _catalog_locked(query, history):
+        return decision
+    from .intent_catalog import overlay_decision
+
+    return overlay_decision(query, decision, domain_lock=domain_lock)
+
+
+def _catalog_locked(query: str, history: list[str] | None) -> bool:
+    """Cue hits that the older tests treat as final. The catalog must not reopen them."""
+
+    return bool(
+        is_family_plan(query)
+        or _continues_family_plan(query, history)
+        or is_claims_qa(query)
+        or is_clause_compare(query)
+        or is_underwriting_screen(query)
+    )
+
+
+def _classify_core(
+    query: str,
+    history: list[str] | None = None,
+    domain_lock: str | None = None,
+) -> Decision:
+    """Route a query onto one or more domains, then onto the shared intents."""
     from .domains.routing import detect_domains, non_insurance_routes
 
     history = history or []

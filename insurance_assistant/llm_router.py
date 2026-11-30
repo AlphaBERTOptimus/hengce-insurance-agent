@@ -1,4 +1,4 @@
-"""LLM intent classifier. Few-shot text comes from intents/intents.yaml."""
+"""LLM intent classifier. Few-shot text comes from the intent catalog."""
 
 from __future__ import annotations
 
@@ -14,18 +14,22 @@ from .schema import Decision
 
 
 class IntentDecisionModel(BaseModel):
-    """Nine flags: three domains times three shared intents."""
+    """Thirteen routes: seven insurance intents, plus screen, insight, and process for fund and wealth."""
 
     insurance_insight: bool = Field(description="保险·产品洞见")
     insurance_screen: bool = Field(description="保险·产品筛选")
     insurance_process: bool = Field(description="保险·业务流程")
+    insurance_family_plan: bool = Field(description="保险·家庭保障规划")
+    insurance_claims_qa: bool = Field(description="保险·理赔问答")
+    insurance_clause_compare: bool = Field(description="保险·条款对比")
+    insurance_underwriting_screen: bool = Field(description="保险·核保初筛")
     fund_insight: bool = Field(description="基金·产品洞见")
     fund_screen: bool = Field(description="基金·产品筛选")
     fund_process: bool = Field(description="基金·申赎与合规")
     wealth_insight: bool = Field(description="理财·产品洞见")
     wealth_screen: bool = Field(description="理财·产品筛选")
     wealth_process: bool = Field(description="理财·购买与合规")
-    needs_clarification: bool = Field(description="信息不足必须先追问。为 true 时九个意图都要是 false")
+    needs_clarification: bool = Field(description="信息不足或应当拒答时为 true，此时全部意图都要是 false")
     clarifying_question: str = Field(description="需要澄清时的一句中文追问，否则空字符串")
     confidence: float = Field(description="0 到 1")
     rationale: str = Field(description="一句中文，说明为什么这样路由")
@@ -89,6 +93,18 @@ def decision_from_payload(payload: dict) -> Decision:
                 raw.append(intent)
             if domain not in domains:
                 domains.append(domain)
+    for key, intent in (
+        ("insurance_family_plan", "family_plan"),
+        ("insurance_claims_qa", "claims_qa"),
+        ("insurance_clause_compare", "clause_compare"),
+        ("insurance_underwriting_screen", "underwriting_screen"),
+    ):
+        if payload.get(key):
+            routes.append(("insurance", intent))
+            if intent not in raw:
+                raw.append(intent)
+            if "insurance" not in domains:
+                domains.append("insurance")
     try:
         confidence = float(payload.get("confidence") or 0)
     except (TypeError, ValueError):

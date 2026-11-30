@@ -33,6 +33,10 @@ def intents_path() -> Path:
     return repo_root() / "intents" / "intents.yaml"
 
 
+def intent_catalog_path() -> Path:
+    return Path(__file__).resolve().parent / "intents" / "catalog.yaml"
+
+
 def skills_dir() -> Path:
     return repo_root() / "skills"
 
