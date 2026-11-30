@@ -120,6 +120,30 @@ python -m insurance_assistant
 | `ROUTER_TEMPERATURE` | 路由温度，默认 0 |
 | `ANSWER_TEMPERATURE` | 回答温度，默认 0.3 |
 | `APP_PORT` | 默认 `47231` |
+| `HENGCE_PDF_FONT` | 规划 PDF 的中文字体文件。不填则自动找系统字体 |
+
+## Windows 本地运行
+
+在 PowerShell 里：
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+Copy-Item .env.example .env
+python -m insurance_assistant
+```
+
+浏览器打开 <http://127.0.0.1:47231> 。没有模型密钥时，点「示例家庭规划」即可。
+
+生成规划 PDF 时会自动查找系统中文字体。Windows 使用 `%WINDIR%\Fonts`，顺序是 `msyh.ttc`、`msyh.ttf`、`simhei.ttf`、`simsun.ttc`。也可以自己指定字体：
+
+```powershell
+$env:HENGCE_PDF_FONT = "$env:WINDIR\Fonts\msyh.ttc"
+python -m insurance_assistant
+```
+
+macOS 会依次尝试苹方、华文黑体、冬青黑体和宋体。Linux 会依次尝试文泉驿微米黑、Noto Sans CJK，以及已安装的其他中文字体。找不到可用字体时，接口返回说明原因的 JSON，页面会把加载提示换成这句说明。
 
 ## 换数据
 

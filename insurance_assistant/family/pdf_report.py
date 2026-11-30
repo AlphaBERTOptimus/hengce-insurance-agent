@@ -6,7 +6,8 @@ from pathlib import Path
 
 from fpdf import FPDF
 
-FONT = "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc"
+from .cjk_font import use_cjk_font
+
 METHOD_TITLES = {
     "double_ten": "双十原则",
     "human_life": "生命价值法",
@@ -31,7 +32,7 @@ class PlanPDF(FPDF):
     def __init__(self, draft: bool) -> None:
         super().__init__(format="A4")
         self.draft = draft
-        self.add_font("hei", "", FONT)
+        use_cjk_font(self)
         self.set_auto_page_break(auto=True, margin=16)
         self.alias_nb_pages()
 

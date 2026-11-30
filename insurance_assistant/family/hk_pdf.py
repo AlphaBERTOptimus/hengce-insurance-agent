@@ -6,9 +6,9 @@ from pathlib import Path
 
 from fpdf import FPDF
 
+from .cjk_font import use_cjk_font
 from .money import convert_amount
 
-FONT = "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc"
 METHOD_TITLES = {
     "double_ten": "雙十原則",
     "human_life": "生命價值法",
@@ -34,7 +34,7 @@ class HkPlanPDF(FPDF):
         super().__init__(format="A4")
         self.draft = draft
         self.currency = currency
-        self.add_font("hei", "", FONT)
+        use_cjk_font(self)
         self.set_auto_page_break(auto=True, margin=16)
         self.alias_nb_pages()
 

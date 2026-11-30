@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import time
 from pathlib import Path
 
@@ -14,12 +15,14 @@ from pydantic import BaseModel, Field
 from .catalog import category_counts, load_catalog, products, to_csv
 from .config import Settings, load_settings
 from .evalkit import dataset_profile
+from .family.cjk_font import CjkFontError
 from .paths import kb_dir, reports_dir
 from .report import baseline_metrics, render_report
 from .schema import Decision
 from .service import ChatService
 
 STATIC = Path(__file__).resolve().parent / "static"
+logger = logging.getLogger(__name__)
 
 
 class ChatIn(BaseModel):
@@ -53,6 +56,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(title="衡策保险助手", version="0.1.0")
     app.state.service = ChatService(settings)
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
+
+    @app.exception_handler(CjkFontError)
+    def missing_cjk_font(_request, exc: CjkFontError) -> JSONResponse:
+        logger.warning("%s", exc)
+        return JSONResponse({"ok": False, "error": str(exc)}, status_code=500)
 
     @app.get("/")
     def index() -> FileResponse:

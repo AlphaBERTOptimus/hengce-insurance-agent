@@ -227,18 +227,26 @@ async function setCurrency(next) {
   const board = document.querySelector(".plan-board");
   const planId = board?.querySelector(".confirm-plan")?.dataset.plan;
   if (!planId) return;
-  const response = await fetch(`/api/plan/${planId}/display`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ currency }),
-  });
-  const payload = await response.json();
-  if (!payload.family_plan) return;
-  const fresh = document.createElement("section");
-  fresh.className = "plan-board";
-  fresh.innerHTML = renderPlanBoard(payload);
-  board.replaceWith(fresh);
-  bindPlanBoard(fresh, payload.family_plan);
+  try {
+    const response = await fetch(`/api/plan/${planId}/display`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ currency }),
+    });
+    const payload = await readJsonBody(response);
+    if (!response.ok || payload.ok === false) {
+      appendRequestError(new Error(payload.error || ""), currencyFailureText());
+      return;
+    }
+    if (!payload.family_plan) return;
+    const fresh = document.createElement("section");
+    fresh.className = "plan-board";
+    fresh.innerHTML = renderPlanBoard(payload);
+    board.replaceWith(fresh);
+    bindPlanBoard(fresh, payload.family_plan);
+  } catch (error) {
+    appendRequestError(error, currencyFailureText());
+  }
 }
 
 async function showCompare(id) {
@@ -330,12 +338,18 @@ document.querySelector("#sample-family").addEventListener("click", async () => {
         currency: market === "hk" ? currency : "CNY",
       }),
     });
-    const payload = await response.json();
+    const payload = await readJsonBody(response);
+    if (!response.ok || payload.ok === false) {
+      throw new Error(payload.error || planFailureText());
+    }
     sessionId = payload.session_id;
     sessionStorage.setItem("hengce-session", sessionId);
     pending.remove();
     appendAssistant(payload);
     renderInspector(payload);
+  } catch (error) {
+    pending.remove();
+    appendRequestError(error, planFailureText());
   } finally {
     busy = false;
   }
@@ -419,8 +433,10 @@ async function submit(raw) {
       currency: market === "hk" ? currency : "CNY",
     }),
     });
-    if (!response.ok) throw new Error("服务没有返回结果");
-    const payload = await response.json();
+    const payload = await readJsonBody(response);
+    if (!response.ok || payload.ok === false) {
+      throw new Error(payload.error || chatFailureText());
+    }
     sessionId = payload.session_id;
     sessionStorage.setItem("hengce-session", sessionId);
     pending.remove();
@@ -428,17 +444,7 @@ async function submit(raw) {
     renderInspector(payload);
   } catch (error) {
     pending.remove();
-    appendAssistant({
-      answer: "这次没有答上来。请再发一次，或看服务是否仍在运行。",
-      intents: [],
-      needs_clarification: false,
-      products: [],
-      passages: [],
-      tool_calls: [],
-      rationale: error.message,
-      router: "rule",
-      elapsed_ms: 0,
-    });
+    appendRequestError(error, chatFailureText());
   } finally {
     busy = false;
     send.disabled = false;
@@ -460,6 +466,48 @@ function appendPending() {
   node.innerHTML = `<div class="body"><p class="pending">${escapeHtml((CHROME[market] || CHROME.cn).pending)}</p></div>`;
   thread.appendChild(node);
   return node;
+}
+
+function chatFailureText() {
+  return market === "hk"
+    ? "這次沒有答上來。請再發一次，或看服務是否仍在運行。"
+    : "这次没有答上来。请再发一次，或看服务是否仍在运行。";
+}
+
+function planFailureText() {
+  return market === "hk"
+    ? "這次沒有生成家庭規劃。請再試一次，或確認服務仍在運行。"
+    : "这次没有生成家庭规划。请再试一次，或确认服务仍在运行。";
+}
+
+function currencyFailureText() {
+  return market === "hk" ? "沒有換成這個幣種。" : "没有换成这个币种。";
+}
+
+async function readJsonBody(response) {
+  const text = await response.text();
+  if (!text) return {};
+  try {
+    return JSON.parse(text);
+  } catch (error) {
+    return {};
+  }
+}
+
+function readableError(error, fallback) {
+  const message = error && error.message ? String(error.message).trim() : "";
+  if (!message || message === "Failed to fetch" || /NetworkError|Load failed/i.test(message)) {
+    return fallback;
+  }
+  return message;
+}
+
+function appendRequestError(error, fallback) {
+  const node = document.createElement("article");
+  node.className = "bubble assistant";
+  node.innerHTML = `<div class="body"><p class="request-error">${escapeHtml(readableError(error, fallback))}</p></div>`;
+  thread.appendChild(node);
+  node.scrollIntoView({ block: "end" });
 }
 
 function appendAssistant(payload) {
@@ -901,19 +949,25 @@ function bindPlanBoard(board, plan) {
       return;
     }
     confirm.disabled = true;
-    const response = await fetch(`/api/plan/${plan.id}/confirm`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ advisor_name: name }),
-    });
-    const body = await response.json();
-    confirm.disabled = false;
-    if (!response.ok) {
-      status.textContent = body.error || "确认没有完成。";
-      return;
+    const confirmFailed = market === "hk" ? "確認沒有完成。" : "确认没有完成。";
+    try {
+      const response = await fetch(`/api/plan/${plan.id}/confirm`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ advisor_name: name }),
+      });
+      const body = await readJsonBody(response);
+      if (!response.ok || body.ok === false) {
+        status.textContent = body.error || confirmFailed;
+        return;
+      }
+      status.textContent = copy.confirmed(name);
+      board.querySelector(".action-card h3").textContent = copy.confirmedTitle;
+    } catch (error) {
+      status.textContent = readableError(error, confirmFailed);
+    } finally {
+      confirm.disabled = false;
     }
-    status.textContent = copy.confirmed(name);
-    board.querySelector(".action-card h3").textContent = copy.confirmedTitle;
   });
 }
 

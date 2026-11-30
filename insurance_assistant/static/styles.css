@@ -251,6 +251,7 @@ textarea:focus { outline: 2px solid rgba(43, 107, 89, 0.35); }
 }
 .cite b { font-weight: 600; }
 .pending { color: var(--muted); }
+.request-error { color: var(--clay); }
 
 .inspector h2 { margin-bottom: 8px; }
 .inspector section { margin-bottom: 16px; }
