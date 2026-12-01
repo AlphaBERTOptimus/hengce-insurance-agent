@@ -558,7 +558,7 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
 
 <script>
   // 智能助理入口：部署在服务内时指向根路径工作台，项目内预览时指向预览页
-  const WB = location.hostname.endsWith('github.io') || location.hostname.includes('githack') ? 'https://47231-sbx-8782c904ae7d289eeebebcae5e1118ee.sandbox.westus2-prod.sspark.ai/' : '/';
+  const WB = location.hostname.endsWith('github.io') ? 'https://alphabertoptimus.github.io/hengce-insurance-agent/app/' : '/';
   document.querySelectorAll('.js-workbench').forEach(a => a.setAttribute('href', WB));
 
   const nav = document.getElementById('nav');
