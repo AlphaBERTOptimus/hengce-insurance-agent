@@ -512,11 +512,53 @@ function appendRequestError(error, fallback) {
   node.scrollIntoView({ block: "end" });
 }
 
+const FOLLOWUPS = {
+  cn: {
+    product_insight: ["按保费帮我筛一下同类", "这款怎么买？", "和库里的热门款对比一下"],
+    product_screen: ["第一款和第二款对比一下", "怎么买第一款？", "再便宜一点的还有吗"],
+    sales_process: ["健康告知要注意什么？", "犹豫期内能退吗？", "理赔要准备什么材料？"],
+    claims_qa: ["报案时限是多少？", "理赔材料要哪些？", "既往症怎么算？"],
+    clause_compare: ["哪款等待期最短？", "帮我把保费从低到高排"],
+    underwriting_screen: ["甲状腺结节会标体吗？", "帮我做一次旧保单体检"],
+    family_plan: [],
+    _clarify: ["我想看重疾险", "年缴预算 5000 左右", "买基金要注意什么？"],
+  },
+  hk: {
+    product_insight: ["呢款的等候期同不保事項？", "幫我篩選下同類", "點買呢款？"],
+    product_screen: ["第一款同第二款有咩分別？", "點買第一款？"],
+    sales_process: ["如實告知要注意咩？", "冷靜期內退到嗎？"],
+    claims_qa: ["索償時限係幾耐？", "要準備咩單據？"],
+    clause_compare: ["邊款等候期最短？"],
+    underwriting_screen: ["甲狀腺結節會否標準承保？"],
+    family_plan: [],
+    _clarify: ["我想睇危疾保險", "預算大概五千", "點買醫療保險？"],
+  },
+};
+
+function followupChips(payload) {
+  const table = FOLLOWUPS[market] || FOLLOWUPS.cn;
+  let items = [];
+  if (payload.needs_clarification) {
+    items = table._clarify || [];
+  } else {
+    const ids = new Set(
+      (payload.routes || []).map((item) => item.intent)
+        .concat((payload.intents || []).map((item) => item.id))
+    );
+    for (const intent of ids) items = items.concat(table[intent] || []);
+  }
+  if (!items.length) return "";
+  return `
+    <div class="chips followups">
+      ${items.slice(0, 3).map((text) => `<button type="button" class="chip followup" data-ask="${escapeHtml(text)}">${escapeHtml(text)}</button>`).join("")}
+    </div>`;
+}
+
 function appendAssistant(payload) {
   if (payload.clause_compare) {
     const board = document.createElement("section");
     board.className = "claims-board";
-    board.innerHTML = renderClause(payload.clause_compare);
+    board.innerHTML = renderClause(payload.clause_compare) + followupChips(payload);
     thread.appendChild(board);
     board.scrollIntoView({ block: "start" });
     return;
@@ -532,7 +574,7 @@ function appendAssistant(payload) {
   if (payload.claims) {
     const board = document.createElement("section");
     board.className = "claims-board";
-    board.innerHTML = renderClaims(payload);
+    board.innerHTML = renderClaims(payload) + followupChips(payload);
     thread.appendChild(board);
     board.scrollIntoView({ block: "start" });
     return;
@@ -561,7 +603,8 @@ function appendAssistant(payload) {
       ${renderCards(payload.products || [])}
       ${renderCites(payload.passages || [])}
       ${renderMarkdown(payload.answer || "")}
-    </div>`;
+    </div>
+    ${followupChips(payload)}`;
   thread.appendChild(node);
   node.scrollIntoView({ block: "end" });
 }
