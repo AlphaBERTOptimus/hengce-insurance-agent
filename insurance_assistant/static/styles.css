@@ -405,3 +405,20 @@ pre.args {
   color: var(--brass); cursor: pointer; font-size: 12.5px;
 }
 .chip.followup:hover { background: #f6efdf; }
+
+/* 等待过程分阶段提示（体验层增强 #5） */
+.pending-bubble .body { padding-top: 2px; }
+.pending-stages { display: flex; gap: 6px; margin: 6px 0 8px; }
+.pending-stages .stage {
+  font-size: 12px; color: var(--muted, #8a8377);
+  padding: 2px 10px; border-radius: 999px;
+  background: #f3eee4; opacity: 0.45; transition: opacity 0.4s;
+}
+.pending-stages .stage.active { opacity: 1; color: var(--brass); background: #f6efdf; font-weight: 600; }
+.pending { display: flex; align-items: center; gap: 8px; color: var(--muted, #8a8377); }
+.pending-dot {
+  width: 8px; height: 8px; border-radius: 50%; background: var(--brass);
+  animation: hengce-pulse 1.2s ease-in-out infinite;
+}
+@keyframes hengce-pulse { 0%, 100% { opacity: 0.3; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1.15); } }
+.pending-timer { font-variant-numeric: tabular-nums; font-size: 12px; }

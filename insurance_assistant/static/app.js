@@ -346,10 +346,12 @@ document.querySelector("#sample-family").addEventListener("click", async () => {
     }
     sessionId = payload.session_id;
     sessionStorage.setItem("hengce-session", sessionId);
+    clearPendingTimers(pending);
     pending.remove();
     appendAssistant(payload);
     renderInspector(payload);
   } catch (error) {
+    clearPendingTimers(pending);
     pending.remove();
     appendRequestError(error, planFailureText());
   } finally {
@@ -441,10 +443,12 @@ async function submit(raw) {
     }
     sessionId = payload.session_id;
     sessionStorage.setItem("hengce-session", sessionId);
+    clearPendingTimers(pending);
     pending.remove();
     appendAssistant(payload);
     renderInspector(payload);
   } catch (error) {
+    clearPendingTimers(pending);
     pending.remove();
     appendRequestError(error, chatFailureText());
   } finally {
@@ -464,10 +468,42 @@ function appendUser(text) {
 
 function appendPending() {
   const node = document.createElement("article");
-  node.className = "bubble assistant";
-  node.innerHTML = `<div class="body"><p class="pending">${escapeHtml((CHROME[market] || CHROME.cn).pending)}</p></div>`;
+  node.className = "bubble assistant pending-bubble";
+  node.innerHTML = `
+    <div class="pending-stages">
+      <span class="stage active">识别意图</span>
+      <span class="stage">查询演示库</span>
+      <span class="stage">组织回答</span>
+    </div>
+    <p class="pending"><span class="pending-dot"></span><span class="pending-text">${escapeHtml((CHROME[market] || CHROME.cn).pending)}</span> <span class="pending-timer"></span></p>`;
+  const stages = node.querySelectorAll(".stage");
+  const textEl = node.querySelector(".pending-text");
+  const timerEl = node.querySelector(".pending-timer");
+  const stageTexts = [
+    "正在识别意图…",
+    "正在查询演示库…",
+    "正在组织回答…",
+  ];
+  let stageIndex = 0;
+  node._timer = setInterval(() => {
+    stageIndex = Math.min(stageIndex + 1, stageTexts.length - 1);
+    stages.forEach((el, i) => el.classList.toggle("active", i <= stageIndex));
+    textEl.textContent = stageTexts[stageIndex];
+  }, 6000);
+  const started = Date.now();
+  node._tick = setInterval(() => {
+    const sec = Math.round((Date.now() - started) / 1000);
+    timerEl.textContent = sec >= 1 ? `${sec}s` : "";
+  }, 500);
   thread.appendChild(node);
+  node.scrollIntoView({ block: "end" });
   return node;
+}
+
+function clearPendingTimers(node) {
+  if (!node) return;
+  if (node._timer) clearInterval(node._timer);
+  if (node._tick) clearInterval(node._tick);
 }
 
 function chatFailureText() {
