@@ -219,6 +219,12 @@ domains:
       target: 澄清
       note: 只有险种和评价，缺少维度
       id: insurance-product_insight-n04
+
+    - split: test
+      query: 定期寿险和终身寿险选哪个好
+      target: 澄清
+      note: 只有险种对比意向，没有预算或维度
+      id: insurance-product_insight-n05
   - id: sales_process
     name: 业务流程
     description: 问的是投保、告知、核保步骤、犹豫期、退保、双录、适当性和信息披露这些流程与合规口径。回答要落到演示知识库，不编监管文号。这里不计算保费，也不判断一笔申请能不能赔。
@@ -790,6 +796,12 @@ domains:
       target: wealth:product_insight
       note: 这是理财，不是基金
       id: fund-product_insight-n04
+
+    - split: test
+      query: 债券基金好不好，值不值得配
+      target: 澄清
+      note: 只有类型和评价，缺少维度
+      id: fund-product_insight-n05
   - id: sales_process
     name: 业务流程
     description: 问申购赎回、确认日和到账、风险测评、适当性、冷静期，以及不能承诺收益、不能说保本。只引用基金演示知识库。不替客户做投资决策。
@@ -1030,6 +1042,12 @@ domains:
       target: 澄清
       note: 没有点名
       id: wealth-product_insight-n04
+
+    - split: test
+      query: R4的理财好不好，不点名具体产品
+      target: 澄清
+      note: 只有风险等级和评价，缺少维度
+      id: wealth-product_insight-n05
   - id: sales_process
     name: 业务流程
     description: 问理财购买、录音录像和双录、风险匹配、资管新规和不得刚性兑付。理财双录不要和保险双录混成同一套规则。不编造监管文号。
