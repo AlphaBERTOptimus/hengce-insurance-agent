@@ -488,9 +488,9 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
           <a class="btn btn-primary js-workbench" href="#">打开智能助理 <span class="arr">→</span></a>
         </div>
         <div class="qs">
-          <a class="q-item js-workbench" href="#"><span class="chip">家庭缺口</span>我 38 岁，有房贷和孩子，还缺什么保障？<span class="go">→</span></a>
-          <a class="q-item js-workbench" href="#"><span class="chip b">产品筛选</span>年缴保费低于 5000 的重疾险有哪些？<span class="go">→</span></a>
-          <a class="q-item js-workbench" href="#"><span class="chip c">业务流程</span>健康告知没填清楚会怎样？<span class="go">→</span></a>
+          <a class="q-item js-workbench" data-q="我 38 岁，有房贷和孩子，还缺什么保障？" href="#"><span class="chip">家庭缺口</span>我 38 岁，有房贷和孩子，还缺什么保障？<span class="go">→</span></a>
+          <a class="q-item js-workbench" data-q="年缴保费低于 5000 的重疾险有哪些？" href="#"><span class="chip b">产品筛选</span>年缴保费低于 5000 的重疾险有哪些？<span class="go">→</span></a>
+          <a class="q-item js-workbench" data-q="健康告知没填清楚会怎样？" href="#"><span class="chip c">业务流程</span>健康告知没填清楚会怎样？<span class="go">→</span></a>
           <a class="q-item js-workbench" href="#"><span class="chip c">理赔</span>住院理赔要准备哪些材料？<span class="go">→</span></a>
         </div>
       </div>
@@ -588,6 +588,33 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
   document.getElementById('book').addEventListener('submit', e => {
     e.preventDefault();
     e.currentTarget.classList.add('sent');
+  });
+</script>
+<script>
+  const ASSISTANT_URL = '/hengce-insurance-agent/app/';
+  const BOOK_EMAIL = 'xiangyinghuang393@gmail.com';
+  document.querySelectorAll('.js-workbench').forEach(el => {
+    el.addEventListener('click', e => {
+      e.preventDefault();
+      let q = el.dataset.q || '';
+      if (!q && el.classList.contains('q-item')) {
+        q = el.textContent.replace(/^[^\u4e00-\u9fa5A-Za-z]*/, '').replace(/→\s*$/, '').trim();
+      }
+      window.open(ASSISTANT_URL + (q ? '?q=' + encodeURIComponent(q) : ''), '_blank', 'noopener');
+    });
+  });
+  const bookForm = document.getElementById('book');
+  if (bookForm) bookForm.addEventListener('submit', e => {
+    e.preventDefault();
+    const val = id => (document.getElementById(id)?.value || '').trim();
+    const wants = [1,2,3,4,5].map(i => document.getElementById('p'+i))
+      .filter(c => c && c.checked)
+      .map(c => c.parentElement.textContent.trim().split('\n')[0]);
+    const body = ['姓名：' + val('f-name'), '联系方式：' + val('f-contact'),
+                  '想了解：' + (wants.join('、') || '未勾选'), '家庭情况：' + val('f-note')].join('\n');
+    window.location.href = 'mailto:' + BOOK_EMAIL +
+      '?subject=' + encodeURIComponent('官网预约：' + val('f-name')) +
+      '&body=' + encodeURIComponent(body);
   });
 </script>
 </body>

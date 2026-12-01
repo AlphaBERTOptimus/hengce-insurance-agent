@@ -1281,3 +1281,12 @@ function escapeHtml(value) {
     "'": "&#39;",
   }[char]));
 }
+
+window.addEventListener('DOMContentLoaded', () => {
+  const q = new URLSearchParams(location.search).get('q');
+  if (!q) return;
+  const input = document.querySelector('#input, textarea');
+  const send = document.querySelector('#send, button[type=submit]');
+  if (input) input.value = q.slice(0, 200);
+  setTimeout(() => { if (send) send.click(); else if (input) input.dispatchEvent(new KeyboardEvent('keydown', {key:'Enter'})); }, 500);
+});
