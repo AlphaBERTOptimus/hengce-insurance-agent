@@ -1,0 +1,20 @@
+# Render 一键部署配置：官网 https://dashboard.render.com → New → Blueprint
+# 连接本仓库后自动创建服务；密钥在 Dashboard 环境变量里填，不要写进这里
+services:
+  - type: web
+    name: hengce-assistant
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/meta
+    autoDeploy: true
+    envVars:
+      - key: OPENAI_API_KEY        # 智谱 Key（glm-5.3-flash 免费包 1500 万 tokens）
+        sync: false
+      - key: OPENAI_BASE_URL
+        value: https://open.bigmodel.cn/api/paas/v4
+      - key: OPENAI_MODEL
+        value: glm-5.3-flash
+      - key: ROUTER_TEMPERATURE
+        value: "0"
+      - key: ANSWER_TEMPERATURE
+        value: "0.3"

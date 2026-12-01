@@ -189,3 +189,18 @@ python eval/run_eval.py
 ## 声明
 
 演示产品不是在售产品，也不是报价。理财样本不受存款保险保障。知识库不是法律意见。正式销售以合同、风险揭示书和持牌机构的合规要求为准。
+
+## 正式部署（治本：不依赖沙箱）
+
+后端是标准 FastAPI 容器，任选其一：
+
+| 平台 | 免费档 | 操作 |
+|---|---|---|
+| **Render（推荐）** | 750 小时/月，闲置 15 分钟休眠、冷启动约 1 分钟 | Dashboard → New → Blueprint → 连本仓库，自动读 `render.yaml`；在环境变量里填 `OPENAI_API_KEY`（智谱 Key）；部署完成后把 `ASSISTANT_URL` 换成分配的 `https://…onrender.com` |
+| Railway | 每月少量赠金 | 同样用 `Dockerfile`，`PORT` 由平台注入 |
+| Koyeb / Fly.io | 有限免费额度 | 同上 |
+
+注意：
+- 免费档休眠期间对话会等约 1 分钟冷启动；可用 UptimeRobot 每 10 分钟 ping 一次 `/api/meta` 保持唤醒（违反多数免费档精神的灰色的做法，量小自便）。
+- 无密钥时服务照常启动并回退规则路由（`render.yaml` 里 Key 留空也能部署成功）。
+- 官网 `docs/index.html` 与 `docs/site/index.html` 顶部的 `ASSISTANT_URL` 改为新地址后，Pages 自动生效。
