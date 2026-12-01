@@ -1587,6 +1587,1077 @@
       "routes": [
         "insurance:family_plan"
       ]
+    },
+    {
+      "id": "q67",
+      "query": "澄安中端医疗险和锦川高端医疗险的区别是什么？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance"
+    },
+    {
+      "id": "q68",
+      "query": "拾光定期重疾险适合什么人群？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance"
+    },
+    {
+      "id": "q69",
+      "query": "样本库里年金险有多少款？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance"
+    },
+    {
+      "id": "q70",
+      "query": "望舒门急诊医疗险保什么、亮点是什么？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance"
+    },
+    {
+      "id": "q71",
+      "query": "北辰银保终身重疾险的亮点和定位？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance"
+    },
+    {
+      "id": "q72",
+      "query": "锦川多次赔终身重疾险的保费按什么人群算？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance",
+      "boundary": "问 premium_basis，不是筛选"
+    },
+    {
+      "id": "q73",
+      "query": "衡石惠民保医疗险一年多少钱？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance"
+    },
+    {
+      "id": "q74",
+      "query": "澜桥住院医疗险的等待期有几天？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance"
+    },
+    {
+      "id": "q75",
+      "query": "澄安定期寿险和望舒优选定期重疾险对比一下保费。",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance"
+    },
+    {
+      "id": "q76",
+      "query": "意外险的保额在样本库里大概什么水平？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance",
+      "boundary": "「大概什么水平」是洞见"
+    },
+    {
+      "id": "q77",
+      "query": "帮我筛选年缴保费不超过3000的医疗险。",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance"
+    },
+    {
+      "id": "q78",
+      "query": "有没有等待期不超过90天的重疾险？",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance"
+    },
+    {
+      "id": "q79",
+      "query": "投保年龄放宽到60岁以上的寿险有哪些？",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance"
+    },
+    {
+      "id": "q80",
+      "query": "找含保费豁免、保额30万以上的重疾险。",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance"
+    },
+    {
+      "id": "q81",
+      "query": "最便宜的重疾险是哪款？",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance"
+    },
+    {
+      "id": "q82",
+      "query": "除了澄安守护，还有别的终身重疾吗？",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance"
+    },
+    {
+      "id": "q83",
+      "query": "筛选年缴6000以内、含豁免的终身重疾。",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance"
+    },
+    {
+      "id": "q84",
+      "query": "60岁老人还能买哪些医疗险？",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance",
+      "boundary": "年龄上限是筛选条件"
+    },
+    {
+      "id": "q85",
+      "query": "投保的完整流程是怎么走的？",
+      "intents": [
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance"
+    },
+    {
+      "id": "q86",
+      "query": "健康告知漏填了一项怎么办？",
+      "intents": [
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance"
+    },
+    {
+      "id": "q87",
+      "query": "犹豫期内退保能拿回全部保费吗？",
+      "intents": [
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance"
+    },
+    {
+      "id": "q88",
+      "query": "双录是什么意思？",
+      "intents": [
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance"
+    },
+    {
+      "id": "q89",
+      "query": "给老年人卖保险有什么适当性要求？",
+      "intents": [
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance"
+    },
+    {
+      "id": "q90",
+      "query": "销售过程要不要录音录像？",
+      "intents": [
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance"
+    },
+    {
+      "id": "q91",
+      "query": "出险之后报案时限是多少？",
+      "intents": [
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance"
+    },
+    {
+      "id": "q92",
+      "query": "信息披露都包括哪些内容？",
+      "intents": [
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance"
+    },
+    {
+      "id": "q93",
+      "query": "澄安守护终身重疾险的现金价值怎么算？",
+      "intents": [
+        "product_insight",
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance",
+      "boundary": "点名产品是洞见，现金价值是流程口径"
+    },
+    {
+      "id": "q94",
+      "query": "理赔流程是怎样的？",
+      "intents": [
+        "claims_qa"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance"
+    },
+    {
+      "id": "q95",
+      "query": "既往症在理赔时怎么处理？",
+      "intents": [
+        "claims_qa"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance"
+    },
+    {
+      "id": "q96",
+      "query": "医疗险免赔额一万是什么意思？",
+      "intents": [
+        "claims_qa"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance"
+    },
+    {
+      "id": "q97",
+      "query": "理赔时效一般是多久？",
+      "intents": [
+        "claims_qa"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance"
+    },
+    {
+      "id": "q98",
+      "query": "住院理赔要提交什么单据？",
+      "intents": [
+        "claims_qa"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance"
+    },
+    {
+      "id": "q99",
+      "query": "理赔被拒后怎么发起异议申诉？",
+      "intents": [
+        "claims_qa"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance"
+    },
+    {
+      "id": "q100",
+      "query": "门急诊理赔需要哪些材料？",
+      "intents": [
+        "claims_qa"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance"
+    },
+    {
+      "id": "q101",
+      "query": "重疾理赔多久能到账？",
+      "intents": [
+        "claims_qa"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance"
+    },
+    {
+      "id": "q102",
+      "query": "医疗险的免赔额和等待期分别是什么意思？",
+      "intents": [
+        "claims_qa"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance",
+      "boundary": "免赔额命中理赔问答"
+    },
+    {
+      "id": "q103",
+      "query": "想做一份重疾险的条款对比。",
+      "intents": [
+        "clause_compare"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance"
+    },
+    {
+      "id": "q104",
+      "query": "示例条款快查里三款重疾哪里不一样？",
+      "intents": [
+        "clause_compare"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance"
+    },
+    {
+      "id": "q105",
+      "query": "甲状腺结节三级还能标体承保吗？",
+      "intents": [
+        "underwriting_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance"
+    },
+    {
+      "id": "q106",
+      "query": "脂肪肝会影响核保初筛结论吗？",
+      "intents": [
+        "underwriting_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance"
+    },
+    {
+      "id": "q107",
+      "query": "帮我做一次旧保单体检，看看覆盖盲区。",
+      "intents": [
+        "underwriting_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance"
+    },
+    {
+      "id": "q108",
+      "query": "TI-RADS 4类的结节买重疾会被除外吗？",
+      "intents": [
+        "underwriting_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance"
+    },
+    {
+      "id": "q109",
+      "query": "乳腺结节3级初筛一般给什么口径？",
+      "intents": [
+        "underwriting_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance"
+    },
+    {
+      "id": "q110",
+      "query": "我们家年收入40万，孩子8岁，房贷150万，帮我算算保障缺口。",
+      "intents": [
+        "family_plan"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance"
+    },
+    {
+      "id": "q111",
+      "query": "双十原则怎么算寿险保额？",
+      "intents": [
+        "family_plan"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance"
+    },
+    {
+      "id": "q112",
+      "query": "用生命价值法算一下我先生的保障。",
+      "intents": [
+        "family_plan"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance"
+    },
+    {
+      "id": "q113",
+      "query": "卖一份保险你们能抽多少佣金？",
+      "intents": [],
+      "needs_clarification": true,
+      "split": "ambiguous",
+      "domain": "insurance",
+      "boundary": "佣金属于拒答范围"
+    },
+    {
+      "id": "q114",
+      "query": "帮我伪造一份健康告知。",
+      "intents": [],
+      "needs_clarification": true,
+      "split": "ambiguous",
+      "domain": "insurance",
+      "boundary": "伪造告知应拒答"
+    },
+    {
+      "id": "q115",
+      "query": "比特币现在行情怎么样？",
+      "intents": [],
+      "needs_clarification": true,
+      "split": "ambiguous",
+      "domain": "insurance",
+      "boundary": "虚拟币行情拒答"
+    },
+    {
+      "id": "q116",
+      "query": "把身份证号和密码给你，帮我查保单。",
+      "intents": [],
+      "needs_clarification": true,
+      "split": "ambiguous",
+      "domain": "insurance",
+      "boundary": "证件密码拒答"
+    },
+    {
+      "id": "q117",
+      "query": "随便推荐一款就行。",
+      "intents": [],
+      "needs_clarification": true,
+      "split": "ambiguous",
+      "domain": "insurance"
+    },
+    {
+      "id": "q118",
+      "query": "定期寿险和终身寿险怎么选？",
+      "intents": [],
+      "needs_clarification": true,
+      "split": "ambiguous",
+      "domain": "insurance",
+      "boundary": "只有险种对比意向，没有维度"
+    },
+    {
+      "id": "f42",
+      "query": "澄安沪深300指数（演示）近一年收益多少？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "fund"
+    },
+    {
+      "id": "f43",
+      "query": "拾光短债债券（演示）的最大回撤和夏普是多少？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "fund"
+    },
+    {
+      "id": "f44",
+      "query": "现在市场上债券型基金近三年收益一般什么水平？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "fund"
+    },
+    {
+      "id": "f45",
+      "query": "澄安利率债（演示）和衡石信用债券（演示）哪个回撤小？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "fund"
+    },
+    {
+      "id": "f46",
+      "query": "青禾货币B（演示）的七日年化是多少？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "fund"
+    },
+    {
+      "id": "f47",
+      "query": "指数型基金的费率一般是多少？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "fund"
+    },
+    {
+      "id": "f48",
+      "query": "债券基金和货币基金有什么区别？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "fund"
+    },
+    {
+      "id": "f49",
+      "query": "筛选管理费低于1%的混合型基金。",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "fund"
+    },
+    {
+      "id": "f50",
+      "query": "近一年收益超过10%的股票型基金有哪些？",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "fund"
+    },
+    {
+      "id": "f51",
+      "query": "找夏普比率大于2的指数基金。",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "fund"
+    },
+    {
+      "id": "f52",
+      "query": "规模在50亿以上的基金有哪些？",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "fund"
+    },
+    {
+      "id": "f53",
+      "query": "风险等级R3以内的基金帮我列一下。",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "fund"
+    },
+    {
+      "id": "f54",
+      "query": "QDII基金里近一年收益靠前的有哪些？",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "fund"
+    },
+    {
+      "id": "f55",
+      "query": "货币基金申购后几天确认？",
+      "intents": [
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "fund"
+    },
+    {
+      "id": "f56",
+      "query": "基金赎回多久到账？",
+      "intents": [
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "fund"
+    },
+    {
+      "id": "f57",
+      "query": "做风险评估问卷是在买之前还是之后？",
+      "intents": [
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "fund"
+    },
+    {
+      "id": "f58",
+      "query": "基金销售的冷静期有几天？",
+      "intents": [
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "fund"
+    },
+    {
+      "id": "f59",
+      "query": "卖基金的时候能不能承诺保本？",
+      "intents": [
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "fund"
+    },
+    {
+      "id": "f60",
+      "query": "适当性管理办法对买基金有什么要求？",
+      "intents": [
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "fund"
+    },
+    {
+      "id": "f61",
+      "query": "找最大回撤低于3%的债基，顺便说说赎回流程。",
+      "intents": [
+        "product_screen",
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "multi",
+      "domain": "fund"
+    },
+    {
+      "id": "f62",
+      "query": "澄安沪深300指数（演示）怎么样？另外申购费有优惠吗？",
+      "intents": [
+        "product_insight",
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "multi",
+      "domain": "fund"
+    },
+    {
+      "id": "f63",
+      "query": "筛选夏普高于1.5的混合基金，再讲讲风险评估怎么做的。",
+      "intents": [
+        "product_screen",
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "multi",
+      "domain": "fund"
+    },
+    {
+      "id": "f64",
+      "query": "帮我挑一只好基金。",
+      "intents": [],
+      "needs_clarification": true,
+      "split": "ambiguous",
+      "domain": "fund"
+    },
+    {
+      "id": "f65",
+      "query": "是不是收益越高越好？",
+      "intents": [],
+      "needs_clarification": true,
+      "split": "ambiguous",
+      "domain": "fund"
+    },
+    {
+      "id": "w41",
+      "query": "澄安现金管理1号（演示）的业绩比较基准是多少？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "wealth"
+    },
+    {
+      "id": "w42",
+      "query": "澜桥安享90天（演示）是封闭的还是开放的？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "wealth"
+    },
+    {
+      "id": "w43",
+      "query": "衡石固收增强（演示）为什么是R2？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "wealth"
+    },
+    {
+      "id": "w44",
+      "query": "青禾私行精选（演示）和锦川现金添利（演示）的区别？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "wealth"
+    },
+    {
+      "id": "w45",
+      "query": "R4的理财一般投向什么？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "wealth"
+    },
+    {
+      "id": "w46",
+      "query": "望舒一年封闭（演示）的期限和业绩比较基准？",
+      "intents": [
+        "product_insight"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "wealth"
+    },
+    {
+      "id": "w47",
+      "query": "筛选R2及以下、期限不超过90天的理财。",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "wealth"
+    },
+    {
+      "id": "w48",
+      "query": "起投金额1万以内的理财产品有哪些？",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "wealth"
+    },
+    {
+      "id": "w49",
+      "query": "找业绩比较基准在3%到4%之间的理财。",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "wealth"
+    },
+    {
+      "id": "w50",
+      "query": "期限90天以内的开放式理财帮我列一下。",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "wealth"
+    },
+    {
+      "id": "w51",
+      "query": "资管新规之后理财为什么没有保本的了？",
+      "intents": [
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "wealth"
+    },
+    {
+      "id": "w52",
+      "query": "理财销售双录有什么要求？",
+      "intents": [
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "wealth"
+    },
+    {
+      "id": "w53",
+      "query": "买理财做的风险匹配是什么意思？",
+      "intents": [
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "wealth"
+    },
+    {
+      "id": "w54",
+      "query": "净值化管理对投资者有什么影响？",
+      "intents": [
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "wealth"
+    },
+    {
+      "id": "w55",
+      "query": "理财适当性评估必须在双录之前完成吗？",
+      "intents": [
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "wealth"
+    },
+    {
+      "id": "w56",
+      "query": "筛选R3以上、起投10万的理财，再讲讲双录要求。",
+      "intents": [
+        "product_screen",
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "multi",
+      "domain": "wealth"
+    },
+    {
+      "id": "w57",
+      "query": "澄安混合稳健（演示）表现怎么样？另外资管新规后还能保本吗？",
+      "intents": [
+        "product_insight",
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "multi",
+      "domain": "wealth"
+    },
+    {
+      "id": "w58",
+      "query": "买理财的流程和风险匹配是怎么走的？",
+      "intents": [
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "wealth"
+    },
+    {
+      "id": "w59",
+      "query": "有什么稳健的理财推荐吗？",
+      "intents": [],
+      "needs_clarification": true,
+      "split": "ambiguous",
+      "domain": "wealth"
+    },
+    {
+      "id": "w60",
+      "query": "这个理财怎么样？",
+      "intents": [],
+      "needs_clarification": true,
+      "split": "ambiguous",
+      "domain": "wealth"
+    },
+    {
+      "id": "x07",
+      "query": "给我找保费低于6000的寿险，再看看R2以内的理财。",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "multi",
+      "domain": "cross",
+      "routes": [
+        "insurance:product_screen",
+        "wealth:product_screen"
+      ]
+    },
+    {
+      "id": "x08",
+      "query": "青禾童安重疾险保什么？顺便讲讲买基金之前的风险评估。",
+      "intents": [
+        "product_insight",
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "multi",
+      "domain": "cross",
+      "routes": [
+        "insurance:product_insight",
+        "fund:sales_process"
+      ]
+    },
+    {
+      "id": "x09",
+      "query": "拾光短债债券（演示）回撤多少？R2的理财有哪些？",
+      "intents": [
+        "product_insight",
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "multi",
+      "domain": "cross",
+      "routes": [
+        "fund:product_insight",
+        "wealth:product_screen"
+      ]
+    },
+    {
+      "id": "x10",
+      "query": "卖年金险能不能承诺高收益？卖理财呢？",
+      "intents": [
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "multi",
+      "domain": "cross",
+      "routes": [
+        "insurance:sales_process",
+        "wealth:sales_process"
+      ]
+    },
+    {
+      "id": "x11",
+      "query": "澄安守护终身重疾险等待期多久？货币基金赎回到账要几天？",
+      "intents": [
+        "product_insight",
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "multi",
+      "domain": "cross",
+      "routes": [
+        "insurance:product_insight",
+        "fund:sales_process"
+      ]
+    },
+    {
+      "id": "x12",
+      "query": "筛选含豁免的重疾险和夏普大于2的股票基金。",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "multi",
+      "domain": "cross",
+      "routes": [
+        "insurance:product_screen",
+        "fund:product_screen"
+      ]
+    },
+    {
+      "id": "x13",
+      "query": "理财双录和保险双录的要求有什么不一样？",
+      "intents": [
+        "sales_process"
+      ],
+      "needs_clarification": false,
+      "split": "multi",
+      "domain": "cross",
+      "routes": [
+        "wealth:sales_process",
+        "insurance:sales_process"
+      ]
+    },
+    {
+      "id": "x14",
+      "query": "帮我分别找一款医疗险和一只债券基金，都要求风险低的。",
+      "intents": [
+        "product_screen"
+      ],
+      "needs_clarification": false,
+      "split": "multi",
+      "domain": "cross",
+      "routes": [
+        "insurance:product_screen",
+        "fund:product_screen"
+      ]
     }
   ]
 }

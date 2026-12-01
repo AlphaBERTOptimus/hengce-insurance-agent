@@ -25,7 +25,11 @@ def test_claims_routes_for_both_markets_and_leaves_old_claim_wording():
         decision = classify_rule(query)
         assert "claims_qa" not in decision.effective_intents, query
         assert not is_claims_qa(query)
-    stolen = [row["id"] for row in load_queries() if is_claims_qa(row["query"])]
+    stolen = [
+        row["id"]
+        for row in load_queries()
+        if is_claims_qa(row["query"]) and "claims_qa" not in row["intents"]
+    ]
     assert stolen == []
 
 

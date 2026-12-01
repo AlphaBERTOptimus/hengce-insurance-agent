@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import time
 from pathlib import Path
 
@@ -149,7 +150,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/api/plan/{plan_id}.pdf")
     def plan_pdf(plan_id: str) -> FileResponse:
-        path = Path("/tmp/hengce-plans") / f"{plan_id}.pdf"
+        from .family.planner import PLAN_DIR
+
+        if not re.fullmatch(r"[0-9a-f]{32}", plan_id or ""):
+            return JSONResponse({"ok": False, "error": "报告不存在"}, status_code=404)
+        path = PLAN_DIR / f"{plan_id}.pdf"
         if not path.is_file():
             return JSONResponse({"ok": False, "error": "报告不存在"}, status_code=404)
         return FileResponse(path, media_type="application/pdf", filename=f"family-plan-{plan_id}.pdf")

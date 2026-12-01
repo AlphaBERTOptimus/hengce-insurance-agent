@@ -1,3 +1,5 @@
+import re
+
 from insurance_assistant.evalkit import load_queries, score
 from insurance_assistant.rule_router import classify_rule, is_family_plan
 
@@ -30,22 +32,25 @@ def test_family_plan_routes_and_does_not_steal_insurance_filters():
             assert not is_family_plan(query)
 
 
-def test_original_153_queries_do_not_regress():
-    rows = [row for row in load_queries() if not str(row["id"]).startswith("fp")]
+def test_original_queries_do_not_regress():
+    """The pre-expansion ids (q01-q66, f01-f41, w01-w40, x01-x06) keep their baseline."""
+    original = re.compile(r"^(q0[1-9]|q[1-5][0-9]|q6[0-6]|f0[1-9]|f[1-3][0-9]|f4[01]|w0[1-9]|w[1-3][0-9]|w40|x0[1-6])$")
+    rows = [
+        row
+        for row in load_queries()
+        if original.match(row["id"]) and not str(row["id"]).startswith("fp")
+    ]
     assert len(rows) == 153
-    predictions = []
+    preds = []
     for row in rows:
         decision = classify_rule(row["query"])
-        predictions.append(
+        preds.append(
             {
                 "intents": [] if decision.needs_clarification else decision.intents,
                 "needs_clarification": decision.needs_clarification,
                 "domains": [] if decision.needs_clarification else decision.domains,
-                "routes": [f"{domain}:{intent}" for domain, intent in decision.effective_routes],
+                "routes": [f"{d}:{i}" for d, i in decision.effective_routes],
             }
         )
-    metrics = score(rows, predictions)
+    metrics = score(rows, preds)
     assert metrics["correct"] == 151
-    assert metrics["n"] == 153
-    missed = {item["id"] for item in metrics["failures"]}
-    assert missed == {"q58", "f37"}

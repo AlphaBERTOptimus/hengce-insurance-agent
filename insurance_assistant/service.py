@@ -33,12 +33,17 @@ _ROUTE_TOOL = {
 }
 
 
+_SESSION_TTL_SECONDS = 6 * 3600
+_MAX_SESSIONS = 200
+
+
 @dataclass
 class Session:
     messages: list[dict] = field(default_factory=list)
     agent: object | None = None
     family_profile: dict = field(default_factory=dict)
     family_plan_id: str | None = None
+    last_used: float = field(default_factory=time.time)
 
 
 class ChatService:
@@ -48,10 +53,29 @@ class ChatService:
         self.plans: dict[str, dict] = {}
 
     def session(self, session_id: str | None) -> tuple[str, Session]:
+        self._evict_sessions()
         if not session_id or session_id not in self.sessions:
             session_id = session_id or uuid.uuid4().hex
             self.sessions.setdefault(session_id, Session())
-        return session_id, self.sessions[session_id]
+        found = self.sessions[session_id]
+        found.last_used = time.time()
+        return session_id, found
+
+    def _evict_sessions(self) -> None:
+        """Drop idle sessions so a long-running demo process stays bounded."""
+        now = time.time()
+        expired = [
+            key
+            for key, value in self.sessions.items()
+            if now - value.last_used > _SESSION_TTL_SECONDS
+        ]
+        for key in expired:
+            self.sessions.pop(key, None)
+        surplus = len(self.sessions) - _MAX_SESSIONS
+        if surplus > 0:
+            ordered = sorted(self.sessions.items(), key=lambda item: item[1].last_used)
+            for key, _session in ordered[:surplus]:
+                self.sessions.pop(key, None)
 
     def reset(self, session_id: str | None) -> str:
         new_id = uuid.uuid4().hex
@@ -105,7 +129,7 @@ class ChatService:
                 started,
                 settings=self.settings,
                 market=market or "cn",
-                currency=currency or "HKD",
+                currency=currency or ("HKD" if (market or "cn") == "hk" else "CNY"),
             )
 
         if decision.needs_clarification:

@@ -52,7 +52,10 @@ def test_report_mentions_accuracy():
     html = _client().get("/report").text
     assert "意图评测" in html
     assert "分领域准确率" in html
-    assert "98.5%" in html
+    from insurance_assistant.report import baseline_metrics
+
+    insurance_accuracy = baseline_metrics()["by_domain"]["insurance"]["accuracy"]
+    assert f"{insurance_accuracy * 100:.1f}%" in html
 
 
 def test_fund_and_cross_domain():

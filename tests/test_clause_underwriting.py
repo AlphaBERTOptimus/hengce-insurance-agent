@@ -25,7 +25,8 @@ def test_new_intents_do_not_steal_the_old_baseline():
     stolen = [
         row["id"]
         for row in load_queries()
-        if is_clause_compare(row["query"]) or is_underwriting_screen(row["query"])
+        if (is_clause_compare(row["query"]) and "clause_compare" not in row["intents"])
+            or (is_underwriting_screen(row["query"]) and "underwriting_screen" not in row["intents"])
     ]
     assert stolen == []
 
