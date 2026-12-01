@@ -431,3 +431,9 @@ pre.args {
 .pref-clear { border: none; background: transparent; color: var(--clay, #a45); cursor: pointer; font-size: 12px; padding: 4px 0; text-decoration: underline; }
 .quick-compare { margin: 10px 0; }
 .quick-compare caption { caption-side: top; text-align: left; font-size: 12.5px; color: var(--muted, #8a8377); padding-bottom: 4px; }
+
+
+/* 等待排版修复：气泡内一致留白 + 线程底部锚定消除底部大空白 */
+.thread { display: flex; flex-direction: column; justify-content: flex-end; }
+.pending-stages { display: flex; gap: 4px; flex-wrap: wrap; margin: 2px 0 8px; }
+.pending-stages .stage { padding: 1px 8px; font-size: 11.5px; }

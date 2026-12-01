@@ -497,12 +497,14 @@ function appendPending() {
   const node = document.createElement("article");
   node.className = "bubble assistant pending-bubble";
   node.innerHTML = `
-    <div class="pending-stages">
-      <span class="stage active">识别意图</span>
-      <span class="stage">查询演示库</span>
-      <span class="stage">组织回答</span>
-    </div>
-    <p class="pending"><span class="pending-dot"></span><span class="pending-text">${escapeHtml((CHROME[market] || CHROME.cn).pending)}</span> <span class="pending-timer"></span></p>`;
+    <div class="body">
+      <div class="pending-stages">
+        <span class="stage active">识别意图</span>
+        <span class="stage">查询演示库</span>
+        <span class="stage">组织回答</span>
+      </div>
+      <p class="pending"><span class="pending-dot"></span><span class="pending-text">${escapeHtml((CHROME[market] || CHROME.cn).pending)}</span> <span class="pending-timer"></span></p>
+    </div>`;
   const stages = node.querySelectorAll(".stage");
   const textEl = node.querySelector(".pending-text");
   const timerEl = node.querySelector(".pending-timer");
