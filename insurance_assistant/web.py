@@ -67,6 +67,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def index() -> FileResponse:
         return FileResponse(STATIC / "index.html")
 
+    @app.get("/studio")
+    def studio() -> FileResponse:
+        return FileResponse(STATIC / "studio.html")
+
     @app.get("/api/meta")
     def meta() -> dict:
         profile = dataset_profile()
