@@ -422,3 +422,12 @@ pre.args {
 }
 @keyframes hengce-pulse { 0%, 100% { opacity: 0.3; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1.15); } }
 .pending-timer { font-variant-numeric: tabular-nums; font-size: 12px; }
+
+
+/* 偏好记忆卡与快速对比卡（体验层增强 #1 #2） */
+.prefs-box { border: 1px dashed var(--brass); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; }
+.prefs-box h2 { margin: 0 0 8px; font-size: 13px; color: var(--brass); }
+.chip.pref { background: #f6efdf; color: #6d5324; }
+.pref-clear { border: none; background: transparent; color: var(--clay, #a45); cursor: pointer; font-size: 12px; padding: 4px 0; text-decoration: underline; }
+.quick-compare { margin: 10px 0; }
+.quick-compare caption { caption-side: top; text-align: left; font-size: 12.5px; color: var(--muted, #8a8377); padding-bottom: 4px; }

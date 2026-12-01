@@ -106,6 +106,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         return JSONResponse(payload)
 
+    @app.post("/api/preferences/clear")
+    def preferences_clear(body: ResetIn) -> JSONResponse:
+        return JSONResponse(app.state.service.clear_preferences(body.session_id))
+
     @app.post("/api/session/reset")
     def reset(body: ResetIn) -> dict:
         return {"session_id": app.state.service.reset(body.session_id)}

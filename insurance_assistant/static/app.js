@@ -261,7 +261,12 @@ async function showCompare(id) {
   document.getElementById(id)?.scrollIntoView({ block: "start" });
 }
 
-document.body.addEventListener("click", (event) => {
+document.body.addEventListener("click", async (event) => {
+  if (event.target.id === "pref-clear") {
+    await fetch("/api/preferences/clear", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ session_id: sessionId }) });
+    renderInspector(null);
+    return;
+  }
   const button = event.target.closest("[data-ask]");
   if (!button) return;
   const text = button.dataset.ask;
@@ -279,6 +284,28 @@ document.body.addEventListener("click", (event) => {
   }
   submit(text);
 });
+
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (SR) {
+  const mic = document.createElement("button");
+  mic.type = "button"; mic.id = "mic";
+  mic.textContent = "🎤"; mic.title = "语音输入（点一下开始，再点结束）";
+  mic.style.cssText = "border:1px solid var(--brass);background:transparent;border-radius:8px;padding:4px 10px;cursor:pointer;";
+  form.appendChild(mic);
+  let listening = false;
+  let recog = null;
+  mic.addEventListener("click", () => {
+    if (listening) { recog && recog.stop(); return; }
+    recog = new SR();
+    recog.lang = market === "hk" ? "zh-TW" : "zh-CN";
+    recog.interimResults = false;
+    recog.onresult = (e) => { input.value += e.results[0][0].transcript; input.focus(); };
+    recog.onend = () => { listening = false; mic.textContent = "🎤"; };
+    recog.onerror = recog.onend;
+    listening = true; mic.textContent = "⏺";
+    try { recog.start(); } catch (_) { listening = false; }
+  });
+}
 
 form.addEventListener("submit", (event) => {
   event.preventDefault();
@@ -752,10 +779,20 @@ function renderInspector(payload) {
       <dt>用时</dt><dd>${payload.elapsed_ms || 0} ms</dd>
     </section>
     <p class="rationale">${escapeHtml(payload.rationale || "")}</p>
+    ${renderPreferences(payload.preferences)}
     <section>
       <h2>工具调用</h2>
       ${renderTools(payload.tool_calls || [])}
     </section>`;
+}
+
+function renderPreferences(prefs) {
+  if (!prefs || !Object.keys(prefs).length) return "";
+  const chips = Object.entries(prefs)
+    .map(([k, v]) => `<span class="chip pref">${escapeHtml(k)}：${escapeHtml(v)}</span>`)
+    .join("");
+  return `<section class="prefs-box"><h2>已记住的偏好</h2><div class="chips">${chips}</div>
+    <button class="pref-clear" type="button" id="pref-clear">清除记忆</button></section>`;
 }
 
 function renderTools(tools) {
@@ -1097,9 +1134,40 @@ function renderFamily(plan) {
   return "";
 }
 
+const COMPARE_ROWS = {
+  insurance: [
+    ["演示价格", (p) => p.annual_premium == null ? "—" : `${money(p.annual_premium)} 元`],
+    ["保额", (p) => p.coverage_amount_wan == null ? "按演示领取" : `${p.coverage_amount_wan} 万`],
+    ["等待期", (p) => p.waiting_days == null ? "—" : `${p.waiting_days} 天`],
+    ["豁免", (p) => p.waiver ? "含豁免" : "不含"],
+    ["投保年龄", (p) => `${p.min_issue_age}–${p.max_issue_age} 岁`],
+  ],
+  fund: [
+    ["近一年", (p) => p.return_1y == null ? "—" : `${p.return_1y}%`],
+    ["最大回撤", (p) => p.max_drawdown == null ? "—" : `${p.max_drawdown}%`],
+    ["风险等级", (p) => p.risk_level || "—"],
+  ],
+};
+
+function renderCompare(products) {
+  if (!products || products.length < 2) return "";
+  const domain = products[0].domain;
+  const rows = COMPARE_ROWS[domain];
+  if (!rows) return "";
+  const head = products.map((p) => `<th>${escapeHtml(p.name)}</th>`).join("");
+  const body = rows.map(([label, get]) => {
+    const values = products.map(get);
+    const diff = new Set(values).size > 1;
+    return `<tr${diff ? ' class="diff"' : ""}><th>${label}</th>${values.map((v) => `<td>${escapeHtml(String(v))}</td>`).join("")}</tr>`;
+  }).join("");
+  return `<div class="compare-scroll quick-compare"><table class="compare-table">
+    <caption>快速对比 <small>（灰底行为差异项）</small></caption>
+    <thead><tr><th></th>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+}
+
 function renderCards(products) {
   if (!products.length) return "";
-  return `<div class="cards">${products
+  return `${renderCompare(products)}<div class="cards">${products
     .map((product) => {
       if (product.domain === "fund") return fundCard(product);
       if (product.domain === "wealth") return wealthCard(product);

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import time
 import uuid
 from dataclasses import dataclass, field
@@ -44,6 +45,30 @@ class Session:
     family_profile: dict = field(default_factory=dict)
     family_plan_id: str | None = None
     last_used: float = field(default_factory=time.time)
+    preferences: dict = field(default_factory=dict)
+
+
+_PREFERENCE_KINDS = ("重疾险", "医疗险", "寿险", "意外险", "年金险", "基金", "理财")
+
+
+def extract_preferences(text: str) -> dict:
+    """Pull durable user preferences (budget, age, risk level, product kind) from one utterance."""
+    found: dict[str, str] = {}
+    budget = re.search(r"(?:预算|保费)[^0-9]{0,6}(\d{3,7})", text)
+    if not budget:
+        budget = re.search(r"(\d{3,7})\s*(?:元|块)[^。]{0,6}(?:以内|以下|以内|左右|预算)", text)
+    if budget:
+        found["预算"] = f"≤{budget.group(1)}元"
+    age = re.search(r"(?:我|本人|年龄)?\s*(\d{1,2})\s*岁", text)
+    if age and 16 <= int(age.group(1)) <= 75:
+        found["年龄"] = age.group(1) + "岁"
+    risk = re.search(r"[Rr]([1-5])", text)
+    if risk:
+        found["风险等级"] = "R" + risk.group(1)
+    kinds = [kind for kind in _PREFERENCE_KINDS if kind in text]
+    if kinds:
+        found["关注险种"] = "、".join(kinds[:2])
+    return found
 
 
 class ChatService:
@@ -83,7 +108,32 @@ class ChatService:
         self.sessions[new_id] = Session()
         return new_id
 
+    def clear_preferences(self, session_id: str | None) -> dict:
+        session = self.sessions.get(session_id or "")
+        if session:
+            session.preferences = {}
+        return {"ok": True, "preferences": session.preferences if session else {}}
+
     async def answer(
+        self,
+        message: str,
+        session_id: str | None = None,
+        domain: str | None = None,
+        market: str | None = None,
+        currency: str | None = None,
+    ) -> dict:
+        session_id, session = self.session(session_id)
+        merged = extract_preferences((message or "").strip())
+        if merged:
+            session.preferences.update(merged)
+        try:
+            payload = await self._answer_impl(message, session_id, domain, market, currency)
+        except Exception:  # noqa: BLE001
+            raise
+        payload["preferences"] = dict(session.preferences)
+        return payload
+
+    async def _answer_impl(
         self,
         message: str,
         session_id: str | None = None,
@@ -93,6 +143,7 @@ class ChatService:
     ) -> dict:
         started = time.perf_counter()
         session_id, session = self.session(session_id)
+        prefs_note = "；".join(f"{k} {v}" for k, v in session.preferences.items())
         text = (message or "").strip()
         if not text:
             return _payload(
@@ -140,6 +191,7 @@ class ChatService:
                 payload["rationale"] = f"{decision.rationale} {router_note}".strip()
             return payload
 
+        query_for_answer = f"{text}\n（用户此前提到的偏好：{prefs_note}）" if prefs_note else text
         traces: list[dict] = []
         answer = ""
         mode = decision.router
