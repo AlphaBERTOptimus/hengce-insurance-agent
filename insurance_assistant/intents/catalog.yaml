@@ -289,16 +289,23 @@ domains:
       target: insurance:claims_qa
       note: 在问报销单据，不是投保步骤
       id: insurance-sales_process-n01
+
     - split: train
-      query: 青禾百万医疗险的免责和亮点，用大白话讲给客户听
-      target: insurance:product_insight
-      note: 点名产品问免责
-      id: insurance-sales_process-n02
+      query: 出险后报案时限和理赔流程怎么走，按演示知识库讲
+      target: insurance:sales_process
+      note: 流程与时限按流程口径，理赔问答只答材料与常见坑
+      id: insurance-sales_process-n05
     - split: train
       query: 等待期不超过45天的医疗险，有哪些演示款
       target: insurance:product_screen
       note: 有等待期上限，是筛选
       id: insurance-sales_process-n03
+
+    - split: train
+      query: 什么情况下销售需要做双录，就问保险销售
+      target: insurance:sales_process
+      note: 无领域词的合规通问默认落当前会话领域，不并列其他领域
+      id: insurance-sales_process-n07
     - split: test
       query: 你刚说的那个怎么样，我没听清指哪一款
       target: 澄清
@@ -876,6 +883,12 @@ domains:
       target: insurance:sales_process
       note: 这是保险双录，不是基金申赎
       id: fund-sales_process-n03
+
+    - split: train
+      query: 销售过程要不要录音录像，只问基金销售场景
+      target: fund:sales_process
+      note: 用户明确圈定单一领域时不要把其他领域并列进来
+      id: fund-sales_process-n05
     - split: test
       query: 这只基金你觉得怎么样，流程先别讲
       target: 澄清
@@ -1122,6 +1135,12 @@ domains:
       target: insurance:sales_process
       note: 这是保险双录
       id: wealth-sales_process-n03
+
+    - split: train
+      query: 做风险评估问卷是在买之前还是之后，理财场景
+      target: wealth:sales_process
+      note: 单一领域限定词优先于通用合规问
+      id: wealth-sales_process-n05
     - split: test
       query: 帮我推荐一款理财，风险等级我还没测
       target: 澄清

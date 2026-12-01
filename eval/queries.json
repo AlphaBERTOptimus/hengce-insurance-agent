@@ -1855,13 +1855,15 @@
       "id": "q93",
       "query": "澄安守护终身重疾险的现金价值怎么算？",
       "intents": [
-        "product_insight",
-        "sales_process"
+        "product_insight"
       ],
       "needs_clarification": false,
       "split": "single",
       "domain": "insurance",
-      "boundary": "点名产品是洞见，现金价值是流程口径"
+      "boundary": "点名产品问现价口径，主体是洞见；纯流程措辞才归流程",
+      "routes": [
+        "insurance:product_insight"
+      ]
     },
     {
       "id": "q94",
