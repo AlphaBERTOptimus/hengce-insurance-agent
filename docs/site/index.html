@@ -265,6 +265,9 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
   .foot-top,.foot-bottom{display:block}
   .foot-bottom .links{justify-content:flex-start;margin-top:16px}
 }
+
+/* fix: 顾问复核卡不再遮挡缺口表 */
+.demo .demo-float{position:static;width:min(360px,100%);margin:16px 0 0 auto}
 </style>
 </head>
 <body>
@@ -491,13 +494,43 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
           <a class="q-item js-workbench" data-q="我 38 岁，有房贷和孩子，还缺什么保障？" href="#"><span class="chip">家庭缺口</span>我 38 岁，有房贷和孩子，还缺什么保障？<span class="go">→</span></a>
           <a class="q-item js-workbench" data-q="年缴保费低于 5000 的重疾险有哪些？" href="#"><span class="chip b">产品筛选</span>年缴保费低于 5000 的重疾险有哪些？<span class="go">→</span></a>
           <a class="q-item js-workbench" data-q="健康告知没填清楚会怎样？" href="#"><span class="chip c">业务流程</span>健康告知没填清楚会怎样？<span class="go">→</span></a>
-          <a class="q-item js-workbench" href="#"><span class="chip c">理赔</span>住院理赔要准备哪些材料？<span class="go">→</span></a>
+          <a class="q-item js-workbench" data-q="住院理赔要准备哪些材料？" href="#"><span class="chip c">理赔</span>住院理赔要准备哪些材料？<span class="go">→</span></a>
         </div>
       </div>
     </div>
   </section>
 
   <!-- CONTACT -->
+  <section class="block" id="b2b" data-screen-label="05B For Firms">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div>
+          <span class="kicker">中介机构合作</span>
+          <h2>给团队一支<br/>能打仗的 AI 助理</h2>
+        </div>
+        <p>「衡策」不只服务单个家庭。经纪人团队与中介机构可以把它接入自己的客户流程：先体检，再试点，跑通了再谈部署。</p>
+      </div>
+      <div class="reveal" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px">
+        <div style="background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px">
+          <small style="color:var(--brass);font-weight:700;letter-spacing:.08em">STEP 1 · 5 天</small>
+          <h3 style="margin:8px 0 6px">保障体检</h3>
+          <p style="font-size:14px;color:var(--ink-2)">用衡策扫一遍在库客户的保单缺口，按三种行业口径出体检清单，团队先看质量再谈合作。</p>
+        </div>
+        <div style="background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px">
+          <small style="color:var(--brass);font-weight:700;letter-spacing:.08em">STEP 2 · 14 天</small>
+          <h3 style="margin:8px 0 6px">业务试点</h3>
+          <p style="font-size:14px;color:var(--ink-2)">在真实业务流里跑通客户问答、缺口测算与方案草稿，顾问逐条复核。试点费 ¥9,800–12,800（按客户数据规模）。</p>
+        </div>
+        <div style="background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px">
+          <small style="color:var(--brass);font-weight:700;letter-spacing:.08em">STEP 3 · 另议</small>
+          <h3 style="margin:8px 0 6px">正式部署</h3>
+          <p style="font-size:14px;color:var(--ink-2)">私有知识库、专属话术库与评测报告，按团队规模与订阅周期另议。数据不出你的环境。</p>
+        </div>
+      </div>
+      <p class="reveal" style="margin-top:18px"><a href="#contact" style="display:inline-block;background:var(--pine);color:#fff;border-radius:10px;padding:12px 22px;font-weight:600">先约一次 20 分钟演示 →</a></p>
+    </div>
+  </section>
+
   <section class="contact" id="contact" data-screen-label="06 Contact">
     <div class="wrap">
       <div class="reveal">
@@ -535,7 +568,7 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
         </div>
         <div class="done-msg">
           <span class="seal">衡</span>
-          <h3>已收到，谢谢你。</h3>
+          <h3>正在为你打开邮件客户端…</h3><p id="book-fallback" style="display:none;font-size:14px;line-height:1.7;margin-top:8px"></p>
           <p>我会在一个工作日内联系你。</p>
         </div>
       </form>
@@ -550,7 +583,7 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
       <span class="big">Clarity, before coverage.</span>
     </div>
     <div class="foot-bottom">
-      <p>执业信息：<span class="todo">所属机构与执业证编号待补充</span><br/>智能助理「衡策」使用虚构的演示产品与演示知识库，内容不构成投保建议、收益承诺或法律意见。具体产品以保险公司正式条款为准。</p>
+      <p>本页为智能助理「衡策」的技术演示页面，不提供持牌保险销售服务，不收集或存储任何个人信息。<br/>智能助理「衡策」使用虚构的演示产品与演示知识库，内容不构成投保建议、收益承诺或法律意见。具体产品以保险公司正式条款为准。</p>
       <div class="links"><a href="#services">服务</a><a href="#method">工作方式</a><a class="js-workbench" href="#">智能助理</a><a href="#contact">预约</a></div>
     </div>
   </div>
@@ -585,14 +618,11 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
     }, 400);
   }
 
-  document.getElementById('book').addEventListener('submit', e => {
-    e.preventDefault();
-    e.currentTarget.classList.add('sent');
-  });
 </script>
 <script>
   const ASSISTANT_URL = '/hengce-insurance-agent/app/';
-  const BOOK_EMAIL = 'xiangyinghuang393@gmail.com';
+  const BOOK_USER = 'xiangyinghuang393', BOOK_DOMAIN = 'gmail.com';
+  const BOOK_EMAIL = BOOK_USER + '@' + BOOK_DOMAIN;
   document.querySelectorAll('.js-workbench').forEach(el => {
     el.addEventListener('click', e => {
       e.preventDefault();
@@ -606,6 +636,7 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
   const bookForm = document.getElementById('book');
   if (bookForm) bookForm.addEventListener('submit', e => {
     e.preventDefault();
+    e.currentTarget.classList.add('sent');
     const val = id => (document.getElementById(id)?.value || '').trim();
     const wants = [1,2,3,4,5].map(i => document.getElementById('p'+i))
       .filter(c => c && c.checked)
@@ -615,6 +646,8 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
     window.location.href = 'mailto:' + BOOK_EMAIL +
       '?subject=' + encodeURIComponent('官网预约：' + val('f-name')) +
       '&body=' + encodeURIComponent(body);
+    const fb = document.getElementById('book-fallback');
+    if (fb) { fb.innerHTML = '若邮件客户端没有弹出，请手动发送到 <b>' + BOOK_USER + ' (at) ' + BOOK_DOMAIN + '</b>（把 (at) 换成 @）。你填的内容：<br/>' + body.replace(/\n/g, '<br/>'); fb.style.display = 'block'; }
   });
 </script>
 </body>

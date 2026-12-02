@@ -151,8 +151,8 @@ function applyChrome() {
   const copy = CHROME[market] || CHROME.cn;
   document.documentElement.lang = market === "hk" ? "zh-HK" : "zh-CN";
   document.querySelector("#brand-sub").textContent = copy.brand;
-  document.querySelector(".top-actions a[href='/report']").textContent = copy.report;
-  document.querySelector(".top-actions a[href='/api/catalog.csv']").textContent = copy.csv;
+  document.querySelector(".top-actions a[href$='/report']").textContent = copy.report;
+  document.querySelector(".top-actions a[href$='/api/catalog.csv']").textContent = copy.csv;
   document.querySelector("#sample-family").textContent = copy.sample;
   document.querySelector("#claims-flow").textContent = copy.claimsFlow;
   document.querySelector("#claims-pitfall").textContent = copy.claimsPitfall;
