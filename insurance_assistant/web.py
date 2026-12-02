@@ -148,6 +148,34 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         return JSONResponse(payload)
 
+    class AdvisorGapIn(BaseModel):
+        name: str = ""
+        age: int | None = None
+        slots: dict[str, float] = {}
+        text: str | None = None
+
+    @app.post("/api/advisor-gap")
+    def advisor_gap(body: AdvisorGapIn) -> dict:
+        """「工小财」客户缺口测算：8 槽位、5 险种、确定性公式、纯文字输出。"""
+        from .family.advisor_gap import ASK_TEXT, extract_slots, missing_required, run, validate
+
+        slots: dict[str, float] = dict(body.slots or {})
+        if body.text:
+            for key, value in extract_slots(body.text).items():
+                slots.setdefault(key, float(value))
+        if not body.age:
+            return {"ok": False, "stage": "age", "message": "请提供客户当前年龄。"}
+        missing = missing_required(slots)
+        if missing:
+            return {"ok": False, "stage": "slots", "missing": missing, "message": ASK_TEXT}
+        warnings = validate(slots, age=body.age)
+        blocking = [w for w in warnings if any(t in w for t in ("大于 0", "50–70", "大于当前年龄", "负数"))]
+        if blocking:
+            return {"ok": False, "stage": "validate", "errors": blocking}
+        result = run(body.name, body.age, slots)
+        result["warnings"] = warnings
+        return {"ok": True, "result": result}
+
     @app.post("/api/plan/{plan_id}/display")
     def plan_display(plan_id: str, body: DisplayIn) -> JSONResponse:
         from .family.pdf_report import build_pdf
