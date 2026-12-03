@@ -15,7 +15,7 @@ label{font-size:13px;color:var(--ink-2);font-weight:600;display:block;margin:0 0
 .side .brand{color:#efe9da}.side .brand small{color:#c9c1ae}
 .side h1{font-family:var(--serif);font-size:38px;line-height:1.35;margin:0 0 18px;color:#fff}.side h1 em{font-style:normal;color:var(--gold)}
 .side ul{padding:0;list-style:none;margin:0;line-height:2.1;color:#dcd5c4}.side li::before{content:"✓";color:var(--gold);margin-right:10px}
-.side .foot{font-size:12px;color:#a9b3ad}
+.side .foot{font-size:12.5px;color:#cfd8d1;line-height:1.7}
 .main{display:grid;place-items:center;padding:40px}
 .card{width:100%;max-width:420px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:32px 32px 28px;box-shadow:0 20px 50px -30px rgba(23,53,44,.35)}
 .tabs{display:grid;grid-template-columns:1fr 1fr;background:#efeadf;border-radius:999px;padding:4px;margin-bottom:22px}
@@ -37,6 +37,12 @@ label{font-size:13px;color:var(--ink-2);font-weight:600;display:block;margin:0 0
   .side{padding:28px 22px}
   .card{padding:22px 16px 18px}
 }
+.pw-box{position:relative;display:flex;align-items:center}
+.pw-box input{flex:1;padding-right:46px}
+.pw-eye{position:absolute;right:6px;width:36px;height:36px;border:0;background:transparent;cursor:pointer;font-size:16px;line-height:1;color:var(--muted);border-radius:8px}
+.pw-eye:hover{color:var(--ink)}
+.alt .wx .wx-main{color:var(--ink);font-weight:600}
+.alt .wx .wx-soon{font-size:12px;color:var(--ink-2);border:1px solid var(--line-2);border-radius:999px;padding:2px 10px;background:var(--paper-2,#f7f4ec)}
 </style></head><body><div class="wrap">
 <aside class="side">
   <a class="brand" href="/"><span class="seal">衡</span><span><b>衡策 · 保险经纪人助理</b><small>面向保险经纪人</small></span></a>
@@ -48,8 +54,8 @@ label{font-size:13px;color:var(--ink-2);font-weight:600;display:block;margin:0 0
   <div class="tabs"><button type="button" id="t-login">登录</button><button type="button" id="t-reg">注册</button></div>
   <form id="f" novalidate>
     <div class="field"><label for="email">邮箱</label><input id="email" type="email" autocomplete="email" placeholder="name@example.com" required/></div>
-    <div class="field"><label for="pw">密码</label><input id="pw" type="password" autocomplete="current-password" placeholder="至少 8 位" required/><div class="hint" id="pwhint"></div></div>
-    <div class="field" id="pw2wrap" style="display:none"><label for="pw2">再输一次密码</label><input id="pw2" type="password" autocomplete="new-password"/></div>
+    <div class="field"><label for="pw">密码</label><div class="pw-box"><input id="pw" type="password" autocomplete="current-password" placeholder="至少 8 位" required/><button type="button" class="pw-eye" data-for="pw" aria-label="显示或隐藏密码">👁</button></div><div class="hint" id="pwhint"></div></div>
+    <div class="field" id="pw2wrap" style="display:none"><label for="pw2">再输一次密码</label><div class="pw-box"><input id="pw2" type="password" autocomplete="new-password"/><button type="button" class="pw-eye" data-for="pw2" aria-label="显示或隐藏密码">👁</button></div></div>
     <div class="field" id="consentwrap" style="display:none"><label class="consent"><input id="consent" type="checkbox"/> <span>我已阅读并同意<a class="keep" href="/privacy">《隐私政策》</a>和<a class="keep" href="/terms">《用户服务与免责说明》</a></span></label></div>
     <div class="field"><label for="cap-answer">人机校验</label>
       <div class="cap"><img id="cap" alt="校验字符图片" width="148" height="52"/><button type="button" id="cap-new">换一张</button></div>
@@ -59,12 +65,18 @@ label{font-size:13px;color:var(--ink-2);font-weight:600;display:block;margin:0 0
     <button class="btn btn-primary" id="go" type="submit">登录</button>
     <p style="margin:14px 0 0;font-size:13px"><a href="/forgot">忘记密码</a></p>
   </form>
-  <div class="alt">其他方式<div class="wx"><span>微信扫码登录</span><span>即将开放</span></div></div>
+  <div class="alt">其他方式<div class="wx"><span class="wx-main">微信扫码登录</span><span class="wx-soon">即将开放</span></div></div>
   <p style="margin:16px 0 0;font-size:12px"><a href="/privacy">隐私政策</a> · <a href="/terms">服务与免责说明</a></p>
 </div></main></div>
 <script>
 let mode = location.pathname === '/register' ? 'reg' : 'login';
 const $ = id => document.getElementById(id);
+document.querySelectorAll('.pw-eye').forEach(b => b.addEventListener('click', () => {
+  const inp = $(b.dataset.for);
+  const show = inp.type === 'password';
+  inp.type = show ? 'text' : 'password';
+  b.textContent = show ? '🙈' : '👁';
+}));
 function safeDest(raw) {
   if (!raw || raw.charAt(0) !== '/' || raw.charAt(1) === '/' || /[\\\r\n]/.test(raw)) return '/app';
   let u;
