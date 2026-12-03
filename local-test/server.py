@@ -27,7 +27,7 @@ from decimal import Decimal
 from http import cookies
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, quote, urlparse
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
@@ -181,6 +181,15 @@ def event(visitor, user_id, kind, name, detail=""):
                  (now().isoformat(timespec="seconds"), today(), visitor, user_id, kind, name, detail[:120]))
 
 
+def app_login_next(path: str) -> str:
+    """未登录访问 /app 时，把示例问题 q 放进登录后的回跳地址。"""
+    raw = (parse_qs(urlparse(path).query).get("q") or [""])[0]
+    raw = raw.replace("\r", " ").replace("\n", " ").strip()
+    if raw and len(raw) <= 500:
+        return "/app?q=" + quote(raw, safe="")
+    return "/app"
+
+
 def clean(text: str) -> str:
     for bad, good in BANNED:
         text = text.replace(bad, good)
@@ -300,7 +309,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.page("login.html")
         if path == "/app":
             if not u:
-                return self.redirect("/login?next=/app")
+                return self.redirect("/login?next=" + quote(app_login_next(self.path), safe=""))
             event(vid, uid, "page", "工作台")
             return self.page("app.html")
         if path == "/admin":
@@ -804,7 +813,7 @@ table{{width:100%;border-collapse:collapse;font-size:14px}}th,td{{border-bottom:
 <p class="note">出处：{e(s['insurer'])}《{e(s['product_name'])}》{e(src['doc'])}，第 {e('–'.join(str(x) for x in sorted(set(src['pages']))))} 页，
 <a href="{e(src['url'])}" rel="noopener noreferrer" target="_blank">保险公司官方原文</a>。</p>
 <p class="note">{e(s['disclaimer'])}</p>
-<p class="note">衡策 · Flora</p></body></html>""")
+<p class="note">衡策 · Yvonne</p></body></html>""")
 
 # ---------------------------------------------------------------- admin
 

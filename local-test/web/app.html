@@ -55,7 +55,7 @@ td.r,th.r{text-align:right}
 @media (max-width:900px){.grid,.gapgrid{grid-template-columns:1fr}.plist{max-height:220px}}
 </style></head><body>
 <header class="top">
-  <a class="brand" href="/"><span class="seal">衡</span><span><b>衡策 · 工作台</b><small>Flora · 保障规划 AI 助理</small></span></a>
+  <a class="brand" href="/"><span class="seal">衡</span><span><b>衡策 · 工作台</b><small>Yvonne · 保障规划 AI 助理</small></span></a>
   <div class="right"><span class="pill" id="plan">…</span><span class="pill gold" id="quota">…</span><span id="who"></span><a class="btn btn-ghost hidden" id="adminlink" href="/admin">运营页</a><a class="btn btn-ghost" id="upg" href="/#market-kb">升级专业版</a><button class="btn btn-ghost" id="logout">退出</button></div>
 </header>
 <nav class="tabs"><button id="tab-chat" class="on">条款问答</button><button id="tab-gap">保障缺口测算</button><button id="tab-pro" class="hidden">责任免除 / 给付比例</button><button id="tab-cmp" class="hidden">产品对比</button><button id="tab-ben" class="hidden">利益演示</button><button id="tab-data" class="hidden">数据</button><button id="tab-acq" class="hidden">获客</button></nav>
@@ -160,7 +160,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let me = null;
 function api(path, body){ return fetch(path, {method: body ? 'POST' : 'GET', headers: body ? {'Content-Type':'application/json'} : {}, body: body ? JSON.stringify(body) : undefined})
-  .then(async r => { const d = await r.json().catch(()=>({})); d._status = r.status; if (r.status === 401) location.href = '/login?next=/app'; return d; }); }
+  .then(async r => { const d = await r.json().catch(()=>({})); d._status = r.status; if (r.status === 401) location.href = '/login?next=' + encodeURIComponent(location.pathname + location.search); return d; }); }
 function renderMe(){ if (!me) return;
   $('who').textContent = me.email; $('adminlink').classList.toggle('hidden', !me.is_admin);
   const p = $('plan');

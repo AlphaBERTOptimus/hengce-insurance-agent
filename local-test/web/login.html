@@ -27,7 +27,7 @@ label{font-size:13px;color:var(--ink-2);font-weight:600;display:block;margin:0 0
 @media (max-width:860px){.wrap{grid-template-columns:1fr}.side{padding:28px}}
 </style></head><body><div class="wrap">
 <aside class="side">
-  <a class="brand" href="/"><span class="seal">衡</span><span><b>Flora · 衡策</b><small>保障规划 · AI 助理工作室</small></span></a>
+  <a class="brand" href="/"><span class="seal">衡</span><span><b>Yvonne · 衡策</b><small>保障规划 · AI 助理工作室</small></span></a>
   <div><h1>注册即开始<br/><em>7 天免费试用</em></h1>
   <ul><li>每天 30 次问答与测算</li><li>30 款真实在售产品的条款与说明书原文</li><li>每条回答附原文出处段落</li><li>保障缺口测算：寿险 / 年金 / 重疾 / 医疗 / 意外</li><li>到期不自动扣费，无需绑定支付方式</li></ul></div>
   <p class="foot">内容仅供查询参考，不构成投保建议，以保险合同条款为准。</p>
@@ -46,8 +46,19 @@ label{font-size:13px;color:var(--ink-2);font-weight:600;display:block;margin:0 0
 <script>
 let mode = location.pathname === '/register' ? 'reg' : 'login';
 const $ = id => document.getElementById(id);
+function safeDest(raw) {
+  if (!raw || raw.charAt(0) !== '/' || raw.charAt(1) === '/' || /[\\\r\n]/.test(raw)) return '/app';
+  let u;
+  try { u = new URL(raw, location.origin); } catch (e) { return '/app'; }
+  if (u.origin !== location.origin || !/^\/[a-z]*$/.test(u.pathname)) return '/app';
+  if (u.pathname === '/app') {
+    const q = u.searchParams.get('q');
+    if (q) return '/app?q=' + encodeURIComponent(q);
+  }
+  return u.pathname || '/app';
+}
 const next = new URLSearchParams(location.search).get('next');
-const dest = next && /^\/[a-z]*$/.test(next) ? next : '/app';
+const dest = safeDest(next);
 function setMode(m){ mode = m; $('t-login').classList.toggle('on', m==='login'); $('t-reg').classList.toggle('on', m==='reg');
   $('go').textContent = m==='login' ? '登录' : '注册并开始 7 天试用'; $('pw2wrap').style.display = m==='reg' ? 'block' : 'none';
   $('pw').autocomplete = m==='login' ? 'current-password' : 'new-password'; $('pwhint').textContent = m==='reg' ? '密码会加盐哈希保存，网站不保存明文。' : '';

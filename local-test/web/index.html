@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Flora · 保障规划与 AI 助理工作室</title>
+<title>Yvonne · 保障规划与 AI 助理工作室</title>
 <style>
 :root{
   --side:#10261f; --pine:#17352c; --pine-2:#2b6b59; --pine-soft:#e6efea;
@@ -275,7 +275,7 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
   <div class="wrap">
     <a class="logo" href="#top">
       <span class="seal">衡</span>
-      <span><b>Flora</b><small>保障规划 · AI 助理工作室</small></span>
+      <span><b>Yvonne</b><small>保障规划 · AI 助理工作室</small></span>
     </a>
     <nav>
       <a href="#services">服务</a>
@@ -296,14 +296,14 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
       <div class="reveal">
         <span class="kicker">家庭保障规划 · 中国内地</span>
         <h1>把复杂的保障，<br/>讲成<em>一句清楚的话</em>。</h1>
-        <p class="lede">我是 Flora。我用一套自己搭建的智能助理「衡策」，帮你把家庭收入、负债和已有保单放在一起算清楚：缺什么、补多少、怎么买。每个数字都能讲出来源。同款引擎也为经纪人团队与中介机构服务——客户经理一句话，就能给客户出五类保障缺口测算。</p>
+        <p class="lede">我是 Yvonne。我用一套自己搭建的智能助理「衡策」，帮你把家庭收入、负债和已有保单放在一起算清楚：缺什么、补多少、怎么买。每个数字都能讲出来源。同款引擎也为经纪人团队与中介机构服务——客户经理一句话，就能给客户出五类保障缺口测算。</p>
         <div class="cta">
           <a class="btn btn-primary" href="#contact">预约一次家庭保障梳理 <span class="arr">→</span></a>
           <a class="btn btn-ghost" href="#b2b">机构合作 <span class="arr">→</span></a>
           <a class="btn btn-ghost js-workbench" href="#">先和智能助理聊聊</a>
         </div>
         <div class="signature">
-          <span class="name">Flora</span>
+          <span class="name">Yvonne</span>
           <span class="role"><b>家庭保障规划顾问 · AI 工具建设者</b>重疾 · 医疗 · 寿险 · 意外 · 年金 · 理赔协助</span>
         </div>
       </div>
@@ -450,7 +450,7 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
         <div class="flow-step human">
           <span class="num">04</span>
           <h3>顾问确认</h3>
-          <span class="who">Flora · 人工复核</span>
+          <span class="who">Yvonne · 人工复核</span>
           <p>我逐项检查草稿，结合你的实际情况调整，确认后才生成正式方案交给你。</p>
         </div>
       </div>
@@ -637,7 +637,7 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
 <footer>
   <div class="wrap">
     <div class="foot-top">
-      <a class="logo" href="#top"><span class="seal">衡</span><span><b>Flora</b><small>保障规划 · AI 助理工作室</small></span></a>
+      <a class="logo" href="#top"><span class="seal">衡</span><span><b>Yvonne</b><small>保障规划 · AI 助理工作室</small></span></a>
       <span class="big">Clarity, before coverage.</span>
     </div>
     <div class="foot-bottom">
@@ -648,9 +648,11 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
 </footer>
 
 <script>
-  // 智能助理入口：部署在服务内时指向根路径工作台，项目内预览时指向预览页
-  const WB = '/app';
-  document.querySelectorAll('.js-workbench').forEach(a => a.setAttribute('href', WB));
+  // 工作台在本站 /app。示例问题放在 ?q= 里，未登录时由服务端带到登录页的 next。
+  document.querySelectorAll('.js-workbench').forEach(a => {
+    const q = a.dataset.q || '';
+    a.setAttribute('href', q ? ('/app?q=' + encodeURIComponent(q)) : '/app');
+  });
 
   const nav = document.getElementById('nav');
   addEventListener('scroll', () => nav.classList.toggle('scrolled', scrollY > 8), { passive: true });
@@ -678,19 +680,8 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
 
 </script>
 <script>
-  const ASSISTANT_URL = '/hengce-insurance-agent/app/';
   const BOOK_USER = 'xiangyinghuang393', BOOK_DOMAIN = 'gmail.com';
   const BOOK_EMAIL = BOOK_USER + '@' + BOOK_DOMAIN;
-  document.querySelectorAll('.js-workbench').forEach(el => {
-    el.addEventListener('click', e => {
-      e.preventDefault();
-      let q = el.dataset.q || '';
-      if (!q && el.classList.contains('q-item')) {
-        q = el.textContent.replace(/^[^\u4e00-\u9fa5A-Za-z]*/, '').replace(/→\s*$/, '').trim();
-      }
-      window.open(ASSISTANT_URL + (q ? '?q=' + encodeURIComponent(q) : ''), '_blank', 'noopener');
-    });
-  });
   const bookForm = document.getElementById('book');
   if (bookForm) bookForm.addEventListener('submit', e => {
     e.preventDefault();
