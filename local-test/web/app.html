@@ -56,7 +56,7 @@ td.r,th.r{text-align:right}
 </style></head><body>
 <header class="top">
   <a class="brand" href="/"><span class="seal">衡</span><span><b>衡策 · 工作台</b><small>Yvonne · 保障规划 AI 助理</small></span></a>
-  <div class="right"><span class="pill" id="plan">…</span><span class="pill gold" id="quota">…</span><span id="who"></span><a class="btn btn-ghost hidden" id="adminlink" href="/admin">运营页</a><a class="btn btn-ghost" id="upg" href="/#market-kb">升级专业版</a><button class="btn btn-ghost" id="logout">退出</button></div>
+  <div class="right"><span class="pill" id="plan">…</span><span class="pill gold" id="quota">…</span><span id="who"></span><a class="btn btn-ghost hidden" id="adminlink" href="/admin">运营页</a><a class="btn btn-ghost" id="upg" href="/apply">申请开通专业版</a><button class="btn btn-ghost" id="logout">退出</button></div>
 </header>
 <nav class="tabs"><button id="tab-chat" class="on">条款问答</button><button id="tab-gap">保障缺口测算</button><button id="tab-pro" class="hidden">责任免除 / 给付比例</button><button id="tab-cmp" class="hidden">产品对比</button><button id="tab-ben" class="hidden">利益演示</button><button id="tab-data" class="hidden">数据</button><button id="tab-acq" class="hidden">获客</button></nav>
 <div class="banner" id="banner"></div>
@@ -164,7 +164,7 @@ function api(path, body){ return fetch(path, {method: body ? 'POST' : 'GET', hea
 function renderMe(){ if (!me) return;
   $('who').textContent = me.email; $('adminlink').classList.toggle('hidden', !me.is_admin);
   const p = $('plan');
-  if (me.trial_expired) { p.className = 'pill warn'; p.textContent = '免费试用已到期'; banner('7 天免费试用已于 ' + me.trial_ends + '（北京时间）到期。专业版即将开放，开放后可升级继续使用。'); }
+  if (me.trial_expired) { p.className = 'pill warn'; p.textContent = '免费试用已到期'; banner('7 天免费试用已于 ' + me.trial_ends + '（北京时间）到期。可提交专业版开通申请，管理员确认后开通，不会自动扣款。'); }
   else { p.className = 'pill'; p.textContent = me.plan_label + (me.plan === 'free' ? ' · 剩 ' + me.trial_days_left + ' 天（到 ' + me.trial_ends.slice(5,10).replace('-','/') + '）' : ''); }
   setQuota(me.used_today, me.daily_limit); }
 function setQuota(u, l){ const q = $('quota'); q.textContent = '今日 ' + u + ' / ' + l + ' 次'; q.className = 'pill ' + (u >= l ? 'warn' : 'gold'); if (me){ me.used_today = u; } }

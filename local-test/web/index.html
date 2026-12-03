@@ -51,6 +51,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .nav nav a:hover{color:var(--pine)}
 .nav nav a:hover::after{right:0}
 .nav .btn{height:42px;padding:0 20px;font-size:14px}
+.nav-toggle{display:none;align-items:center;gap:8px;height:36px;padding:0 12px;border:1px solid var(--line-2);background:transparent;border-radius:999px;white-space:nowrap;cursor:pointer;font-size:13px}
+.nav-toggle i{display:block;width:14px;height:1.5px;background:var(--ink);box-shadow:0 4px 0 var(--ink),0 -4px 0 var(--ink)}
 
 /* ---------- Hero ---------- */
 .hero{position:relative;padding:84px 0 110px;overflow:hidden}
@@ -247,8 +249,14 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
 }
 @media (max-width:760px){
   .wrap{padding:0 22px}
-  .nav nav{display:none}
-  .nav .btn{margin-left:auto}
+  .nav .wrap{height:auto;min-height:64px;gap:8px;flex-wrap:wrap;align-items:center;padding-top:10px;padding-bottom:10px}
+  .nav .logo small{display:none}
+  .nav-toggle{display:inline-flex;margin-left:auto}
+  .authbox{flex:0 0 auto;flex-wrap:nowrap}
+  .nav .authbox .btn{white-space:nowrap;flex:0 0 auto;height:36px;padding:0 12px;margin-left:0;letter-spacing:0;font-size:13px}
+  .nav nav{display:none;order:5;flex:1 0 100%;flex-direction:column;margin:6px 0 0;gap:0}
+  .nav.open nav{display:flex}
+  .nav nav a{padding:12px 0;border-top:1px solid var(--line)}
   .hero{padding:48px 0 90px}
   .services{grid-template-columns:1fr}
   .svc{padding:30px 24px}
@@ -277,7 +285,8 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
       <span class="seal">衡</span>
       <span><b>Yvonne</b><small>保障规划 · AI 助理工作室</small></span>
     </a>
-    <nav>
+    <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="site-nav"><i aria-hidden="true"></i>菜单</button>
+    <nav id="site-nav">
       <a href="#services">服务</a>
       <a href="#method">工作方式</a>
       <a href="#principles">执业原则</a>
@@ -580,9 +589,9 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
             <li>✓ 每天 2000 次查询与问答（含测算）</li>
             <li>✓ 保障缺口测算：寿险 / 年金 / 重疾 / 医疗 / 意外，逐项列式可核对</li>
             <li>✓ 条款章节问答，每条回答标注官方出处</li>
-            <li>✓ 在线支付（即将开放）</li>
+            <li>✓ 提交开通申请，管理员确认后开通（暂不在线扣款）</li>
           </ul>
-          <button type="button" id="pro-btn" style="display:block;width:100%;text-align:center;background:var(--pine);color:#fff;border:0;border-radius:10px;padding:11px 18px;font-weight:600;cursor:pointer">开通专业版（即将开放）</button><p id="pro-msg" style="display:none;font-size:13px;color:var(--brass);margin:10px 0 0;text-align:center">在线支付即将开放，开放后会第一时间通知已注册用户。</p>
+          <a id="pro-btn" href="/apply" style="display:block;text-align:center;background:var(--pine);color:#fff;border-radius:10px;padding:11px 18px;font-weight:600">申请开通专业版</a><p style="font-size:13px;color:var(--muted);margin:10px 0 0;text-align:center">在线支付尚未开通，不会自动扣款。提交申请后，管理员在后台确认并手动开通。</p>
         </div>
       </div>
       <p class="reveal" style="margin-top:14px;font-size:13px;color:var(--muted)">本地测试版：注册登录、7 天试用与每日次数已接入，支付暂未开放。问答与测算需登录后使用。测算结果仅供参考，不构成投保建议，不提供投保与销售服务。</p>
@@ -626,8 +635,8 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
         </div>
         <div class="done-msg">
           <span class="seal">衡</span>
-          <h3>正在为你打开邮件客户端…</h3><p id="book-fallback" style="display:none;font-size:14px;line-height:1.7;margin-top:8px"></p>
-          <p>我会在一个工作日内联系你。</p>
+          <h3>预约已提交</h3>
+          <p>我们会尽快联系你。这次没有通过邮件发送。</p>
         </div>
       </form>
     </div>
@@ -655,6 +664,11 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
   });
 
   const nav = document.getElementById('nav');
+  const navToggle = document.getElementById('nav-toggle');
+  if (navToggle) navToggle.addEventListener('click', () => {
+    const open = nav.classList.toggle('open');
+    navToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
   addEventListener('scroll', () => nav.classList.toggle('scrolled', scrollY > 8), { passive: true });
 
   const io = new IntersectionObserver(entries => {
@@ -680,23 +694,29 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
 
 </script>
 <script>
-  const BOOK_USER = 'xiangyinghuang393', BOOK_DOMAIN = 'gmail.com';
-  const BOOK_EMAIL = BOOK_USER + '@' + BOOK_DOMAIN;
   const bookForm = document.getElementById('book');
-  if (bookForm) bookForm.addEventListener('submit', e => {
+  if (bookForm) bookForm.addEventListener('submit', async e => {
     e.preventDefault();
-    e.currentTarget.classList.add('sent');
     const val = id => (document.getElementById(id)?.value || '').trim();
-    const wants = [1,2,3,4,5].map(i => document.getElementById('p'+i))
+    const topics = [1,2,3,4,5].map(i => document.getElementById('p'+i))
       .filter(c => c && c.checked)
-      .map(c => c.parentElement.textContent.trim().split('\n')[0]);
-    const body = ['姓名：' + val('f-name'), '联系方式：' + val('f-contact'),
-                  '想了解：' + (wants.join('、') || '未勾选'), '家庭情况：' + val('f-note')].join('\n');
-    window.location.href = 'mailto:' + BOOK_EMAIL +
-      '?subject=' + encodeURIComponent('官网预约：' + val('f-name')) +
-      '&body=' + encodeURIComponent(body);
-    const fb = document.getElementById('book-fallback');
-    if (fb) { fb.innerHTML = '若邮件客户端没有弹出，请手动发送到 <b>' + BOOK_USER + ' (at) ' + BOOK_DOMAIN + '</b>（把 (at) 换成 @）。你填的内容：<br/>' + body.replace(/\n/g, '<br/>'); fb.style.display = 'block'; }
+      .map(c => c.nextElementSibling.textContent.trim());
+    const btn = bookForm.querySelector('button[type="submit"]');
+    btn.disabled = true;
+    try {
+      const r = await fetch('/api/book', {method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({name: val('f-name'), contact: val('f-contact'), topics, note: val('f-note')})});
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.ok) {
+        btn.disabled = false;
+        alert(d.message || '提交没有成功，请再试一次。');
+        return;
+      }
+      bookForm.classList.add('sent');
+    } catch (_) {
+      btn.disabled = false;
+      alert('网络错误，预约没有提交。');
+    }
   });
 </script>
 </body>

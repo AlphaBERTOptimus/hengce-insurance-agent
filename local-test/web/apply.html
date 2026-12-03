@@ -1,0 +1,46 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>申请开通专业版 · 衡策</title><style>
+:root{--pine:#17352c;--pine-soft:#e6efea;--gold:#c9a45c;--paper:#f4f1ea;--card:#fffefb;--ink:#18221e;--ink-2:#39443f;--muted:#6b7570;--line:#e5dfd3;--clay:#8c4633;--sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;--serif:"Songti SC","STSong","SimSun",serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.65}
+a{color:#2b6b59}button,textarea{font:inherit;color:inherit}
+.wrap{min-height:100vh;display:grid;place-items:center;padding:32px 16px}
+.card{width:100%;max-width:520px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:32px}
+h1{font-family:var(--serif);font-size:28px;margin:0 0 8px}
+.opt{display:block;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0}
+.opt.on{border-color:var(--gold)}
+.opt s{color:var(--muted);font-size:13px;margin-right:6px}
+label.note{display:block;font-size:13px;font-weight:600;margin:12px 0 6px}
+textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;min-height:72px}
+.btn{width:100%;margin-top:16px;height:44px;border:0;border-radius:999px;background:var(--pine);color:#f1ecdf;font-weight:600;cursor:pointer}
+.msg{border-radius:10px;padding:10px 14px;font-size:14px;margin-top:12px;display:none}
+.msg.ok{display:block;background:var(--pine-soft);color:var(--pine)}
+.msg.err{display:block;background:#f7e6e0;color:var(--clay)}
+.fine{font-size:13px;color:var(--muted)}
+</style></head><body><div class="wrap"><form class="card" id="f">
+<a href="/">← 返回首页</a>
+<h1>申请开通专业版</h1>
+<p class="fine">在线支付尚未开通。提交后只保存申请，不会扣款。管理员在后台确认后，手动把这个账号开通为专业版。</p>
+<label class="opt on"><input type="radio" name="period" value="month" checked/> 按月 · 首次订阅 5 折 <s>¥2,299</s>¥1,149.5/月</label>
+<label class="opt"><input type="radio" name="period" value="year"/> 按年 · 首次订阅 9 折 <s>¥22,990</s>¥20,691/年</label>
+<label class="note" for="note">备注（选填）</label>
+<textarea id="note" maxlength="300" placeholder="例如：想先开通一年"></textarea>
+<div class="msg" id="msg"></div>
+<button class="btn" id="go" type="submit">提交开通申请</button>
+</form></div>
+<script>
+document.querySelectorAll('input[name=period]').forEach(el => el.addEventListener('change', () => {
+  document.querySelectorAll('.opt').forEach(x => x.classList.toggle('on', x.querySelector('input').checked));
+}));
+document.getElementById('f').onsubmit = async e => {
+  e.preventDefault();
+  const m = document.getElementById('msg');
+  const period = document.querySelector('input[name=period]:checked').value;
+  const r = await fetch('/api/pro-apply', {method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({period, note: document.getElementById('note').value})});
+  if (r.status === 401) { location.href = '/login?next=/apply'; return; }
+  const d = await r.json().catch(()=>({}));
+  m.className = 'msg ' + (d.ok ? 'ok' : 'err');
+  m.textContent = d.message || '没有提交成功。';
+  if (d.ok) document.getElementById('go').disabled = true;
+};
+</script></body></html>

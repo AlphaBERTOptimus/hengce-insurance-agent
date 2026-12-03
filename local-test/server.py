@@ -159,6 +159,15 @@ CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY, ts TEXT NOT NULL, day 
   kind TEXT NOT NULL, name TEXT NOT NULL, detail TEXT);
 CREATE INDEX IF NOT EXISTS events_day ON events(day);
 CREATE TABLE IF NOT EXISTS payments(id INTEGER PRIMARY KEY, user_id INTEGER, amount_cny INTEGER NOT NULL, period TEXT, ts TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS pro_applications(
+  id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, period TEXT NOT NULL, note TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'pending', created_at TEXT NOT NULL, handled_at TEXT, handled_by INTEGER);
+CREATE TABLE IF NOT EXISTS password_resets(
+  id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, email TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending',
+  token_hash TEXT, expires TEXT, created_at TEXT NOT NULL, used_at TEXT);
+CREATE TABLE IF NOT EXISTS bookings(
+  id INTEGER PRIMARY KEY, created_at TEXT NOT NULL, name TEXT NOT NULL, contact TEXT NOT NULL,
+  topics TEXT NOT NULL, note TEXT NOT NULL, visitor TEXT);
 """ + wb.SCHEMA
 
 
@@ -307,6 +316,14 @@ class Handler(BaseHTTPRequestHandler):
         if path in ("/login", "/register"):
             event(vid, uid, "page", "注册页" if path == "/register" else "登录页")
             return self.page("login.html")
+        if path == "/forgot":
+            return self.page("forgot.html")
+        if path == "/reset":
+            return self.page("reset.html")
+        if path == "/apply":
+            if not u:
+                return self.redirect("/login?next=/apply")
+            return self.page("apply.html")
         if path == "/app":
             if not u:
                 return self.redirect("/login?next=" + quote(app_login_next(self.path), safe=""))
@@ -346,6 +363,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(403, {"ok": False, "error": "forbidden", "message": "仅管理员可查看。"})
             q = parse_qs(urlparse(self.path).query)
             return self.json(200, admin_stats((q.get("range") or ["7d"])[0]))
+        if path == "/api/admin/inbox":
+            adm = self.require_admin()
+            if not adm:
+                return
+            return self.json(200, admin_inbox())
         if path == "/favicon.ico":
             return self.send(204, b"", "image/x-icon")
         self.send(404, "页面不存在".encode("utf-8"), "text/plain; charset=utf-8")
@@ -360,7 +382,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.json(403, {"ok": False, "message": "来源不允许"})
         data = self.body()
         routes = {"/api/register": self.register, "/api/login": self.login, "/api/logout": self.logout,
-                  "/api/track": self.track, "/api/chat": self.chat, "/api/advisor-gap": self.advisor_gap}
+                  "/api/track": self.track, "/api/chat": self.chat, "/api/advisor-gap": self.advisor_gap,
+                  "/api/book": self.book, "/api/pro-apply": self.pro_apply, "/api/forgot": self.forgot,
+                  "/api/reset": self.reset_password, "/api/admin/pro-apply": self.admin_pro_apply,
+                  "/api/admin/reset-link": self.admin_reset_link}
         if path in PRO_POST:
             pu = self.pro_user()
             if not pu:
@@ -462,6 +487,134 @@ class Handler(BaseHTTPRequestHandler):
             db().execute("DELETE FROM sessions WHERE token_hash=?", (hashlib.sha256(c["hc_sess"].value.encode()).hexdigest(),))
         return self.json(200, {"ok": True}, [("Set-Cookie", "hc_sess=; Path=/; Max-Age=0; SameSite=Lax; HttpOnly")])
 
+    def require_admin(self):
+        u = self.user()
+        if not u:
+            self.json(401, {"ok": False, "error": "login_required", "message": "请先登录。"})
+            return None
+        if not self.is_admin(u):
+            self.json(403, {"ok": False, "error": "forbidden", "message": "仅管理员可操作。"})
+            return None
+        return u
+
+    def book(self, d):
+        name = str(d.get("name", "")).strip()
+        contact = str(d.get("contact", "")).strip()
+        note = str(d.get("note", "")).strip()
+        topics = d.get("topics") if isinstance(d.get("topics"), list) else []
+        topics = [str(t).strip() for t in topics if str(t).strip()][:8]
+        if not name or len(name) > 40 or not contact or len(contact) > 80 or len(note) > 500:
+            return self.json(400, {"ok": False, "message": "请填写称呼和联系方式。"})
+        if any(len(t) > 40 for t in topics):
+            return self.json(400, {"ok": False, "message": "请重新选择想解决的问题。"})
+        with _write_lock:
+            db().execute("INSERT INTO bookings(created_at,name,contact,topics,note,visitor) VALUES(?,?,?,?,?,?)",
+                         (now().isoformat(timespec="seconds"), name, contact, "、".join(topics), note, self.visitor()))
+        event(self.visitor(), None, "funnel", "提交预约")
+        return self.json(200, {"ok": True, "message": "预约已提交。我们会尽快联系你。"})
+
+    def pro_apply(self, d):
+        u = self.user()
+        if not u:
+            return self.json(401, {"ok": False, "error": "login_required", "message": "请先登录后再申请开通专业版。"})
+        if self.plan_of(u) == "pro":
+            return self.json(400, {"ok": False, "message": "这个账号已经是专业版。"})
+        period = str(d.get("period", "")).strip()
+        if period not in ("month", "year"):
+            return self.json(400, {"ok": False, "message": "请选择按月或按年。"})
+        note = str(d.get("note", "")).strip()[:300]
+        with _write_lock:
+            pending = db().execute("SELECT id FROM pro_applications WHERE user_id=? AND status='pending'", (u["id"],)).fetchone()
+            if pending:
+                return self.json(200, {"ok": True, "message": "你已有一条待处理的开通申请，管理员确认后会开通，不会自动扣款。", "pending": True})
+            db().execute("INSERT INTO pro_applications(user_id,period,note,created_at) VALUES(?,?,?,?)",
+                         (u["id"], period, note, now().isoformat(timespec="seconds")))
+        event(self.visitor(), u["id"], "funnel", "申请开通专业版", period)
+        return self.json(200, {"ok": True, "message": "申请已提交。在线支付尚未开通，不会扣款。管理员确认后为你开通专业版。"})
+
+    def forgot(self, d):
+        """不向请求者返回重置链接。未注册的邮箱也回复同一句话，避免被人探出哪些邮箱已注册。"""
+        email = str(d.get("email", "")).strip().lower()
+        message = "如果这个邮箱已注册，找回申请已记下。站点目前不能发信，页面不会给出重置链接。请等待管理员通过你们已有的联系方式把一次性重置交给你。"
+        if re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email) and len(email) <= 120:
+            row = db().execute("SELECT id FROM users WHERE email=?", (email,)).fetchone()
+            if row:
+                with _write_lock:
+                    pending = db().execute(
+                        "SELECT id FROM password_resets WHERE user_id=? AND status='pending'", (row["id"],)).fetchone()
+                    if not pending:
+                        db().execute("INSERT INTO password_resets(user_id,email,created_at) VALUES(?,?,?)",
+                                     (row["id"], email, now().isoformat(timespec="seconds")))
+        else:
+            hash_pw("x" * 8)
+        return self.json(200, {"ok": True, "message": message})
+
+    def reset_password(self, d):
+        token = str(d.get("token", "")).strip()
+        pw = str(d.get("password", ""))
+        if not re.fullmatch(r"[A-Za-z0-9_-]{20,80}", token):
+            return self.json(400, {"ok": False, "message": "重置链接无效或已使用。请重新提交找回申请。"})
+        if len(pw) < 8 or len(pw) > 128:
+            return self.json(400, {"ok": False, "message": "密码至少 8 位。"})
+        th = hashlib.sha256(token.encode()).hexdigest()
+        row = db().execute("SELECT * FROM password_resets WHERE token_hash=? AND status='issued'", (th,)).fetchone()
+        if not row or not row["expires"] or row["expires"] < now().isoformat():
+            return self.json(400, {"ok": False, "message": "重置链接无效或已使用。请重新提交找回申请。"})
+        salt, h = hash_pw(pw)
+        with _write_lock:
+            db().execute("UPDATE users SET pw_salt=?, pw_hash=? WHERE id=?", (salt, h, row["user_id"]))
+            db().execute("UPDATE password_resets SET status='used', used_at=?, token_hash=NULL WHERE id=?",
+                         (now().isoformat(timespec="seconds"), row["id"]))
+            db().execute("DELETE FROM sessions WHERE user_id=?", (row["user_id"],))
+        return self.json(200, {"ok": True, "message": "密码已更新。请用新密码登录。"})
+
+    def admin_pro_apply(self, d):
+        adm = self.require_admin()
+        if not adm:
+            return
+        try:
+            aid = int(d.get("id"))
+        except (TypeError, ValueError):
+            return self.json(400, {"ok": False, "message": "没有这条申请。"})
+        action = str(d.get("action", "")).strip()
+        row = db().execute("SELECT * FROM pro_applications WHERE id=?", (aid,)).fetchone()
+        if not row or row["status"] != "pending":
+            return self.json(404, {"ok": False, "message": "没有待处理的申请。"})
+        if action == "reject":
+            with _write_lock:
+                db().execute("UPDATE pro_applications SET status='rejected', handled_at=?, handled_by=? WHERE id=?",
+                             (now().isoformat(timespec="seconds"), adm["id"], aid))
+            return self.json(200, {"ok": True, "message": "已拒绝，未开通，也没有记一笔付款。"})
+        if action != "approve":
+            return self.json(400, {"ok": False, "message": "请选择开通或拒绝。"})
+        days = 365 if row["period"] == "year" else 30
+        until = (now() + timedelta(days=days)).isoformat(timespec="seconds")
+        with _write_lock:
+            db().execute("UPDATE users SET plan='pro', plan_until=? WHERE id=?", (until, row["user_id"]))
+            db().execute("UPDATE pro_applications SET status='approved', handled_at=?, handled_by=? WHERE id=?",
+                         (now().isoformat(timespec="seconds"), adm["id"], aid))
+        return self.json(200, {"ok": True, "message": f"已手动开通专业版 {days} 天，未记付款。", "plan_until": until})
+
+    def admin_reset_link(self, d):
+        """一次性重置链接只出现在管理员这次的返回里，不返回给提交找回申请的人。"""
+        adm = self.require_admin()
+        if not adm:
+            return
+        try:
+            rid = int(d.get("id"))
+        except (TypeError, ValueError):
+            return self.json(400, {"ok": False, "message": "没有这条申请。"})
+        row = db().execute("SELECT * FROM password_resets WHERE id=? AND status='pending'", (rid,)).fetchone()
+        if not row:
+            return self.json(404, {"ok": False, "message": "没有待处理的找回申请。"})
+        raw = secrets.token_urlsafe(32)
+        expires = (now() + timedelta(hours=24)).isoformat(timespec="seconds")
+        with _write_lock:
+            db().execute("UPDATE password_resets SET status='issued', token_hash=?, expires=? WHERE id=?",
+                         (hashlib.sha256(raw.encode()).hexdigest(), expires, rid))
+        return self.json(200, {"ok": True, "reset_path": "/reset?token=" + raw, "expires": expires,
+                               "message": "链接只显示这一次。请由管理员交给该用户，24 小时内有效，用过即失效。"})
+
     def track(self, d):
         names = {"pricing_view": "定价区", "pro_click": "付费页（点击开通专业版）", "free_cta": "点击免费注册"}
         name = names.get(str(d.get("name")))
@@ -480,7 +633,7 @@ class Handler(BaseHTTPRequestHandler):
             st = self.status(u)
             if st["trial_expired"]:
                 self.json(403, {"ok": False, "error": "trial_expired",
-                                "message": f"7 天免费试用已于 {st['trial_ends']}（北京时间）到期。专业版即将开放，开放后可升级继续使用。"})
+                                "message": f"7 天免费试用已于 {st['trial_ends']}（北京时间）到期。可提交专业版开通申请，管理员确认后开通，不会自动扣款。"})
                 return None
             if st["used_today"] >= st["daily_limit"]:
                 self.json(429, {"ok": False, "error": "daily_limit",
@@ -820,6 +973,19 @@ table{{width:100%;border-collapse:collapse;font-size:14px}}th,td{{border-bottom:
 def mask(email: str) -> str:
     local, _, dom = email.partition("@")
     return (local[:2] + "***@" + dom) if local else email
+
+
+def admin_inbox() -> dict:
+    c = db()
+    apps = [dict(id=r["id"], email=r["email"], period=r["period"], note=r["note"], created=r["created_at"])
+            for r in c.execute("""SELECT a.id, u.email, a.period, a.note, a.created_at FROM pro_applications a
+                                  JOIN users u ON u.id=a.user_id WHERE a.status='pending' ORDER BY a.id""")]
+    resets = [dict(id=r["id"], email=r["email"], created=r["created_at"])
+              for r in c.execute("SELECT id, email, created_at FROM password_resets WHERE status='pending' ORDER BY id")]
+    books = [dict(id=r["id"], name=r["name"], contact=r["contact"], topics=r["topics"], note=r["note"], created=r["created_at"])
+             for r in c.execute("SELECT id, name, contact, topics, note, created_at FROM bookings ORDER BY id DESC LIMIT 100")]
+    return {"ok": True, "applications": apps, "resets": resets, "bookings": books,
+            "disk_note": "这些记录和账号都在本机 SQLite。Render 免费档没有持久硬盘，服务重启后可能清空。"}
 
 
 def admin_stats(rng: str) -> dict:
