@@ -284,7 +284,15 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
   .try-card,form.book{padding:30px 22px}
   .row2{grid-template-columns:1fr}
   .foot-top,.foot-bottom{display:block}
-  .foot-bottom .links{justify-content:flex-start;margin-top:16px}
+  .foot-bottom .links{justify-content:flex-start;margin-top:16px;flex-wrap:wrap}
+  /* 大号底纹「衡」在窄屏上盖住标题和正文，手机上去掉。桌面仍保留。 */
+  .hero::before{display:none}
+  .signature{max-width:100%;min-width:0}
+  /* 斜体 Yvonne 的字肩会画出字框左侧，hero 又裁切溢出，给左侧留出字肩。 */
+  .signature .name{display:inline-block;padding-left:.32em;padding-right:.08em}
+  .foot-top .big{display:block;max-width:100%;overflow-wrap:anywhere}
+  .q-item{min-width:0;align-items:flex-start}
+  .form-foot{flex-wrap:wrap}
 }
 
 /* fix: 顾问复核卡不再遮挡缺口表 */

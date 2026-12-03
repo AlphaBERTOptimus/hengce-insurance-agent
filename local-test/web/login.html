@@ -27,7 +27,16 @@ label{font-size:13px;color:var(--ink-2);font-weight:600;display:block;margin:0 0
 .card .btn{width:100%;margin-top:6px}
 .alt{margin-top:18px;border-top:1px dashed var(--line);padding-top:14px;font-size:13px;color:var(--muted)}
 .alt .wx{display:flex;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin-top:8px;color:var(--muted)}
-@media (max-width:860px){.wrap{grid-template-columns:1fr}.side{padding:28px}}
+.consent{font-weight:400;display:flex;gap:8px;align-items:flex-start;line-height:1.55;margin:0}
+.consent input{width:1.05em;height:1.05em;flex:none;margin:.28em 0 0;padding:0;border-radius:3px}
+.consent span{min-width:0;flex:1 1 auto}
+.consent a.keep{white-space:nowrap}
+@media (max-width:860px){
+  .wrap{grid-template-columns:1fr}
+  .main{order:-1;padding:18px 16px 8px;align-items:start}
+  .side{padding:28px 22px}
+  .card{padding:22px 16px 18px}
+}
 </style></head><body><div class="wrap">
 <aside class="side">
   <a class="brand" href="/"><span class="seal">衡</span><span><b>Yvonne · 衡策</b><small>保障规划 · AI 助理工作室</small></span></a>
@@ -41,7 +50,7 @@ label{font-size:13px;color:var(--ink-2);font-weight:600;display:block;margin:0 0
     <div class="field"><label for="email">邮箱</label><input id="email" type="email" autocomplete="email" placeholder="name@example.com" required/></div>
     <div class="field"><label for="pw">密码</label><input id="pw" type="password" autocomplete="current-password" placeholder="至少 8 位" required/><div class="hint" id="pwhint"></div></div>
     <div class="field" id="pw2wrap" style="display:none"><label for="pw2">再输一次密码</label><input id="pw2" type="password" autocomplete="new-password"/></div>
-    <div class="field" id="consentwrap" style="display:none"><label style="font-weight:400;display:flex;gap:8px;align-items:flex-start"><input id="consent" type="checkbox" style="width:auto;margin-top:4px"/> <span>我已阅读并同意<a href="/privacy">《隐私政策》</a>和<a href="/terms">《用户服务与免责说明》</a></span></label></div>
+    <div class="field" id="consentwrap" style="display:none"><label class="consent"><input id="consent" type="checkbox"/> <span>我已阅读并同意<a class="keep" href="/privacy">《隐私政策》</a>和<a class="keep" href="/terms">《用户服务与免责说明》</a></span></label></div>
     <div class="field"><label for="cap-answer">人机校验</label>
       <div class="cap"><img id="cap" alt="校验字符图片" width="148" height="52"/><button type="button" id="cap-new">换一张</button></div>
       <input id="cap-answer" autocomplete="off" inputmode="latin" autocapitalize="characters" placeholder="输入图中字符"/>
