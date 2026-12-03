@@ -18,8 +18,9 @@ chk "未登录 /admin 跳登录(302)" "$(curl -s -o /dev/null -w '%{http_code}' 
 chk "未登录 管理数据 401" "$(curl -s -o /dev/null -w '%{http_code}' -b $V $B/api/admin/stats)" 401
 curl -s -b $V -c $V -H "$J" -d '{"name":"pricing_view"}' $B/api/track >/dev/null
 
-chk "注册 200" "$(curl -s -o /dev/null -w '%{http_code}' -c $U -b $U -H "$J" -d "{\"email\":\"$E\",\"password\":\"$PW\"}" $B/api/register)" 200
-chk "重复注册 409" "$(curl -s -o /dev/null -w '%{http_code}' -H "$J" -d "{\"email\":\"$E\",\"password\":\"$PW\"}" $B/api/register)" 409
+chk "注册 200" "$(curl -s -o /dev/null -w '%{http_code}' -c $U -b $U -H "$J" -d "{\"email\":\"$E\",\"password\":\"$PW\",\"consent\":true}" $B/api/register)" 200
+chk "重复注册不泄露" "$(curl -s -o $T/dup.json -w '%{http_code}' -H "$J" -d "{\"email\":\"$E\",\"password\":\"$PW\",\"consent\":true}" $B/api/register)" 200
+! grep -q '已注册' $T/dup.json && pass "重复注册文案不确认邮箱" || fail "重复注册文案" "$(cat $T/dup.json)"
 chk "错误密码 401" "$(curl -s -o /dev/null -w '%{http_code}' -H "$J" -d "{\"email\":\"$E\",\"password\":\"wrong-pass\"}" $B/api/login)" 401
 rm -f $U; chk "登录 200" "$(curl -s -o /dev/null -w '%{http_code}' -c $U -b $U -H "$J" -d "{\"email\":\"$E\",\"password\":\"$PW\"}" $B/api/login)" 200
 curl -s -b $U $B/api/me > $T/me.json; python3 -c "import json;d=json.load(open('$T/me.json'));assert d['logged_in'] and d['plan']=='free' and d['daily_limit']==30 and d['trial_days_left']==7 and d['product_count']==30;print('PASS  /api/me：免费试用 7 天、每天 30 次、30 款产品')" || fail "/api/me" "$(cat $T/me.json)"
@@ -51,7 +52,7 @@ code=$(curl -s -o $T/31.json -w '%{http_code}' -b $U -H "$J" -d '{"question":"�
 chk "第 31 次问答被拦 429" "$code" 429; echo "      提示：$(python3 -c "import json;print(json.load(open('$T/31.json'))['message'])")"
 chk "第 31 次测算也被拦 429" "$(curl -s -o /dev/null -w '%{http_code}' -b $U -H "$J" -d '{"age":35,"slots":{"annual_income":50,"annual_expense":20,"retire_age":60}}' $B/api/advisor-gap)" 429
 
-chk "管理员注册 200" "$(curl -s -o /dev/null -w '%{http_code}' -c $A -b $A -H "$J" -d "{\"email\":\"admin@test.local\",\"password\":\"$APW\"}" $B/api/register)" 200
+chk "管理员注册 200" "$(curl -s -o /dev/null -w '%{http_code}' -c $A -b $A -H "$J" -d "{\"email\":\"admin@test.local\",\"password\":\"$APW\",\"consent\":true}" $B/api/register)" 200
 chk "管理员 /admin 200" "$(curl -s -o /dev/null -w '%{http_code}' -b $A $B/admin)" 200
 curl -s -b $A "$B/api/admin/stats?range=all" > $T/stats.json
 python3 - "$T/stats.json" "$E" <<'PY' || echo "FAIL  运营数据"

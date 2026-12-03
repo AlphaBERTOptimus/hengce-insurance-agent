@@ -38,11 +38,13 @@ label{font-size:13px;color:var(--ink-2);font-weight:600;display:block;margin:0 0
     <div class="field"><label for="email">邮箱</label><input id="email" type="email" autocomplete="email" placeholder="name@example.com" required/></div>
     <div class="field"><label for="pw">密码</label><input id="pw" type="password" autocomplete="current-password" placeholder="至少 8 位" required/><div class="hint" id="pwhint"></div></div>
     <div class="field" id="pw2wrap" style="display:none"><label for="pw2">再输一次密码</label><input id="pw2" type="password" autocomplete="new-password"/></div>
+    <div class="field" id="consentwrap" style="display:none"><label style="font-weight:400;display:flex;gap:8px;align-items:flex-start"><input id="consent" type="checkbox" style="width:auto;margin-top:4px"/> <span>我已阅读并同意<a href="/privacy">《隐私政策》</a>和<a href="/terms">《用户服务与免责说明》</a></span></label></div>
     <div class="msg" id="msg"></div>
     <button class="btn btn-primary" id="go" type="submit">登录</button>
     <p style="margin:14px 0 0;font-size:13px"><a href="/forgot">忘记密码</a></p>
   </form>
   <div class="alt">其他方式<div class="wx"><span>微信扫码登录</span><span>即将开放</span></div></div>
+  <p style="margin:16px 0 0;font-size:12px"><a href="/privacy">隐私政策</a> · <a href="/terms">服务与免责说明</a></p>
 </div></main></div>
 <script>
 let mode = location.pathname === '/register' ? 'reg' : 'login';
@@ -62,14 +64,16 @@ const next = new URLSearchParams(location.search).get('next');
 const dest = safeDest(next);
 function setMode(m){ mode = m; $('t-login').classList.toggle('on', m==='login'); $('t-reg').classList.toggle('on', m==='reg');
   $('go').textContent = m==='login' ? '登录' : '注册并开始 7 天试用'; $('pw2wrap').style.display = m==='reg' ? 'block' : 'none';
-  $('pw').autocomplete = m==='login' ? 'current-password' : 'new-password'; $('pwhint').textContent = m==='reg' ? '密码会加盐哈希保存，网站不保存明文。' : '';
+  const consent = document.getElementById('consentwrap'); if (consent) consent.style.display = m==='reg' ? 'block' : 'none';
+  $('pw').autocomplete = m==='login' ? 'current-password' : 'new-password'; $('pwhint').textContent = m==='reg' ? '密码为 8 到 128 位，会加盐哈希保存，网站不保存明文。' : '';
   $('msg').className='msg'; history.replaceState(null,'', (m==='login'?'/login':'/register') + location.search); }
 $('t-login').onclick = () => setMode('login'); $('t-reg').onclick = () => setMode('reg'); setMode(mode);
 fetch('/api/me').then(r=>r.json()).then(me => { if (me.logged_in) location.href = dest; });
 $('f').onsubmit = async e => { e.preventDefault(); const m = $('msg');
   if (mode==='reg' && $('pw').value !== $('pw2').value) { m.className='msg err'; m.textContent='两次输入的密码不一致。'; return; }
   $('go').disabled = true;
-  try { const r = await fetch(mode==='login'?'/api/login':'/api/register', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({email:$('email').value, password:$('pw').value})});
+  try { const payload = {email:$('email').value, password:$('pw').value}; if (mode==='reg') payload.consent = $('consent').checked;
+    const r = await fetch(mode==='login'?'/api/login':'/api/register', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)});
     const d = await r.json(); if (d.ok) { m.className='msg ok'; m.textContent = d.message || '登录成功'; setTimeout(()=>location.href=dest, 400); }
     else { m.className='msg err'; m.textContent = d.message || '出错了'; }
   } catch(_) { m.className='msg err'; m.textContent='网络错误，请确认本地服务还在运行。'; }

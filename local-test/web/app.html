@@ -67,7 +67,8 @@ td.r,th.r{text-align:right}
     <div class="plist" id="plist"></div></aside>
   <div class="panel chat">
     <div class="log" id="log"><div class="empty" id="empty"><div class="seal">衡</div><b>问条款，答案附原文出处</b><p style="font-size:13px">在问题里写上产品名称（或在左侧点选），再问保障计划、等待期、责任免除、投保年龄、退保等。</p></div></div>
-    <div class="ask"><textarea id="qbox" placeholder="例如：中英人寿爱守护C款重大疾病保险的保障计划是什么？"></textarea><button class="btn btn-primary" id="send">提问</button></div>
+    <div class="ask"><textarea id="qbox" maxlength="500" placeholder="例如：中英人寿爱守护C款重大疾病保险的保障计划是什么？"></textarea><button class="btn btn-primary" id="send">提问</button></div>
+    <p class="note" id="qcount" style="margin:6px 0 0">0 / 500 字</p>
     <div class="chips" id="chips"></div>
   </div>
 </section>
@@ -155,6 +156,7 @@ td.r,th.r{text-align:right}
   <div class="panel" id="gres"><div class="empty" style="margin:60px auto"><div class="seal">衡</div><b>五险种缺口，逐项列式</b><p style="font-size:13px">应备 − 已备 = 缺口，建议补充向上取整到 10 万。金额由规则计算，不由模型估算。</p></div></div>
 </section>
 
+<footer style="padding:8px 28px 22px;font-size:12px;color:#6b7570"><a href="/privacy">隐私政策</a> · <a href="/terms">服务与免责说明</a></footer>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -295,11 +297,14 @@ $('chips').innerHTML = EX.map(e => '<button>' + esc(e) + '</button>').join('');
 $('chips').querySelectorAll('button').forEach(b => b.onclick = () => { $('qbox').value = b.textContent; $('qbox').focus(); });
 
 function fmtAnswer(t){ return esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\[(\d)\]/g, '<sup><a href="#" data-src="$1">[$1]</a></sup>').replace(/\n/g, '<br/>'); }
-async function ask(){ const q = $('qbox').value.trim(); if (q.length < 2) return; $('empty')?.remove();
+async function ask(){ const q = $('qbox').value.trim(); if (q.length < 2) return; if (q.length > 500) { banner('问题不能超过 500 字，请缩短后再发送。'); return; } $('empty')?.remove();
   const log = $('log'); log.insertAdjacentHTML('beforeend', '<div class="q">' + esc(q) + '</div>');
-  const id = 'a' + Date.now(); log.insertAdjacentHTML('beforeend', '<div class="a" id="' + id + '"><span class="seal">衡</span><div class="body"><span class="spin"></span>正在检索条款原文…</div></div>');
-  log.scrollTop = log.scrollHeight; $('qbox').value = ''; $('send').disabled = true;
-  const d = await api('/api/chat', {question: q}); $('send').disabled = false;
+  const id = 'a' + Date.now(); const started = Date.now();
+  log.insertAdjacentHTML('beforeend', '<div class="a" id="' + id + '"><span class="seal">衡</span><div class="body"><span class="spin"></span><span class="wait">正在检索条款原文，请稍候…已等待 0 秒</span></div></div>');
+  const wait = document.querySelector('#' + id + ' .wait');
+  const timer = setInterval(() => { if (wait) wait.textContent = '正在检索条款原文，请稍候…已等待 ' + Math.floor((Date.now() - started) / 1000) + ' 秒'; }, 1000);
+  log.scrollTop = log.scrollHeight; $('qbox').value = ''; $('qcount').textContent = '0 / 500 字'; $('send').disabled = true;
+  let d; try { d = await api('/api/chat', {question: q}); } finally { clearInterval(timer); $('send').disabled = false; }
   const box = document.querySelector('#' + id + ' .body');
   if (!d.ok) { box.innerHTML = '<b style="color:var(--clay)">' + esc(d.message || '出错了') + '</b>'; if (d.error === 'daily_limit') { setQuota(d.used_today, d.daily_limit); banner(d.message); } if (d.error === 'trial_expired') banner(d.message); return; }
   setQuota(d.used_today, d.daily_limit);
@@ -311,6 +316,7 @@ async function ask(){ const q = $('qbox').value.trim(); if (q.length < 2) return
   box.querySelectorAll('[data-src]').forEach(a => a.onclick = e => { e.preventDefault(); const el = $(id + '-s' + a.dataset.src); if (el) { el.open = true; el.scrollIntoView({behavior:'smooth', block:'center'}); } });
   log.scrollTop = log.scrollHeight; }
 $('send').onclick = ask; $('qbox').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(); } });
+$('qbox').addEventListener('input', () => { $('qcount').textContent = $('qbox').value.length + ' / 500 字'; });
 
 const SLOTS = ['annual_income','annual_expense','retire_age','life_cov','annuity_paid','ci_cov','med_cov','acc_cov'];
 const NAMES = {annual_income:'个人年收入', annual_expense:'家庭年生活支出', retire_age:'预计退休年龄'};

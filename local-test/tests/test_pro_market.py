@@ -102,8 +102,8 @@ class Tiers(unittest.TestCase):
             except Exception:
                 time.sleep(0.1)
         cls.free, cls.pro = Client(cls.base), Client(cls.base)
-        assert cls.free.call("/api/register", {"email": "free@test.local", "password": "Test-free-123"})[0] == 200
-        assert cls.pro.call("/api/register", {"email": "pro@test.local", "password": "Test-pro-1234"})[0] == 200
+        assert cls.free.call("/api/register", {"email": "free@test.local", "password": "Test-free-123", "consent": True})[0] == 200
+        assert cls.pro.call("/api/register", {"email": "pro@test.local", "password": "Test-pro-1234", "consent": True})[0] == 200
         subprocess.run([sys.executable, str(ROOT / "tools" / "set_plan.py"), "--email", "pro@test.local", "--plan", "pro",
                         "--months", "1", "--db", str(cls.users)], check=True, capture_output=True)
         cls.seen = []

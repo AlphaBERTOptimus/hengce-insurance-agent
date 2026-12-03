@@ -67,7 +67,7 @@ class ProTools(unittest.TestCase):
                 time.sleep(0.1)
         cls.anon, cls.free, cls.pro, cls.pro2 = Client(cls.base), Client(cls.base), Client(cls.base), Client(cls.base)
         for c, e in ((cls.free, "free"), (cls.pro, "pro"), (cls.pro2, "pro2")):
-            assert c.call("/api/register", {"email": f"{e}@test.local", "password": "Test-pw-12345"})[0] == 200
+            assert c.call("/api/register", {"email": f"{e}@test.local", "password": "Test-pw-12345", "consent": True})[0] == 200
         for e in ("pro", "pro2"):
             cls.set_plan(e, "pro")
         cls.seen = []

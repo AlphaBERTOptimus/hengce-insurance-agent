@@ -20,6 +20,7 @@ import secrets
 import sqlite3
 import sys
 import threading
+import time
 import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
@@ -48,6 +49,26 @@ PLANS = {
 PRO_PRICE = {"month": 2299, "year": 22990}  # 元
 SESSION_DAYS = 14
 BANNED = (("工小财", "衡策"), ("中国工商银行", "某国有大行"), ("工商银行", "某国有大行"), ("工行", "某国有大行"), ("ICBC", "某国有大行"), ("icbc", "某国有大行"))
+QUESTION_MAX = 500
+POLICY_VERSION = "2026-12-03"
+LOGIN_WINDOW = 15 * 60
+LOGIN_EMAIL_MAX = 5
+LOGIN_IP_MAX = 30
+SIGNUP_WINDOW = 24 * 3600
+SIGNUP_MAX = 5
+CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
+       "img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'self'; "
+       "frame-ancestors 'none'")
+DISPOSABLE_DOMAINS = {
+    "mailinator.com", "guerrillamail.com", "guerrillamail.info", "guerrillamailblock.com", "sharklasers.com",
+    "grr.la", "10minutemail.com", "tempmail.com", "temp-mail.org", "yopmail.com", "trashmail.com", "trashmail.de",
+    "dispostable.com", "fakeinbox.com", "getnada.com", "maildrop.cc", "throwaway.email", "mohmal.com",
+    "emailondeck.com", "mintemail.com", "mailnesia.com", "tempail.com", "inboxkitten.com", "spam4.me",
+}
+BAD_TLDS = {"invalid", "localhost", "test", "example"}
+REGISTER_MSG = "请直接登录。新邮箱会完成注册；如果这个邮箱以前用过，请登录或使用找回密码。页面不会说明这个邮箱是否已经注册。"
+_login_fails: dict[str, list[float]] = {}
+_login_guard = threading.Lock()
 
 # ---------------------------------------------------------------- config
 
@@ -168,6 +189,8 @@ CREATE TABLE IF NOT EXISTS password_resets(
 CREATE TABLE IF NOT EXISTS bookings(
   id INTEGER PRIMARY KEY, created_at TEXT NOT NULL, name TEXT NOT NULL, contact TEXT NOT NULL,
   topics TEXT NOT NULL, note TEXT NOT NULL, visitor TEXT);
+CREATE TABLE IF NOT EXISTS signup_log(
+  id INTEGER PRIMARY KEY, ip TEXT NOT NULL, visitor TEXT NOT NULL, ts TEXT NOT NULL);
 """ + wb.SCHEMA
 
 
@@ -204,6 +227,89 @@ def clean(text: str) -> str:
         text = text.replace(bad, good)
     return text
 
+
+def password_error(pw: str) -> str | None:
+    if len(pw) < 8:
+        return "密码至少 8 位。"
+    if len(pw) > 128:
+        return "密码不能超过 128 位。"
+    return None
+
+
+def email_problem(email: str) -> str | None:
+    if not re.fullmatch(r"[A-Za-z0-9._%+\-]{1,64}@[A-Za-z0-9.-]{1,255}", email):
+        return "请输入有效的邮箱地址。"
+    if ".." in email or email.startswith(".") or ".@" in email or email.endswith("."):
+        return "请输入有效的邮箱地址。"
+    domain = email.split("@", 1)[1].lower()
+    labels = domain.split(".")
+    if len(labels) < 2 or any(not lab or len(lab) < 2 or len(lab) > 63 or lab.startswith("-") or lab.endswith("-") for lab in labels):
+        return "请输入有效的邮箱地址。"
+    tld = labels[-1]
+    if not re.fullmatch(r"[A-Za-z]{2,24}", tld) or tld in BAD_TLDS:
+        return "请输入有效的邮箱地址。"
+    if domain in DISPOSABLE_DOMAINS or any(domain.endswith("." + item) for item in DISPOSABLE_DOMAINS):
+        return "请使用常用邮箱，不要使用一次性邮箱。"
+    return None
+
+
+def _recent(key: str, nowt: float, window: float) -> list[float]:
+    arr = [t for t in _login_fails.get(key, []) if nowt - t < window]
+    _login_fails[key] = arr
+    return arr
+
+
+def login_locked(email: str, ip: str) -> bool:
+    nowt = time.monotonic()
+    with _login_guard:
+        return (len(_recent("e:" + email, nowt, LOGIN_WINDOW)) >= LOGIN_EMAIL_MAX
+                or len(_recent("ip:" + ip, nowt, LOGIN_WINDOW)) >= LOGIN_IP_MAX)
+
+
+def login_fail(email: str, ip: str) -> None:
+    nowt = time.monotonic()
+    with _login_guard:
+        _login_fails.setdefault("e:" + email, []).append(nowt)
+        _login_fails.setdefault("ip:" + ip, []).append(nowt)
+
+
+def login_clear(email: str) -> None:
+    with _login_guard:
+        _login_fails.pop("e:" + email, None)
+
+
+def looks_offtopic(question: str, hits) -> bool:
+    """寒暄，或明显与保险条款无关且没有检索到段落。真正的条款问题即使暂时没命中也照常计数。"""
+    if hits:
+        return False
+    q = question.strip()
+    if re.fullmatch(r"(你好|您好|嗨|哈喽|hi|hello|在吗|谢谢|早上好|晚上好|早安|晚安)[!！。.~～\s]*", q, re.I):
+        return True
+    terms = ("保险", "条款", "等待期", "免责", "责任免除", "理赔", "保额", "保费", "重疾", "医疗", "寿险",
+             "年金", "意外", "退保", "犹豫", "豁免", "现金价值", "给付", "投保", "告知", "免赔", "保单", "险种", "保障")
+    if any(term in q for term in terms):
+        return False
+    return not any(name and name in q for name in CAT.by_name)
+
+
+def ensure_schema() -> None:
+    db().executescript(SCHEMA)
+    cols = {row[1] for row in db().execute("PRAGMA table_info(users)")}
+    if "consent_at" not in cols:
+        db().execute("ALTER TABLE users ADD COLUMN consent_at TEXT")
+    if "consent_version" not in cols:
+        db().execute("ALTER TABLE users ADD COLUMN consent_version TEXT")
+
+
+def signup_blocked(ip: str, visitor: str) -> bool:
+    since = (now() - timedelta(seconds=SIGNUP_WINDOW)).isoformat(timespec="seconds")
+    c = db()
+    by_ip = c.execute("SELECT COUNT(*) FROM signup_log WHERE ip=? AND ts>=?", (ip, since)).fetchone()[0]
+    by_vid = 0
+    if visitor:
+        by_vid = c.execute("SELECT COUNT(*) FROM signup_log WHERE visitor=? AND ts>=?", (visitor, since)).fetchone()[0]
+    return by_ip >= SIGNUP_MAX or by_vid >= SIGNUP_MAX
+
 # ---------------------------------------------------------------- llm
 
 def llm_answer(question: str, hits) -> str | None:
@@ -229,10 +335,29 @@ def llm_answer(question: str, hits) -> str | None:
 # ---------------------------------------------------------------- handler
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "HengceLocal/1.0"
+    protocol_version = "HTTP/1.0"
 
     def log_message(self, fmt, *args):
         sys.stderr.write("%s %s\n" % (self.log_date_time_string(), fmt % args))
+
+    def send_response(self, code, message=None):
+        self.log_request(code)
+        self.send_response_only(code, message)
+        self.send_header("Date", self.date_time_string())
+
+    def client_ip(self) -> str:
+        parts = [p.strip() for p in (self.headers.get("X-Forwarded-For") or "").split(",") if p.strip()]
+        if parts:
+            return parts[-1][:80]
+        return (self.client_address[0] if self.client_address else "")[:80]
+
+    def https(self) -> bool:
+        proto = (self.headers.get("X-Forwarded-Proto") or "").split(",")[0].strip().lower()
+        return proto == "https"
+
+    def cookie(self, name: str, value: str, max_age: int) -> str:
+        secure = "; Secure" if name == "hc_sess" and self.https() else ""
+        return f"{name}={value}; Path=/; Max-Age={max_age}; SameSite=Lax; HttpOnly{secure}"
 
     # ---- helpers
     def cookies(self) -> cookies.SimpleCookie:
@@ -273,8 +398,11 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
+        self.send_header("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+        self.send_header("Content-Security-Policy", CSP)
         if hasattr(self, "_new_vid"):
-            self.send_header("Set-Cookie", f"hc_vid={self._new_vid}; Path=/; Max-Age=31536000; SameSite=Lax; HttpOnly")
+            self.send_header("Set-Cookie", self.cookie("hc_vid", self._new_vid, 31536000))
         for k, v in extra or []:
             self.send_header(k, v)
         self.end_headers()
@@ -290,14 +418,30 @@ class Handler(BaseHTTPRequestHandler):
     def redirect(self, to: str):
         self.send(302, b"", "text/plain", [("Location", to)])
 
-    def body(self) -> dict:
+    def read_json(self):
         n = int(self.headers.get("Content-Length") or 0)
         if n > 20000:
-            return {}
+            return None, "too_big"
         try:
-            return json.loads(self.rfile.read(n) or b"{}")
+            data = json.loads(self.rfile.read(n) or b"{}")
         except json.JSONDecodeError:
-            return {}
+            return None, "bad_json"
+        if not isinstance(data, dict):
+            return None, "not_object"
+        return data, None
+
+    def error_page(self, status: int, title: str, detail: str):
+        html = f"""<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>{title} · 衡策</title><style>
+body{{margin:0;background:#f4f1ea;color:#18221e;font-family:"PingFang SC","Microsoft YaHei",sans-serif}}
+header,main{{max-width:880px;margin:0 auto;padding:22px}}
+a{{color:#2b6b59}} nav a{{margin-right:16px}}
+.seal{{display:inline-grid;place-items:center;width:36px;height:36px;background:#17352c;color:#c9a45c;font-weight:700}}
+h1{{font-family:"Songti SC","SimSun",serif}}
+</style></head><body>
+<header><a class="seal" href="/">衡</a> <a href="/">首页</a> <a href="/login">登录</a> <a href="/privacy">隐私政策</a> <a href="/terms">服务与免责说明</a></header>
+<main><h1>{title}</h1><p>{detail}</p></main></body></html>"""
+        self.send(status, html.encode("utf-8"), "text/html; charset=utf-8")
 
     # ---- routing
     def do_HEAD(self):
@@ -307,6 +451,25 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path.rstrip("/") or "/"
         if path == "/api/meta":
             return self.meta()
+        if path == "/api/chat":
+            return self.json(405, {"ok": False, "message": "问答请使用 POST。"}, [("Allow", "POST")])
+        if path == "/robots.txt":
+            host = self.headers.get("Host") or "localhost"
+            proto = "https" if self.https() else "http"
+            body = f"User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nSitemap: {proto}://{host}/sitemap.xml\n"
+            return self.send(200, body.encode("utf-8"), "text/plain; charset=utf-8")
+        if path == "/sitemap.xml":
+            host = self.headers.get("Host") or "localhost"
+            proto = "https" if self.https() else "http"
+            base = f"{proto}://{host}"
+            urls = ["/", "/login", "/register", "/forgot", "/privacy", "/terms", "/apply"]
+            xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">" + "".join(
+                f"<url><loc>{base}{u}</loc></url>" for u in urls) + "</urlset>"
+            return self.send(200, xml.encode("utf-8"), "application/xml; charset=utf-8")
+        if path in ("/favicon.ico", "/favicon.svg"):
+            return self.send(200, (WEB / "favicon.svg").read_bytes(), "image/svg+xml")
+        if path in ("/privacy", "/terms"):
+            return self.page("privacy.html" if path == "/privacy" else "terms.html")
         u = self.user()
         vid = self.visitor()
         uid = u["id"] if u else None
@@ -368,19 +531,37 @@ class Handler(BaseHTTPRequestHandler):
             if not adm:
                 return
             return self.json(200, admin_inbox())
-        if path == "/favicon.ico":
-            return self.send(204, b"", "image/x-icon")
-        self.send(404, "页面不存在".encode("utf-8"), "text/plain; charset=utf-8")
+        self.error_page(404, "页面不存在", "这个地址没有对应的页面。可以回到首页，或登录后使用工作台。")
+
+    def method_not_allowed(self):
+        self.json(405, {"ok": False, "message": "这个地址不支持该请求方法。"}, [("Allow", "GET, HEAD, POST")])
+
+    def do_PUT(self):
+        self.method_not_allowed()
+
+    def do_DELETE(self):
+        self.method_not_allowed()
+
+    def do_OPTIONS(self):
+        self.method_not_allowed()
+
+    def do_PATCH(self):
+        self.method_not_allowed()
 
     def do_POST(self):
         path = urlparse(self.path).path.rstrip("/")
-        # 简单 CSRF 防护：只接受同源 JSON 请求
         if "application/json" not in (self.headers.get("Content-Type") or ""):
             return self.json(415, {"ok": False, "message": "只接受 JSON 请求"})
         origin = self.headers.get("Origin")
         if origin and urlparse(origin).netloc != self.headers.get("Host"):
             return self.json(403, {"ok": False, "message": "来源不允许"})
-        data = self.body()
+        data, err = self.read_json()
+        if err == "not_object":
+            return self.json(400, {"ok": False, "message": "请提交 JSON 对象，不要提交数组或字符串。"})
+        if err == "too_big":
+            return self.json(400, {"ok": False, "message": "提交内容过长。"})
+        if err:
+            return self.json(400, {"ok": False, "message": "请求格式不正确，请重新提交。"})
         routes = {"/api/register": self.register, "/api/login": self.login, "/api/logout": self.logout,
                   "/api/track": self.track, "/api/chat": self.chat, "/api/advisor-gap": self.advisor_gap,
                   "/api/book": self.book, "/api/pro-apply": self.pro_apply, "/api/forgot": self.forgot,
@@ -448,44 +629,60 @@ class Handler(BaseHTTPRequestHandler):
         token = secrets.token_urlsafe(32)
         db().execute("INSERT INTO sessions VALUES(?,?,?)", (hashlib.sha256(token.encode()).hexdigest(), user_id,
                                                            (now() + timedelta(days=SESSION_DAYS)).isoformat()))
-        return [("Set-Cookie", f"hc_sess={token}; Path=/; Max-Age={SESSION_DAYS * 86400}; SameSite=Lax; HttpOnly")]
+        return [("Set-Cookie", self.cookie("hc_sess", token, SESSION_DAYS * 86400))]
 
     def register(self, d):
+        if d.get("consent") is not True:
+            return self.json(400, {"ok": False, "message": "请先阅读并同意《隐私政策》和《用户服务与免责说明》。"})
         email = str(d.get("email", "")).strip().lower()
         pw = str(d.get("password", ""))
-        if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email) or len(email) > 120:
-            return self.json(400, {"ok": False, "message": "请输入有效的邮箱地址。"})
-        if len(pw) < 8 or len(pw) > 128:
-            return self.json(400, {"ok": False, "message": "密码至少 8 位。"})
+        problem = email_problem(email)
+        if problem:
+            return self.json(400, {"ok": False, "message": problem})
+        if err := password_error(pw):
+            return self.json(400, {"ok": False, "message": err})
+        ip = self.client_ip()
+        vid = self.visitor()
+        if signup_blocked(ip, vid):
+            return self.json(429, {"ok": False, "message": "当前网络今天的注册次数已用完，请 24 小时后再试。"})
         salt, h = hash_pw(pw)
         created = now()
         with _write_lock:
             try:
-                cur = db().execute("INSERT INTO users(email,pw_salt,pw_hash,created_at,trial_ends) VALUES(?,?,?,?,?)",
-                                   (email, salt, h, created.isoformat(timespec="seconds"),
-                                    (created + timedelta(days=TRIAL_DAYS)).isoformat(timespec="seconds")))
+                cur = db().execute(
+                    "INSERT INTO users(email,pw_salt,pw_hash,created_at,trial_ends,consent_at,consent_version) VALUES(?,?,?,?,?,?,?)",
+                    (email, salt, h, created.isoformat(timespec="seconds"),
+                     (created + timedelta(days=TRIAL_DAYS)).isoformat(timespec="seconds"),
+                     created.isoformat(timespec="seconds"), POLICY_VERSION))
+                db().execute("INSERT INTO signup_log(ip,visitor,ts) VALUES(?,?,?)",
+                             (ip, vid, created.isoformat(timespec="seconds")))
             except sqlite3.IntegrityError:
-                return self.json(409, {"ok": False, "message": "这个邮箱已注册，请直接登录。"})
+                return self.json(200, {"ok": True, "message": REGISTER_MSG})
         event(self.visitor(), cur.lastrowid, "funnel", "完成注册")
-        return self.json(200, {"ok": True, "message": "注册成功，7 天免费试用已开始。"}, self.start_session(cur.lastrowid))
+        return self.json(200, {"ok": True, "message": REGISTER_MSG}, self.start_session(cur.lastrowid))
 
     def login(self, d):
         email = str(d.get("email", "")).strip().lower()
+        ip = self.client_ip()
+        if login_locked(email, ip):
+            return self.json(429, {"ok": False, "message": "登录失败次数过多，请 15 分钟后再试。"})
         row = db().execute("SELECT * FROM users WHERE email=?", (email,)).fetchone()
         if row:
             _, h = hash_pw(str(d.get("password", "")), bytes.fromhex(row["pw_salt"]))
             if hmac.compare_digest(h, row["pw_hash"]):
+                login_clear(email)
                 event(self.visitor(), row["id"], "funnel", "登录")
                 return self.json(200, {"ok": True}, self.start_session(row["id"]))
         else:
-            hash_pw("x" * 8)  # 时间均衡
+            hash_pw("x" * 8)
+        login_fail(email, ip)
         return self.json(401, {"ok": False, "message": "邮箱或密码不正确。"})
 
     def logout(self, d):
         c = self.cookies()
         if "hc_sess" in c:
             db().execute("DELETE FROM sessions WHERE token_hash=?", (hashlib.sha256(c["hc_sess"].value.encode()).hexdigest(),))
-        return self.json(200, {"ok": True}, [("Set-Cookie", "hc_sess=; Path=/; Max-Age=0; SameSite=Lax; HttpOnly")])
+        return self.json(200, {"ok": True}, [("Set-Cookie", self.cookie("hc_sess", "", 0))])
 
     def require_admin(self):
         u = self.user()
@@ -555,7 +752,7 @@ class Handler(BaseHTTPRequestHandler):
         if not re.fullmatch(r"[A-Za-z0-9_-]{20,80}", token):
             return self.json(400, {"ok": False, "message": "重置链接无效或已使用。请重新提交找回申请。"})
         if len(pw) < 8 or len(pw) > 128:
-            return self.json(400, {"ok": False, "message": "密码至少 8 位。"})
+            return self.json(400, {"ok": False, "message": password_error(pw)})
         th = hashlib.sha256(token.encode()).hexdigest()
         row = db().execute("SELECT * FROM password_resets WHERE token_hash=? AND status='issued'", (th,)).fetchone()
         if not row or not row["expires"] or row["expires"] < now().isoformat():
@@ -644,17 +841,29 @@ class Handler(BaseHTTPRequestHandler):
         return u
 
     def chat(self, d):
-        q = str(d.get("question", "")).strip()[:500]
-        if not self.user():
-            return self.gate("chat")
+        raw = d.get("question", "")
+        if not isinstance(raw, str):
+            raw = "" if raw is None else str(raw)
+        if len(raw.strip()) > QUESTION_MAX:
+            return self.json(400, {"ok": False, "message": f"问题不能超过 {QUESTION_MAX} 字，请缩短后再发送。"})
+        q = raw.strip()
+        u = self.user()
+        if not u:
+            return self.json(401, {"ok": False, "error": "login_required", "message": "请先登录或注册后再使用问答和测算。"})
         if len(q) < 2:
             return self.json(400, {"ok": False, "message": "请输入问题。"})
-        u = self.gate("chat")
-        if not u:
-            return
         allowed = self.allowed(u)
         res = CAT.index.search(q, top_k=4, allowed=allowed)
         hits = res["hits"]
+        if looks_offtopic(q, hits):
+            st = self.status(u)
+            return self.json(200, {"ok": True, "counted": False, "mode": "none", "product": None, "passages": [],
+                                   "answer": "这像是寒暄，或和保险条款无关。这次不计入今天的次数。可以问某款产品的保障计划、等待期、责任免除或退保。",
+                                   "notes": [], "used_today": st["used_today"], "daily_limit": st["daily_limit"],
+                                   "disclaimer": "内容仅供查询参考，不构成投保建议。"})
+        u = self.gate("chat")
+        if not u:
+            return
         passages = []
         for i, (score, p) in enumerate(hits, 1):
             m = CAT.by_name.get(p.product, {})
@@ -676,7 +885,7 @@ class Handler(BaseHTTPRequestHandler):
             answer = "以下是检索到的条款 / 说明书原文段落（未调用模型，直接展示原文）："
         event(self.visitor(), u["id"], "feature", "条款 / 说明书问答", f"{res['product'] or '未识别产品'} · {question_type(q)}")
         st = self.status(u)
-        return self.json(200, {"ok": True, "answer": clean(answer), "mode": mode, "product": res["product"],
+        return self.json(200, {"ok": True, "counted": True, "answer": clean(answer), "mode": mode, "product": res["product"],
                                "passages": passages, "notes": notes, "used_today": st["used_today"],
                                "daily_limit": st["daily_limit"],
                                "disclaimer": "内容摘自保险公司公开披露的条款与产品说明书，仅供查询参考，不构成投保建议，以保险合同条款为准。"})
@@ -846,12 +1055,12 @@ class Handler(BaseHTTPRequestHandler):
 
     def share_page(self, token):
         if not re.fullmatch(r"[A-Za-z0-9_-]{10,40}", token or ""):
-            return self.send(404, "链接不存在或已失效".encode("utf-8"), "text/plain; charset=utf-8")
+            return self.error_page(404, "链接不存在或已失效", "这份分享链接不存在、已停用，或专业版已到期。")
         with _write_lock:
             sh = wb.open_share(db(), token)
         owner = db().execute("SELECT * FROM users WHERE id=?", (sh["user_id"],)).fetchone() if sh else None
         if not sh or self.plan_of(owner) != "pro":
-            return self.send(404, "链接不存在或已失效".encode("utf-8"), "text/plain; charset=utf-8")
+            return self.error_page(404, "链接不存在或已失效", "这份分享链接不存在、已停用，或专业版已到期。")
         return self.send(200, render_share(sh).encode("utf-8"), "text/html; charset=utf-8",
                          [("Referrer-Policy", "no-referrer"), ("X-Robots-Tag", "noindex")])
 
@@ -888,6 +1097,12 @@ class Handler(BaseHTTPRequestHandler):
         return self.json(200, {"ok": True, **wb.dashboard(db(), u["id"])})
 
     def advisor_gap(self, d):
+        try:
+            return self._advisor_gap(d)
+        except Exception:
+            return self.json(400, {"ok": False, "message": "测算数据格式不正确。请按页面上的年龄和项目填写，不要提交数组或纯文本。"})
+
+    def _advisor_gap(self, d):
         if not self.user():
             return self.gate("gap")
         slots = {}
@@ -1046,7 +1261,7 @@ def admin_stats(rng: str) -> dict:
 # ---------------------------------------------------------------- main
 
 def main():
-    db().executescript(SCHEMA)
+    ensure_schema()
     port = CFG["port"]
     host = CFG["host"]
     srv = ThreadingHTTPServer((host, port), Handler)

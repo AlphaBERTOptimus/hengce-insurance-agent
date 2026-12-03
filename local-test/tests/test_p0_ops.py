@@ -55,8 +55,8 @@ class Ops(unittest.TestCase):
             except Exception:
                 time.sleep(0.05)
         cls.user, cls.admin, cls.anon = Client(cls.base), Client(cls.base), Client(cls.base)
-        assert cls.user.call("/api/register", {"email": "user@test.local", "password": "Test-user-123"})[0] == 200
-        assert cls.admin.call("/api/register", {"email": "admin@test.local", "password": "Test-admin-123"})[0] == 200
+        assert cls.user.call("/api/register", {"email": "user@test.local", "password": "Test-user-123", "consent": True})[0] == 200
+        assert cls.admin.call("/api/register", {"email": "admin@test.local", "password": "Test-admin-123", "consent": True})[0] == 200
 
     @classmethod
     def tearDownClass(cls):
