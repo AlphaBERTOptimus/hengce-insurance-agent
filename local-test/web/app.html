@@ -53,9 +53,41 @@ pre{white-space:pre-wrap;font-family:var(--sans);font-size:13.5px;background:#fc
 td.r,th.r{text-align:right}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--pine);border-radius:50%;animation:s 1s linear infinite;vertical-align:-2px;margin-right:6px}@keyframes s{to{transform:rotate(360deg)}}
 @media (max-width:900px){.grid,.gapgrid{grid-template-columns:1fr}.plist{max-height:220px}}
+.cmp-mobile{display:none}
+.cmp-card{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fff;min-width:0}
+.cmp-card + .cmp-card{margin-top:14px}
+.cmp-card h3{margin:0;font-family:var(--serif);font-size:17px;line-height:1.45}
+.cmp-card h4{margin:16px 0 6px;font-family:var(--serif);font-size:15px}
+.cmp-card table{table-layout:fixed}
+.cmp-card th,.cmp-card td,.cmp-card a,.src .ex{overflow-wrap:anywhere}
+@media (max-width:760px){
+  .top{flex-wrap:wrap;align-items:flex-start;gap:10px;padding:12px 16px}
+  .top .right{flex-wrap:wrap;width:100%;max-width:100%;row-gap:8px}
+  .brand{min-width:0}
+  #who{overflow-wrap:anywhere}
+  .tabs{flex-wrap:wrap;padding:12px 16px 0}
+  .banner{margin-left:16px;margin-right:16px}
+  .grid,.gapgrid{padding:12px 16px 24px}
+  #v-data,#v-acq{padding:12px 16px 24px}
+  footer{padding-left:16px;padding-right:16px}
+  .chat{min-height:0}
+  .log{min-height:140px}
+  .plist{max-height:240px}
+  .ask{flex-direction:column;align-items:stretch}
+  .ask textarea{width:100%;min-width:0;height:72px}
+  .ask .btn{width:100%}
+  .q,.a{max-width:100%}
+  .a{min-width:0}
+  .a .body,.src a,pre{overflow-wrap:anywhere}
+  .chips button{max-width:100%;white-space:normal;text-align:left}
+  .form2{grid-template-columns:1fr}
+  .cmp-desk{display:none}
+  .cmp-mobile{display:block}
+  #cres{overflow-x:visible}
+}
 </style></head><body>
 <header class="top">
-  <a class="brand" href="/"><span class="seal">衡</span><span><b>衡策 · 工作台</b><small>Yvonne · 保障规划 AI 助理</small></span></a>
+  <a class="brand" href="/"><span class="seal">衡</span><span><b>衡策 · 工作台</b><small>衡策 · 保险经纪人助理</small></span></a>
   <div class="right"><span class="pill" id="plan">…</span><span class="pill gold" id="quota">…</span><span id="who"></span><a class="btn btn-ghost hidden" id="adminlink" href="/admin">运营页</a><a class="btn btn-ghost" id="upg" href="/apply">申请开通专业版</a><button class="btn btn-ghost" id="logout">退出</button></div>
 </header>
 <nav class="tabs"><button id="tab-chat" class="on">条款问答</button><button id="tab-gap">保障缺口测算</button><button id="tab-pro" class="hidden">责任免除 / 给付比例</button><button id="tab-cmp" class="hidden">产品对比</button><button id="tab-ben" class="hidden">利益演示</button><button id="tab-data" class="hidden">数据</button><button id="tab-acq" class="hidden">获客</button></nav>
@@ -216,7 +248,9 @@ $('cgo').onclick = async () => { $('cres').innerHTML = '<span class="spin"></spa
   const head = cols.map(c => '<th style="width:' + w + ';vertical-align:top"><b style="font-size:15px;color:var(--ink)">' + esc(c.product.name) + '</b><div class="note" style="font-weight:400">' + esc(c.product.insurer) + ' · ' + esc(c.product.category) + (c.product.filing_no ? ' · ' + esc(c.product.filing_no) : '') + '</div>'
     + '<div style="font-weight:400;margin-top:4px">' + (c.product.clause_url ? '<a href="' + esc(c.product.clause_url) + '" target="_blank" rel="noopener noreferrer">条款 ↗</a> ' : '') + (c.product.manual_url ? '<a href="' + esc(c.product.manual_url) + '" target="_blank" rel="noopener noreferrer">产品说明书 ↗</a>' : '') + '</div></th>').join('');
   const row = (label, key, noteKey) => '<tr><td colspan="' + cols.length + '" style="background:var(--brass-soft);font-family:var(--serif);font-weight:700">' + label + '</td></tr><tr>' + cols.map(c => '<td style="vertical-align:top">' + cmpCell(c[key], c[noteKey]) + '</td>').join('') + '</tr>';
-  $('cres').innerHTML = '<table style="table-layout:fixed;min-width:' + (cols.length * 300) + 'px"><thead><tr>' + head + '</tr></thead><tbody>' + row('责任免除要点', 'exclusion', 'exclusion_note') + row('给付比例要点', 'ratio', 'ratio_note') + '<tr><td colspan="' + cols.length + '" style="background:var(--brass-soft);font-family:var(--serif);font-weight:700">利益指标（内部收益率 / 含金量 / 现金价值）</td></tr><tr>' + cols.map(c => '<td style="vertical-align:top">' + benCell(c) + '</td>').join('') + '</tr></tbody></table><p class="note">' + esc(d.benefit_note) + '</p><p class="note">' + (d.benefit_defs || []).map(esc).join('<br/>') + '</p><p class="note">' + esc(d.disclaimer) + '</p>'; };
+  const links = c => (c.product.clause_url ? '<a href="' + esc(c.product.clause_url) + '" target="_blank" rel="noopener noreferrer">条款 ↗</a> ' : '') + (c.product.manual_url ? '<a href="' + esc(c.product.manual_url) + '" target="_blank" rel="noopener noreferrer">产品说明书 ↗</a>' : '');
+  const cards = cols.map(c => '<article class="cmp-card"><h3>' + esc(c.product.name) + '</h3><div class="note">' + esc(c.product.insurer) + ' · ' + esc(c.product.category) + (c.product.filing_no ? ' · ' + esc(c.product.filing_no) : '') + '</div><div style="margin-top:4px">' + links(c) + '</div><h4>责任免除</h4>' + cmpCell(c.exclusion, c.exclusion_note) + '<h4>给付比例</h4>' + cmpCell(c.ratio, c.ratio_note) + '<h4>利益指标</h4>' + benCell(c) + '</article>').join('');
+  $('cres').innerHTML = '<table class="cmp-desk" style="table-layout:fixed;min-width:' + (cols.length * 300) + 'px"><thead><tr>' + head + '</tr></thead><tbody>' + row('责任免除要点', 'exclusion', 'exclusion_note') + row('给付比例要点', 'ratio', 'ratio_note') + '<tr><td colspan="' + cols.length + '" style="background:var(--brass-soft);font-family:var(--serif);font-weight:700">利益指标（内部收益率 / 含金量 / 现金价值）</td></tr><tr>' + cols.map(c => '<td style="vertical-align:top">' + benCell(c) + '</td>').join('') + '</tr></tbody></table><div class="cmp-mobile">' + cards + '</div><p class="note">' + esc(d.benefit_note) + '</p><p class="note">' + (d.benefit_defs || []).map(esc).join('<br/>') + '</p><p class="note">' + esc(d.disclaimer) + '</p>'; };
 function benCell(c){ const b = c.benefit; if (!b) return '<span class="tag">尚未收录</span><p class="note">' + esc(c.benefit_note) + '</p>';
   return '<div class="note" style="margin-top:0">说明书示例：' + esc(b.condition_text) + '</div><table><thead><tr><th>年度</th><th class="r">现金价值</th><th class="r">IRR</th><th class="r">含金量</th></tr></thead><tbody>' + b.points.map(r => '<tr><td>第 ' + r.year + ' 年</td><td class="r">' + r.cash_value.toLocaleString() + '</td><td class="r">' + (r.irr == null ? '—' : r.irr + '%') + '</td><td class="r">' + (r.gold == null ? '—' : r.gold) + '</td></tr>').join('') + '</tbody></table>'
     + '<div class="note">现金价值首次不低于已交保费：' + (b.breakeven_year ? '第 ' + b.breakeven_year + ' 年' : '表内未出现') + '<br/>出处：' + esc(b.source.doc) + ' 第 ' + esc([...new Set(b.source.pages)].join('–')) + ' 页 <a href="' + esc(b.source.url) + '" target="_blank" rel="noopener noreferrer">官方原文 ↗</a></div>'; }

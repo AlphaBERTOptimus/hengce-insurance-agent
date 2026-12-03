@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Yvonne · 保障规划与 AI 助理工作室</title>
-<meta name="description" content="Yvonne 的衡策工作室：查询保险公司公开条款与产品说明书，并做保障缺口测算。仅供查询参考，不构成投保、退保或理财建议，不销售保险。"/>
-<meta property="og:title" content="Yvonne · 保障规划与 AI 助理工作室"/>
-<meta property="og:description" content="查询公开条款并做保障缺口测算。仅供查询参考，不构成投保建议，不销售保险。"/>
+<title>衡策 · 保险经纪人助理</title>
+<meta name="description" content="衡策 · 保险经纪人助理：面向保险经纪人，查询保险公司公开条款与产品说明书，并做保障缺口测算。仅供查询参考，不构成投保、退保或理财建议，不销售保险。"/>
+<meta property="og:title" content="衡策 · 保险经纪人助理"/>
+<meta property="og:description" content="面向保险经纪人，查询公开条款并做保障缺口测算。仅供查询参考，不构成投保建议，不销售保险。"/>
 <meta property="og:type" content="website"/>
 <meta name="twitter:card" content="summary"/>
-<meta name="twitter:title" content="Yvonne · 保障规划与 AI 助理工作室"/>
-<meta name="twitter:description" content="查询公开条款并做保障缺口测算。仅供查询参考，不构成投保建议。"/>
+<meta name="twitter:title" content="衡策 · 保险经纪人助理"/>
+<meta name="twitter:description" content="面向保险经纪人，查询公开条款并做保障缺口测算。仅供查询参考，不构成投保建议。"/>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
 <style>
 :root{
@@ -72,7 +72,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .hero .lede{margin:28px 0 0;max-width:520px;font-size:17px;line-height:1.9;color:var(--ink-2)}
 .hero .cta{display:flex;gap:12px;margin-top:40px;flex-wrap:wrap}
 .signature{display:flex;align-items:center;gap:16px;margin-top:56px;padding-top:28px;border-top:1px solid var(--line);max-width:520px}
-.signature .name{font-family:var(--latin);font-style:italic;font-size:34px;font-weight:500;color:var(--pine);line-height:1}
+.signature .name{font-family:var(--serif);font-style:normal;font-weight:700;font-size:clamp(22px,2.6vw,32px);color:var(--pine);line-height:1.35}
 .signature .role{font-size:13px;color:var(--muted);line-height:1.6}
 .signature .role b{display:block;color:var(--ink);font-weight:600;font-size:14px}
 
@@ -261,7 +261,7 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
 @media (max-width:760px){
   .wrap{padding:0 22px}
   .nav .wrap{height:auto;min-height:64px;gap:8px;flex-wrap:wrap;align-items:center;padding-top:10px;padding-bottom:10px}
-  .nav .logo small{display:none}
+  .nav .logo small,.foot-top .logo small{display:block;letter-spacing:.04em;font-size:11px}
   .nav-toggle{display:inline-flex;margin-left:auto}
   .authbox{flex:0 0 auto;flex-wrap:nowrap}
   .nav .authbox .btn{white-space:nowrap;flex:0 0 auto;height:36px;padding:0 12px;margin-left:0;letter-spacing:0;font-size:13px}
@@ -284,7 +284,14 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
   .try-card,form.book{padding:30px 22px}
   .row2{grid-template-columns:1fr}
   .foot-top,.foot-bottom{display:block}
-  .foot-bottom .links{justify-content:flex-start;margin-top:16px}
+  .foot-bottom .links{justify-content:flex-start;margin-top:16px;flex-wrap:wrap}
+  /* 大号底纹「衡」在窄屏上盖住标题和正文，手机上去掉。桌面仍保留。 */
+  .hero::before{display:none}
+  .signature{max-width:100%;min-width:0;flex-wrap:wrap}
+  .signature .name{display:inline-block;padding-right:.08em}
+  .foot-top .big{display:block;max-width:100%;overflow-wrap:anywhere}
+  .q-item{min-width:0;align-items:flex-start}
+  .form-foot{flex-wrap:wrap}
 }
 
 /* fix: 顾问复核卡不再遮挡缺口表 */
@@ -305,7 +312,7 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
   <div class="wrap">
     <a class="logo" href="#top">
       <span class="seal">衡</span>
-      <span><b>Yvonne</b><small>保障规划 · AI 助理工作室</small></span>
+      <span><b>衡策</b><small>保险经纪人助理</small></span>
     </a>
     <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="site-nav"><i aria-hidden="true"></i>菜单</button>
     <nav id="site-nav">
@@ -325,17 +332,17 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
   <section class="hero" data-screen-label="01 Hero">
     <div class="wrap">
       <div class="reveal">
-        <span class="kicker">家庭保障规划 · 中国内地</span>
+        <span class="kicker">保险经纪人助理 · 中国内地</span>
         <h1>把复杂的保障，<br/>讲成<em>一句清楚的话</em>。</h1>
-        <p class="lede">我是 Yvonne。我用一套自己搭建的智能助理「衡策」，帮你把家庭收入、负债和已有保单放在一起算清楚：缺什么、补多少、怎么买。每个数字都能讲出来源。同款引擎也为经纪人团队与中介机构服务——客户经理一句话，就能给客户出五类保障缺口测算。</p>
+        <p class="lede">衡策是面向保险经纪人的助理。把客户的家庭收入、负债和已有保单放在一起算清楚：缺什么、补多少、怎么买。每个数字都能讲出来源。客户经理一句话，就能给客户出五类保障缺口测算。</p>
         <div class="cta">
           <a class="btn btn-primary" href="#contact">预约一次家庭保障梳理 <span class="arr">→</span></a>
           <a class="btn btn-ghost" href="#b2b">机构合作 <span class="arr">→</span></a>
           <a class="btn btn-ghost js-workbench" href="#">先和智能助理聊聊</a>
         </div>
         <div class="signature">
-          <span class="name">Yvonne</span>
-          <span class="role"><b>家庭保障规划顾问 · AI 工具建设者</b>重疾 · 医疗 · 寿险 · 意外 · 年金 · 理赔协助</span>
+          <span class="name">衡策 · 保险经纪人助理</span>
+          <span class="role"><b>面向保险经纪人</b>查条款、看出处、算缺口</span>
         </div>
       </div>
 
@@ -362,7 +369,7 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
         </div>
         <div class="demo-float">
           <small>顾问复核</small>
-          <p>助理给出的是草稿。正式方案由我逐项确认后才会发给你。</p>
+          <p>助理给出的是草稿。正式方案由顾问逐项确认后才会发给客户。</p>
           <div class="tick">✓ 金额由规则计算，不由模型估算</div>
         </div>
       </div>
@@ -383,10 +390,10 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
     <div class="wrap">
       <div class="sec-head reveal">
         <div>
-          <span class="kicker">我能帮你做什么</span>
+          <span class="kicker">能帮经纪人做什么</span>
           <h2>从「要不要买」<br/>到「出险怎么赔」</h2>
         </div>
-        <p>这些是我最常做的事：帮家庭算清楚，也帮顾问一句话给客户出测算。每一件都有对应的工具在背后计算和检索，我负责判断和解释。</p>
+        <p>这些是最常做的事：帮家庭算清楚，也帮顾问一句话给客户出测算。每一件都有对应的工具在背后计算和检索，判断和解释由顾问来做。</p>
       </div>
 
       <div class="services reveal">
@@ -455,9 +462,9 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
       <div class="sec-head reveal">
         <div>
           <span class="kicker">工作方式</span>
-          <h2>助理负责算，<br/>我负责判断。</h2>
+          <h2>助理负责算，<br/>顾问负责判断。</h2>
         </div>
-        <p>「衡策」是我为日常工作搭的智能助理。它能很快把问题拆开、把资料找齐、把数字算对；最后的建议，一定经过我本人确认。</p>
+        <p>衡策是给保险经纪人用的助理。它能很快把问题拆开、把资料找齐、把数字算对；最后的建议，由顾问本人确认。</p>
       </div>
       <div class="flow reveal">
         <div class="flow-step">
@@ -481,14 +488,14 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
         <div class="flow-step human">
           <span class="num">04</span>
           <h3>顾问确认</h3>
-          <span class="who">Yvonne · 人工复核</span>
-          <p>我逐项检查草稿，结合你的实际情况调整，确认后才生成正式方案交给你。</p>
+          <span class="who">顾问 · 人工复核</span>
+          <p>顾问逐项检查草稿，结合客户的实际情况调整，确认后才交给客户。</p>
         </div>
       </div>
       <div class="method-quote reveal">
         <span class="q">“</span>
         <blockquote>给顾问用的时候，流程同样简单：客户经理发一句话术，衡策秒出五险种纯文字测算，数字逐项列式，复核后即可发客户。保险不该靠话术卖出去。把每一笔钱的用途讲清楚，你自然知道该不该买。
-          <cite>— YVONNE HUANG</cite>
+          <cite>— 衡策 · 保险经纪人助理</cite>
         </blockquote>
       </div>
     </div>
@@ -500,15 +507,15 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
       <div class="sec-head reveal">
         <div>
           <span class="kicker">执业原则</span>
-          <h2>有些话，<br/>我不会说。</h2>
+          <h2>有些话，<br/>不会说。</h2>
         </div>
         <p>这些原则同样写进了智能助理的规则里，它也不会说。</p>
       </div>
       <div class="principles reveal">
-        <div class="pr"><span class="num">i.</span><h3>不承诺收益</h3><p>年金和储蓄类产品只讲保证部分；演示利益不是承诺，我会每次都说明。</p></div>
+        <div class="pr"><span class="num">i.</span><h3>不承诺收益</h3><p>年金和储蓄类产品只讲保证部分；演示利益不是承诺，每次都会说明。</p></div>
         <div class="pr"><span class="num">ii.</span><h3>不诱导退保</h3><p>旧保单哪怕不完美，也先比较再决定。新保单生效之前，不建议先退旧保单。</p></div>
-        <div class="pr"><span class="num">iii.</span><h3>不替你隐瞒</h3><p>健康告知必须如实填写。我会帮你理解每一问，但不会教你怎么「绕过去」。</p></div>
-        <div class="pr"><span class="num">iv.</span><h3>不急着推荐</h3><p>信息不够时，我宁可多问三个问题，也不先拿一款产品给你。</p></div>
+        <div class="pr"><span class="num">iii.</span><h3>不替你隐瞒</h3><p>健康告知必须如实填写。可以帮你理解每一问，但不会教你怎么「绕过去」。</p></div>
+        <div class="pr"><span class="num">iv.</span><h3>不急着推荐</h3><p>信息不够时，宁可多问三个问题，也不先拿一款产品给你。</p></div>
       </div>
     </div>
   </section>
@@ -625,10 +632,10 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
       <div class="reveal">
         <span class="kicker">预约咨询 · 机构合作</span>
         <h2>家庭梳理，<br/>或机构试点。</h2>
-        <p class="intro">家庭咨询：留下基本情况，我会在一个工作日内联系你，第一次沟通不推荐产品，只帮你看清现状。机构合作：备注机构名称，我直接约 20 分钟演示，先看质量再谈试点。</p>
+        <p class="intro">家庭咨询：留下基本情况，一个工作日内会联系你，第一次沟通不推荐产品，只帮你看清现状。机构合作：备注机构名称，可以直接约 20 分钟演示，先看质量再谈试点。</p>
         <ol class="expect">
           <li><span>STEP 1</span>30 分钟通话，了解家庭结构、收入和已有保单</li>
-          <li><span>STEP 2</span>用智能助理做缺口测算，我复核后整理成报告</li>
+          <li><span>STEP 2</span>用智能助理做缺口测算，复核后整理成报告</li>
           <li><span>STEP 3</span>一起过一遍报告，你再决定是否需要配置</li>
         </ol>
       </div>
@@ -659,7 +666,7 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
             <input id="book-cap-answer" autocomplete="off" inputmode="latin" autocapitalize="characters" placeholder="输入图中字符" required/>
           </div>
           <div class="form-foot">
-            <small>提交即表示同意我为本次咨询联系你。信息仅用于本次沟通，不会转交第三方。</small>
+            <small>提交即表示同意就本次咨询联系你。信息仅用于本次沟通，不会转交第三方。</small>
             <button class="btn btn-primary" type="submit">提交预约 <span class="arr">→</span></button>
           </div>
         </div>
@@ -676,7 +683,7 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
 <footer>
   <div class="wrap">
     <div class="foot-top">
-      <a class="logo" href="#top"><span class="seal">衡</span><span><b>Yvonne</b><small>保障规划 · AI 助理工作室</small></span></a>
+      <a class="logo" href="#top"><span class="seal">衡</span><span><b>衡策</b><small>保险经纪人助理</small></span></a>
       <span class="big">Clarity, before coverage.</span>
     </div>
     <div class="foot-bottom">

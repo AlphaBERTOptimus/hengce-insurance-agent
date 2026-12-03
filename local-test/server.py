@@ -840,7 +840,7 @@ h1{{font-family:"Songti SC","SimSun",serif}}
             "有人在衡策提交了找回密码。如果是你本人，请在 24 小时内打开下面的链接设置新密码。这个链接只能使用一次。\n\n"
             f"{link}\n\n"
             "如果不是你本人，忽略这封邮件即可。\n\n"
-            "Yvonne\n"
+            "衡策 · 保险经纪人助理\n"
         )
         if mailer.send(email, "衡策找回密码", body):
             return
@@ -1285,7 +1285,7 @@ table{{width:100%;border-collapse:collapse;font-size:14px}}th,td{{border-bottom:
 <p class="note">出处：{e(s['insurer'])}《{e(s['product_name'])}》{e(src['doc'])}，第 {e('–'.join(str(x) for x in sorted(set(src['pages']))))} 页，
 <a href="{e(src['url'])}" rel="noopener noreferrer" target="_blank">保险公司官方原文</a>。</p>
 <p class="note">{e(s['disclaimer'])}</p>
-<p class="note">衡策 · Yvonne</p></body></html>""")
+<p class="note">衡策 · 保险经纪人助理</p></body></html>""")
 
 # ---------------------------------------------------------------- admin
 

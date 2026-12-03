@@ -209,7 +209,8 @@ class MailSent(MailHarness, unittest.TestCase):
         self.assertEqual(sent["body"]["from"], "衡策 <noreply@example.com>")
         self.assertEqual(sent["body"]["to"], ["mail@test.local"])
         text = sent["body"]["text"]
-        self.assertIn("Yvonne", text)
+        self.assertIn("衡策 · 保险经纪人助理", text)
+        self.assertNotIn("Yvonne", text)
         self.assertIn("https://hengce-assistant.onrender.com/reset?token=", text)
         self.assertIn("24 小时", text)
         self.assertIn("只能使用一次", text)
