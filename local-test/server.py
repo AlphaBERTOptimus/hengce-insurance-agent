@@ -676,7 +676,7 @@ class Handler(BaseHTTPRequestHandler):
         if not tok:
             return self.json(404, {"ok": False, "message": "没有这份计划书。"})
         return self.json(200, {"ok": True, "token": tok, "path": "/s/" + tok,
-                               "note": "链接由你自己复制发给客户，本工具不代发任何消息。当前为本机开发版，链接只在本机可打开。"})
+                               "note": "链接由你自己复制发给客户，本工具不代发任何消息。"})
 
     def share_revoke(self, u, d):
         ok = wb.revoke_share(db(), u["id"], self._id(d, "plan_id"))
