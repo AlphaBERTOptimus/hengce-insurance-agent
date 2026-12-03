@@ -177,7 +177,7 @@ def main() -> int:
             url = kinds.get(kind)
             if not url:
                 continue
-            row[f"{kind}_url"] = url
+            row[f"cash_value_url" if kind == "cash" else f"{kind}_url"] = url
             safe = re.sub(r'[\\/:*?"<>|\s]+', "_", name)[:60]
             pdf = docs / f"{pid}-{safe}-{kind}.pdf"
             try:
