@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<script>document.documentElement.classList.add('js')</script>
 <title>衡策 · 保险经纪人助理</title>
 <meta name="description" content="衡策 · 保险经纪人助理：面向保险经纪人，查询保险公司公开条款与产品说明书，并做保障缺口测算。仅供查询参考，不构成投保、退保或理财建议，不销售保险。"/>
 <meta property="og:title" content="衡策 · 保险经纪人助理"/>
@@ -43,8 +44,10 @@ button,input,select,textarea{font:inherit;color:inherit}
 .btn-primary .arr{color:var(--gold)}
 .btn-ghost{border-color:var(--line-2);color:var(--ink)}
 .btn-ghost:hover{border-color:var(--pine);color:var(--pine)}
-.reveal{opacity:0;transform:translateY(18px);transition:opacity .8s ease,transform .8s ease}
-.reveal.in{opacity:1;transform:none}
+/* 入场动画只在 JS 可用时隐藏（.js 由 head 内联脚本添加）：无 JS、爬虫或动画被禁时内容直接可见 */
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .8s ease,transform .8s ease}
+.js .reveal.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.js .reveal{opacity:1;transform:none;transition:none}}
 
 /* ---------- Nav ---------- */
 .nav{position:sticky;top:0;z-index:50;background:rgba(244,241,234,.86);backdrop-filter:blur(12px);border-bottom:1px solid transparent;transition:border-color .3s}
@@ -303,6 +306,13 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
 #market-kb .reveal > div{min-width:0;max-width:100%}
 @media (max-width:760px){
   .price-grid{grid-template-columns:1fr}
+  /* 手机端：顶栏按钮加大到 44px 触控热区，避免误触 */
+  .nav-toggle{height:44px;padding:0 16px}
+  .nav .authbox .btn{height:44px;padding:0 16px;font-size:14px}
+  .authbox{gap:12px}
+  /* Hero 三个按钮改为上下堆叠，等宽居中，避免长文字折行错位 */
+  .hero .cta{flex-direction:column;align-items:stretch;gap:12px}
+  .hero .cta .btn{justify-content:center}
 }
 </style>
 </head>
