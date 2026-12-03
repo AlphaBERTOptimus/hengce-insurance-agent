@@ -132,6 +132,26 @@ def pdf_to_md(pdf: Path, md: Path) -> bool:
         return False
 
 
+# 品牌前缀 → 官方公司名：披露页会混挂多家保司产品，按产品名前缀纠正归属
+BRAND_MAP = {
+    "中英人寿": "中英人寿保险有限公司",
+    "同方全球": "同方全球人寿保险有限公司",
+    "中意人寿": "中意人寿保险有限公司",
+    "友邦": "友邦人寿保险有限公司",
+    "阳光人寿": "阳光人寿保险股份有限公司",
+    "泰康人寿": "泰康人寿保险有限责任公司",
+}
+
+def infer_category(name: str) -> str:
+    """按产品名关键词推断险种（协会口径短名）。医疗优先于意外（意外医疗属医疗）。"""
+    if "医疗" in name: return "医疗"
+    if "重疾" in name or "疾病" in name or "护理" in name: return "重疾"
+    if "意外" in name: return "意外"
+    if "年金" in name or "养老" in name: return "年金"
+    if "寿险" in name or "两全" in name or "终身" in name or "定期" in name: return "寿险"
+    return ""
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--insurer", required=True)
@@ -140,7 +160,16 @@ def main() -> int:
     ap.add_argument("--sales-status", default=None)
     ap.add_argument("--out", default=None, help="输出目录，默认取保司简称")
     ap.add_argument("--max-pages", type=int, default=10)
+    ap.add_argument("--db", default=str(Path(__file__).resolve().parent.parent / "kb" / "catalog.db"),
+                    help="按 insurer+product_name 去重的目录库；--db 传空字符串跳过去重")
     args = ap.parse_args()
+
+    existing: set[str] = set()
+    if args.db and Path(args.db).exists():
+        import sqlite3
+        with sqlite3.connect(args.db) as _c:
+            existing = {f"{r[0]}|{r[1]}" for r in _c.execute("SELECT insurer, product_name FROM products")}
+        print(f"去重基准：库里已有 {len(existing)} 款")
 
     out = Path(args.out or re.sub(r"保险有限公司|人寿保险|保险$", "", args.insurer).strip() or "harvest")
     docs = out / "docs"
@@ -157,6 +186,8 @@ def main() -> int:
                 continue
             name = product_name_from(text, url)
             name = re.sub(r"_(条款|产品说明书|费率表|现金价值表)$", "", name)  # getPDF3 文字带文件后缀，按产品归组
+            if f"{args.insurer}|{name}" in existing:
+                continue
             buckets.setdefault(name, {}).setdefault(kind, url)
     print(f"清单里识别到 {len(buckets)} 个产品名（按链接文字聚合）")
 
@@ -168,8 +199,10 @@ def main() -> int:
             continue
         pid = f"HC-P-{i:06d}"
         row = {c: "" for c in CSV_COLS}
-        row.update(product_id=pid, insurer=args.insurer, product_name=name,
-                   category=args.category, filing_no="",
+        ins = next((comp for brand, comp in BRAND_MAP.items() if name.startswith(brand)), args.insurer)
+        cat = infer_category(name) or args.category
+        row.update(product_id=pid, insurer=ins, product_name=name,
+                   category=cat, filing_no="",
                    sales_status=args.sales_status or f"在售（官网在售栏目，{today} 核对）",
                    listing_page=args.list_url, source="保司官网·在售产品信息",
                    updated_at=today, manual_status="有，已下载" if "manual" in kinds else "未找到说明书")

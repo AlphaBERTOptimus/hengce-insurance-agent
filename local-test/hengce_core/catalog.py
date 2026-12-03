@@ -111,6 +111,8 @@ def upsert_product(conn, row: dict, *, free_tier: int | None = None, is_test: in
         pid = rec["product_id"]
     if free_tier is not None:
         conn.execute("UPDATE products SET free_tier=? WHERE product_id=?", (int(free_tier), pid))
+    elif not old:
+        conn.execute("UPDATE products SET free_tier=0 WHERE product_id=?", (pid,))  # 新产品默认专业版可见，绝不降级已有产品
     if is_test is not None:
         conn.execute("UPDATE products SET is_test=? WHERE product_id=?", (int(is_test), pid))
     return pid

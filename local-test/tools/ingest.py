@@ -60,13 +60,13 @@ def main():
         d = Path(a.docs_dir)
         for row in cat.read_csv(Path(a.batch)):
             files = {k: (d / row[k + "_file"]) if row.get(k + "_file") else None for k in ("manual", "clause", "fields")}
-            ingest_one(conn, row, files, int(a.free_tier), int(a.test_sample)); n += 1
+            ingest_one(conn, row, files, a.free_tier, int(a.test_sample)); n += 1
     else:
         if not (a.insurer and a.product_name):
             ap.error("需要 --insurer 和 --name，或使用 --batch")
         row = {c: getattr(a, c) for c in cat.CATALOG_COLUMNS}
         row["source"] = row["source"] or "本地文件入库"
-        ingest_one(conn, row, {"manual": a.manual, "clause": a.clause, "fields": a.fields}, int(a.free_tier), int(a.test_sample)); n += 1
+        ingest_one(conn, row, {"manual": a.manual, "clause": a.clause, "fields": a.fields}, a.free_tier, int(a.test_sample)); n += 1
     cat.bump(conn)
     conn.execute("COMMIT")
     s = cat.stats(conn)
