@@ -20,7 +20,7 @@ input{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px 13
 </style></head><body><div class="wrap"><form class="card" id="f">
 <a href="/login">← 返回登录</a>
 <h1>找回密码</h1>
-<p>填写注册邮箱并提交。站点目前不能发信，这个页面不会给你重置链接。如果邮箱已注册，管理员会在后台生成一次性重置，再通过你们已有的联系方式交给你。</p>
+<p>填写注册邮箱并通过人机校验。如果这个邮箱已注册，并且站点已配置发信，重置链接会发到邮箱，24 小时内有效、用过即失效。页面不会显示链接，也不会说明邮箱是否已注册。如果没有收到邮件，可以通过你们已有的联系方式找管理员。</p>
 <label for="email">邮箱</label><input id="email" type="email" autocomplete="email" required placeholder="name@example.com"/>
 <label for="cap-answer" style="margin-top:12px">人机校验</label>
 <div class="cap"><img id="cap" alt="校验字符图片" width="148" height="52"/><button type="button" id="cap-new">换一张</button></div>

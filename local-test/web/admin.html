@@ -131,7 +131,12 @@ async function loadInbox(){
   if (r.status === 403) return;
   const d = await r.json();
   $('apps').innerHTML = d.applications.length ? d.applications.map(a => '<p>' + esc(a.email) + ' · ' + (a.period==='year'?'按年 365 天':'按月 30 天') + ' · ' + esc(a.created) + (a.note?' · '+esc(a.note):'') + ' <button data-ok="'+a.id+'">开通</button> <button data-no="'+a.id+'">拒绝</button></p>').join('') : '<div class="empty">没有待处理的开通申请。</div>';
-  $('resets').innerHTML = d.resets.length ? d.resets.map(a => '<p>' + esc(a.email) + ' · ' + esc(a.created) + ' <button data-reset="'+a.id+'">生成一次性重置链接</button></p>').join('') : '<div class="empty">没有待处理的找回申请。</div>';
+  $('resets').innerHTML = d.resets.length ? d.resets.map(a => {
+    const pending = a.status === 'pending';
+    const label = pending ? '待处理' : '已发信或已生成链接';
+    const btn = pending ? ' <button data-reset="'+a.id+'">生成一次性重置链接</button>' : '';
+    return '<p>' + esc(a.email) + ' · ' + label + ' · ' + esc(a.created) + btn + '</p>';
+  }).join('') : '<div class="empty">没有待处理的找回申请。</div>';
   $('books').innerHTML = d.bookings.length ? '<table><thead><tr><th>时间</th><th>称呼</th><th>联系方式</th><th>问题</th><th>备注</th></tr></thead><tbody>' + d.bookings.map(b => '<tr><td>'+esc(b.created)+'</td><td>'+esc(b.name)+'</td><td>'+esc(b.contact)+'</td><td>'+esc(b.topics)+'</td><td>'+esc(b.note)+'</td></tr>').join('') + '</tbody></table>' : '<div class="empty">还没有预约。</div>';
   $('apps').querySelectorAll('[data-ok]').forEach(b => b.onclick = async () => { const d = await postAdmin('/api/admin/pro-apply', {id:+b.dataset.ok, action:'approve'}); alert(d.message||''); loadInbox(); load('7d'); });
   $('apps').querySelectorAll('[data-no]').forEach(b => b.onclick = async () => { const d = await postAdmin('/api/admin/pro-apply', {id:+b.dataset.no, action:'reject'}); alert(d.message||''); loadInbox(); });

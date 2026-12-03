@@ -217,6 +217,9 @@ form.book{background:var(--card);border:1px solid var(--line);border-radius:24px
 .field input,.field textarea{width:100%;border:0;border-bottom:1px solid var(--line-2);background:transparent;padding:10px 0;font-size:15px;outline:none;transition:border-color .2s}
 .field input:focus,.field textarea:focus{border-color:var(--pine)}
 .field textarea{resize:none;min-height:70px}
+.capline{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.capline img{height:52px;max-width:70%;border:1px solid var(--line-2);border-radius:8px;background:#fff}
+.capline button{height:36px;border:1px solid var(--line-2);background:#fff;border-radius:999px;padding:0 12px;white-space:nowrap;cursor:pointer}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:24px}
 .pills{display:flex;flex-wrap:wrap;gap:8px;position:relative}
 .pills input{position:absolute;width:1px;height:1px;margin:0;opacity:0;pointer-events:none;overflow:hidden}
@@ -647,6 +650,14 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
             </div>
           </div>
           <div class="field"><label for="f-note">简单说说家里的情况（选填）</label><textarea id="f-note" placeholder="例如：夫妻二人 + 一个孩子，有房贷，已有单位医保和一份百万医疗"></textarea></div>
+          <div class="field">
+            <label for="book-cap-answer">人机校验</label>
+            <div class="capline">
+              <img id="book-cap" alt="校验字符图片" width="148" height="52"/>
+              <button type="button" id="book-cap-new">换一张</button>
+            </div>
+            <input id="book-cap-answer" autocomplete="off" inputmode="latin" autocapitalize="characters" placeholder="输入图中字符" required/>
+          </div>
           <div class="form-foot">
             <small>提交即表示同意我为本次咨询联系你。信息仅用于本次沟通，不会转交第三方。</small>
             <button class="btn btn-primary" type="submit">提交预约 <span class="arr">→</span></button>
@@ -654,8 +665,8 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
         </div>
         <div class="done-msg">
           <span class="seal">衡</span>
-          <h3>预约已提交</h3>
-          <p>我们会尽快联系你。这次没有通过邮件发送。</p>
+          <h3>预约已收到</h3>
+          <p id="book-done-text">我们会尽快联系你。这次没有通过邮件发送。</p>
         </div>
       </form>
     </div>
@@ -714,6 +725,19 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
 </script>
 <script>
   const bookForm = document.getElementById('book');
+  let bookCapId = '';
+  async function loadBookCap(){
+    const r = await fetch('/api/captcha');
+    const d = await r.json();
+    bookCapId = d.id || '';
+    const img = document.getElementById('book-cap');
+    if (img) img.src = d.image || '';
+    const answer = document.getElementById('book-cap-answer');
+    if (answer) answer.value = '';
+  }
+  const bookCapNew = document.getElementById('book-cap-new');
+  if (bookCapNew) bookCapNew.addEventListener('click', () => loadBookCap());
+  if (bookForm) loadBookCap();
   if (bookForm) bookForm.addEventListener('submit', async e => {
     e.preventDefault();
     const val = id => (document.getElementById(id)?.value || '').trim();
@@ -724,17 +748,21 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
     btn.disabled = true;
     try {
       const r = await fetch('/api/book', {method:'POST', headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({name: val('f-name'), contact: val('f-contact'), topics, note: val('f-note')})});
+        body: JSON.stringify({name: val('f-name'), contact: val('f-contact'), topics, note: val('f-note'), captcha_id: bookCapId, captcha_answer: val('book-cap-answer')})});
       const d = await r.json().catch(() => ({}));
       if (!r.ok || !d.ok) {
         btn.disabled = false;
         alert(d.message || '提交没有成功，请再试一次。');
+        await loadBookCap();
         return;
       }
+      const done = document.getElementById('book-done-text');
+      if (done && d.message) done.textContent = d.message;
       bookForm.classList.add('sent');
     } catch (_) {
       btn.disabled = false;
       alert('网络错误，预约没有提交。');
+      await loadBookCap();
     }
   });
 </script>

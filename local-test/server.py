@@ -39,6 +39,7 @@ from hengce_core import benefit as benmod  # noqa: E402
 from hengce_core import market_data as datamod  # noqa: E402
 from hengce_core import workbench as wb  # noqa: E402
 from hengce_core import captcha as capmod  # noqa: E402
+from hengce_core import mailer as mailmod  # noqa: E402
 from hengce_core.rag import KnowledgeIndex, asked_fields, question_type  # noqa: E402
 
 CST = timezone(timedelta(hours=8))  # 北京时间（固定偏移，Windows 无需 tzdata）
@@ -57,6 +58,9 @@ LOGIN_EMAIL_MAX = 5
 LOGIN_IP_MAX = 30
 SIGNUP_WINDOW = 24 * 3600
 SIGNUP_MAX = 5
+BOOK_WINDOW = 3600
+BOOK_MAX = 10
+_book_hits: dict[str, list[float]] = {}
 CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
        "img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'self'; "
        "frame-ancestors 'none'")
@@ -280,7 +284,7 @@ def login_clear(email: str) -> None:
 
 
 def looks_offtopic(question: str, hits) -> bool:
-    """寒暄，或明显与保险条款无关且没有检索到段落。真正的条款问题即使暂时没命中也照常计数。"""
+    """没有检索到条款段落时，区分寒暄/无关问题和问了保险但没有段落。两种都不计次。"""
     if hits:
         return False
     q = question.strip()
@@ -300,6 +304,9 @@ def ensure_schema() -> None:
         db().execute("ALTER TABLE users ADD COLUMN consent_at TEXT")
     if "consent_version" not in cols:
         db().execute("ALTER TABLE users ADD COLUMN consent_version TEXT")
+    bcols = {row[1] for row in db().execute("PRAGMA table_info(bookings)")}
+    if "ip" not in bcols:
+        db().execute("ALTER TABLE bookings ADD COLUMN ip TEXT")
 
 
 def signup_blocked(ip: str, visitor: str) -> bool:
@@ -310,6 +317,29 @@ def signup_blocked(ip: str, visitor: str) -> bool:
     if visitor:
         by_vid = c.execute("SELECT COUNT(*) FROM signup_log WHERE visitor=? AND ts>=?", (visitor, since)).fetchone()[0]
     return by_ip >= SIGNUP_MAX or by_vid >= SIGNUP_MAX
+
+
+def book_limited(ip: str) -> bool:
+    nowt = time.monotonic()
+    with _login_guard:
+        arr = [t for t in _book_hits.get(ip, []) if nowt - t < BOOK_WINDOW]
+        _book_hits[ip] = arr
+        return len(arr) >= BOOK_MAX
+
+
+def book_mark(ip: str) -> None:
+    with _login_guard:
+        _book_hits.setdefault(ip, []).append(time.monotonic())
+
+
+def booking_fingerprint(name: str, contact: str, topics: list[str], note: str) -> str:
+    """同一联系方式、称呼、问题选项和备注，去掉空白并忽略大小写后一致，视为同一条预约。"""
+    def squash(text: str) -> str:
+        return re.sub(r"[\s\u3000]+", "", text).lower()
+
+    contact_key = re.sub(r"[\s\u3000\-+()（）]", "", contact).lower()
+    topic_key = "、".join(sorted(squash(item) for item in topics if item))
+    return "|".join((contact_key, squash(name), topic_key, squash(note)))
 
 # ---------------------------------------------------------------- llm
 
@@ -714,6 +744,8 @@ h1{{font-family:"Songti SC","SimSun",serif}}
         return u
 
     def book(self, d):
+        if not self.require_captcha(d):
+            return
         name = str(d.get("name", "")).strip()
         contact = str(d.get("contact", "")).strip()
         note = str(d.get("note", "")).strip()
@@ -723,9 +755,20 @@ h1{{font-family:"Songti SC","SimSun",serif}}
             return self.json(400, {"ok": False, "message": "请填写称呼和联系方式。"})
         if any(len(t) > 40 for t in topics):
             return self.json(400, {"ok": False, "message": "请重新选择想解决的问题。"})
+        ip = self.client_ip()
+        if book_limited(ip):
+            return self.json(429, {"ok": False, "message": "这个网络一小时内的预约次数已用完，请稍后再试。"})
+        book_mark(ip)
+        key = booking_fingerprint(name, contact, topics, note)
+        since = (now() - timedelta(hours=24)).isoformat(timespec="seconds")
+        recent = db().execute("SELECT name, contact, topics, note FROM bookings WHERE created_at>=?", (since,)).fetchall()
+        for old in recent:
+            old_topics = [part for part in (old["topics"] or "").split("、") if part]
+            if booking_fingerprint(old["name"], old["contact"], old_topics, old["note"]) == key:
+                return self.json(200, {"ok": True, "duplicate": True, "message": "已经收到你的预约，我们会尽快联系你。"})
         with _write_lock:
-            db().execute("INSERT INTO bookings(created_at,name,contact,topics,note,visitor) VALUES(?,?,?,?,?,?)",
-                         (now().isoformat(timespec="seconds"), name, contact, "、".join(topics), note, self.visitor()))
+            db().execute("INSERT INTO bookings(created_at,name,contact,topics,note,visitor,ip) VALUES(?,?,?,?,?,?,?)",
+                         (now().isoformat(timespec="seconds"), name, contact, "、".join(topics), note, self.visitor(), ip))
         event(self.visitor(), None, "funnel", "提交预约")
         return self.json(200, {"ok": True, "message": "预约已提交。我们会尽快联系你。"})
 
@@ -749,23 +792,60 @@ h1{{font-family:"Songti SC","SimSun",serif}}
         return self.json(200, {"ok": True, "message": "申请已提交。在线支付尚未开通，不会扣款。管理员确认后为你开通专业版。"})
 
     def forgot(self, d):
-        """不向请求者返回重置链接。未注册的邮箱也回复同一句话，避免被人探出哪些邮箱已注册。"""
+        """不向请求者返回重置链接，也不说明邮箱是否已注册。"""
         if not self.require_captcha(d):
             return
         email = str(d.get("email", "")).strip().lower()
-        message = "如果这个邮箱已注册，找回申请已记下。站点目前不能发信，页面不会给出重置链接。请等待管理员通过你们已有的联系方式把一次性重置交给你。"
-        if re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email) and len(email) <= 120:
+        mailer = mailmod.configured_mailer()
+        if mailer:
+            message = "如果这个邮箱已注册，重置链接会发到该邮箱，24 小时内有效、用过即失效。页面不会显示链接。如果没有收到邮件，可以通过你们已有的联系方式找管理员。"
+        else:
+            message = "如果这个邮箱已注册，找回申请已记下。当前没有配置发信，页面不会显示重置链接。如果没有收到邮件，可以通过你们已有的联系方式找管理员。"
+        if email_problem(email) is None:
             row = db().execute("SELECT id FROM users WHERE email=?", (email,)).fetchone()
             if row:
-                with _write_lock:
-                    pending = db().execute(
-                        "SELECT id FROM password_resets WHERE user_id=? AND status='pending'", (row["id"],)).fetchone()
-                    if not pending:
-                        db().execute("INSERT INTO password_resets(user_id,email,created_at) VALUES(?,?,?)",
-                                     (row["id"], email, now().isoformat(timespec="seconds")))
+                self._remember_reset(row["id"], email, mailer)
         else:
             hash_pw("x" * 8)
         return self.json(200, {"ok": True, "message": message})
+
+    def _remember_reset(self, user_id: int, email: str, mailer) -> None:
+        if mailer is None:
+            with _write_lock:
+                pending = db().execute(
+                    "SELECT id FROM password_resets WHERE user_id=? AND status='pending'", (user_id,)).fetchone()
+                if not pending:
+                    db().execute("INSERT INTO password_resets(user_id,email,created_at) VALUES(?,?,?)",
+                                 (user_id, email, now().isoformat(timespec="seconds")))
+            return
+        raw = secrets.token_urlsafe(32)
+        expires = (now() + timedelta(hours=24)).isoformat(timespec="seconds")
+        token_hash = hashlib.sha256(raw.encode()).hexdigest()
+        with _write_lock:
+            open_row = db().execute(
+                "SELECT id FROM password_resets WHERE user_id=? AND status IN ('pending','issued') AND used_at IS NULL ORDER BY id DESC LIMIT 1",
+                (user_id,)).fetchone()
+            if open_row:
+                db().execute("UPDATE password_resets SET status='issued', token_hash=?, expires=? WHERE id=?",
+                             (token_hash, expires, open_row["id"]))
+                reset_id = open_row["id"]
+            else:
+                cur = db().execute(
+                    "INSERT INTO password_resets(user_id,email,status,token_hash,expires,created_at) VALUES(?,?,?,?,?,?)",
+                    (user_id, email, "issued", token_hash, expires, now().isoformat(timespec="seconds")))
+                reset_id = cur.lastrowid
+        link = mailmod.public_base() + "/reset?token=" + raw
+        body = clean(
+            "你好，\n\n"
+            "有人在衡策提交了找回密码。如果是你本人，请在 24 小时内打开下面的链接设置新密码。这个链接只能使用一次。\n\n"
+            f"{link}\n\n"
+            "如果不是你本人，忽略这封邮件即可。\n\n"
+            "Yvonne\n"
+        )
+        if mailer.send(email, "衡策找回密码", body):
+            return
+        with _write_lock:
+            db().execute("UPDATE password_resets SET status='pending', token_hash=NULL, expires=NULL WHERE id=?", (reset_id,))
 
     def reset_password(self, d):
         token = str(d.get("token", "")).strip()
@@ -876,11 +956,14 @@ h1{{font-family:"Songti SC","SimSun",serif}}
         allowed = self.allowed(u)
         res = CAT.index.search(q, top_k=4, allowed=allowed)
         hits = res["hits"]
-        if looks_offtopic(q, hits):
+        if not hits:
             st = self.status(u)
+            if looks_offtopic(q, hits):
+                answer = "这像是寒暄，或和保险条款无关。这次不计入今天的次数。可以问某款产品的保障计划、等待期、责任免除或退保。"
+            else:
+                answer = "在可查询的产品资料里没有找到相关段落。这次不计入今天的次数。请换个说法，或在问题里写上完整的产品名称。"
             return self.json(200, {"ok": True, "counted": False, "mode": "none", "product": None, "passages": [],
-                                   "answer": "这像是寒暄，或和保险条款无关。这次不计入今天的次数。可以问某款产品的保障计划、等待期、责任免除或退保。",
-                                   "notes": [], "used_today": st["used_today"], "daily_limit": st["daily_limit"],
+                                   "answer": answer, "notes": [], "used_today": st["used_today"], "daily_limit": st["daily_limit"],
                                    "disclaimer": "内容仅供查询参考，不构成投保建议。"})
         u = self.gate("chat")
         if not u:
@@ -897,12 +980,9 @@ h1{{font-family:"Songti SC","SimSun",serif}}
             notes.append(f"没有识别到具体产品名称。{PLANS[self.plan_of(u)]['label']}可查询 {len(allowed)} 款产品，可在左侧列表点选产品名后再问。")
         if self.plan_of(u) == "free" and asked_fields(q):
             notes.append("专业版工作台另有「责任免除 / 给付比例」要点入口，按产品整理并附出处。")
-        answer = llm_answer(q, hits) if hits else None
+        answer = llm_answer(q, hits)
         mode = "llm" if answer else "excerpt"
-        if not hits:
-            answer = "在可查询的产品资料里没有找到相关段落。请换个说法，或在问题里写上完整的产品名称。"
-            mode = "none"
-        elif not answer:
+        if not answer:
             answer = "以下是检索到的条款 / 说明书原文段落（未调用模型，直接展示原文）："
         event(self.visitor(), u["id"], "feature", "条款 / 说明书问答", f"{res['product'] or '未识别产品'} · {question_type(q)}")
         st = self.status(u)
@@ -1121,7 +1201,7 @@ h1{{font-family:"Songti SC","SimSun",serif}}
         try:
             return self._advisor_gap(d)
         except Exception:
-            return self.json(400, {"ok": False, "message": "测算数据格式不正确。请按页面上的年龄和项目填写，不要提交数组或纯文本。"})
+            return self.json(400, {"ok": False, "counted": False, "message": "测算数据格式不正确。请按页面上的年龄和项目填写，不要提交数组或纯文本。"})
 
     def _advisor_gap(self, d):
         if not self.user():
@@ -1133,7 +1213,7 @@ h1{{font-family:"Songti SC","SimSun",serif}}
                 try:
                     slots[k] = Decimal(str(v))
                 except Exception:
-                    return self.json(400, {"ok": False, "stage": "validate", "errors": [f"{k} 不是数字"]})
+                    return self.json(400, {"ok": False, "counted": False, "stage": "validate", "errors": [f"{k} 不是数字"]})
         text = str(d.get("text", ""))[:500]
         if text:
             for k, v in gapmod.extract_slots(text).items():
@@ -1143,14 +1223,18 @@ h1{{font-family:"Songti SC","SimSun",serif}}
         except (TypeError, ValueError):
             age = 0
         if not (18 <= age <= 69):
-            return self.json(400, {"ok": False, "stage": "age", "message": "请填写客户当前年龄（18–69 岁）。"})
+            return self.json(400, {"ok": False, "counted": False, "stage": "age", "message": "请填写客户当前年龄（18–69 岁）。"})
         missing = gapmod.missing_required(slots)
         if missing:
-            return self.json(400, {"ok": False, "stage": "slots", "missing": missing, "message": gapmod.ASK_TEXT})
+            return self.json(400, {"ok": False, "counted": False, "stage": "slots", "missing": missing, "message": gapmod.ASK_TEXT})
         warnings = gapmod.validate(slots, age=age)
         blocking = [w for w in warnings if any(t in w for t in ("大于 0", "50–70", "大于当前年龄", "负数"))]
         if blocking:
-            return self.json(400, {"ok": False, "stage": "validate", "errors": blocking})
+            return self.json(400, {"ok": False, "stage": "validate", "errors": blocking, "counted": False})
+        try:
+            result = gapmod.calculate(slots, age=age)
+        except Exception:
+            return self.json(400, {"ok": False, "counted": False, "message": "测算没有完成。这次不计入今天的次数。"})
         u = self.gate("gap")
         if not u:
             return
@@ -1162,7 +1246,6 @@ h1{{font-family:"Songti SC","SimSun",serif}}
             names = [m["product_name"] for m in CAT.rows.values() if m["category"] == c and m["product_name"] in allowed][:3]
             if names:
                 prods[key] = "产品库中同类产品（仅供查条款，不构成推荐）：" + "、".join(names)
-        result = gapmod.calculate(slots, age=age)
         result["_slots"] = slots
         text_out = gapmod.render_text(name, result, products=prods).replace("推荐产品：产品库中同类产品", "产品库中同类产品")
         result.pop("_slots")
@@ -1216,8 +1299,9 @@ def admin_inbox() -> dict:
     apps = [dict(id=r["id"], email=r["email"], period=r["period"], note=r["note"], created=r["created_at"])
             for r in c.execute("""SELECT a.id, u.email, a.period, a.note, a.created_at FROM pro_applications a
                                   JOIN users u ON u.id=a.user_id WHERE a.status='pending' ORDER BY a.id""")]
-    resets = [dict(id=r["id"], email=r["email"], created=r["created_at"])
-              for r in c.execute("SELECT id, email, created_at FROM password_resets WHERE status='pending' ORDER BY id")]
+    resets = [dict(id=r["id"], email=r["email"], status=r["status"], created=r["created_at"])
+              for r in c.execute("""SELECT id, email, status, created_at FROM password_resets
+                                    WHERE status IN ('pending','issued') ORDER BY id""")]
     books = [dict(id=r["id"], name=r["name"], contact=r["contact"], topics=r["topics"], note=r["note"], created=r["created_at"])
              for r in c.execute("SELECT id, name, contact, topics, note, created_at FROM bookings ORDER BY id DESC LIMIT 100")]
     return {"ok": True, "applications": apps, "resets": resets, "bookings": books,

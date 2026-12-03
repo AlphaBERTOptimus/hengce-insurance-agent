@@ -47,6 +47,7 @@ class Ops(unittest.TestCase):
         env = dict(os.environ, HENGCE_DB=str(cls.tmp / "users.db"), HENGCE_PORT=str(cls.port),
                    HENGCE_LLM="off", HENGCE_ADMIN_EMAILS="admin@test.local")
         env.pop("PORT", None); env.pop("ZHIPU_API_KEY", None); env.pop("OPENAI_API_KEY", None)
+        env.pop("RESEND_API_KEY", None); env.pop("HENGCE_MAIL_FROM", None); env.pop("HENGCE_MAIL_API_URL", None)
         cls.proc = subprocess.Popen([sys.executable, str(ROOT / "server.py")], env=env, cwd=ROOT,
                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         cls.base = f"http://127.0.0.1:{cls.port}"
@@ -78,10 +79,14 @@ class Ops(unittest.TestCase):
         self.assertIn('data-q="中英人寿爱守护C款重大疾病保险的保障计划是什么？"', html)
         login = urllib.request.urlopen(self.base + "/login", timeout=10).read().decode()
         self.assertIn('href="/forgot"', login)
-        self.assertEqual(urllib.request.urlopen(self.base + "/forgot", timeout=10).status, 200)
+        self.assertIn('id="book-cap"', html)
+        self.assertIn("captcha_answer", html)
+        forgot = urllib.request.urlopen(self.base + "/forgot", timeout=10).read().decode()
+        self.assertIn("如果没有收到邮件", forgot)
+        self.assertNotIn("目前不能发信", forgot)
 
     def test_booking_is_stored_for_admin_only(self):
-        code, d = self.anon.call("/api/book", {"name": "王女士", "contact": "13800000000", "topics": ["家庭缺口测算"], "note": "有房贷"})
+        code, d = self.anon.call("/api/book", stamp(self.base, {"name": "王女士", "contact": "13800000000", "topics": ["家庭缺口测算"], "note": "有房贷"}))
         self.assertEqual(code, 200, d)
         self.assertNotIn("gmail", json.dumps(d))
         code, inbox = self.user.call("/api/admin/inbox")
