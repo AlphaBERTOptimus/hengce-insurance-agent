@@ -1,0 +1,286 @@
+"""专业版全市场产品：本地验收测试。  python3 tests/test_pro_market.py
+
+- 正式目录库 kb/catalog.db：只有现有 30 款，全部属于免费版范围，没有测试样例、没有虚构数量。
+- 临时副本里加入一款「测试样例」（虚构文本，只专业版可见），起本地服务（只监听 127.0.0.1），
+  证明：免费账号问不到、专业账号问得到；专业版「责任免除 / 给付比例」入口免费账号 403。
+- 抽 4 款产品问责任免除、给付比例，命中要点文件段落。
+- 页面和回答里没有禁用词。
+"""
+import http.cookiejar
+import json
+import os
+import shutil
+import socket
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+from hengce_core import catalog as cat  # noqa: E402
+
+BANNED = ("工小财", "工商银行", "ICBC", "icbc", "工行", "\u9ec4\u6e58\u5f71")  # 最后一个是本人姓名，不在代码里写明文
+SAMPLE = "【测试样例】星河演示专业版测试重疾险"
+# (产品编号, 产品名, 责任免除问题, 给付比例问题)
+PICKS = [
+    ("HC-F30-01", "中英人寿爱守护C款重大疾病保险"),
+    ("HC-F30-10", "中意一生容安重大疾病保险"),
+    ("HC-F30-20", "中信保诚附加「优悦长伴」长期医疗保险A款（费率可调）"),
+    ("HC-F30-27", "同方全球「臻世宝2026」互联网终身寿险"),
+]
+
+
+def free_port():
+    s = socket.socket(); s.bind(("127.0.0.1", 0)); p = s.getsockname()[1]; s.close(); return p
+
+
+class Client:
+    def __init__(self, base):
+        self.base = base
+        self.op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+
+    def call(self, path, body=None):
+        req = urllib.request.Request(self.base + path, data=json.dumps(body).encode() if body is not None else None,
+                                     headers={"Content-Type": "application/json"} if body is not None else {})
+        try:
+            with self.op.open(req, timeout=30) as r:
+                raw = r.read().decode("utf-8"); code = r.status
+        except urllib.error.HTTPError as e:
+            raw = e.read().decode("utf-8"); code = e.code
+        try:
+            return code, json.loads(raw)
+        except json.JSONDecodeError:
+            return code, raw
+
+
+class RealCatalog(unittest.TestCase):
+    def test_catalog_is_the_30(self):
+        c = cat.connect(ROOT / "kb" / "catalog.db")
+        s = cat.stats(c)
+        self.assertEqual(s["catalog_products"], 30)
+        self.assertEqual(s["kb_products"], 30)
+        self.assertEqual(s["free_tier_products"], 30)
+        self.assertEqual(s["test_products"], 0)
+        self.assertEqual(s["exclusion_in_kb"], 30)
+        self.assertEqual(s["ratio_in_kb"], 27)
+        cols = [r[1] for r in c.execute("PRAGMA table_info(products)")]
+        for col in cat.CATALOG_COLUMNS + ("free_tier", "kb_status", "exclusion_status", "ratio_status"):
+            self.assertIn(col, cols)
+        self.assertEqual(len(cat.allowed_ids(c, "free")), 30)
+        self.assertEqual(len(cat.allowed_ids(c, "pro")), 30)
+
+
+class Tiers(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = Path(tempfile.mkdtemp(prefix="hengce-pro-test-"))
+        cls.catalog = cls.tmp / "catalog.db"
+        src = cat.connect(ROOT / "kb" / "catalog.db")
+        dst = sqlite3.connect(cls.catalog); src.backup(dst); dst.close(); src.close()
+        out = subprocess.run([sys.executable, str(ROOT / "tools" / "ingest.py"), "--catalog", str(cls.catalog),
+                              "--insurer", "测试样例保险公司（虚构）", "--name", SAMPLE, "--category", "重疾",
+                              "--source", "测试样例（虚构）", "--clause", str(ROOT / "tests" / "fixtures" / "test-sample-pro-only.md"),
+                              "--test-sample"], capture_output=True, text=True)
+        assert out.returncode == 0, out.stderr
+        cls.users = cls.tmp / "users.db"
+        cls.port = free_port()
+        env = dict(os.environ, HENGCE_CATALOG=str(cls.catalog), HENGCE_DB=str(cls.users), HENGCE_PORT=str(cls.port),
+                   HENGCE_LLM="off", HENGCE_ADMIN_EMAILS="admin@test.local")
+        env.pop("ZHIPU_API_KEY", None); env.pop("OPENAI_API_KEY", None)
+        cls.log = open(cls.tmp / "server.log", "w")
+        cls.proc = subprocess.Popen([sys.executable, str(ROOT / "server.py")], env=env, stdout=cls.log, stderr=subprocess.STDOUT)
+        cls.base = f"http://127.0.0.1:{cls.port}"
+        for _ in range(100):
+            try:
+                urllib.request.urlopen(cls.base + "/api/me", timeout=1); break
+            except Exception:
+                time.sleep(0.1)
+        cls.free, cls.pro = Client(cls.base), Client(cls.base)
+        assert cls.free.call("/api/register", {"email": "free@test.local", "password": "Test-free-123"})[0] == 200
+        assert cls.pro.call("/api/register", {"email": "pro@test.local", "password": "Test-pro-1234"})[0] == 200
+        subprocess.run([sys.executable, str(ROOT / "tools" / "set_plan.py"), "--email", "pro@test.local", "--plan", "pro",
+                        "--months", "1", "--db", str(cls.users)], check=True, capture_output=True)
+        cls.seen = []
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.proc.terminate(); cls.proc.wait(5); cls.log.close()
+        if os.environ.get("KEEP_LOG"):
+            print((cls.tmp / "server.log").read_text())
+        for text in cls.seen:
+            for bad in BANNED:
+                assert bad not in text, f"回答里出现禁用词 {bad}"
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def ask(self, client, q):
+        code, d = client.call("/api/chat", {"question": q})
+        self.seen.append(json.dumps(d, ensure_ascii=False))
+        self.assertEqual(code, 200, d)
+        return d
+
+    def test_listens_only_on_loopback(self):
+        out = subprocess.run(["ss", "-ltnH", f"sport = :{self.port}"], capture_output=True, text=True).stdout
+        self.assertIn(f"127.0.0.1:{self.port}", out)
+        self.assertNotIn(f"0.0.0.0:{self.port}", out)
+
+    def test_meta_is_self_service_real_30(self):
+        code, d = self.free.call("/api/meta")
+        self.assertEqual(code, 200, d)
+        self.assertTrue(d["ok"])
+        self.assertEqual(d["site"], "self-service")
+        self.assertEqual(d["catalog"], "real")
+        self.assertIs(d["fictional"], False)
+        self.assertEqual(d["product_count"], 30)
+        self.assertEqual(d["catalog_products"], 30)
+        self.assertEqual(d["kb_products"], 30)
+        self.assertNotEqual(d["product_count"], 27)
+        self.assertIn("自助网站", d["note"])
+        self.assertIn("不是旧演示的 27 款虚构产品", d["note"])
+        self.assertEqual(d["benefit_products"], ["HC-F30-07", "HC-F30-15"])
+
+    def test_plans_and_limits(self):
+        _, f = self.free.call("/api/me"); _, p = self.pro.call("/api/me")
+        self.assertEqual((f["plan"], f["daily_limit"], f["trial_days_left"], f["pro_fields"]), ("free", 30, 7, False))
+        self.assertEqual((p["plan"], p["daily_limit"], p["pro_fields"]), ("pro", 2000, True))
+        self.assertEqual(f["product_count"], 30)
+        self.assertEqual(p["product_count"], 31)  # 30 款 + 临时测试样例
+
+    def test_product_lists(self):
+        _, f = self.free.call("/api/products"); _, p = self.pro.call("/api/products")
+        fn = {x["name"] for x in f["products"]}; pn = {x["name"] for x in p["products"]}
+        self.assertEqual(len(fn), 30); self.assertNotIn(SAMPLE, fn)
+        self.assertIn(SAMPLE, pn); self.assertTrue(fn < pn)
+
+    def test_pro_only_sample(self):
+        q = SAMPLE + "的责任免除是什么？"
+        d = self.ask(self.free, q)
+        self.assertNotEqual(d["product"], SAMPLE)
+        self.assertFalse(any(x["product"] == SAMPLE for x in d["passages"]))
+        self.assertFalse(any("测试样例文本" in x["excerpt"] for x in d["passages"]))
+        d = self.ask(self.pro, q)
+        self.assertEqual(d["product"], SAMPLE)
+        self.assertIn("测试样例文本", d["passages"][0]["excerpt"])
+        self.assertEqual(d["passages"][0]["section"], "2.2 责任免除")
+        d = self.ask(self.pro, SAMPLE + "轻症的给付比例是多少？")
+        self.assertEqual(d["passages"][0]["section"], "2.3 给付比例")
+
+    def test_pro_fields_entry(self):
+        code, d = self.free.call("/api/pro/fields")
+        self.assertEqual(code, 403); self.assertEqual(d["error"], "pro_only")
+        code, d = self.free.call("/api/pro/fields?product_id=HC-F30-01")
+        self.assertEqual(code, 403)
+        code, d = self.pro.call("/api/pro/fields")
+        self.assertEqual(code, 200); self.assertEqual(len(d["products"]), 31)
+        for pid, name in PICKS:
+            code, d = self.pro.call("/api/pro/fields?product_id=" + pid)
+            self.seen.append(json.dumps(d, ensure_ascii=False))
+            self.assertEqual(code, 200)
+            self.assertEqual(d["product"]["name"], name)
+            self.assertTrue(d["exclusion"] and d["ratio"], pid)
+            self.assertTrue(all(x["source"] and x["url"].startswith("https://") for x in d["exclusion"] + d["ratio"]))
+
+    def test_pro_compare(self):
+        a, b, c = PICKS[0][0], PICKS[1][0], PICKS[2][0]
+        # 免费版：直接调接口被拒，工作台标签也不对免费版开放
+        for qs in (f"?ids={a},{b}", "", "?ids=HC-F30-01"):
+            code, d = self.free.call("/api/pro/compare" + qs)
+            self.assertEqual(code, 403, qs); self.assertEqual(d["error"], "pro_only")
+        _, p0 = self.pro.call("/api/me")
+        # 专业版选 2 款：并排返回，每列有保险公司和官方出处
+        code, d = self.pro.call(f"/api/pro/compare?ids={a},{b}")
+        self.seen.append(json.dumps(d, ensure_ascii=False))
+        self.assertEqual(code, 200, d)
+        self.assertEqual([x["product"]["name"] for x in d["columns"]], [PICKS[0][1], PICKS[1][1]])
+        for col in d["columns"]:
+            self.assertTrue(col["product"]["insurer"])
+            self.assertTrue(col["exclusion"] and col["ratio"])
+            for it in col["exclusion"] + col["ratio"]:
+                self.assertTrue(it["source"] and it["url"].startswith("https://"))
+            fields_text = (ROOT / "kb" / "fields" / f"{col['product']['id']}-fields.md").read_text(encoding="utf-8").replace("\n", "")
+            self.assertIn(col["exclusion"][0]["text"][:15].replace("\n", ""), fields_text)  # 要点来自入库文件
+        # 3 款可以，要点和单款入口一致
+        code, d3 = self.pro.call(f"/api/pro/compare?ids={a},{b},{c}")
+        self.assertEqual(code, 200); self.assertEqual(len(d3["columns"]), 3)
+        _, one = self.pro.call(f"/api/pro/fields?product_id={a}")
+        self.assertEqual(d3["columns"][0]["exclusion"], one["exclusion"])
+        self.assertEqual(d3["columns"][0]["ratio"], one["ratio"])
+        # 数量不对 / 重复 / 不存在
+        self.assertEqual(self.pro.call(f"/api/pro/compare?ids={a}")[0], 400)
+        self.assertEqual(self.pro.call(f"/api/pro/compare?ids={a},{a}")[0], 400)
+        self.assertEqual(self.pro.call(f"/api/pro/compare?ids={a},{b},{c},HC-F30-05")[0], 400)
+        self.assertEqual(self.pro.call(f"/api/pro/compare?ids={a},NOPE")[0], 404)
+        # 没有给付比例要点的产品：该格写明
+        code, d = self.pro.call(f"/api/pro/compare?ids=HC-F30-18,{a}")
+        self.assertEqual(code, 200)
+        col = d["columns"][0]
+        self.assertEqual(col["ratio"], [])
+        self.assertEqual(col["ratio_note"], "要点文件未提取到，以条款原文为准")
+        self.assertTrue(col["exclusion"] and col["exclusion_note"] == "")
+        # 对比不计入每天次数
+        _, p1 = self.pro.call("/api/me")
+        self.assertEqual(p0["used_today"], p1["used_today"])
+        self.assertEqual(p1["daily_limit"], 2000)
+
+    def test_compare_tab_only_in_pro_ui(self):
+        html = (ROOT / "web" / "app.html").read_text(encoding="utf-8")
+        self.assertIn('id="tab-cmp" class="hidden"', html)       # 默认隐藏
+        self.assertIn("toggle('hidden', !me.pro_fields)", html)  # 只对专业版显示
+        _, f = self.free.call("/api/me")
+        self.assertFalse(f["pro_fields"])
+
+    def test_exclusion_and_ratio_hit_fields(self):
+        report = []
+        for pid, name in PICKS:
+            text = (ROOT / "kb" / "fields" / f"{pid}-fields.md").read_text(encoding="utf-8")
+            for q, field in ((f"{name}哪些情况不赔？责任免除有哪些？", "责任免除"),
+                             (f"{name}的给付比例是多少？", "给付比例")):
+                d = self.ask(self.pro, q)
+                self.assertEqual(d["product"], name, q)
+                top = d["passages"][0]
+                self.assertEqual(top["field"], field, (q, top["section"]))
+                self.assertTrue(top["from_fields"], (q, top["section"]))
+                self.assertIn(top["excerpt"][:40].replace("\n", "")[:20], text.replace("\n", ""))
+                report.append(f"{pid} {field}：命中《{top['product']}》{top['doctype']}｜{top['section']}（要点文件）")
+        print("\n" + "\n".join(report))
+
+    def test_free_still_answers_free30(self):
+        d = self.ask(self.free, "中英人寿爱守护C款重大疾病保险哪些情况不赔？")
+        self.assertEqual(d["product"], "中英人寿爱守护C款重大疾病保险")
+        self.assertEqual(d["passages"][0]["field"], "责任免除")
+
+    def test_z_new_insurer_auto_visible_to_pro_only(self):
+        """服务运行中再入库一款（仍是测试样例）：不用重启，专业版自动能查到，免费版仍是 30 款。"""
+        name2 = "【测试样例】二号演示产品（虚构）"
+        out = subprocess.run([sys.executable, str(ROOT / "tools" / "ingest.py"), "--catalog", str(self.catalog),
+                              "--insurer", "测试样例保险公司（虚构）", "--name", name2, "--category", "医疗",
+                              "--clause", str(ROOT / "tests" / "fixtures" / "test-sample-pro-only.md"), "--test-sample"],
+                             capture_output=True, text=True)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        _, f = self.free.call("/api/me"); _, p = self.pro.call("/api/me")
+        self.assertEqual(f["product_count"], 30)
+        self.assertEqual(p["product_count"], 32)
+        d = self.ask(self.pro, name2 + "的给付比例是多少？")
+        self.assertEqual(d["product"], name2)
+        d = self.ask(self.free, name2 + "的给付比例是多少？")
+        self.assertNotEqual(d["product"], name2)
+
+    def test_pages_have_no_banned_words(self):
+        for page in ("/", "/login", "/app"):
+            req = urllib.request.Request(self.base + page)
+            body = self.pro.op.open(req, timeout=10).read().decode("utf-8")
+            for bad in BANNED:
+                self.assertNotIn(bad, body, page)
+        for f in (ROOT / "web").glob("*.html"):
+            t = f.read_text(encoding="utf-8")
+            for bad in BANNED:
+                self.assertNotIn(bad, t, f.name)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

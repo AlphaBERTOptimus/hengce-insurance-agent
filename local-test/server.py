@@ -1,8 +1,12 @@
-"""衡策 · 本地测试版网站（只用 Python 标准库，Windows / macOS / Linux 均可直接运行）。
+"""衡策 · 专业版「全市场保险产品」本地开发版（只用 Python 标准库）。
 
-启动：python server.py      然后浏览器打开 http://127.0.0.1:8765
+与测试站的区别：产品目录和正文知识库改为自建 SQLite 库 kb/catalog.db（hengce_core/catalog.py），
+免费版只检索 free_tier=1 的 30 款，专业版检索库里全部已入库产品；专业版另有「责任免除 / 给付比例」要点入口。
+
+
+启动：python server.py      本机没有 PORT 时打开 http://127.0.0.1:8765
 配置：config.local.ini（管理员邮箱、可选的模型密钥），或同名环境变量。
-只监听本机 127.0.0.1，不对外暴露。
+Render 注入 PORT 时监听 0.0.0.0 和该端口；本机开发不设 PORT，仍只监听 127.0.0.1。
 """
 from __future__ import annotations
 
@@ -28,15 +32,20 @@ from urllib.parse import parse_qs, urlparse
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
+from hengce_core import catalog as catmod  # noqa: E402
 from hengce_core import gap as gapmod  # noqa: E402
-from hengce_core.rag import KnowledgeIndex, question_type  # noqa: E402
+from hengce_core import benefit as benmod  # noqa: E402
+from hengce_core import market_data as datamod  # noqa: E402
+from hengce_core import workbench as wb  # noqa: E402
+from hengce_core.rag import KnowledgeIndex, asked_fields, question_type  # noqa: E402
 
 CST = timezone(timedelta(hours=8))  # 北京时间（固定偏移，Windows 无需 tzdata）
 TRIAL_DAYS = 7
 PLANS = {
     "free": {"label": "免费试用", "daily": 30},
-    "pro": {"label": "专业版", "daily": 300},
+    "pro": {"label": "专业版", "daily": 2000},  # 2026-12-03 湘影确认每天 2000 次
 }
+PRO_PRICE = {"month": 2299, "year": 22990}  # 元
 SESSION_DAYS = 14
 BANNED = (("工小财", "衡策"), ("中国工商银行", "某国有大行"), ("工商银行", "某国有大行"), ("工行", "某国有大行"), ("ICBC", "某国有大行"), ("icbc", "某国有大行"))
 
@@ -59,18 +68,67 @@ def load_config() -> dict:
         "llm_key": "" if get("llm", "enabled", "HENGCE_LLM", "on").lower() in ("off", "0", "false", "no") else llm_key,
         "llm_base": base.rstrip("/"),
         "llm_model": get("llm", "model", "LLM_MODEL", "glm-5.3-flash"),
-        "port": int(os.environ.get("PORT") or get("server", "port", "HENGCE_PORT", "8765")),
-        "host": (os.environ.get("HENGCE_HOST") or ("0.0.0.0" if os.environ.get("PORT") else "127.0.0.1")).strip(),
+        # Render 注入 PORT。有 PORT 时监听 0.0.0.0:$PORT；本机不设 PORT 时仍用 HENGCE_PORT，只听 127.0.0.1。
+        "port": int((os.environ.get("PORT") or "").strip() or get("server", "port", "HENGCE_PORT", "8765")),
+        "host": (os.environ.get("HENGCE_HOST") or ("0.0.0.0" if (os.environ.get("PORT") or "").strip() else "127.0.0.1")).strip(),
         "db": get("server", "db", "HENGCE_DB", str(ROOT / "data" / "hengce.db")),
+        "catalog": get("server", "catalog", "HENGCE_CATALOG", str(ROOT / "kb" / "catalog.db")),
     }
 
 
 CFG = load_config()
-KB = KnowledgeIndex(ROOT / "kb" / "md")
-MANIFEST = json.loads((ROOT / "kb" / "manifest.json").read_text(encoding="utf-8"))
-PRODUCTS = {m["product_name"]: m for m in MANIFEST}
-FREE_PRODUCTS = set(PRODUCTS)  # 免费版：只开放这 30 款
 WEB = ROOT / "web"
+
+
+class Catalog:
+    """目录库 + 检索索引。入库命令改动目录后（meta.version 变化），下一次请求自动重新加载。"""
+
+    def __init__(self, path: str):
+        self.path = path
+        self._lock = threading.Lock()
+        self._ver = None
+        self._conn = catmod.connect(path)  # 只在 self._lock 内使用
+        self.reload()
+
+    def reload(self):
+        with self._lock:
+            ver = catmod.version(self._conn)
+            if ver == self._ver:
+                return
+            self.index = KnowledgeIndex.from_catalog(self._conn)
+            self.rows = {r["product_id"]: dict(r) for r in self._conn.execute("SELECT * FROM products ORDER BY product_id")}
+            self.by_name = {r["product_name"]: r for r in self.rows.values()}
+            self.ids = {plan: catmod.allowed_ids(self._conn, plan) for plan in ("free", "pro")}
+            self.stats = catmod.stats(self._conn)
+            self._ver = ver
+
+    def allowed_names(self, plan: str) -> set[str]:
+        self.reload()
+        key = "pro" if plan == "pro" else "free"  # 两条路径：free 只看 free_tier=1；pro 看全部已入库
+        return {self.rows[i]["product_name"] for i in self.ids[key]}
+
+    def fields(self, pid: str) -> list:
+        with self._lock:
+            return [dict(r) for r in self._conn.execute(
+                "SELECT doctype, section, body, field FROM passages WHERE product_id=? AND is_field=1 ORDER BY id", (pid,))]
+
+
+CAT = Catalog(CFG["catalog"])
+
+MISSING_NOTE = "要点文件未提取到，以条款原文为准"
+BENEFIT = benmod.load()  # 从官方说明书还原并自检通过的现金价值表（kb/benefit/*.json）
+PRO_ONLY_MSG = "这是专业版功能，免费版暂不提供。"
+
+
+def field_groups(pid: str, m) -> dict:
+    """某款产品已入库的「责任免除」「给付比例」要点，每条附出处和官方链接。"""
+    groups = {"责任免除": [], "给付比例": []}
+    for r in CAT.fields(pid):
+        if r["field"] in groups:
+            url = m["manual_url"] if r["doctype"] == "产品说明书" else m["clause_url"]
+            groups[r["field"]].append({"doctype": r["doctype"], "section": r["section"], "text": clean(r["body"]),
+                                       "source": f"{m['insurer']}《{m['product_name']}》{r['doctype']}", "url": url})
+    return groups
 
 # ---------------------------------------------------------------- db
 
@@ -101,7 +159,7 @@ CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY, ts TEXT NOT NULL, day 
   kind TEXT NOT NULL, name TEXT NOT NULL, detail TEXT);
 CREATE INDEX IF NOT EXISTS events_day ON events(day);
 CREATE TABLE IF NOT EXISTS payments(id INTEGER PRIMARY KEY, user_id INTEGER, amount_cny INTEGER NOT NULL, period TEXT, ts TEXT NOT NULL);
-"""
+""" + wb.SCHEMA
 
 
 def now() -> datetime:
@@ -229,11 +287,11 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = urlparse(self.path).path.rstrip("/") or "/"
+        if path == "/api/meta":
+            return self.meta()
         u = self.user()
         vid = self.visitor()
         uid = u["id"] if u else None
-        if path == "/api/meta":
-            return self.json(200, {"ok": True, "name": "衡策", "product_count": len(PRODUCTS)})
         if path == "/":
             event(vid, uid, "page", "首页介绍")
             return self.page("index.html")
@@ -257,9 +315,21 @@ class Handler(BaseHTTPRequestHandler):
             if not u:
                 return self.json(401, {"ok": False, "error": "login_required", "message": "请先登录。"})
             allowed = self.allowed(u)
-            items = [{"name": m["product_name"], "insurer": m["insurer"], "category": m["category"], "id": m["product_id"]}
-                     for m in MANIFEST if m["product_name"] in allowed]
+            items = [{"name": m["product_name"], "insurer": m["insurer"], "category": m["category"], "id": m["product_id"],
+                      "exclusion": m["exclusion_status"], "ratio": m["ratio_status"]}
+                     for m in CAT.rows.values() if m["product_name"] in allowed]
             return self.json(200, {"ok": True, "products": items})
+        if path == "/api/pro/fields":
+            return self.pro_fields(u)
+        if path == "/api/pro/compare":
+            return self.pro_compare(u)
+        if path.startswith("/s/"):
+            return self.share_page(path[3:])
+        if path in PRO_GET:
+            pu = self.pro_user()
+            if not pu:
+                return
+            return getattr(self, PRO_GET[path])(pu)
         if path == "/api/admin/stats":
             if not u:
                 return self.json(401, {"ok": False, "error": "login_required"})
@@ -282,10 +352,33 @@ class Handler(BaseHTTPRequestHandler):
         data = self.body()
         routes = {"/api/register": self.register, "/api/login": self.login, "/api/logout": self.logout,
                   "/api/track": self.track, "/api/chat": self.chat, "/api/advisor-gap": self.advisor_gap}
+        if path in PRO_POST:
+            pu = self.pro_user()
+            if not pu:
+                return
+            return getattr(self, PRO_POST[path])(pu, data)
         fn = routes.get(path)
         if not fn:
             return self.json(404, {"ok": False, "message": "接口不存在"})
         return fn(data)
+
+    def meta(self):
+        """健康检查。标明这是自助站、真实在售产品，不是旧演示里的 27 款虚构产品。"""
+        st = CAT.stats
+        n = st["free_tier_products"]
+        return self.json(200, {
+            "ok": True,
+            "name": "衡策",
+            "site": "self-service",
+            "edition": "professional",
+            "catalog": "real",
+            "fictional": False,
+            "product_count": n,
+            "catalog_products": st["catalog_products"],
+            "kb_products": st["kb_products"],
+            "benefit_products": sorted(BENEFIT),
+            "note": f"自助网站，知识库为真实在售产品（免费档 {n} 款），不是旧演示的 27 款虚构产品。",
+        })
 
     # ---- account
     def me(self, u) -> dict:
@@ -305,10 +398,17 @@ class Handler(BaseHTTPRequestHandler):
         return {"plan": plan, "plan_label": PLANS[plan]["label"], "trial_ends": trial_ends.strftime("%Y-%m-%d %H:%M"),
                 "trial_days_left": int(left_days + 0.999) if not expired else 0, "trial_expired": expired,
                 "used_today": used, "daily_limit": PLANS[plan]["daily"],
-                "product_count": len(self.allowed(u))}
+                "product_count": len(self.allowed(u)), "pro_fields": plan == "pro", "pro_tools": plan == "pro"}
+
+    @staticmethod
+    def plan_of(u) -> str:
+        """有效档位：专业版且未过期才算 pro，其余一律按免费版范围。"""
+        if u and u["plan"] == "pro" and not (u["plan_until"] and u["plan_until"] < now().isoformat()):
+            return "pro"
+        return "free"
 
     def allowed(self, u) -> set[str]:
-        return set(PRODUCTS) if (u and u["plan"] == "pro") else FREE_PRODUCTS
+        return CAT.allowed_names(self.plan_of(u))
 
     def start_session(self, user_id: int) -> list[tuple[str, str]]:
         token = secrets.token_urlsafe(32)
@@ -391,17 +491,20 @@ class Handler(BaseHTTPRequestHandler):
         if not u:
             return
         allowed = self.allowed(u)
-        res = KB.search(q, top_k=4, allowed=allowed)
+        res = CAT.index.search(q, top_k=4, allowed=allowed)
         hits = res["hits"]
         passages = []
         for i, (score, p) in enumerate(hits, 1):
-            m = PRODUCTS.get(p.product, {})
+            m = CAT.by_name.get(p.product, {})
             url = m.get("manual_url") if p.doctype == "产品说明书" else m.get("clause_url")
             passages.append({"n": i, "product": p.product, "insurer": m.get("insurer", ""), "doctype": p.doctype,
-                             "section": p.section, "excerpt": clean(p.excerpt(700)), "url": url or "", "score": round(score, 2)})
+                             "section": p.section, "field": p.field, "from_fields": p.is_field,
+                             "excerpt": clean(p.excerpt(700)), "url": url or "", "score": round(score, 2)})
         notes = []
         if not res["product"]:
-            notes.append(f"没有识别到具体产品名称。{PLANS[u['plan']]['label']}可查询 {len(allowed)} 款产品，可在左侧列表点选产品名后再问。")
+            notes.append(f"没有识别到具体产品名称。{PLANS[self.plan_of(u)]['label']}可查询 {len(allowed)} 款产品，可在左侧列表点选产品名后再问。")
+        if self.plan_of(u) == "free" and asked_fields(q):
+            notes.append("专业版工作台另有「责任免除 / 给付比例」要点入口，按产品整理并附出处。")
         answer = llm_answer(q, hits) if hits else None
         mode = "llm" if answer else "excerpt"
         if not hits:
@@ -415,6 +518,212 @@ class Handler(BaseHTTPRequestHandler):
                                "passages": passages, "notes": notes, "used_today": st["used_today"],
                                "daily_limit": st["daily_limit"],
                                "disclaimer": "内容摘自保险公司公开披露的条款与产品说明书，仅供查询参考，不构成投保建议，以保险合同条款为准。"})
+
+    def pro_fields(self, u):
+        """专业版专用：按产品返回整理好的「责任免除」「给付比例」要点和出处。免费版不提供这个入口。
+        只是查看已整理的要点，不计入每日问答 / 测算次数。"""
+        if not u:
+            return self.json(401, {"ok": False, "error": "login_required", "message": "请先登录。"})
+        if self.plan_of(u) != "pro":
+            return self.json(403, {"ok": False, "error": "pro_only", "message": "「责任免除 / 给付比例」要点是专业版功能。"})
+        q = parse_qs(urlparse(self.path).query)
+        pid = (q.get("product_id") or [""])[0]
+        allowed = self.allowed(u)
+        if not pid:
+            items = [{"id": m["product_id"], "name": m["product_name"], "insurer": m["insurer"], "category": m["category"],
+                      "exclusion": m["exclusion_status"], "ratio": m["ratio_status"]}
+                     for m in CAT.rows.values() if m["product_name"] in allowed]
+            return self.json(200, {"ok": True, "products": items})
+        m = CAT.rows.get(pid)
+        if not m or m["product_name"] not in allowed:
+            return self.json(404, {"ok": False, "message": "没有这款产品，或它还没有入库。"})
+        groups = field_groups(pid, m)
+        event(self.visitor(), u["id"], "feature", "专业版要点", m["product_name"][:40])
+        return self.json(200, {"ok": True, "product": {"id": pid, "name": m["product_name"], "insurer": m["insurer"],
+                                                         "category": m["category"], "filing_no": m["filing_no"],
+                                                         "exclusion_status": m["exclusion_status"], "ratio_status": m["ratio_status"]},
+                               "exclusion": groups["责任免除"], "ratio": groups["给付比例"],
+                               "disclaimer": "要点摘自保险公司公开披露的产品说明书 / 保险条款，仅供查询参考，以保险合同条款为准。"})
+
+    def pro_compare(self, u):
+        """专业版专用：选 2~3 款已入库产品，并排返回各自的「责任免除」「给付比例」要点、保险公司和官方出处。
+        要点全部来自已入库的要点文件，不生成、不改写；没有的项如实标注。
+        和 /api/pro/fields 一致，只是查看，不计入每日问答 / 测算次数。"""
+        if not u:
+            return self.json(401, {"ok": False, "error": "login_required", "message": "请先登录。"})
+        if self.plan_of(u) != "pro":
+            return self.json(403, {"ok": False, "error": "pro_only", "message": "「产品对比」是专业版功能。"})
+        q = parse_qs(urlparse(self.path).query)
+        ids = []
+        for part in ",".join(q.get("ids") or []).split(","):
+            part = part.strip()
+            if part and part not in ids:
+                ids.append(part)
+        if not 2 <= len(ids) <= 3:
+            return self.json(400, {"ok": False, "error": "bad_count", "message": "请选择 2 到 3 款不同的产品进行对比。"})
+        allowed = self.allowed(u)
+        cols = []
+        for pid in ids:
+            m = CAT.rows.get(pid)
+            if not m or m["product_name"] not in allowed:
+                return self.json(404, {"ok": False, "message": "有产品不存在，或还没有入库。"})
+            g = field_groups(pid, m)
+            cols.append({"product": {"id": pid, "name": m["product_name"], "insurer": m["insurer"], "category": m["category"],
+                                     "filing_no": m["filing_no"], "clause_url": m["clause_url"], "manual_url": m["manual_url"],
+                                     "exclusion_status": m["exclusion_status"], "ratio_status": m["ratio_status"]},
+                         "exclusion": g["责任免除"], "ratio": g["给付比例"],
+                         "exclusion_note": "" if g["责任免除"] else MISSING_NOTE,
+                         "ratio_note": "" if g["给付比例"] else MISSING_NOTE,
+                         "benefit": benmod.summary(BENEFIT, pid),
+                         "benefit_note": "" if pid in BENEFIT else "尚未收录：没有可用的年度现金价值表（说明书利益演示在已入库文本中列错位，不能可靠还原），不显示利益数字。"})
+        event(self.visitor(), u["id"], "feature", "专业版产品对比", " | ".join(c["product"]["name"][:20] for c in cols))
+        conds = {(c["benefit"]["condition"]["age"], c["benefit"]["condition"]["gender"], c["benefit"]["condition"]["pay_years"])
+                 for c in cols if c["benefit"]}
+        with_b = sum(1 for c in cols if c["benefit"])
+        bnote = ("所选产品都没有可用的现金价值表，利益指标尚未收录。" if not with_b else
+                 "利益指标为各产品说明书示例条件下的数据；" + ("示例年龄、性别、交费期相同，内部收益率可并排参考（保额、保费不同不影响收益率）。"
+                                         if len(conds) == 1 and with_b > 1 else "只有部分产品有数据，或示例条件不同，不能直接横比。"))
+        return self.json(200, {"ok": True, "columns": cols, "benefit_same_condition": len(conds) == 1 and with_b == len(cols),
+                               "benefit_note": bnote, "benefit_defs": [benmod.IRR_DEF, benmod.GOLD_DEF],
+                               "disclaimer": "要点摘自保险公司公开披露的产品说明书 / 保险条款，仅供查询参考，不构成投保建议，以保险合同条款为准。"
+                                             "利益指标为本工具按说明书现金价值计算，仅供查询参考。"})
+
+    # ---- 专业版：利益演示 / 数据 / 获客（全部 pro 专用，免费版 403）
+    def pro_user(self):
+        u = self.user()
+        if not u:
+            self.json(401, {"ok": False, "error": "login_required", "message": "请先登录。"})
+            return None
+        if self.plan_of(u) != "pro":
+            self.json(403, {"ok": False, "error": "pro_only", "message": PRO_ONLY_MSG})
+            return None
+        return u
+
+    def benefit_products(self, u):
+        allowed = self.allowed(u)
+        items = []
+        for m in CAT.rows.values():
+            if m["product_name"] not in allowed:
+                continue
+            doc = BENEFIT.get(m["product_id"])
+            items.append({"id": m["product_id"], "name": m["product_name"], "insurer": m["insurer"], "category": m["category"],
+                          "status": "已收录（说明书示例）" if doc else "尚未收录",
+                          "condition": doc["condition"] if doc else None,
+                          "condition_text": benmod.condition_text(doc["condition"]) if doc else ""})
+        return self.json(200, {"ok": True, "products": items, "collected": sum(1 for i in items if i["condition"]),
+                               "missing_note": "尚未收录的产品：已入库的说明书文本里利益演示表格列错位，不能当现金价值表用；"
+                                               "需要保险公司官方现金价值表或计划书后才能演示。", "disclaimer": benmod.DISCLAIMER})
+
+    def _benefit_args(self, d):
+        try:
+            age, pay = int(d.get("age")), int(d.get("pay_years"))
+        except (TypeError, ValueError):
+            return None, "请填写年龄和缴费期（整数）。"
+        gender = d.get("gender")
+        if gender not in ("男", "女"):
+            return None, "请选择性别。"
+        if not (0 <= age <= 80) or not (1 <= pay <= 30):
+            return None, "年龄 0–80 岁，缴费期 1–30 年。"
+        return (age, gender, pay), ""
+
+    def benefit_demo(self, u, d):
+        pid = str(d.get("product_id", ""))
+        m = CAT.rows.get(pid)
+        if not m or m["product_name"] not in self.allowed(u):
+            return self.json(404, {"ok": False, "message": "没有这款产品，或它还没有入库。"})
+        args, err = self._benefit_args(d)
+        if not args:
+            return self.json(400, {"ok": False, "message": err})
+        res = benmod.demo(BENEFIT, pid, *args)
+        if not res["ok"]:
+            return self.json(200, {**res, "product_name": m["product_name"], "disclaimer": benmod.DISCLAIMER})
+        if not self.gate("benefit"):
+            return
+        event(self.visitor(), u["id"], "feature", "利益演示", m["product_name"][:40])
+        return self.json(200, res)
+
+    def plan_save(self, u, d):
+        pid = str(d.get("product_id", ""))
+        args, err = self._benefit_args(d)
+        if not args:
+            return self.json(400, {"ok": False, "message": err})
+        m = CAT.rows.get(pid)
+        if not m or m["product_name"] not in self.allowed(u):
+            return self.json(404, {"ok": False, "message": "没有这款产品，或它还没有入库。"})
+        res = benmod.demo(BENEFIT, pid, *args)
+        if not res["ok"]:
+            return self.json(400, {"ok": False, "message": "只能把已收录现金价值表的演示存成计划书。" + res["message"]})
+        with _write_lock:
+            plan_id = wb.save_plan(db(), u["id"], res, str(d.get("title", "")), d.get("client_id"), now().isoformat(timespec="seconds"))
+        return self.json(200, {"ok": True, "id": plan_id})
+
+    def plan_list(self, u):
+        return self.json(200, {"ok": True, "plans": wb.list_plans(db(), u["id"])})
+
+    def _id(self, d, key="id"):
+        try:
+            return int(d.get(key))
+        except (TypeError, ValueError):
+            return None
+
+    def plan_delete(self, u, d):
+        ok = wb.delete_plan(db(), u["id"], self._id(d))
+        return self.json(200 if ok else 404, {"ok": ok})
+
+    def share_create(self, u, d):
+        with _write_lock:
+            tok = wb.share_plan(db(), u["id"], self._id(d, "plan_id"), now().isoformat(timespec="seconds"))
+        if not tok:
+            return self.json(404, {"ok": False, "message": "没有这份计划书。"})
+        return self.json(200, {"ok": True, "token": tok, "path": "/s/" + tok,
+                               "note": "链接由你自己复制发给客户，本工具不代发任何消息。当前为本机开发版，链接只在本机可打开。"})
+
+    def share_revoke(self, u, d):
+        ok = wb.revoke_share(db(), u["id"], self._id(d, "plan_id"))
+        return self.json(200 if ok else 404, {"ok": ok})
+
+    def share_page(self, token):
+        if not re.fullmatch(r"[A-Za-z0-9_-]{10,40}", token or ""):
+            return self.send(404, "链接不存在或已失效".encode("utf-8"), "text/plain; charset=utf-8")
+        with _write_lock:
+            sh = wb.open_share(db(), token)
+        owner = db().execute("SELECT * FROM users WHERE id=?", (sh["user_id"],)).fetchone() if sh else None
+        if not sh or self.plan_of(owner) != "pro":
+            return self.send(404, "链接不存在或已失效".encode("utf-8"), "text/plain; charset=utf-8")
+        return self.send(200, render_share(sh).encode("utf-8"), "text/html; charset=utf-8",
+                         [("Referrer-Policy", "no-referrer"), ("X-Robots-Tag", "noindex")])
+
+    def data_overview(self, u):
+        rate_links = sum(1 for m in CAT.rows.values() if (m.get("rate_url") or "").startswith("http"))
+        return self.json(200, {"ok": True, **datamod.overview(rate_links, len(CAT.rows))})
+
+    def client_list(self, u):
+        return self.json(200, {"ok": True, "clients": wb.list_clients(db(), u["id"]), "statuses": list(wb.CLIENT_STATUS)})
+
+    def client_save(self, u, d):
+        with _write_lock:
+            cid, err = wb.upsert_client(db(), u["id"], d, now().isoformat(timespec="seconds"))
+        return self.json(200 if cid else 400, {"ok": bool(cid), "id": cid, "message": err})
+
+    def client_delete(self, u, d):
+        ok = wb.delete_client(db(), u["id"], self._id(d))
+        return self.json(200 if ok else 404, {"ok": ok})
+
+    def need_list(self, u):
+        return self.json(200, {"ok": True, "needs": wb.list_needs(db(), u["id"]), "statuses": list(wb.NEED_STATUS),
+                               "categories": list(wb.CATEGORIES)})
+
+    def need_save(self, u, d):
+        with _write_lock:
+            nid, err = wb.upsert_need(db(), u["id"], d, now().isoformat(timespec="seconds"))
+        return self.json(200 if nid else 400, {"ok": bool(nid), "id": nid, "message": err})
+
+    def need_delete(self, u, d):
+        ok = wb.delete_need(db(), u["id"], self._id(d))
+        return self.json(200 if ok else 404, {"ok": ok})
+
+    def dashboard(self, u):
+        return self.json(200, {"ok": True, **wb.dashboard(db(), u["id"])})
 
     def advisor_gap(self, d):
         if not self.user():
@@ -452,7 +761,7 @@ class Handler(BaseHTTPRequestHandler):
         cat = {"life": "寿险", "annuity": "年金", "ci": "重疾", "medical": "医疗", "accident": "意外"}
         prods = {}
         for key, c in cat.items():
-            names = [m["product_name"] for m in MANIFEST if m["category"] == c and m["product_name"] in allowed][:3]
+            names = [m["product_name"] for m in CAT.rows.values() if m["category"] == c and m["product_name"] in allowed][:3]
             if names:
                 prods[key] = "产品库中同类产品（仅供查条款，不构成推荐）：" + "、".join(names)
         result = gapmod.calculate(slots, age=age)
@@ -464,6 +773,38 @@ class Handler(BaseHTTPRequestHandler):
         st = self.status(u)
         return self.json(200, {"ok": True, "result": result, "text": clean(text_out), "warnings": warnings,
                                "used_today": st["used_today"], "daily_limit": st["daily_limit"]})
+
+PRO_GET = {"/api/pro/benefit/products": "benefit_products", "/api/pro/plans": "plan_list", "/api/pro/data": "data_overview",
+           "/api/pro/clients": "client_list", "/api/pro/needs": "need_list", "/api/pro/dashboard": "dashboard"}
+PRO_POST = {"/api/pro/benefit": "benefit_demo", "/api/pro/plans": "plan_save", "/api/pro/plans/delete": "plan_delete",
+            "/api/pro/share": "share_create", "/api/pro/share/revoke": "share_revoke",
+            "/api/pro/clients": "client_save", "/api/pro/clients/delete": "client_delete",
+            "/api/pro/needs": "need_save", "/api/pro/needs/delete": "need_delete"}
+
+
+def render_share(sh: dict) -> str:
+    """分享出去的计划书只读页：只含保存时的演示快照、出处和免责声明，不含分享人的账号信息。"""
+    from html import escape as e
+    s = sh["snapshot"]
+    money = lambda v: f"{v:,}" if isinstance(v, (int, float)) else "—"
+    rows = "".join(f"<tr><td>{r['year']}</td><td>{r['age']}</td><td>{money(r['cum_premium'])}</td><td>{money(r['cash_value'])}</td>"
+                   f"<td>{'—' if r['irr'] is None else str(r['irr']) + '%'}</td><td>{'—' if r['gold'] is None else r['gold']}</td></tr>"
+                   for r in s["rows"])
+    src = s["source"]
+    return clean(f"""<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>{e(sh['title'])} · 衡策</title>
+<style>body{{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:860px;margin:24px auto;padding:0 16px;color:#1d2b24}}
+table{{width:100%;border-collapse:collapse;font-size:14px}}th,td{{border-bottom:1px solid #ddd;padding:6px;text-align:right}}th:first-child,td:first-child{{text-align:left}}
+.note{{font-size:13px;color:#5c6b63}}</style></head><body>
+<h2>{e(sh['title'])}</h2>
+<p><b>{e(s['product_name'])}</b> · {e(s['insurer'])}</p>
+<p>演示条件：{e(s['condition_text'])}（{e(s['scope'])}）</p>
+<table><thead><tr><th>保单年度</th><th>年末年龄</th><th>累计保费</th><th>现金价值</th><th>内部收益率</th><th>含金量</th></tr></thead><tbody>{rows}</tbody></table>
+<p class="note">{e(s['irr_def'])}<br>{e(s['gold_def'])}</p>
+<p class="note">出处：{e(s['insurer'])}《{e(s['product_name'])}》{e(src['doc'])}，第 {e('–'.join(str(x) for x in sorted(set(src['pages']))))} 页，
+<a href="{e(src['url'])}" rel="noopener noreferrer" target="_blank">保险公司官方原文</a>。</p>
+<p class="note">{e(s['disclaimer'])}</p>
+<p class="note">衡策 · Flora</p></body></html>""")
 
 # ---------------------------------------------------------------- admin
 
@@ -535,11 +876,15 @@ def main():
     host = CFG["host"]
     srv = ThreadingHTTPServer((host, port), Handler)
     print("=" * 56, flush=True)
-    print(f" 衡策 · 测试版已启动： http://{host}:{port}")
-    print(f" 知识库：{len(KB.products)} 款产品，{len(KB.passages)} 个条款段落")
+    st = CAT.stats
+    shown = "127.0.0.1" if host in ("0.0.0.0", "::") else host
+    print(f" 衡策 · 专业版（全市场产品）已启动： http://{shown}:{port}")
+    print(f" 目录 {st['catalog_products']} 款 / 已入库正文 {st['kb_products']} 款 / 免费版范围 {st['free_tier_products']} 款 / 段落 {st['passages']} 个"
+          + (f"（另有测试样例 {st['test_products']} 款）" if st["test_products"] else ""))
+    print(f" 责任免除要点 {st['exclusion_in_kb']} 款，给付比例要点 {st['ratio_in_kb']} 款")
     print(f" 回答模式：{'模型生成 + 原文出处' if CFG['llm_key'] else '直接展示检索到的原文段落（未配置模型密钥）'}")
     print(f" 管理员邮箱：{'已配置 ' + str(len(CFG['admins'])) + ' 个' if CFG['admins'] else '未配置（/admin 无人可进）'}")
-    print(" 关闭本窗口即可停止。" + ("只在本机可访问。" if host == "127.0.0.1" else "监听所有网卡，供线上部署。"))
+    print(" 关闭本窗口即可停止。" + ("只在本机可访问。" if host == "127.0.0.1" else f"监听 {host}:{port}，供线上部署。"))
     print("=" * 56, flush=True)
     if os.environ.get("HENGCE_OPEN_BROWSER"):
         import webbrowser

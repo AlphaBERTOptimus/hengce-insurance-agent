@@ -1,0 +1,135 @@
+{
+ "product_id": "HC-F30-15",
+ "product_name": "中意臻享一生（倍享版）终身寿险",
+ "insurer": "中意人寿保险有限公司",
+ "filing_no": "中意人寿[2026]终身寿险095号",
+ "condition": {
+  "age": 40,
+  "gender": "男",
+  "pay_years": 10,
+  "pay_mode": "年交",
+  "premium": 58660,
+  "sum_assured": 1000000,
+  "insured": "李某"
+ },
+ "rows": [
+  {
+   "year": 1,
+   "age": 41,
+   "premium": 58660,
+   "cum_premium": 58660,
+   "cash_value": 12240
+  },
+  {
+   "year": 2,
+   "age": 42,
+   "premium": 58660,
+   "cum_premium": 117320,
+   "cash_value": 28280
+  },
+  {
+   "year": 3,
+   "age": 43,
+   "premium": 58660,
+   "cum_premium": 175980,
+   "cash_value": 55680
+  },
+  {
+   "year": 4,
+   "age": 44,
+   "premium": 58660,
+   "cum_premium": 234640,
+   "cash_value": 120220
+  },
+  {
+   "year": 5,
+   "age": 45,
+   "premium": 58660,
+   "cum_premium": 293300,
+   "cash_value": 188850
+  },
+  {
+   "year": 6,
+   "age": 46,
+   "premium": 58660,
+   "cum_premium": 351960,
+   "cash_value": 261690
+  },
+  {
+   "year": 7,
+   "age": 47,
+   "premium": 58660,
+   "cum_premium": 410620,
+   "cash_value": 338850
+  },
+  {
+   "year": 8,
+   "age": 48,
+   "premium": 58660,
+   "cum_premium": 469280,
+   "cash_value": 420460
+  },
+  {
+   "year": 9,
+   "age": 49,
+   "premium": 58660,
+   "cum_premium": 527940,
+   "cash_value": 506650
+  },
+  {
+   "year": 10,
+   "age": 50,
+   "premium": 58660,
+   "cum_premium": 586600,
+   "cash_value": 597560
+  },
+  {
+   "year": 20,
+   "age": 60,
+   "premium": 0,
+   "cum_premium": 586600,
+   "cash_value": 689230
+  },
+  {
+   "year": 30,
+   "age": 70,
+   "premium": 0,
+   "cum_premium": 586600,
+   "cash_value": 751250
+  },
+  {
+   "year": 40,
+   "age": 80,
+   "premium": 0,
+   "cum_premium": 586600,
+   "cash_value": 851550
+  },
+  {
+   "year": 50,
+   "age": 90,
+   "premium": 0,
+   "cum_premium": 586600,
+   "cash_value": 919480
+  },
+  {
+   "year": 60,
+   "age": 100,
+   "premium": 0,
+   "cum_premium": 586600,
+   "cash_value": 957150
+  }
+ ],
+ "source": {
+  "doc": "产品说明书 · 二、利益演示",
+  "url": "https://www.generalichina.com/u/cms/www/202609/07155221aypz.pdf",
+  "pages": [
+   4,
+   4
+  ],
+  "pdf_sha256": "fc2c681616ea9079ff55e920ab3dd1f4c0879bde8fd0df37d4e8eb3cd0f65f30",
+  "columns": "保单年度｜已达年龄｜各年度保险费｜累计保险费｜现金价值｜身故保险金",
+  "timing": "说明书未写明期初 / 期末；测算按保费年初交、现金价值为年末值处理（与常见说明书口径一致）。",
+  "method": "pdftotext -layout 按行还原，逐行自检年龄、累计保费、交费期后保费为「-」"
+ },
+ "scope": "仅为说明书示例：40 周岁男性、年交 10 年、年交保费 58,660 元。其他年龄 / 性别 / 交费期没有收录现金价值表，不外推。"
+}

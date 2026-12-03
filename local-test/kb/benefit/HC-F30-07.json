@@ -1,0 +1,177 @@
+{
+ "product_id": "HC-F30-07",
+ "product_name": "中英人寿传世臻爱5号终身寿险",
+ "insurer": "中英人寿保险有限公司",
+ "filing_no": "中英人寿[2026]终身寿险056号",
+ "condition": {
+  "age": 40,
+  "gender": "男",
+  "pay_years": 10,
+  "pay_mode": "年交",
+  "premium": 49140,
+  "sum_assured": 1000000,
+  "insured": "英先生"
+ },
+ "rows": [
+  {
+   "year": 1,
+   "age": 41,
+   "premium": 49140,
+   "cum_premium": 49140,
+   "cash_value": 5230
+  },
+  {
+   "year": 2,
+   "age": 42,
+   "premium": 49140,
+   "cum_premium": 98280,
+   "cash_value": 12370
+  },
+  {
+   "year": 3,
+   "age": 43,
+   "premium": 49140,
+   "cum_premium": 147420,
+   "cash_value": 24680
+  },
+  {
+   "year": 4,
+   "age": 44,
+   "premium": 49140,
+   "cum_premium": 196560,
+   "cash_value": 53740
+  },
+  {
+   "year": 5,
+   "age": 45,
+   "premium": 49140,
+   "cum_premium": 245700,
+   "cash_value": 85190
+  },
+  {
+   "year": 6,
+   "age": 46,
+   "premium": 49140,
+   "cum_premium": 294840,
+   "cash_value": 119170
+  },
+  {
+   "year": 7,
+   "age": 47,
+   "premium": 49140,
+   "cum_premium": 343980,
+   "cash_value": 189900
+  },
+  {
+   "year": 8,
+   "age": 48,
+   "premium": 49140,
+   "cum_premium": 393120,
+   "cash_value": 278860
+  },
+  {
+   "year": 9,
+   "age": 49,
+   "premium": 49140,
+   "cum_premium": 442260,
+   "cash_value": 387010
+  },
+  {
+   "year": 10,
+   "age": 50,
+   "premium": 49140,
+   "cum_premium": 491400,
+   "cash_value": 515290
+  },
+  {
+   "year": 15,
+   "age": 55,
+   "premium": 0,
+   "cum_premium": 491400,
+   "cash_value": 563150
+  },
+  {
+   "year": 20,
+   "age": 60,
+   "premium": 0,
+   "cum_premium": 491400,
+   "cash_value": 613470
+  },
+  {
+   "year": 25,
+   "age": 65,
+   "premium": 0,
+   "cum_premium": 491400,
+   "cash_value": 665940
+  },
+  {
+   "year": 30,
+   "age": 70,
+   "premium": 0,
+   "cum_premium": 491400,
+   "cash_value": 720070
+  },
+  {
+   "year": 35,
+   "age": 75,
+   "premium": 0,
+   "cum_premium": 491400,
+   "cash_value": 773760
+  },
+  {
+   "year": 40,
+   "age": 80,
+   "premium": 0,
+   "cum_premium": 491400,
+   "cash_value": 823390
+  },
+  {
+   "year": 45,
+   "age": 85,
+   "premium": 0,
+   "cum_premium": 491400,
+   "cash_value": 864940
+  },
+  {
+   "year": 50,
+   "age": 90,
+   "premium": 0,
+   "cum_premium": 491400,
+   "cash_value": 898400
+  },
+  {
+   "year": 55,
+   "age": 95,
+   "premium": 0,
+   "cum_premium": 491400,
+   "cash_value": 924430
+  },
+  {
+   "year": 60,
+   "age": 100,
+   "premium": 0,
+   "cum_premium": 491400,
+   "cash_value": 948320
+  },
+  {
+   "year": 65,
+   "age": 105,
+   "premium": 0,
+   "cum_premium": 491400,
+   "cash_value": 1000000
+  }
+ ],
+ "source": {
+  "doc": "产品说明书 · 二、利益演示",
+  "url": "https://www.aviva-cofco.com.cn/static/pdf/product/%E4%B8%AD%E8%8B%B1%E4%BA%BA%E5%AF%BF%E4%BC%A0%E4%B8%96%E8%87%BB%E7%88%B15%E5%8F%B7%E7%BB%88%E8%BA%AB%E5%AF%BF%E9%99%A9_%E4%BA%A7%E5%93%81%E8%AF%B4%E6%98%8E%E4%B9%A6.pdf",
+  "pages": [
+   3,
+   4
+  ],
+  "pdf_sha256": "ee536b286ce168cc9b833607dc72389f390a921d3f53b396e085894febf9ab84",
+  "columns": "保单年度｜年末已达年龄｜当年度保险费｜累计保险费｜身故保险金｜重大自然灾害意外身故保险金｜航空公共交通工具意外身故保险金｜现金价值",
+  "timing": "说明书注明：当年度保险费、累计保险费为期初值，现金价值为期末值。",
+  "method": "pdftotext -layout 按行还原，逐行自检年龄、累计保费、交费期后保费为「-」"
+ },
+ "scope": "仅为说明书示例：40 周岁男性、年交 10 年、年交保费 49,140 元。其他年龄 / 性别 / 交费期没有收录现金价值表，不外推。"
+}

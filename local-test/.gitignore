@@ -6,3 +6,7 @@ shots/
 .shotvenv/
 *.zip
 __pycache__/
+# SQLite 打开知识库时的运行日志，不是正文
+*.db-wal
+*.db-shm
+*.db-journal

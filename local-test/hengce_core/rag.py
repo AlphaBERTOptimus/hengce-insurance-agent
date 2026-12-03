@@ -1,6 +1,8 @@
 """产品感知的本地检索（移植自 hengce/insurance_assistant/rag.py，PRODUCT_AWARE 默认开启）。
 
-只检索 kb/md 下的条款与产品说明书；可按套餐限制可检索的产品集合。
+专业版：段落从自建知识库 catalog.db 读取（说明书、条款切段 + 责任免除 / 给付比例要点）；
+按档位限制可检索的产品集合由调用方传入 allowed。
+「责任免除」「给付比例」两类问题对标题含对应字样的段落加权；给付比例单独一组，不并入保险责任。
 """
 from __future__ import annotations
 
@@ -16,10 +18,25 @@ _SECTION_HINTS = (
     (("投保年龄", "多少岁", "几岁", "投保范围", "能不能买", "年龄"), ("投保范围", "投保年龄", "投保条件", "承保年龄")),
     (("保险期间", "保多久", "保障期", "保到"), ("保险期间", "保障期间")),
     (("交费", "缴费", "怎么交", "交多久"), ("交费", "缴费", "保险费的支付")),
-    (("保障计划", "保险责任", "保什么", "赔什么", "保险金", "给付比例", "百分之几", "赔多少"), ("保险责任", "保障计划", "保险金", "利益")),
-    (("不赔", "免责", "责任免除", "除外"), ("责任免除", "除外责任")),
+    (("保障计划", "保险责任", "保什么", "赔什么"), ("保险责任", "保障计划", "保险金", "利益")),
     (("退保", "现金价值", "解除合同", "拿回"), ("犹豫期后", "解除合同", "退保", "现金价值")),
 )
+
+# 专项加权：标题含「责任免除」「给付比例」的段落。给付比例与保险责任分开，单独加权。
+EXCLUSION_ASKS = ("不赔", "免责", "责任免除", "除外", "不承担", "哪些情况不")
+RATIO_ASKS = ("给付比例", "赔付比例", "比例", "百分之", "%", "％", "赔多少", "按多少", "几成", "多少倍")
+_FIELD_BONUS = {"责任免除": 8.0, "给付比例": 10.0}
+_FIELD_FILE_BONUS = 3.0  # 来自整理好的要点文件，再加一点
+
+
+def asked_fields(query: str) -> list[str]:
+    out = []
+    if any(a in query for a in EXCLUSION_ASKS):
+        out.append("责任免除")
+    if any(a in query for a in RATIO_ASKS):
+        out.append("给付比例")
+    return out
+
 
 # 问题类型（只用于运营统计，不保存问题原文）
 QUESTION_TYPES = (
@@ -28,8 +45,9 @@ QUESTION_TYPES = (
     (("投保年龄", "多少岁", "几岁", "投保范围", "能不能买", "年龄"), "投保范围 / 年龄"),
     (("保险期间", "保多久", "保障期", "保到"), "保险期间"),
     (("交费", "缴费", "怎么交", "交多久"), "交费方式"),
-    (("保障计划", "保险责任", "保什么", "赔什么", "保险金", "给付比例", "赔多少"), "保障计划 / 保险责任"),
+    (("给付比例", "赔付比例", "百分之", "赔多少", "几成"), "给付比例"),
     (("不赔", "免责", "责任免除", "除外"), "责任免除"),
+    (("保障计划", "保险责任", "保什么", "赔什么", "保险金"), "保障计划 / 保险责任"),
     (("退保", "现金价值", "解除合同", "拿回"), "退保 / 现金价值"),
     (("理赔", "报案", "材料", "申请"), "理赔"),
 )
@@ -47,6 +65,9 @@ class Passage:
     product: str = ""
     doctype: str = ""
     section: str = ""
+    product_id: str = ""
+    field: str = ""      # 责任免除 / 给付比例 / ''
+    is_field: bool = False  # 来自要点文件
 
     def excerpt(self, limit: int = 700) -> str:
         text = re.sub(r"[ \t]+", " ", self.body).strip()
@@ -74,10 +95,21 @@ def question_type(query: str) -> str:
 
 
 class KnowledgeIndex:
-    def __init__(self, folder: Path) -> None:
-        self.folder = Path(folder)
-        self.passages = self._load()
+    """内存检索索引。from_catalog() 从自建知识库加载；保留 folder 加载方式兼容旧测试站的 kb/md。"""
+
+    def __init__(self, folder: Path | None = None, passages: list[Passage] | None = None) -> None:
+        self.folder = Path(folder) if folder else None
+        self.passages = passages if passages is not None else self._load()
         self.products = sorted({p.product for p in self.passages if p.product})
+
+    @classmethod
+    def from_catalog(cls, conn) -> "KnowledgeIndex":
+        rows = conn.execute(
+            "SELECT p.product_id, r.product_name, p.doctype, p.section, p.body, p.field, p.is_field "
+            "FROM passages p JOIN products r USING(product_id) WHERE r.kb_status='已入库' ORDER BY p.id").fetchall()
+        ps = [Passage(doc=r[0], title=f"{r[1]}｜{r[2]}｜{r[3]}", body=r[4], product=r[1], doctype=r[2], section=r[3],
+                      product_id=r[0], field=r[5], is_field=bool(r[6])) for r in rows]
+        return cls(passages=ps)
 
     def _load(self) -> list[Passage]:
         out: list[Passage] = []
@@ -126,6 +158,9 @@ class KnowledgeIndex:
         for asks, heads in _SECTION_HINTS:
             if any(a in query for a in asks) and any(h in p.section for h in heads):
                 bonus += 6
+        for f in asked_fields(query):
+            if f in p.section:
+                bonus += _FIELD_BONUS[f] + (_FIELD_FILE_BONUS if p.is_field else 0)
         if p.doctype == "产品说明书":
             bonus += 0.5
         return bonus
