@@ -103,6 +103,22 @@ def getpdf3_calls(html: str, base_url: str) -> list[tuple[str, str]]:
     return out
 
 
+def cpic_links(html: str, base_url: str) -> list[tuple[str, str]]:
+    """太保风格：href=/mpdfjs/pdf.html?file=/upload/..pdf(&oldName=产品_文件名)。
+    file= 才是真实 PDF；oldName / 锚点文字给产品名；无其它关键词时按条款处理。"""
+    out, seen = [], set()
+    for m in re.finditer(r'href="([^"]*mpdfjs/pdf\.html\?file=([^&"]+)(?:[^"]*oldName=([^&"]*))?)"[^>]*>(.*?)</a>', html, re.I | re.S):
+        file_param, old, text = m.group(2), m.group(3), re.sub(r"<[^>]+>|\s+", "", m.group(4))
+        url = urllib.parse.urljoin(base_url, file_param)
+        blob = urllib.parse.unquote(old or "") or text
+        name = re.sub(r"\.pdf$", "", blob).strip() or text or "未命名"
+        kind = ("现金价值" in blob and "cash") or ("费率" in blob and "rate") or ("说明书" in blob and "manual") or "clause"
+        if url not in seen:
+            seen.add(url)
+            out.append((url, name, kind))
+    return out
+
+
 def kind_of(url: str, text: str) -> str | None:
     blob = urllib.parse.unquote(url) + text
     if "条款" in blob:
@@ -113,6 +129,8 @@ def kind_of(url: str, text: str) -> str | None:
         return "rate"
     if "现金价值" in blob:
         return "cash"
+    if "mpdfjs/pdf.html" in url or "file=" in url:
+        return "clause"
     return None
 
 
@@ -164,6 +182,8 @@ def main() -> int:
     ap.add_argument("--sales-status", default=None)
     ap.add_argument("--out", default=None, help="输出目录，默认取保司简称")
     ap.add_argument("--max-pages", type=int, default=10)
+    ap.add_argument("--clause-only", action="store_true",
+                    help="披露页只挂条款、没配对说明书时用：有条款即入库（回答如实标注说明书缺失）")
     ap.add_argument("--crawl-detail", action="store_true",
                     help="列表页每条是产品详情页时使用：跟随同栏目详情链接，从二级页收集 PDF")
     ap.add_argument("--db", default=str(Path(__file__).resolve().parent.parent / "kb" / "catalog.db"),
@@ -185,16 +205,24 @@ def main() -> int:
     # 1. 清单页 → 按"产品"聚合四类 PDF
     buckets: dict[str, dict] = {}   # 产品名 -> {kind: (url, page_url)}
     def collect(page_url: str, html: str) -> None:
+        cl = cpic_links(html, page_url)
+        if cl:
+            for url, text, kind in cl:
+                _put(url, text, kind)
+            return
         links = getpdf3_calls(html, page_url) or pdf_links_from_html(html, page_url)
         for url, text in links:
             kind = kind_of(url, text)
-            if not kind:
-                continue
-            name = product_name_from(text, url)
-            name = re.sub(r"[_\-]?(产品)?(条款|产品说明书|费率表|现金价值表)$", "", name)  # getPDF3 文字带文件后缀，按产品归组
-            if f"{args.insurer}|{name}" in existing:
-                continue
-            buckets.setdefault(name, {}).setdefault(kind, url)
+            _put(url, text, kind)
+    def _put(url: str, text: str, kind: "str | None") -> None:
+        if not kind:
+            return
+        name = product_name_from(text, url)
+        name = re.sub(r"[_\-]?(产品)?(条款|产品说明书|费率表|现金价值表)$", "", name)  # getPDF3 文字带文件后缀，按产品归组
+        name = re.sub(r"[_\-]?(基本保险金额表|现金价值全表)$", "", name)  # 太保 oldName 后缀
+        if f"{args.insurer}|{name}" in existing:
+            return
+        buckets.setdefault(name, {}).setdefault(kind, url)
     for page_url, html in list_pages(args.list_url, args.max_pages):
         if args.crawl_detail:
             for d in dict.fromkeys(re.findall(r'href="([^"]*\d+/\d+\.html)"', html)):
@@ -215,6 +243,8 @@ def main() -> int:
         if "clause" not in kinds:
             missing.append(name)
             continue
+        if args.clause_only and "manual" not in kinds:
+            pass  # 有条款就收，说明书缺失由 manual_status 如实标注
         pid = f"HC-P-{i:06d}"
         row = {c: "" for c in CSV_COLS}
         ins = next((comp for brand, comp in BRAND_MAP.items() if name.startswith(brand)), args.insurer)
