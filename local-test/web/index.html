@@ -287,6 +287,13 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
 /* fix: 顾问复核卡不再遮挡缺口表 */
 .demo .demo-float{position:static;width:min(360px,100%);margin:16px 0 0 auto}
 .authbox{display:flex;gap:10px}
+.price-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 14px}
+.price-grid > div{min-width:0;max-width:100%}
+#market-kb .reveal{min-width:0}
+#market-kb .reveal > div{min-width:0;max-width:100%}
+@media (max-width:760px){
+  .price-grid{grid-template-columns:1fr}
+}
 </style>
 </head>
 <body>
@@ -582,7 +589,7 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
         <div style="background:var(--card);border:1.5px solid var(--gold);border-radius:12px;padding:24px;display:flex;flex-direction:column;position:relative">
           <span style="position:absolute;top:-11px;right:18px;background:var(--gold);color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:3px 12px">初创优惠</span>
           <small style="color:var(--brass);font-weight:700;letter-spacing:.08em">专业版</small>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 14px">
+          <div class="price-grid">
             <div style="border:1px solid var(--line);border-radius:10px;padding:12px">
               <div style="font-size:12px;color:var(--muted)">按月订阅</div>
               <div style="font-size:12px;color:var(--brass);font-weight:700;margin-bottom:2px">首次订阅 5 折</div>

@@ -20,7 +20,10 @@ label{font-size:13px;color:var(--ink-2);font-weight:600;display:block;margin:0 0
 .card{width:100%;max-width:420px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:32px 32px 28px;box-shadow:0 20px 50px -30px rgba(23,53,44,.35)}
 .tabs{display:grid;grid-template-columns:1fr 1fr;background:#efeadf;border-radius:999px;padding:4px;margin-bottom:22px}
 .tabs button{border:0;background:transparent;border-radius:999px;padding:9px;font-weight:600;color:var(--muted);cursor:pointer}.tabs button.on{background:var(--card);color:var(--pine);box-shadow:0 1px 3px rgba(0,0,0,.08)}
-.field{margin-bottom:16px}.hint{font-size:12px;color:var(--muted);margin-top:6px}
+.cap{display:flex;gap:8px;align-items:center}
+.cap img{height:52px;width:auto;max-width:70%;border:1px solid var(--line);border-radius:8px;background:#fff}
+.cap button{height:40px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:0 10px;white-space:nowrap}
+#cap-answer{margin-top:8px;font-size:16px;letter-spacing:.12em}
 .card .btn{width:100%;margin-top:6px}
 .alt{margin-top:18px;border-top:1px dashed var(--line);padding-top:14px;font-size:13px;color:var(--muted)}
 .alt .wx{display:flex;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin-top:8px;color:var(--muted)}
@@ -39,6 +42,10 @@ label{font-size:13px;color:var(--ink-2);font-weight:600;display:block;margin:0 0
     <div class="field"><label for="pw">密码</label><input id="pw" type="password" autocomplete="current-password" placeholder="至少 8 位" required/><div class="hint" id="pwhint"></div></div>
     <div class="field" id="pw2wrap" style="display:none"><label for="pw2">再输一次密码</label><input id="pw2" type="password" autocomplete="new-password"/></div>
     <div class="field" id="consentwrap" style="display:none"><label style="font-weight:400;display:flex;gap:8px;align-items:flex-start"><input id="consent" type="checkbox" style="width:auto;margin-top:4px"/> <span>我已阅读并同意<a href="/privacy">《隐私政策》</a>和<a href="/terms">《用户服务与免责说明》</a></span></label></div>
+    <div class="field"><label for="cap-answer">人机校验</label>
+      <div class="cap"><img id="cap" alt="校验字符图片" width="148" height="52"/><button type="button" id="cap-new">换一张</button></div>
+      <input id="cap-answer" autocomplete="off" inputmode="latin" autocapitalize="characters" placeholder="输入图中字符"/>
+    </div>
     <div class="msg" id="msg"></div>
     <button class="btn btn-primary" id="go" type="submit">登录</button>
     <p style="margin:14px 0 0;font-size:13px"><a href="/forgot">忘记密码</a></p>
@@ -68,14 +75,18 @@ function setMode(m){ mode = m; $('t-login').classList.toggle('on', m==='login');
   $('pw').autocomplete = m==='login' ? 'current-password' : 'new-password'; $('pwhint').textContent = m==='reg' ? '密码为 8 到 128 位，会加盐哈希保存，网站不保存明文。' : '';
   $('msg').className='msg'; history.replaceState(null,'', (m==='login'?'/login':'/register') + location.search); }
 $('t-login').onclick = () => setMode('login'); $('t-reg').onclick = () => setMode('reg'); setMode(mode);
+let capId = '';
+async function loadCap(){ const r = await fetch('/api/captcha'); const d = await r.json(); capId = d.id; $('cap').src = d.image; $('cap-answer').value = ''; }
+$('cap-new').onclick = () => loadCap();
+loadCap();
 fetch('/api/me').then(r=>r.json()).then(me => { if (me.logged_in) location.href = dest; });
 $('f').onsubmit = async e => { e.preventDefault(); const m = $('msg');
   if (mode==='reg' && $('pw').value !== $('pw2').value) { m.className='msg err'; m.textContent='两次输入的密码不一致。'; return; }
   $('go').disabled = true;
-  try { const payload = {email:$('email').value, password:$('pw').value}; if (mode==='reg') payload.consent = $('consent').checked;
+  try { const payload = {email:$('email').value, password:$('pw').value, captcha_id: capId, captcha_answer: $('cap-answer').value}; if (mode==='reg') payload.consent = $('consent').checked;
     const r = await fetch(mode==='login'?'/api/login':'/api/register', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)});
     const d = await r.json(); if (d.ok) { m.className='msg ok'; m.textContent = d.message || '登录成功'; setTimeout(()=>location.href=dest, 400); }
-    else { m.className='msg err'; m.textContent = d.message || '出错了'; }
-  } catch(_) { m.className='msg err'; m.textContent='网络错误，请确认本地服务还在运行。'; }
+    else { m.className='msg err'; m.textContent = d.message || '出错了'; await loadCap(); }
+  } catch(_) { m.className='msg err'; m.textContent='网络错误，请确认本地服务还在运行。'; await loadCap(); }
   $('go').disabled = false; };
 </script></body></html>

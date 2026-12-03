@@ -9,6 +9,10 @@ h1{font-family:var(--serif);font-size:28px;margin:0 0 8px}
 p{color:var(--ink-2);margin:0 0 16px}
 label{font-size:13px;font-weight:600;display:block;margin:0 0 6px}
 input{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px 13px}
+.cap{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.cap img{height:52px;max-width:70%;border:1px solid var(--line);border-radius:8px;background:#fff}
+.cap button{height:40px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:0 10px;white-space:nowrap}
+#cap-answer{font-size:16px;letter-spacing:.12em}
 .btn{width:100%;margin-top:16px;height:44px;border:0;border-radius:999px;background:var(--pine);color:#f1ecdf;font-weight:600;cursor:pointer}
 .msg{border-radius:10px;padding:10px 14px;font-size:14px;margin-top:12px;display:none}
 .msg.ok{display:block;background:var(--pine-soft);color:var(--pine)}
@@ -18,16 +22,24 @@ input{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px 13
 <h1>找回密码</h1>
 <p>填写注册邮箱并提交。站点目前不能发信，这个页面不会给你重置链接。如果邮箱已注册，管理员会在后台生成一次性重置，再通过你们已有的联系方式交给你。</p>
 <label for="email">邮箱</label><input id="email" type="email" autocomplete="email" required placeholder="name@example.com"/>
+<label for="cap-answer" style="margin-top:12px">人机校验</label>
+<div class="cap"><img id="cap" alt="校验字符图片" width="148" height="52"/><button type="button" id="cap-new">换一张</button></div>
+<input id="cap-answer" autocomplete="off" inputmode="latin" autocapitalize="characters" placeholder="输入图中字符"/>
 <div class="msg" id="msg"></div>
 <button class="btn" type="submit">提交找回申请</button>
 </form></div>
 <script>
+let capId = '';
+async function loadCap(){ const r = await fetch('/api/captcha'); const d = await r.json(); capId = d.id; document.getElementById('cap').src = d.image; document.getElementById('cap-answer').value = ''; }
+document.getElementById('cap-new').onclick = () => loadCap();
+loadCap();
 document.getElementById('f').onsubmit = async e => {
   e.preventDefault();
   const m = document.getElementById('msg');
-  const r = await fetch('/api/forgot', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({email: document.getElementById('email').value})});
+  const r = await fetch('/api/forgot', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({email: document.getElementById('email').value, captcha_id: capId, captcha_answer: document.getElementById('cap-answer').value})});
   const d = await r.json().catch(()=>({}));
   m.className = 'msg ' + (d.ok ? 'ok' : 'err');
   m.textContent = d.message || '提交没有成功。';
+  if (!d.ok) await loadCap();
 };
 </script></body></html>

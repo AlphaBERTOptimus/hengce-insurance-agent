@@ -11,6 +11,7 @@ import unittest
 import urllib.error
 import urllib.request
 from pathlib import Path
+from tests.captcha_helper import stamp
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -55,8 +56,8 @@ class Ops(unittest.TestCase):
             except Exception:
                 time.sleep(0.05)
         cls.user, cls.admin, cls.anon = Client(cls.base), Client(cls.base), Client(cls.base)
-        assert cls.user.call("/api/register", {"email": "user@test.local", "password": "Test-user-123", "consent": True})[0] == 200
-        assert cls.admin.call("/api/register", {"email": "admin@test.local", "password": "Test-admin-123", "consent": True})[0] == 200
+        assert cls.user.call("/api/register", stamp(cls.base, {"email": "user@test.local", "password": "Test-user-123", "consent": True}))[0] == 200
+        assert cls.admin.call("/api/register", stamp(cls.base, {"email": "admin@test.local", "password": "Test-admin-123", "consent": True}))[0] == 200
 
     @classmethod
     def tearDownClass(cls):
@@ -111,12 +112,12 @@ class Ops(unittest.TestCase):
         self.assertEqual(code, 200, fields)
 
     def test_z_forgot_does_not_return_a_link(self):
-        code, d = self.anon.call("/api/forgot", {"email": "user@test.local"})
+        code, d = self.anon.call("/api/forgot", stamp(self.base, {"email": "user@test.local"}))
         self.assertEqual(code, 200)
         blob = json.dumps(d, ensure_ascii=False)
         self.assertNotIn("token", blob)
         self.assertNotIn("/reset?", blob)
-        code, unknown = self.anon.call("/api/forgot", {"email": "nobody@test.local"})
+        code, unknown = self.anon.call("/api/forgot", stamp(self.base, {"email": "nobody@test.local"}))
         self.assertEqual(unknown["message"], d["message"])
         _, inbox = self.admin.call("/api/admin/inbox")
         self.assertEqual([x["email"] for x in inbox["resets"]], ["user@test.local"])
@@ -131,8 +132,8 @@ class Ops(unittest.TestCase):
         self.assertEqual(code, 400)
         code, ok = self.anon.call("/api/reset", {"token": token, "password": "New-pass-123"})
         self.assertEqual(code, 200, ok)
-        self.assertEqual(self.user.call("/api/login", {"email": "user@test.local", "password": "Test-user-123"})[0], 401)
-        self.assertEqual(self.anon.call("/api/login", {"email": "user@test.local", "password": "New-pass-123"})[0], 200)
+        self.assertEqual(self.user.call("/api/login", stamp(self.base, {"email": "user@test.local", "password": "Test-user-123"}))[0], 401)
+        self.assertEqual(self.anon.call("/api/login", stamp(self.base, {"email": "user@test.local", "password": "New-pass-123"}))[0], 200)
         self.assertEqual(self.anon.call("/api/reset", {"token": token, "password": "Other-pass-123"})[0], 400)
 
 

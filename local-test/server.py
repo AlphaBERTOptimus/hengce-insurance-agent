@@ -38,6 +38,7 @@ from hengce_core import gap as gapmod  # noqa: E402
 from hengce_core import benefit as benmod  # noqa: E402
 from hengce_core import market_data as datamod  # noqa: E402
 from hengce_core import workbench as wb  # noqa: E402
+from hengce_core import captcha as capmod  # noqa: E402
 from hengce_core.rag import KnowledgeIndex, asked_fields, question_type  # noqa: E402
 
 CST = timezone(timedelta(hours=8))  # 北京时间（固定偏移，Windows 无需 tzdata）
@@ -451,6 +452,14 @@ h1{{font-family:"Songti SC","SimSun",serif}}
         path = urlparse(self.path).path.rstrip("/") or "/"
         if path == "/api/meta":
             return self.meta()
+        if path == "/api/captcha":
+            cid, image = capmod.issue()
+            return self.json(200, {"ok": True, "id": cid, "image": image})
+        if path.startswith("/api/captcha/") and path.endswith(".png"):
+            png = capmod.png_of(path[len("/api/captcha/"):-4])
+            if not png:
+                return self.error_page(404, "校验题已失效", "这张校验图已经用过或过期。请回到登录页换一张。")
+            return self.send(200, png, "image/png")
         if path == "/api/chat":
             return self.json(405, {"ok": False, "message": "问答请使用 POST。"}, [("Allow", "POST")])
         if path == "/robots.txt":
@@ -631,7 +640,15 @@ h1{{font-family:"Songti SC","SimSun",serif}}
                                                            (now() + timedelta(days=SESSION_DAYS)).isoformat()))
         return [("Set-Cookie", self.cookie("hc_sess", token, SESSION_DAYS * 86400))]
 
+    def require_captcha(self, d) -> bool:
+        if capmod.verify(str(d.get("captcha_id", "")), str(d.get("captcha_answer", ""))):
+            return True
+        self.json(400, {"ok": False, "error": "captcha", "message": "人机校验未通过，请换一张再试。"})
+        return False
+
     def register(self, d):
+        if not self.require_captcha(d):
+            return
         if d.get("consent") is not True:
             return self.json(400, {"ok": False, "message": "请先阅读并同意《隐私政策》和《用户服务与免责说明》。"})
         email = str(d.get("email", "")).strip().lower()
@@ -662,6 +679,8 @@ h1{{font-family:"Songti SC","SimSun",serif}}
         return self.json(200, {"ok": True, "message": REGISTER_MSG}, self.start_session(cur.lastrowid))
 
     def login(self, d):
+        if not self.require_captcha(d):
+            return
         email = str(d.get("email", "")).strip().lower()
         ip = self.client_ip()
         if login_locked(email, ip):
@@ -731,6 +750,8 @@ h1{{font-family:"Songti SC","SimSun",serif}}
 
     def forgot(self, d):
         """不向请求者返回重置链接。未注册的邮箱也回复同一句话，避免被人探出哪些邮箱已注册。"""
+        if not self.require_captcha(d):
+            return
         email = str(d.get("email", "")).strip().lower()
         message = "如果这个邮箱已注册，找回申请已记下。站点目前不能发信，页面不会给出重置链接。请等待管理员通过你们已有的联系方式把一次性重置交给你。"
         if re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email) and len(email) <= 120:

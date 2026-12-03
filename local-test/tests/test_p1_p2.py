@@ -11,6 +11,7 @@ import unittest
 import urllib.error
 import urllib.request
 from pathlib import Path
+from tests.captcha_helper import stamp
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -59,7 +60,7 @@ class Guard(unittest.TestCase):
             except Exception:
                 time.sleep(0.05)
         cls.user = Client(cls.base)
-        code, raw, _ = cls.user.call("/api/register", {"email": "qa@test.local", "password": "Test-qa-1234", "consent": True})
+        code, raw, _ = cls.user.call("/api/register", stamp(cls.base, {"email": "qa@test.local", "password": "Test-qa-1234", "consent": True}))
         assert code == 200, raw
 
     @classmethod
@@ -67,26 +68,35 @@ class Guard(unittest.TestCase):
         cls.proc.terminate()
         cls.proc.wait(5)
 
+    def test_captcha_required(self):
+        anon = Client(self.base)
+        code, raw, _ = anon.call("/api/login", {"email": "qa@test.local", "password": "Test-qa-1234"})
+        self.assertEqual(code, 400, raw)
+        self.assertIn("人机校验", raw)
+        code, raw, _ = anon.call("/api/register", {"email": "nocap@test.local", "password": "Test-qa-1234", "consent": True})
+        self.assertEqual(code, 400, raw)
+        self.assertIn("人机校验", raw)
+
     def test_login_lockout(self):
         anon = Client(self.base)
         for _ in range(5):
-            code, raw, _ = anon.call("/api/login", {"email": "qa@test.local", "password": "wrong-pass-1"})
+            code, raw, _ = anon.call("/api/login", stamp(self.base, {"email": "qa@test.local", "password": "wrong-pass-1"}))
             self.assertEqual(code, 401, raw)
-        code, raw, _ = anon.call("/api/login", {"email": "qa@test.local", "password": "wrong-pass-1"})
+        code, raw, _ = anon.call("/api/login", stamp(self.base, {"email": "qa@test.local", "password": "wrong-pass-1"}))
         self.assertEqual(code, 429, raw)
         self.assertIn("15 分钟", raw)
 
     def test_email_and_consent_and_duplicate(self):
         anon = Client(self.base)
-        code, raw, _ = anon.call("/api/register", {"email": "a@b.com", "password": "Test-qa-1234", "consent": True})
+        code, raw, _ = anon.call("/api/register", stamp(self.base, {"email": "a@b.com", "password": "Test-qa-1234", "consent": True}))
         self.assertEqual(code, 400, raw)
-        code, raw, _ = anon.call("/api/register", {"email": "a@mailinator.com", "password": "Test-qa-1234", "consent": True})
+        code, raw, _ = anon.call("/api/register", stamp(self.base, {"email": "a@mailinator.com", "password": "Test-qa-1234", "consent": True}))
         self.assertEqual(code, 400)
         self.assertIn("一次性", raw)
-        code, raw, _ = anon.call("/api/register", {"email": "new.user@example.co.uk", "password": "Test-qa-1234"})
+        code, raw, _ = anon.call("/api/register", stamp(self.base, {"email": "new.user@example.co.uk", "password": "Test-qa-1234"}))
         self.assertEqual(code, 400)
         self.assertIn("同意", raw)
-        code, raw, _ = anon.call("/api/register", {"email": "qa@test.local", "password": "Other-pass-123", "consent": True})
+        code, raw, _ = anon.call("/api/register", stamp(self.base, {"email": "qa@test.local", "password": "Other-pass-123", "consent": True}))
         self.assertEqual(code, 200, raw)
         self.assertNotIn("已注册", raw)
         self.assertIn("找回密码", raw)
@@ -95,7 +105,7 @@ class Guard(unittest.TestCase):
         anon = Client(self.base)
         saw_limit = False
         for i in range(8):
-            code, raw, _ = anon.call("/api/register", {"email": f"u{i}@test.local", "password": "Test-qa-1234", "consent": True})
+            code, raw, _ = anon.call("/api/register", stamp(self.base, {"email": f"u{i}@test.local", "password": "Test-qa-1234", "consent": True}))
             if code == 429:
                 self.assertIn("注册次数", raw)
                 saw_limit = True
@@ -128,7 +138,7 @@ class Guard(unittest.TestCase):
         self.assertEqual(code, 400, raw)
         code, raw, _ = self.user.call("/api/advisor-gap", raw=b'"x"')
         self.assertEqual(code, 400, raw)
-        code, raw, _ = Client(self.base).call("/api/register", {"email": "longpw@test.local", "password": "a" * 129, "consent": True})
+        code, raw, _ = Client(self.base).call("/api/register", stamp(self.base, {"email": "longpw@test.local", "password": "a" * 129, "consent": True}))
         self.assertEqual(code, 400, raw)
         self.assertIn("128", raw)
         self.assertNotEqual(json.loads(raw)["message"], "密码至少 8 位。")

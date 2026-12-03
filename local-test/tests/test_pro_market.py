@@ -20,6 +20,7 @@ import unittest
 import urllib.error
 import urllib.request
 from pathlib import Path
+from tests.captcha_helper import stamp
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -102,8 +103,8 @@ class Tiers(unittest.TestCase):
             except Exception:
                 time.sleep(0.1)
         cls.free, cls.pro = Client(cls.base), Client(cls.base)
-        assert cls.free.call("/api/register", {"email": "free@test.local", "password": "Test-free-123", "consent": True})[0] == 200
-        assert cls.pro.call("/api/register", {"email": "pro@test.local", "password": "Test-pro-1234", "consent": True})[0] == 200
+        assert cls.free.call("/api/register", stamp(cls.base, {"email": "free@test.local", "password": "Test-free-123", "consent": True}))[0] == 200
+        assert cls.pro.call("/api/register", stamp(cls.base, {"email": "pro@test.local", "password": "Test-pro-1234", "consent": True}))[0] == 200
         subprocess.run([sys.executable, str(ROOT / "tools" / "set_plan.py"), "--email", "pro@test.local", "--plan", "pro",
                         "--months", "1", "--db", str(cls.users)], check=True, capture_output=True)
         cls.seen = []
