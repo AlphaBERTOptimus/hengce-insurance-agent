@@ -40,6 +40,8 @@ CSV_COLS = ["product_id", "insurer", "product_name", "category", "sales_status",
 
 def http_get(url: str, *, binary: bool = False, timeout: int = 60):
     import urllib.request
+    parts = urllib.parse.urlsplit(url)
+    url = urllib.parse.urlunsplit(parts[:2] + (urllib.parse.quote(parts[2]),) + parts[3:])  # 路径里的中文/空格必须先编码
     req = urllib.request.Request(url, headers=UA)
     with urllib.request.urlopen(req, timeout=timeout) as r:
         data = r.read()
@@ -73,12 +75,14 @@ def list_pages(list_url: str, max_pages: int) -> list[tuple[str, str]]:
     return pages
 
 
+GENERIC_TEXT = re.compile(r"^(条款|条款PDF文档|费率|费率表|费率表PDF文档|产品说明书|现金价值表|现金价值表PDF文档|下载|查看|PDF)$")
+
 def product_name_from(text: str, url: str) -> str:
-    """优先链接文字，太短时退回 PDF 文件名。"""
-    if len(text) >= 6:
-        return text
+    """锚点文字含产品信息才用；通用文字（"条款PDF文档"等）退回 PDF 文件名。"""
     name = urllib.parse.unquote(Path(urllib.parse.urlparse(url).path).stem)
-    return re.sub(r"[_\-]+", " ", name).strip() or text
+    if not GENERIC_TEXT.search(text) and len(text) >= 6:
+        return text.strip()
+    return name.strip() or text
 
 
 def getpdf3_calls(html: str, base_url: str) -> list[tuple[str, str]]:
@@ -160,6 +164,8 @@ def main() -> int:
     ap.add_argument("--sales-status", default=None)
     ap.add_argument("--out", default=None, help="输出目录，默认取保司简称")
     ap.add_argument("--max-pages", type=int, default=10)
+    ap.add_argument("--crawl-detail", action="store_true",
+                    help="列表页每条是产品详情页时使用：跟随同栏目详情链接，从二级页收集 PDF")
     ap.add_argument("--db", default=str(Path(__file__).resolve().parent.parent / "kb" / "catalog.db"),
                     help="按 insurer+product_name 去重的目录库；--db 传空字符串跳过去重")
     args = ap.parse_args()
@@ -178,17 +184,29 @@ def main() -> int:
 
     # 1. 清单页 → 按"产品"聚合四类 PDF
     buckets: dict[str, dict] = {}   # 产品名 -> {kind: (url, page_url)}
-    for page_url, html in list_pages(args.list_url, args.max_pages):
+    def collect(page_url: str, html: str) -> None:
         links = getpdf3_calls(html, page_url) or pdf_links_from_html(html, page_url)
         for url, text in links:
             kind = kind_of(url, text)
             if not kind:
                 continue
             name = product_name_from(text, url)
-            name = re.sub(r"_(条款|产品说明书|费率表|现金价值表)$", "", name)  # getPDF3 文字带文件后缀，按产品归组
+            name = re.sub(r"[_\-]?(产品)?(条款|产品说明书|费率表|现金价值表)$", "", name)  # getPDF3 文字带文件后缀，按产品归组
             if f"{args.insurer}|{name}" in existing:
                 continue
             buckets.setdefault(name, {}).setdefault(kind, url)
+    for page_url, html in list_pages(args.list_url, args.max_pages):
+        if args.crawl_detail:
+            for d in dict.fromkeys(re.findall(r'href="([^"]*\d+/\d+\.html)"', html)):
+                du = urllib.parse.urljoin(page_url, d)
+                if "list" in du or du.rstrip("/").endswith(re.sub(r".*://", "", args.list_url).split("/")[-1] or "#"):
+                    continue
+                try:
+                    collect(du, http_get(du, timeout=30))
+                except Exception:
+                    pass
+        else:
+            collect(page_url, html)
     print(f"清单里识别到 {len(buckets)} 个产品名（按链接文字聚合）")
 
     # 2. 下载 + 转换 + 出 CSV
