@@ -1,0 +1,154 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>工作台 · 衡策</title><style>:root{--pine:#17352c;--pine-2:#2b6b59;--pine-soft:#e6efea;--gold:#c9a45c;--brass:#8d6a32;--brass-soft:#f4ecdc;--clay:#8c4633;--paper:#f4f1ea;--card:#fffefb;--ink:#18221e;--ink-2:#39443f;--muted:#6b7570;--line:#e5dfd3;--serif:"Songti SC","STSong","SimSun",serif;--sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Source Han Sans SC","Noto Sans CJK SC",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.65}
+a{color:var(--pine-2)}button,input,select,textarea{font:inherit;color:inherit}
+.seal{width:36px;height:36px;display:grid;place-items:center;border-radius:3px;background:var(--pine);color:var(--gold);box-shadow:inset 0 0 0 2px var(--pine),inset 0 0 0 3px var(--gold);font-family:var(--serif);font-weight:700;font-size:17px}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink)}.brand b{font-family:var(--serif);font-size:19px;display:block;line-height:1.2}.brand small{color:var(--muted);font-size:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 22px;border-radius:999px;font-weight:600;border:1px solid transparent;cursor:pointer;text-decoration:none}
+.btn-primary{background:var(--pine);color:#f1ecdf}.btn-primary:disabled{opacity:.6;cursor:wait}.btn-ghost{border-color:var(--line);background:transparent;color:var(--ink)}
+input,textarea,select{width:100%;border:1px solid var(--line);background:#fff;border-radius:10px;padding:11px 13px;outline:none}input:focus,textarea:focus{border-color:var(--pine-2);box-shadow:0 0 0 3px var(--pine-soft)}
+label{font-size:13px;color:var(--ink-2);font-weight:600;display:block;margin:0 0 6px}
+.msg{border-radius:10px;padding:10px 14px;font-size:14px;margin:12px 0;display:none}.msg.err{display:block;background:#f7e6e0;color:var(--clay)}.msg.ok{display:block;background:var(--pine-soft);color:var(--pine)}
+
+.top{background:var(--card);border-bottom:1px solid var(--line);padding:12px 28px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:5}
+.top .right{display:flex;gap:12px;align-items:center;font-size:13px;color:var(--muted)}
+.pill{border-radius:999px;padding:4px 12px;font-size:12.5px;font-weight:600;background:var(--pine-soft);color:var(--pine)}.pill.warn{background:#f7e6e0;color:var(--clay)}.pill.gold{background:var(--brass-soft);color:var(--brass)}
+.top .btn{height:34px;padding:0 14px;font-size:13px}
+.tabs{display:flex;gap:6px;padding:16px 28px 0}
+.tabs button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 18px;font-weight:600;color:var(--ink-2);cursor:pointer}.tabs button.on{background:var(--pine);border-color:var(--pine);color:#f1ecdf}
+.banner{margin:14px 28px 0;border-radius:10px;padding:10px 14px;font-size:14px;display:none}.banner.show{display:block;background:#f7e6e0;color:var(--clay)}
+.grid{display:grid;grid-template-columns:300px 1fr;gap:18px;padding:16px 28px 28px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.plist{max-height:calc(100vh - 230px);overflow:auto;margin-top:10px}
+.plist h4{font-size:12px;color:var(--brass);letter-spacing:.08em;margin:12px 0 4px}
+.plist a{display:block;font-size:13px;padding:5px 8px;border-radius:6px;color:var(--ink-2);text-decoration:none;cursor:pointer;line-height:1.45}.plist a:hover{background:var(--pine-soft);color:var(--pine)}
+.plist small{color:var(--muted)}
+.chat{display:flex;flex-direction:column;min-height:calc(100vh - 200px)}
+.log{flex:1;overflow:auto;display:flex;flex-direction:column;gap:16px;padding:4px 2px 12px}
+.q{align-self:flex-end;max-width:78%;background:var(--pine);color:#f1ecdf;padding:10px 15px;border-radius:14px 14px 4px 14px}
+.a{max-width:92%;display:flex;gap:10px}.a .body{background:#fff;border:1px solid var(--line);border-radius:4px 14px 14px 14px;padding:14px 16px}
+.a .meta{font-size:12px;color:var(--muted);margin-bottom:6px}.a .meta b{color:var(--pine)}
+.src{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}
+.src details{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0;background:#fcfbf7}
+.src summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--ink-2)}.src summary .n{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--pine-soft);color:var(--pine);font-size:11px;margin-right:6px}
+.src .ex{font-size:13px;color:var(--ink-2);white-space:pre-wrap;margin:8px 0 4px;line-height:1.7}
+.src a{font-size:12px}
+sup a{text-decoration:none;font-weight:700;color:var(--pine-2);font-size:11px;margin:0 1px}
+.note{font-size:12px;color:var(--muted);margin-top:8px}
+.ask{display:flex;gap:10px;margin-top:10px}.ask textarea{height:52px;resize:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.chips button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font-size:12.5px;color:var(--ink-2);cursor:pointer}
+.empty{color:var(--muted);text-align:center;margin:auto;max-width:460px}.empty .seal{margin:0 auto 12px}
+.gapgrid{display:grid;grid-template-columns:380px 1fr;gap:18px;padding:16px 28px 28px}
+.form2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.form2 .full{grid-column:1/-1}
+.req{color:var(--clay)}
+table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:left;font-size:12px;color:var(--muted);border-bottom:1px solid var(--line);padding:8px}td{border-bottom:1px solid var(--line);padding:9px 8px}
+td.g{color:var(--clay);font-weight:700}td.ok{color:var(--pine-2);font-weight:600}
+.bar{height:8px;background:#efe9dc;border-radius:99px;overflow:hidden;min-width:90px}.bar i{display:block;height:100%;background:var(--pine-2)}
+pre{white-space:pre-wrap;font-family:var(--sans);font-size:13.5px;background:#fcfbf7;border:1px solid var(--line);border-radius:10px;padding:14px;line-height:1.8}
+.hidden{display:none!important}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--pine);border-radius:50%;animation:s 1s linear infinite;vertical-align:-2px;margin-right:6px}@keyframes s{to{transform:rotate(360deg)}}
+@media (max-width:900px){.grid,.gapgrid{grid-template-columns:1fr}.plist{max-height:220px}}
+</style></head><body>
+<header class="top">
+  <a class="brand" href="/"><span class="seal">衡</span><span><b>衡策 · 工作台</b><small>Flora · 保障规划 AI 助理</small></span></a>
+  <div class="right"><span class="pill" id="plan">…</span><span class="pill gold" id="quota">…</span><span id="who"></span><a class="btn btn-ghost hidden" id="adminlink" href="/admin">运营页</a><a class="btn btn-ghost" href="/#market-kb">升级专业版</a><button class="btn btn-ghost" id="logout">退出</button></div>
+</header>
+<nav class="tabs"><button id="tab-chat" class="on">条款问答</button><button id="tab-gap">保障缺口测算</button></nav>
+<div class="banner" id="banner"></div>
+
+<section id="v-chat" class="grid">
+  <aside class="panel"><b>可查询的产品</b> <small id="pcount" style="color:var(--muted)"></small>
+    <input id="pfilter" placeholder="筛选产品名 / 保险公司" style="margin-top:10px"/>
+    <div class="plist" id="plist"></div></aside>
+  <div class="panel chat">
+    <div class="log" id="log"><div class="empty" id="empty"><div class="seal">衡</div><b>问条款，答案附原文出处</b><p style="font-size:13px">在问题里写上产品名称（或在左侧点选），再问保障计划、等待期、责任免除、投保年龄、退保等。</p></div></div>
+    <div class="ask"><textarea id="qbox" placeholder="例如：中英人寿爱守护C款重大疾病保险的保障计划是什么？"></textarea><button class="btn btn-primary" id="send">提问</button></div>
+    <div class="chips" id="chips"></div>
+  </div>
+</section>
+
+<section id="v-gap" class="gapgrid hidden">
+  <div class="panel"><b>客户信息</b> <small style="color:var(--muted)">金额单位：万元</small>
+    <div class="form2" style="margin-top:12px">
+      <div><label>客户称呼</label><input id="g-name" placeholder="例如：王女士"/></div>
+      <div><label>当前年龄 <span class="req">*</span></label><input id="g-age" type="number" placeholder="35"/></div>
+      <div><label>个人年收入 <span class="req">*</span></label><input id="g-annual_income" type="number" step="any"/></div>
+      <div><label>家庭年生活支出 <span class="req">*</span></label><input id="g-annual_expense" type="number" step="any"/></div>
+      <div><label>预计退休年龄 <span class="req">*</span></label><input id="g-retire_age" type="number"/></div>
+      <div><label>现有寿险保额</label><input id="g-life_cov" type="number" step="any"/></div>
+      <div><label>年金已交保费</label><input id="g-annuity_paid" type="number" step="any"/></div>
+      <div><label>现有重疾保额</label><input id="g-ci_cov" type="number" step="any"/></div>
+      <div><label>现有医疗保额</label><input id="g-med_cov" type="number" step="any"/></div>
+      <div><label>现有意外险保额</label><input id="g-acc_cov" type="number" step="any"/></div>
+      <div class="full"><label>或者一句话输入（会自动识别上面的项）</label><textarea id="g-text" style="height:64px" placeholder="年收入50万，支出20万，60岁退休，寿险100，年金10，重疾30，医疗0，意外50"></textarea></div>
+    </div>
+    <div class="msg" id="gmsg"></div>
+    <div style="display:flex;gap:10px;margin-top:12px"><button class="btn btn-primary" id="gcalc">开始测算</button><button class="btn btn-ghost" id="gsample">填入示例</button></div>
+    <p class="note">只把计算结果返回给你；网站不保存这里填写的收入、负债等原文，运营统计只记“用过一次测算”和缺口险种。</p>
+  </div>
+  <div class="panel" id="gres"><div class="empty" style="margin:60px auto"><div class="seal">衡</div><b>五险种缺口，逐项列式</b><p style="font-size:13px">应备 − 已备 = 缺口，建议补充向上取整到 10 万。金额由规则计算，不由模型估算。</p></div></div>
+</section>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let me = null;
+function api(path, body){ return fetch(path, {method: body ? 'POST' : 'GET', headers: body ? {'Content-Type':'application/json'} : {}, body: body ? JSON.stringify(body) : undefined})
+  .then(async r => { const d = await r.json().catch(()=>({})); d._status = r.status; if (r.status === 401) location.href = '/login?next=/app'; return d; }); }
+function renderMe(){ if (!me) return;
+  $('who').textContent = me.email; $('adminlink').classList.toggle('hidden', !me.is_admin);
+  const p = $('plan');
+  if (me.trial_expired) { p.className = 'pill warn'; p.textContent = '免费试用已到期'; banner('7 天免费试用已于 ' + me.trial_ends + '（北京时间）到期。专业版即将开放，开放后可升级继续使用。'); }
+  else { p.className = 'pill'; p.textContent = me.plan_label + (me.plan === 'free' ? ' · 剩 ' + me.trial_days_left + ' 天（到 ' + me.trial_ends.slice(5,10).replace('-','/') + '）' : ''); }
+  setQuota(me.used_today, me.daily_limit); }
+function setQuota(u, l){ const q = $('quota'); q.textContent = '今日 ' + u + ' / ' + l + ' 次'; q.className = 'pill ' + (u >= l ? 'warn' : 'gold'); if (me){ me.used_today = u; } }
+function banner(t){ const b = $('banner'); b.textContent = t; b.classList.toggle('show', !!t); }
+function tab(name){ ['chat','gap'].forEach(n => { $('tab-'+n).classList.toggle('on', n===name); $('v-'+n).classList.toggle('hidden', n!==name); }); }
+$('tab-chat').onclick = () => tab('chat'); $('tab-gap').onclick = () => tab('gap');
+$('logout').onclick = async () => { await api('/api/logout', {}); location.href = '/'; };
+
+let products = [];
+function renderProducts(){ const f = $('pfilter').value.trim(); const groups = {};
+  products.filter(p => !f || p.name.includes(f) || p.insurer.includes(f) || p.category.includes(f)).forEach(p => (groups[p.category] = groups[p.category] || []).push(p));
+  $('plist').innerHTML = Object.entries(groups).map(([c, ps]) => '<h4>' + esc(c) + '</h4>' + ps.map(p => '<a data-n="' + esc(p.name) + '">' + esc(p.name) + '</a>').join('')).join('') || '<p class="note">没有匹配的产品</p>';
+  $('plist').querySelectorAll('a').forEach(a => a.onclick = () => { const q = $('qbox'); q.value = a.dataset.n + '的'; q.focus(); }); }
+$('pfilter').oninput = renderProducts;
+const EX = ['中英人寿爱守护C款重大疾病保险的保障计划是什么？','中意一生容安重大疾病保险的等待期是多久？','中信保诚「爱满分」两全保险哪些情况不赔？','中意e外保意外伤害保险（2026）的投保年龄？'];
+$('chips').innerHTML = EX.map(e => '<button>' + esc(e) + '</button>').join('');
+$('chips').querySelectorAll('button').forEach(b => b.onclick = () => { $('qbox').value = b.textContent; $('qbox').focus(); });
+
+function fmtAnswer(t){ return esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\[(\d)\]/g, '<sup><a href="#" data-src="$1">[$1]</a></sup>').replace(/\n/g, '<br/>'); }
+async function ask(){ const q = $('qbox').value.trim(); if (q.length < 2) return; $('empty')?.remove();
+  const log = $('log'); log.insertAdjacentHTML('beforeend', '<div class="q">' + esc(q) + '</div>');
+  const id = 'a' + Date.now(); log.insertAdjacentHTML('beforeend', '<div class="a" id="' + id + '"><span class="seal">衡</span><div class="body"><span class="spin"></span>正在检索条款原文…</div></div>');
+  log.scrollTop = log.scrollHeight; $('qbox').value = ''; $('send').disabled = true;
+  const d = await api('/api/chat', {question: q}); $('send').disabled = false;
+  const box = document.querySelector('#' + id + ' .body');
+  if (!d.ok) { box.innerHTML = '<b style="color:var(--clay)">' + esc(d.message || '出错了') + '</b>'; if (d.error === 'daily_limit') { setQuota(d.used_today, d.daily_limit); banner(d.message); } if (d.error === 'trial_expired') banner(d.message); return; }
+  setQuota(d.used_today, d.daily_limit);
+  const mode = d.mode === 'llm' ? '模型根据下列原文段落作答' : (d.mode === 'excerpt' ? '直接展示原文段落' : '');
+  let h = '<div class="meta">' + (d.product ? '识别产品：<b>' + esc(d.product) + '</b> · ' : '') + esc(mode) + '</div><div>' + fmtAnswer(d.answer) + '</div>';
+  if (d.notes?.length) h += d.notes.map(n => '<p class="note">' + esc(n) + '</p>').join('');
+  if (d.passages?.length) h += '<div class="src"><b style="font-size:13px">出处段落</b>' + d.passages.map(p => '<details ' + (d.mode !== 'llm' || p.n === 1 ? 'open' : '') + ' id="' + id + '-s' + p.n + '"><summary><span class="n">' + p.n + '</span>《' + esc(p.product) + '》' + esc(p.doctype) + ' · ' + esc(p.section) + '</summary><div class="ex">' + esc(p.excerpt) + '</div>' + (p.url ? '<a href="' + esc(p.url) + '" target="_blank" rel="noopener noreferrer">查看保险公司官方原文 ↗</a> <small style="color:var(--muted)">' + esc(p.insurer) + '</small>' : '') + '</details>').join('') + '</div>';
+  h += '<p class="note">' + esc(d.disclaimer) + '</p>'; box.innerHTML = h;
+  box.querySelectorAll('[data-src]').forEach(a => a.onclick = e => { e.preventDefault(); const el = $(id + '-s' + a.dataset.src); if (el) { el.open = true; el.scrollIntoView({behavior:'smooth', block:'center'}); } });
+  log.scrollTop = log.scrollHeight; }
+$('send').onclick = ask; $('qbox').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(); } });
+
+const SLOTS = ['annual_income','annual_expense','retire_age','life_cov','annuity_paid','ci_cov','med_cov','acc_cov'];
+const NAMES = {annual_income:'个人年收入', annual_expense:'家庭年生活支出', retire_age:'预计退休年龄'};
+$('gsample').onclick = () => { const v = {name:'王女士', age:35, annual_income:50, annual_expense:20, retire_age:60, life_cov:100, annuity_paid:10, ci_cov:30, med_cov:0, acc_cov:50};
+  $('g-name').value = v.name; $('g-age').value = v.age; SLOTS.forEach(k => $('g-'+k).value = v[k]); $('g-text').value = ''; };
+$('gcalc').onclick = async () => { const m = $('gmsg'); m.className = 'msg'; const slots = {}; SLOTS.forEach(k => { const v = $('g-'+k).value; if (v !== '') slots[k] = v; });
+  $('gcalc').disabled = true; const d = await api('/api/advisor-gap', {name: $('g-name').value, age: $('g-age').value, slots, text: $('g-text').value}); $('gcalc').disabled = false;
+  if (!d.ok) { m.className = 'msg err'; m.textContent = d.message ? (d.missing ? '还缺：' + d.missing.map(k => NAMES[k] || k).join('、') + '。' : d.message) : (d.errors || []).join('；') || '出错了';
+    if (d.error === 'daily_limit') { setQuota(d.used_today, d.daily_limit); banner(d.message); } if (d.error === 'trial_expired') banner(d.message); return; }
+  setQuota(d.used_today, d.daily_limit);
+  const rows = Object.values(d.result.items).map(it => '<tr><td><b>' + esc(it.label) + '</b></td><td>' + it.need + '</td><td>' + it.have + '</td><td><div class="bar"><i style="width:' + Math.min(100, it.ratio) + '%"></i></div><small>' + it.ratio + '%</small></td>' + (it.gap > 0 ? '<td class="g">' + it.gap + '</td><td>' + it.suggest + '</td>' : '<td class="ok">充足</td><td>—</td>') + '</tr>').join('');
+  $('gres').innerHTML = '<b>测算结果</b> <small style="color:var(--muted)">' + esc(d.result.age) + ' 岁 · 单位：万元</small><table style="margin-top:10px"><thead><tr><th>险种</th><th>应备</th><th>已备</th><th>已备占比</th><th>缺口</th><th>建议补充</th></tr></thead><tbody>' + rows + '</tbody></table>' + (d.warnings?.length ? '<p class="note" style="color:var(--clay)">' + esc(d.warnings.join('；')) + '</p>' : '') + '<pre style="margin-top:14px">' + esc(d.text) + '</pre>'; };
+
+(async () => { me = await api('/api/me'); if (!me.logged_in) return; renderMe();
+  const p = await api('/api/products'); products = p.products || []; $('pcount').textContent = products.length + ' 款'; renderProducts();
+  const q = new URLSearchParams(location.search).get('q');
+  if (q) { if (/测算|缺口/.test(q) && /收入/.test(q)) { tab('gap'); $('g-text').value = q.replace(/^.*?[:：]/, ''); } else $('qbox').value = q; } })();
+</script></body></html>

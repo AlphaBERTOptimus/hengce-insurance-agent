@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>衡策 · 运营监控（仅管理员）</title>
+<style>
+:root{
+  --pine:#17352c; --pine-2:#2b6b59; --pine-soft:#e6efea;
+  --gold:#c9a45c; --brass:#8d6a32; --brass-soft:#f4ecdc;
+  --clay:#8c4633; --blue:#294564; --blue-soft:#e7edf4;
+  --paper:#f4f1ea; --card:#fffefb;
+  --ink:#18221e; --ink-2:#39443f; --muted:#6b7570; --faint:#a0a7a2;
+  --line:#e5dfd3;
+  --serif:"Songti SC","STSong","SimSun",serif;
+  --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Source Han Sans SC",sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.6}
+.top{background:var(--pine);color:#f1ecdf;padding:14px 36px;display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:12px;font-family:var(--serif);font-size:20px;font-weight:700}
+.seal{width:34px;height:34px;display:grid;place-items:center;border-radius:3px;box-shadow:inset 0 0 0 1.5px var(--gold);color:var(--gold);font-size:17px}
+.top .right{display:flex;gap:14px;align-items:center;font-size:13px;color:#d9d2c2}
+.lock{border:1px solid var(--gold);color:var(--gold);border-radius:999px;padding:3px 12px;font-size:12px}
+.wrap{max-width:1240px;margin:0 auto;padding:24px 36px 40px}
+.banner{background:var(--brass-soft);border:1px dashed var(--gold);color:var(--brass);border-radius:10px;padding:8px 14px;font-size:13px;margin-bottom:18px}
+.head{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:16px}
+h1{font-family:var(--serif);font-size:28px;margin:0}
+.range{display:flex;gap:6px}
+.range span{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 14px;font-size:13px;color:var(--ink-2)}
+.range span.on{background:var(--pine);color:#f1ecdf;border-color:var(--pine)}
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 16px 14px}
+.kpi .l{font-size:12px;color:var(--muted)}
+.kpi .v{font-family:var(--serif);font-size:30px;font-weight:700;margin:4px 0 2px}
+.kpi .d{font-size:12px;color:var(--pine-2)}
+.grid2{display:grid;grid-template-columns:1.5fr 1fr;gap:16px;margin-top:16px}
+.grid3{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+.card h2{font-size:16px;margin:0 0 12px;display:flex;justify-content:space-between;align-items:center}
+.card h2 small{font-weight:400;color:var(--muted);font-size:12px}
+.legend{display:flex;gap:16px;font-size:12px;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px;border-radius:2px}
+.funnel{display:flex;flex-direction:column;gap:10px}
+.f-row{display:grid;grid-template-columns:110px 1fr 90px;align-items:center;gap:10px;font-size:13px}
+.bar{height:22px;border-radius:5px;background:var(--pine-2)}
+.f-row .n{text-align:right;color:var(--ink-2)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-weight:600;color:var(--muted);font-size:12px;border-bottom:1px solid var(--line);padding:8px 8px}
+td{border-bottom:1px solid var(--line);padding:9px 8px;color:var(--ink-2)}
+.tag{display:inline-block;border-radius:999px;padding:1px 10px;font-size:12px}
+.t-free{background:var(--pine-soft);color:var(--pine)}
+.t-pro{background:var(--brass-soft);color:var(--brass)}
+.t-exp{background:#f1ece3;color:var(--muted)}
+.hb{display:grid;grid-template-columns:150px 1fr 70px;gap:10px;align-items:center;font-size:13px;margin:8px 0}
+.hb .b{height:14px;border-radius:4px;background:var(--gold)}
+.note{font-size:12px;color:var(--muted);margin-top:10px}
+.range button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 14px;font-size:13px;color:var(--ink-2);cursor:pointer}
+.range button.on{background:var(--pine);color:#f1ecdf;border-color:var(--pine)}
+.top a{color:#d9d2c2;font-size:13px}.empty{color:var(--muted);font-size:13px;padding:10px 0}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="seal">衡</span>衡策 · 运营监控</div>
+  <div class="right"><span class="lock">仅管理员可进入</span><span id="who">管理员</span><a href="/app">工作台</a><a href="/">首页</a></div>
+</header>
+<div class="wrap">
+  <div class="banner" id="banner">本地测试数据：下面的数字全部来自这台电脑上的真实注册、浏览和调用记录（SQLite），没有示例数据；没有记录时显示 0。生成时间：<span id="gen">—</span>（北京时间）</div>
+  <div class="head">
+    <h1>运营总览</h1>
+    <div class="range" id="range"><button data-r="today">今天</button><button data-r="7d" class="on">近 7 天</button><button data-r="30d">近 30 天</button><button data-r="all">全部</button></div>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><div class="l">累计注册</div><div class="v" id="k-users">0</div><div class="d" id="k-users-d">所选范围新增 0</div></div>
+    <div class="kpi"><div class="l">今日访问人数</div><div class="v" id="k-vis">0</div><div class="d">含未注册访客（按浏览器）</div></div>
+    <div class="kpi"><div class="l">试用中（免费版）</div><div class="v" id="k-trial">0</div><div class="d">注册 7 天内</div></div>
+    <div class="kpi"><div class="l">试用已到期</div><div class="v" id="k-exp">0</div><div class="d">未付费</div></div>
+    <div class="kpi"><div class="l">付费用户（专业版）</div><div class="v" id="k-paid">0</div><div class="d">支付未开放</div></div>
+    <div class="kpi"><div class="l">累计收入</div><div class="v" id="k-rev">¥0</div><div class="d">支付未开放</div></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h2>每日注册与付费趋势 <small>近 14 天</small></h2><div id="trend"></div>
+      <div class="legend"><span><i style="background:#2b6b59"></i>新注册</span><span><i style="background:#c9a45c"></i>新付费</span></div></div>
+    <div class="card"><h2>转化漏斗 <small id="f-range">近 7 天</small></h2><div class="funnel" id="funnel"></div><p class="note" id="conv"></p></div>
+  </div>
+  <div class="grid3">
+    <div class="card"><h2>用户浏览了什么 <small>页面 / 功能访问次数</small></h2><div id="pages"></div></div>
+    <div class="card"><h2>热门查询的产品与问题 <small>问答识别出的产品 · 问题类型</small></h2>
+      <table><thead><tr><th>产品 / 问题类型</th><th>次数</th></tr></thead><tbody id="hot"></tbody></table>
+      <p class="note">只统计问的是哪款产品、哪类问题，不保存用户输入的问题原文和家庭收入、负债等信息。</p></div>
+  </div>
+  <div class="card" style="margin-top:16px"><h2>注册用户明细 <small>邮箱已打码</small></h2>
+    <table><thead><tr><th>用户</th><th>注册时间</th><th>注册方式</th><th>套餐</th><th>试用到期</th><th>今日调用</th><th>最近浏览</th><th>付费</th></tr></thead><tbody id="users"></tbody></table></div>
+  <p class="note">权限：这个页面在 /admin，只有配置为管理员的邮箱登录后才能打开，网站导航里没有入口；普通用户访问会看到 403。</p>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RL = {today:'今天', '7d':'近 7 天', '30d':'近 30 天', all:'全部'};
+function svgTrend(t){ const W=640,H=230,x0=40,x1=630,y0=200,y1=20; const max=Math.max(4, ...t.map(d=>Math.max(d.reg,d.paid))); const ticks=[0,1,2,3,4].map(i=>Math.round(max*i/4));
+  const X=i=>x0+10+(x1-x0-20)*i/(t.length-1), Y=v=>y0-(y0-y1)*v/max;
+  const line=(k,c,dash)=>'<polyline fill="none" stroke="'+c+'" stroke-width="2.5" '+(dash?'stroke-dasharray="5 4" ':'')+'points="'+t.map((d,i)=>X(i).toFixed(0)+','+Y(d[k]).toFixed(0)).join(' ')+'"/>'+t.map((d,i)=>d[k]?'<circle cx="'+X(i).toFixed(0)+'" cy="'+Y(d[k]).toFixed(0)+'" r="3.5" fill="'+c+'"/>':'').join('');
+  return '<svg viewBox="0 0 '+W+' '+H+'" width="100%" height="230">'+ticks.map(v=>'<line x1="'+x0+'" x2="'+x1+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="#e5dfd3"/><text x="34" y="'+(Y(v)+4)+'" fill="#6b7570" font-size="11" text-anchor="end">'+v+'</text>').join('')
+   +line('reg','#2b6b59')+line('paid','#c9a45c',1)+t.map((d,i)=>i%3===0||i===t.length-1?'<text x="'+X(i)+'" y="220" fill="#6b7570" font-size="11" text-anchor="middle">'+d.day+'</text>':'').join('')+'</svg>'; }
+async function load(r){ const res = await fetch('/api/admin/stats?range=' + r); if (res.status === 401) return location.href = '/login?next=/admin'; if (res.status === 403) return location.href = '/admin';
+  const d = await res.json(); const k = d.kpi; $('gen').textContent = d.generated;
+  $('k-users').textContent = k.users; $('k-users-d').textContent = RL[r] + '新增 ' + k.regs_in_range; $('k-vis').textContent = k.visitors_today; $('k-trial').textContent = k.trial_active; $('k-exp').textContent = k.trial_expired; $('k-paid').textContent = k.paid; $('k-rev').textContent = '¥' + Number(k.revenue).toLocaleString();
+  $('trend').innerHTML = svgTrend(d.trend); $('f-range').textContent = RL[r];
+  const fmax = Math.max(1, ...d.funnel.map(f=>f.n)); $('funnel').innerHTML = d.funnel.map((f,i)=>'<div class="f-row"><span>'+esc(f.name)+'</span><div class="bar" style="width:'+Math.max(f.n?2:0, f.n/fmax*100)+'%;'+(i===5?'background:#c9a45c':'')+'"></div><span class="n">'+f.n+'</span></div>').join('');
+  const reg = d.funnel[2].n, pay = d.funnel[5].n; $('conv').textContent = '注册 → 付费转化率：' + (reg ? (pay/reg*100).toFixed(1) + '%' : '—（还没有注册）');
+  const pmax = Math.max(1, ...d.pages.map(p=>p.n)); $('pages').innerHTML = d.pages.length ? d.pages.map(p=>'<div class="hb"><span>'+esc(p.name)+'</span><div class="b" style="width:'+(p.n/pmax*100)+'%"></div><span>'+p.n+'</span></div>').join('') : '<div class="empty">所选范围内还没有浏览记录（0）。</div>';
+  $('hot').innerHTML = d.hot.length ? d.hot.map(h=>'<tr><td>'+esc(h.name)+'</td><td>'+h.n+'</td></tr>').join('') : '<tr><td colspan="2" class="empty">还没有问答或测算记录（0）。</td></tr>';
+  const tag = {free:'<span class="tag t-free">免费试用</span>', pro:'<span class="tag t-pro">专业版</span>', expired:'<span class="tag t-exp">试用已到期</span>'};
+  $('users').innerHTML = d.users.length ? d.users.map(u=>'<tr><td>'+esc(u.email)+(u.admin?' <small style="color:var(--brass)">管理员</small>':'')+'</td><td>'+esc(u.created)+'</td><td>'+esc(u.method)+'</td><td>'+tag[u.plan]+'</td><td>'+esc(u.trial_ends)+'</td><td>'+u.used+' / '+u.limit+'</td><td>'+esc(u.last)+'</td><td>'+(u.paid?'¥'+u.paid.toLocaleString():'—')+'</td></tr>').join('') : '<tr><td colspan="8" class="empty">还没有注册用户（0）。</td></tr>'; }
+document.querySelectorAll('#range button').forEach(b => b.onclick = () => { document.querySelectorAll('#range button').forEach(x=>x.classList.toggle('on', x===b)); load(b.dataset.r); });
+fetch('/api/me').then(r=>r.json()).then(me => { if (me.email) $('who').textContent = '管理员：' + me.email; });
+load('7d');
+</script>
+</body>
+</html>

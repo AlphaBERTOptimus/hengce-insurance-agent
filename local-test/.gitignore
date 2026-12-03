@@ -1,0 +1,8 @@
+# 真实产品资料、用户数据和本地配置不进任何仓库
+kb/
+data/
+config.local.ini
+shots/
+.shotvenv/
+*.zip
+__pycache__/
