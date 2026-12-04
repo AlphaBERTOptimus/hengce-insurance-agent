@@ -18,3 +18,9 @@ services:
         value: "0"
       - key: ANSWER_TEMPERATURE
         value: "0.3"
+      # 账号/会话库默认在容器本地（免费档重启即丢）。免费档挂不了磁盘；
+      # 付费档加 disks 挂载并把 HENGCE_DB 指到挂载点即可持久：
+      # disks:
+      #   - name: hengce-data
+      #     mountDir: /var/data
+      # 然后把上面 db 相关 env 覆盖为 HENGCE_DB=/var/data/hengce.db

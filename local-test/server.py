@@ -507,7 +507,8 @@ h1{{font-family:"Songti SC","SimSun",serif}}
             return self.send(200, xml.encode("utf-8"), "application/xml; charset=utf-8")
         if path in ("/favicon.ico", "/favicon.svg"):
             return self.send(200, (WEB / "favicon.svg").read_bytes(), "image/svg+xml")
-        if path in ("/privacy", "/terms"):
+        if path in ("/privacy", "/terms", "/disclaimer"):
+            # /disclaimer 是 /terms 的别名（同一份《用户服务与免责说明》），老链接不 404
             return self.page("privacy.html" if path == "/privacy" else "terms.html")
         u = self.user()
         vid = self.visitor()

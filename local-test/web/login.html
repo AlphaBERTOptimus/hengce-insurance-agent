@@ -108,6 +108,6 @@ $('f').onsubmit = async e => { e.preventDefault(); const m = $('msg');
     const r = await fetch(mode==='login'?'/api/login':'/api/register', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)});
     const d = await r.json(); if (d.ok) { m.className='msg ok'; m.textContent = d.message || '登录成功'; setTimeout(()=>location.href=dest, 400); }
     else { m.className='msg err'; m.textContent = d.message || '出错了'; await loadCap(); }
-  } catch(_) { m.className='msg err'; m.textContent='网络错误，请确认本地服务还在运行。'; await loadCap(); }
+  } catch(_) { m.className='msg err'; m.textContent='网络异常，请稍后重试；若持续失败请刷新页面。'; await loadCap(); }
   $('go').disabled = false; };
 </script></body></html>
