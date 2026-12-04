@@ -1,6 +1,6 @@
 # 专业版数据入库进度表
 
-> 更新：2026-12-05凌晨（**国寿通路全打通+13款条款入库**：电商披露站API+分页语义+直链下载全验证，total=54335条分公司记录待滚动续传；平安342/347；中信保诚285/287）
+> 更新：2026-12-05（国寿showPdf直出PDF破译+内网域名替换，滚动续传至28+人保16款；平安342/347；中信保诚285/287）
 
 ## 总览
 
@@ -39,7 +39,7 @@
 | 3 | 富德生命 | ✅ 已入库 116 款（/global/ProductList.js JSON 清单） | **完成** |
 | 4 | 信泰人寿 | xintai.com/information | 待适配（250KB页面无直链，JS渲染） |
 | 4 | 平安人寿 | ✅ 已入库 347 款（getProductList POST + getPlanClausePdf 下载） | **完成** |
-| 中国人寿 | 7(全量滚动中) | 7 | — | 1 | 7 | 0 | **通路全打通**：group.e-chinalife.com POST-JSON `o2s-iums-ims/web/foreign/infoAnnounceMgt/infoReview/loadPublishProductRiskInfoNew`（queryPageNum=条数/startPage=页码，total=54335条分公司记录，条款直链productcdn showPdf?polCode=；备用queryProductRs）· 下轮从第34页断点续传 |
+| 中国人寿 | 28条款(全量滚动中) | 28 | — | — | 28 | 0 | 电商披露站全量（showPdf直出PDF+内网cbps.clic→productcdn替换，断点第131页） |
 | 泰康人寿 | 0 | — | — | — | — | — | 产品列表API(/mobile/queryService/pubProduct/*)需签名token，静态页面是壳，待拿签名算法或人工清单 |
 | 新华人寿 | 0 | — | — | — | — | — | 产品条款不挂公开列表，只散见产品公告PDF（node/400），可作公告聚合源但不适合批量入库；待确认官方条款查询页 |
 | 友邦/太平 | 0 | — | — | — | — | — | 入口未命中，待继续搜 |
