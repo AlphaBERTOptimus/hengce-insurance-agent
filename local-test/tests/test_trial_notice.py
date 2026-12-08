@@ -131,12 +131,17 @@ class TrialNotice(unittest.TestCase):
 
     def test_value_example_is_labeled(self):
         html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
-        self.assertIn('id="value-example"', html)
-        self.assertIn("示例 · 不是客户评价", html)
-        self.assertIn("1.61 秒", html)
-        self.assertIn("约 2 小时 45 分钟", html)
-        self.assertIn("是估算，不是实测", html)
-        self.assertNotIn("客户说", html)
+        section = html.split('id="value-example"', 1)[1].split("</section>", 1)[0]
+        self.assertIn("示例 · 估算", section)
+        self.assertIn("系统出结果耗时约 1.6 秒（不含人的操作）", section)
+        self.assertIn("每个字段约 15 秒", section)
+        self.assertIn("每个操作约 3 秒", section)
+        self.assertIn("每分钟 300 字", section)
+        self.assertIn("38 分钟", section)
+        self.assertIn("51 分钟", section)
+        self.assertNotIn("实测", section)
+        self.assertNotIn("1.61", section)
+        self.assertNotIn("客户说", section)
         for bad in ("Yvonne", "Flora", "黄湘影", "工商银行", "ICBC", "工小财"):
             self.assertNotIn(bad, html)
 
