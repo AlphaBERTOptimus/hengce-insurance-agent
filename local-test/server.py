@@ -13,6 +13,7 @@ from __future__ import annotations
 import configparser
 import hashlib
 import hmac
+import html
 import json
 import os
 import re
@@ -41,6 +42,7 @@ from hengce_core import market_data as datamod  # noqa: E402
 from hengce_core import workbench as wb  # noqa: E402
 from hengce_core import captcha as capmod  # noqa: E402
 from hengce_core import mailer as mailmod  # noqa: E402
+from hengce_core import store as storemod  # noqa: E402
 from hengce_core.rag import KnowledgeIndex, asked_fields, question_type  # noqa: E402
 
 CST = timezone(timedelta(hours=8))  # 北京时间（固定偏移，Windows 无需 tzdata）
@@ -89,6 +91,7 @@ def load_config() -> dict:
         return (os.environ.get(env) or cp.get(section, key, fallback=default) or default).strip()
 
     admins = get("admin", "emails", "HENGCE_ADMIN_EMAILS")
+    ini_db = cp.get("server", "db", fallback="").strip()
     llm_key = get("llm", "api_key", "ZHIPU_API_KEY") or os.environ.get("OPENAI_API_KEY", "").strip()
     base = get("llm", "base_url", "LLM_BASE_URL", "https://open.bigmodel.cn/api/paas/v4")
     if not os.environ.get("ZHIPU_API_KEY") and not cp.get("llm", "api_key", fallback="") and os.environ.get("OPENAI_API_KEY"):
@@ -101,12 +104,14 @@ def load_config() -> dict:
         # Render 注入 PORT。有 PORT 时监听 0.0.0.0:$PORT；本机不设 PORT 时仍用 HENGCE_PORT，只听 127.0.0.1。
         "port": int((os.environ.get("PORT") or "").strip() or get("server", "port", "HENGCE_PORT", "8765")),
         "host": (os.environ.get("HENGCE_HOST") or ("0.0.0.0" if (os.environ.get("PORT") or "").strip() else "127.0.0.1")).strip(),
-        "db": get("server", "db", "HENGCE_DB", str(ROOT / "data" / "hengce.db")),
+        "db": storemod.resolve_sqlite_path(str(ROOT / "data" / "hengce.db"), ini_db),
         "catalog": get("server", "catalog", "HENGCE_CATALOG", str(ROOT / "kb" / "catalog.db")),
     }
 
 
 CFG = load_config()
+CFG["secret"] = storemod.resolve_secret(CFG["db"])
+capmod.configure(CFG["secret"])
 WEB = ROOT / "web"
 
 
@@ -305,6 +310,33 @@ def login_clear(email: str) -> None:
         _login_fails.pop("e:" + email, None)
 
 
+def sign_session(user_id: int, epoch: int, exp: int) -> str:
+    """登录 cookie。签名覆盖用户、口令代数和到期时间，不把口令放进 cookie。"""
+    body = f"{int(user_id)}.{int(epoch)}.{int(exp)}"
+    sig = hmac.new(CFG["secret"].encode("utf-8"), body.encode("utf-8"), hashlib.sha256).hexdigest()
+    return f"{body}.{sig}"
+
+
+def read_session(token: str) -> tuple[int, int, int] | None:
+    parts = (token or "").split(".")
+    if len(parts) != 4:
+        return None
+    uid, epoch, exp, sig = parts
+    if not uid.isdigit() or not epoch.isdigit() or not exp.isdigit():
+        return None
+    if not re.fullmatch(r"[0-9a-f]{64}", sig):
+        return None
+    body = f"{uid}.{epoch}.{exp}"
+    expect = hmac.new(CFG["secret"].encode("utf-8"), body.encode("utf-8"), hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(expect, sig):
+        return None
+    exp_i = int(exp)
+    now_i = int(time.time())
+    if exp_i < now_i or exp_i > now_i + SESSION_DAYS * 86400 + 120:
+        return None
+    return int(uid), int(epoch), exp_i
+
+
 def looks_offtopic(question: str, hits) -> bool:
     """没有检索到条款段落时，区分寒暄/无关问题和问了保险但没有段落。两种都不计次。"""
     if hits:
@@ -326,6 +358,8 @@ def ensure_schema() -> None:
         db().execute("ALTER TABLE users ADD COLUMN consent_at TEXT")
     if "consent_version" not in cols:
         db().execute("ALTER TABLE users ADD COLUMN consent_version TEXT")
+    if "session_epoch" not in cols:
+        db().execute("ALTER TABLE users ADD COLUMN session_epoch INTEGER NOT NULL DEFAULT 0")
     bcols = {row[1] for row in db().execute("PRAGMA table_info(bookings)")}
     if "ip" not in bcols:
         db().execute("ALTER TABLE bookings ADD COLUMN ip TEXT")
@@ -408,6 +442,11 @@ class Handler(BaseHTTPRequestHandler):
         proto = (self.headers.get("X-Forwarded-Proto") or "").split(",")[0].strip().lower()
         return proto == "https"
 
+    def origin(self) -> str:
+        proto = "https" if self.https() else "http"
+        host = (self.headers.get("Host") or "localhost").split(",")[0].strip()
+        return f"{proto}://{host}"
+
     def cookie(self, name: str, value: str, max_age: int) -> str:
         secure = "; Secure" if name == "hc_sess" and self.https() else ""
         return f"{name}={value}; Path=/; Max-Age={max_age}; SameSite=Lax; HttpOnly{secure}"
@@ -435,10 +474,12 @@ class Handler(BaseHTTPRequestHandler):
         self._user = None
         c = self.cookies()
         if "hc_sess" in c:
-            th = hashlib.sha256(c["hc_sess"].value.encode()).hexdigest()
-            row = db().execute("SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires>?",
-                               (th, now().isoformat())).fetchone()
-            self._user = row
+            parsed = read_session(c["hc_sess"].value)
+            if parsed:
+                uid, epoch, _exp = parsed
+                row = db().execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
+                if row and int(row["session_epoch"] or 0) == epoch:
+                    self._user = row
         return self._user
 
     def is_admin(self, u) -> bool:
@@ -466,7 +507,12 @@ class Handler(BaseHTTPRequestHandler):
         self.send(status, json.dumps(obj, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8", extra)
 
     def page(self, name: str, status: int = 200):
-        self.send(status, (WEB / name).read_bytes(), "text/html; charset=utf-8")
+        text = (WEB / name).read_text(encoding="utf-8")
+        origin = self.origin()
+        path = urlparse(self.path).path or "/"
+        canon = origin + path
+        text = text.replace("__CANONICAL__", canon).replace("__ORIGIN__", origin)
+        self.send(status, text.encode("utf-8"), "text/html; charset=utf-8")
 
     def redirect(self, to: str):
         self.send(302, b"", "text/plain", [("Location", to)])
@@ -484,17 +530,30 @@ class Handler(BaseHTTPRequestHandler):
         return data, None
 
     def error_page(self, status: int, title: str, detail: str):
-        html = f"""<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>{title} · 衡策</title><style>
-body{{margin:0;background:#f4f1ea;color:#18221e;font-family:"PingFang SC","Microsoft YaHei",sans-serif}}
-header,main{{max-width:880px;margin:0 auto;padding:22px}}
-a{{color:#2b6b59}} nav a{{margin-right:16px}}
-.seal{{display:inline-grid;place-items:center;width:36px;height:36px;background:#17352c;color:#c9a45c;font-weight:700}}
-h1{{font-family:"Songti SC","SimSun",serif}}
+        safe_title = html.escape(title)
+        safe_detail = html.escape(detail)
+        body = f"""<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<meta name="robots" content="noindex"/>
+<title>{safe_title} · 衡策</title>
+<link rel="icon" href="/favicon.ico" sizes="32x32"/>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+<link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+<style>
+body{{margin:0;background:#f4f1ea;color:#18221e;font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;line-height:1.7}}
+header,main{{max-width:720px;margin:0 auto;padding:28px 22px}}
+a{{color:#2b6b59;text-decoration:none}}
+.brand{{display:flex;align-items:center;gap:12px;color:#18221e}}
+.seal{{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:3px;background:#17352c;color:#c9a45c;font-family:"Songti SC","SimSun",serif;font-weight:700;box-shadow:inset 0 0 0 2px #17352c,inset 0 0 0 3px #c9a45c}}
+nav{{margin-top:18px}} nav a{{margin-right:16px}}
+.card{{margin-top:28px;background:#fffefb;border:1px solid #e5dfd3;border-radius:16px;padding:28px 26px}}
+h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0 0 10px}}
+.home{{display:inline-block;margin-top:18px;background:#17352c;color:#f1ecdf;border-radius:999px;padding:10px 18px;font-weight:600}}
 </style></head><body>
-<header><a class="seal" href="/">衡</a> <a href="/">首页</a> <a href="/login">登录</a> <a href="/privacy">隐私政策</a> <a href="/terms">服务与免责说明</a></header>
-<main><h1>{title}</h1><p>{detail}</p></main></body></html>"""
-        self.send(status, html.encode("utf-8"), "text/html; charset=utf-8")
+<header><a class="brand" href="/"><span class="seal">衡</span><span>衡策 · 保险经纪人助理</span></a>
+<nav><a href="/">首页</a><a href="/login">登录</a><a href="/privacy">隐私政策</a><a href="/terms">服务与免责说明</a></nav></header>
+<main><div class="card"><h1>{safe_title}</h1><p>{safe_detail}</p><a class="home" href="/">返回首页</a></div></main></body></html>"""
+        self.send(status, body.encode("utf-8"), "text/html; charset=utf-8")
 
     # ---- routing
     def do_HEAD(self):
@@ -523,12 +582,20 @@ h1{{font-family:"Songti SC","SimSun",serif}}
             host = self.headers.get("Host") or "localhost"
             proto = "https" if self.https() else "http"
             base = f"{proto}://{host}"
-            urls = ["/", "/login", "/register", "/forgot", "/privacy", "/terms", "/apply"]
+            # 只列匿名访客打开就是 200 的页面。/apply、/app、/admin 会跳到登录，不放进来。
+            urls = ["/", "/login", "/register", "/forgot", "/privacy", "/terms"]
             xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">" + "".join(
                 f"<url><loc>{base}{u}</loc></url>" for u in urls) + "</urlset>"
             return self.send(200, xml.encode("utf-8"), "application/xml; charset=utf-8")
-        if path in ("/favicon.ico", "/favicon.svg"):
-            return self.send(200, (WEB / "favicon.svg").read_bytes(), "image/svg+xml")
+        static_files = {
+            "/favicon.svg": ("favicon.svg", "image/svg+xml"),
+            "/favicon.ico": ("favicon.ico", "image/x-icon"),
+            "/apple-touch-icon.png": ("apple-touch-icon.png", "image/png"),
+            "/og.png": ("og.png", "image/png"),
+        }
+        if path in static_files:
+            filename, ctype = static_files[path]
+            return self.send(200, (WEB / filename).read_bytes(), ctype)
         if path in ("/privacy", "/terms", "/disclaimer"):
             # /disclaimer 是 /terms 的别名（同一份《用户服务与免责说明》），老链接不 404
             return self.page("privacy.html" if path == "/privacy" else "terms.html")
@@ -797,9 +864,10 @@ h1{{font-family:"Songti SC","SimSun",serif}}
         return CAT.allowed_names(self.plan_of(u))
 
     def start_session(self, user_id: int) -> list[tuple[str, str]]:
-        token = secrets.token_urlsafe(32)
-        db().execute("INSERT INTO sessions VALUES(?,?,?)", (hashlib.sha256(token.encode()).hexdigest(), user_id,
-                                                           (now() + timedelta(days=SESSION_DAYS)).isoformat()))
+        row = db().execute("SELECT session_epoch FROM users WHERE id=?", (user_id,)).fetchone()
+        epoch = int(row["session_epoch"] or 0) if row else 0
+        exp = int(time.time()) + SESSION_DAYS * 86400
+        token = sign_session(user_id, epoch, exp)
         return [("Set-Cookie", self.cookie("hc_sess", token, SESSION_DAYS * 86400))]
 
     def require_captcha(self, d) -> bool:
@@ -860,9 +928,10 @@ h1{{font-family:"Songti SC","SimSun",serif}}
         return self.json(401, {"ok": False, "message": "邮箱或密码不正确。"})
 
     def logout(self, d):
-        c = self.cookies()
-        if "hc_sess" in c:
-            db().execute("DELETE FROM sessions WHERE token_hash=?", (hashlib.sha256(c["hc_sess"].value.encode()).hexdigest(),))
+        u = self.user()
+        if u:
+            with _write_lock:
+                db().execute("UPDATE users SET session_epoch=COALESCE(session_epoch,0)+1 WHERE id=?", (u["id"],))
         return self.json(200, {"ok": True}, [("Set-Cookie", self.cookie("hc_sess", "", 0))])
 
     def require_admin(self):
@@ -992,7 +1061,9 @@ h1{{font-family:"Songti SC","SimSun",serif}}
             return self.json(400, {"ok": False, "message": "重置链接无效或已使用。请重新提交找回申请。"})
         salt, h = hash_pw(pw)
         with _write_lock:
-            db().execute("UPDATE users SET pw_salt=?, pw_hash=? WHERE id=?", (salt, h, row["user_id"]))
+            db().execute(
+                "UPDATE users SET pw_salt=?, pw_hash=?, session_epoch=COALESCE(session_epoch,0)+1 WHERE id=?",
+                (salt, h, row["user_id"]))
             db().execute("UPDATE password_resets SET status='used', used_at=?, token_hash=NULL WHERE id=?",
                          (now().isoformat(timespec="seconds"), row["id"]))
             db().execute("DELETE FROM sessions WHERE user_id=?", (row["user_id"],))

@@ -9,10 +9,19 @@
 <meta property="og:title" content="衡策 · 保险经纪人助理"/>
 <meta property="og:description" content="面向保险经纪人，查询公开条款并做保障缺口测算。仅供查询参考，不构成投保建议，不销售保险。"/>
 <meta property="og:type" content="website"/>
-<meta name="twitter:card" content="summary"/>
+<link rel="canonical" href="__CANONICAL__"/>
+<meta property="og:url" content="__CANONICAL__"/>
+<meta property="og:image" content="__ORIGIN__/og.png"/>
+<meta property="og:image:width" content="1200"/>
+<meta property="og:image:height" content="630"/>
+<meta property="og:image:alt" content="衡策 · 保险经纪人助理"/>
+<meta name="twitter:card" content="summary_large_image"/>
 <meta name="twitter:title" content="衡策 · 保险经纪人助理"/>
 <meta name="twitter:description" content="面向保险经纪人，查询公开条款并做保障缺口测算。仅供查询参考，不构成投保建议。"/>
+<meta name="twitter:image" content="__ORIGIN__/og.png"/>
+<link rel="icon" href="/favicon.ico" sizes="32x32"/>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+<link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
 <style>
 :root{
   --side:#10261f; --pine:#17352c; --pine-2:#2b6b59; --pine-soft:#e6efea;
@@ -96,12 +105,14 @@ button,input,select,textarea{font:inherit;color:inherit}
 .chip.c{background:var(--blue-soft);color:var(--blue)}
 .msg-ai p{margin:0;font-size:13.5px;line-height:1.75;color:var(--ink-2)}
 .gap-table{margin-top:12px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
-.gap-row{display:grid;grid-template-columns:64px 1fr 62px;gap:12px;align-items:center;padding:9px 14px;font-size:12.5px;border-bottom:1px solid var(--line)}
+.gap-row{display:grid;grid-template-columns:68px 1fr 78px;gap:10px;align-items:center;padding:9px 12px;font-size:12.5px;border-bottom:1px solid var(--line)}
 .gap-row:last-child{border-bottom:0}
 .gap-row .track{height:6px;border-radius:99px;background:var(--line);overflow:hidden;position:relative}
 .gap-row .track i{position:absolute;inset:0 auto 0 0;background:var(--pine-2);border-radius:99px;width:0;transition:width 1.2s cubic-bezier(.2,.7,.2,1)}
 .gap-row .track s{position:absolute;inset:0 auto 0 0;background:repeating-linear-gradient(135deg,rgba(140,70,51,.55) 0 3px,transparent 3px 6px);border-radius:99px;width:0;transition:width 1.2s cubic-bezier(.2,.7,.2,1) .3s}
-.gap-row b{font-family:var(--mono);font-weight:500;font-size:11.5px;text-align:right}
+.gap-row b{font-family:var(--mono);font-weight:500;font-size:11.5px;text-align:right;white-space:nowrap}
+.gap-note{margin:8px 0 0;font-size:11.5px;line-height:1.55;color:var(--muted)}
+.demo-note{margin:0 0 14px;padding:10px 12px;border-radius:10px;background:var(--brass-soft);border:1px solid var(--line);color:var(--ink-2);font-size:12.5px;line-height:1.65}
 .gap-legend{display:flex;gap:16px;margin-top:10px;font-size:11px;color:var(--muted)}
 .gap-legend span{display:inline-flex;align-items:center;gap:6px}
 .gap-legend i{width:10px;height:6px;border-radius:2px;background:var(--pine-2)}
@@ -300,7 +311,8 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
 /* fix: 顾问复核卡不再遮挡缺口表 */
 .demo .demo-float{position:static;width:min(360px,100%);margin:16px 0 0 auto}
 .authbox{display:flex;gap:10px}
-.timeboard{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.time-scroll{overflow-x:auto;max-width:100%;min-width:0;-webkit-overflow-scrolling:touch}
+.timeboard{width:max-content;min-width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:16px}
 .timeboard th,.timeboard td{padding:14px 16px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;white-space:nowrap}
 .timeboard tr:last-child td{white-space:normal}
 .timeboard th{font-size:13px;color:var(--muted);font-weight:600;background:var(--paper-2)}
@@ -318,6 +330,7 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
   .nav-toggle{height:44px;padding:0 16px}
   .nav .authbox .btn{height:44px;padding:0 16px;font-size:14px}
   .authbox{gap:12px}
+  .hero h1 em{white-space:normal}
   /* Hero 三个按钮改为上下堆叠，等宽居中，避免长文字折行错位 */
   .hero .cta{flex-direction:column;align-items:stretch;gap:12px}
   .hero .cta .btn{justify-content:center}
@@ -357,7 +370,7 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
         <div class="cta">
           <a class="btn btn-primary" href="#contact">预约一次家庭保障梳理 <span class="arr">→</span></a>
           <a class="btn btn-ghost" href="#b2b">机构合作 <span class="arr">→</span></a>
-          <a class="btn btn-ghost js-workbench" href="#">先和智能助理聊聊</a>
+          <a class="btn btn-ghost js-workbench" href="/app">先和智能助理聊聊</a>
         </div>
         <div class="signature">
           <span class="name">衡策 · 保险经纪人助理</span>
@@ -369,19 +382,21 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
         <div class="demo-card">
           <div class="demo-head"><span class="live"></span><span>衡策 · 智能助理</span><span>示例对话</span></div>
           <div class="demo-body">
-            <div class="msg-user">我 38 岁，年收入 30 万，孩子 10 岁，房贷 100 万，已经有百万医疗。还需要买什么？</div>
+            <div class="msg-user">我 38 岁，年收入 30 万，家庭年支出 20 万，计划 60 岁退休。已有寿险 80 万、重疾 40 万、医疗 200 万，年金和意外还没有。还需要买什么？</div>
             <div class="msg-ai">
               <span class="seal">衡</span>
               <div>
-                <div class="chips"><span class="chip">家庭缺口</span><span class="chip b">产品筛选</span><span class="chip c">办理指引</span></div>
-                <p>按收入替代、负债覆盖、生活开支三种口径测算后取中位数：<b style="color:var(--pine)">寿险与重疾是主要缺口</b>，医疗已基本覆盖。</p>
+                <div class="chips"><span class="chip">家庭缺口</span><span class="chip b">五险种</span><span class="chip c">规则计算</span></div>
+                <p>按站内同一套规则测算（应备 − 已备）。<b style="color:var(--pine)">寿险、年金与意外是主要缺口</b>，医疗已覆盖。示例为虚构数据，仅供参考。</p>
                 <div class="gap-table" id="gap">
-                  <div class="gap-row"><span>定期寿险</span><span class="track"><i data-w="18"></i><s data-w="82"></s></span><b>缺 150万</b></div>
-                  <div class="gap-row"><span>重疾险</span><span class="track"><i data-w="30"></i><s data-w="70"></s></span><b>缺 50万</b></div>
+                  <div class="gap-row"><span>定期寿险</span><span class="track"><i data-w="18.2"></i><s data-w="81.8"></s></span><b>缺 360万</b></div>
+                  <div class="gap-row"><span>年金</span><span class="track"><i data-w="0"></i><s data-w="100"></s></span><b>缺 350万</b></div>
+                  <div class="gap-row"><span>重疾险</span><span class="track"><i data-w="33.3"></i><s data-w="66.7"></s></span><b>缺 80万</b></div>
                   <div class="gap-row"><span>医疗险</span><span class="track"><i data-w="100"></i></span><b>已覆盖</b></div>
-                  <div class="gap-row"><span>意外险</span><span class="track"><i data-w="0"></i><s data-w="100"></s></span><b>缺 100万</b></div>
+                  <div class="gap-row"><span>意外险</span><span class="track"><i data-w="0"></i><s data-w="100"></s></span><b>缺 300万</b></div>
                 </div>
                 <div class="gap-legend"><span><i></i>已有保障</span><span><i class="s"></i>建议补足</span></div>
+                <p class="gap-note">寿险 20×(60−38)−80＝360；年金 20×0.7×(85−60)＝350；重疾 30×3+30−40＝80；医疗 200−200；意外 30×10＝300。单位：万元。</p>
               </div>
             </div>
           </div>
@@ -547,14 +562,14 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
           <span class="kicker">体验智能助理</span>
           <h2>不确定从哪里问起？<br/>从这几句开始。</h2>
           <p>免费注册登录后即可使用：资料来自 30 款产品的保险公司公开条款与产品说明书，每条回答附原文出处段落。</p>
-          <a class="btn btn-primary js-workbench" href="#">打开智能助理 <span class="arr">→</span></a>
+          <a class="btn btn-primary js-workbench" href="/app">打开智能助理 <span class="arr">→</span></a>
         </div>
         <div class="qs">
-          <a class="q-item js-workbench" data-q="中英人寿爱守护C款重大疾病保险的保障计划是什么？" href="#"><span class="chip">保障计划</span>中英人寿爱守护C款重大疾病保险的保障计划是什么？<span class="go">→</span></a>
-          <a class="q-item js-workbench" data-q="中意一生容安重大疾病保险的等待期是多久？" href="#"><span class="chip b">等待期</span>中意一生容安重大疾病保险的等待期是多久？<span class="go">→</span></a>
-          <a class="q-item js-workbench" data-q="中信保诚「爱满分」两全保险哪些情况不赔？" href="#"><span class="chip c">责任免除</span>中信保诚「爱满分」两全保险哪些情况不赔？<span class="go">→</span></a>
-          <a class="q-item js-workbench" data-q="帮我测算下一位客户的保险缺口：年收入50万，支出20万，60岁退休，寿险100，年金10，重疾30，医疗0，意外50" href="#"><span class="chip b">客户测算</span>一句话给客户出缺口测算（示例数据已填好）<span class="go">→</span></a>
-          <a class="q-item js-workbench" data-q="同方全球「臻满e」2026互联网年金保险退保能拿回多少？" href="#"><span class="chip c">退保</span>同方全球「臻满e」2026互联网年金保险退保能拿回多少？<span class="go">→</span></a>
+          <a class="q-item js-workbench" data-q="中英人寿爱守护C款重大疾病保险的保障计划是什么？" href="/app?q=%E4%B8%AD%E8%8B%B1%E4%BA%BA%E5%AF%BF%E7%88%B1%E5%AE%88%E6%8A%A4C%E6%AC%BE%E9%87%8D%E5%A4%A7%E7%96%BE%E7%97%85%E4%BF%9D%E9%99%A9%E7%9A%84%E4%BF%9D%E9%9A%9C%E8%AE%A1%E5%88%92%E6%98%AF%E4%BB%80%E4%B9%88%EF%BC%9F"><span class="chip">保障计划</span>中英人寿爱守护C款重大疾病保险的保障计划是什么？<span class="go">→</span></a>
+          <a class="q-item js-workbench" data-q="中意一生容安重大疾病保险的等待期是多久？" href="/app?q=%E4%B8%AD%E6%84%8F%E4%B8%80%E7%94%9F%E5%AE%B9%E5%AE%89%E9%87%8D%E5%A4%A7%E7%96%BE%E7%97%85%E4%BF%9D%E9%99%A9%E7%9A%84%E7%AD%89%E5%BE%85%E6%9C%9F%E6%98%AF%E5%A4%9A%E4%B9%85%EF%BC%9F"><span class="chip b">等待期</span>中意一生容安重大疾病保险的等待期是多久？<span class="go">→</span></a>
+          <a class="q-item js-workbench" data-q="中信保诚「爱满分」两全保险哪些情况不赔？" href="/app?q=%E4%B8%AD%E4%BF%A1%E4%BF%9D%E8%AF%9A%E3%80%8C%E7%88%B1%E6%BB%A1%E5%88%86%E3%80%8D%E4%B8%A4%E5%85%A8%E4%BF%9D%E9%99%A9%E5%93%AA%E4%BA%9B%E6%83%85%E5%86%B5%E4%B8%8D%E8%B5%94%EF%BC%9F"><span class="chip c">责任免除</span>中信保诚「爱满分」两全保险哪些情况不赔？<span class="go">→</span></a>
+          <a class="q-item js-workbench" data-q="帮我测算下一位客户的保险缺口：年收入50万，支出20万，60岁退休，寿险100，年金10，重疾30，医疗0，意外50" href="/app?q=%E5%B8%AE%E6%88%91%E6%B5%8B%E7%AE%97%E4%B8%8B%E4%B8%80%E4%BD%8D%E5%AE%A2%E6%88%B7%E7%9A%84%E4%BF%9D%E9%99%A9%E7%BC%BA%E5%8F%A3%EF%BC%9A%E5%B9%B4%E6%94%B6%E5%85%A550%E4%B8%87%EF%BC%8C%E6%94%AF%E5%87%BA20%E4%B8%87%EF%BC%8C60%E5%B2%81%E9%80%80%E4%BC%91%EF%BC%8C%E5%AF%BF%E9%99%A9100%EF%BC%8C%E5%B9%B4%E9%87%9110%EF%BC%8C%E9%87%8D%E7%96%BE30%EF%BC%8C%E5%8C%BB%E7%96%970%EF%BC%8C%E6%84%8F%E5%A4%9650"><span class="chip b">客户测算</span>一句话给客户出缺口测算（示例数据已填好）<span class="go">→</span></a>
+          <a class="q-item js-workbench" data-q="同方全球「臻满e」2026互联网年金保险退保能拿回多少？" href="/app?q=%E5%90%8C%E6%96%B9%E5%85%A8%E7%90%83%E3%80%8C%E8%87%BB%E6%BB%A1e%E3%80%8D2026%E4%BA%92%E8%81%94%E7%BD%91%E5%B9%B4%E9%87%91%E4%BF%9D%E9%99%A9%E9%80%80%E4%BF%9D%E8%83%BD%E6%8B%BF%E5%9B%9E%E5%A4%9A%E5%B0%91%EF%BC%9F"><span class="chip c">退保</span>同方全球「臻满e」2026互联网年金保险退保能拿回多少？<span class="go">→</span></a>
         </div>
       </div>
     </div>
@@ -601,7 +616,7 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
         <p>虚构家庭：陈先生 38 岁、配偶 36 岁、孩子 8 岁。两侧都是估算，按下面同一套速率，把操作、字段和要读的字数换算成分钟。录入、核对和阅读结果算进去，和客户沟通不算。系统出结果耗时约 1.6 秒（不含人的操作）。这句只说明机器返回有多快，不拿来和人的耗时比较。</p>
       </div>
       <p class="time-note reveal" style="margin-top:0"><b>速率。</b>每个字段约 15 秒（含核对）。每个操作约 3 秒。阅读约每分钟 300 字。字按去掉空白后的字符计，数字和标点照算。点进输入框不算一次操作。每一步先把秒数加总，再四舍五入到分钟。合计是各步分钟数相加。</p>
-      <div class="reveal" style="overflow-x:auto">
+      <div class="reveal time-scroll">
         <table class="timeboard">
           <thead>
             <tr>
@@ -707,6 +722,7 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
             <li>✓ 提交开通申请，管理员确认后开通（暂不在线扣款）</li>
           </ul>
           <a id="pro-btn" href="/apply" style="display:block;text-align:center;background:var(--pine);color:#fff;border-radius:10px;padding:11px 18px;font-weight:600">申请开通专业版</a><p style="font-size:13px;color:var(--muted);margin:10px 0 0;text-align:center">在线支付尚未开通，不会自动扣款。提交申请后，管理员在后台确认并手动开通。</p>
+          <p class="demo-note">这是演示环境。账号、预约和开通申请保存在运行服务的机器上；免费托管没有持久硬盘，重启后这些记录可能会被清空。请不要填写证件号、银行卡或详细财务信息。</p>
         </div>
       </div>
       <p class="reveal" style="margin-top:14px;font-size:13px;color:var(--muted)">注册登录后即可使用 7 天免费试用（到期不自动扣费，无需绑定支付方式）；在线支付开通前，专业版通过「申请开通」人工确认。问答与测算需登录后使用，测算结果仅供参考，不构成投保建议，不提供投保与销售服务。</p>
@@ -728,6 +744,7 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
 
       <form class="book reveal" id="book">
         <div class="form-inner">
+          <p class="demo-note">这是演示环境。账号、预约和开通申请保存在运行服务的机器上；免费托管没有持久硬盘，重启后这些记录可能会被清空。请不要填写证件号、银行卡或详细财务信息。</p>
           <div class="row2">
             <div class="field"><label for="f-name">怎么称呼你</label><input id="f-name" required placeholder="例如：王女士" /></div>
             <div class="field"><label for="f-contact">手机或微信</label><input id="f-contact" required placeholder="方便联系的方式" /></div>
@@ -774,7 +791,7 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
     </div>
     <div class="foot-bottom">
       <p>「衡策」收录保险公司公开披露的条款与产品说明书，回答附原文出处；内容仅供查询参考，不构成投保建议、收益承诺或法律意见，具体以保险合同条款为准，不提供保险销售服务。<br/>注册邮箱仅用于登录与试用计数；网站会记录页面浏览与功能使用次数用于改进服务，不保存测算时填写的收入、负债等原文。</p>
-      <div class="links"><a href="#services">服务</a><a href="#method">工作方式</a><a class="js-workbench" href="#">智能助理</a><a href="#contact">预约</a><a href="/privacy">隐私政策</a><a href="/terms">服务与免责说明</a></div>
+      <div class="links"><a href="#services">服务</a><a href="#method">工作方式</a><a class="js-workbench" href="/app">智能助理</a><a href="#contact">预约</a><a href="/privacy">隐私政策</a><a href="/terms">服务与免责说明</a></div>
     </div>
   </div>
 </footer>
@@ -788,21 +805,37 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
 
   const nav = document.getElementById('nav');
   const navToggle = document.getElementById('nav-toggle');
-  if (navToggle) navToggle.addEventListener('click', () => {
+  if (navToggle && nav) navToggle.addEventListener('click', () => {
     const open = nav.classList.toggle('open');
     navToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
   });
-  addEventListener('scroll', () => nav.classList.toggle('scrolled', scrollY > 8), { passive: true });
+  if (nav) addEventListener('scroll', () => nav.classList.toggle('scrolled', scrollY > 8), { passive: true });
 
-  const io = new IntersectionObserver(entries => {
-    entries.forEach(e => {
-      if (!e.isIntersecting) return;
-      e.target.classList.add('in');
-      if (e.target.querySelector('#gap')) animateGap();
-      io.unobserve(e.target);
+  function revealAll() {
+    document.querySelectorAll('.reveal').forEach(el => {
+      if (el.classList.contains('in')) return;
+      el.classList.add('in');
+      if (el.querySelector('#gap')) animateGap();
     });
-  }, { threshold: 0.12 });
-  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+  }
+  setTimeout(revealAll, 2000);
+  try {
+    if (typeof IntersectionObserver !== 'function') {
+      revealAll();
+    } else {
+      const io = new IntersectionObserver(entries => {
+        entries.forEach(e => {
+          if (!e.isIntersecting) return;
+          e.target.classList.add('in');
+          if (e.target.querySelector('#gap')) animateGap();
+          io.unobserve(e.target);
+        });
+      }, { threshold: 0.12 });
+      document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+    }
+  } catch (err) {
+    revealAll();
+  }
 
   function animateGap() {
     setTimeout(() => {

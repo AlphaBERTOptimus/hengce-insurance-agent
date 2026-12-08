@@ -168,6 +168,10 @@ python eval/run_eval.py
 
 意图说明、正例、负例和范围外写在 `insurance_assistant/intents/catalog.yaml`。没有模型密钥时，规则路由仍用原来的条件；目录里 `split: train` 的例句会补充措辞和负例守卫，`split: test` 只参加评测、不进索引。模型路由器的提示词使用同一份目录。页面上的「意图树」（`/intents`）给客户看领域、意图、技能和例句，不展示准确率。数字用 `python -m insurance_assistant.intent_report` 看。
 
+## 线上自助站
+
+Render 上的演示站在 `local-test/`，说明见 `local-test/README.md`。账号、预约和开通申请保存在 sqlite 文件里。免费实例没有持久硬盘，重启后这些记录可能消失。登录 Cookie 和人机校验用 HMAC，密钥是环境变量 `HENGCE_SECRET`。`HENGCE_DB` 可以指向以后挂上的磁盘；`DATABASE_URL` 目前只接受 sqlite URL，其他数据库留在 `local-test/hengce_core/store.py` 里接。
+
 ## 家庭保障规划
 
 第四个意图，只做保险，不进基金和理财。五个技能按顺序执行：画像采集、缺口测算、产品匹配、报告生成、合规检查。测算在 `insurance_assistant/family/gap.py`，对话只转述整数。
