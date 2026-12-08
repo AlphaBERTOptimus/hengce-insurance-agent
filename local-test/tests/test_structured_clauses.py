@@ -1,0 +1,102 @@
+"""结构化条款：引文必须是已保存原文的连续切片，数值必须能在引文里逐字找到。"""
+import json
+import sqlite3
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from hengce_core.clause_struct import STATUS_GAP, STATUS_IN, parse_items, validate_items  # noqa: E402
+
+BANNED = ("\u9ec4\u6e58\u5f71", "\u5de5\u5546\u94f6\u884c")
+BATCH = ["HC-F30-01", "HC-F30-02", "HC-F30-03", "HC-F30-04", "HC-F30-07",
+         "HC-F30-10", "HC-F30-11", "HC-F30-12", "HC-F30-14", "HC-F30-15"]
+
+
+def load(pid):
+    return json.loads((ROOT / "kb" / "structured" / f"{pid}.json").read_text(encoding="utf-8"))
+
+
+class StructuredClauses(unittest.TestCase):
+    def test_quotes_match_saved_clause_text(self):
+        for pid in BATCH:
+            doc = load(pid)
+            text = (ROOT / doc["source_text"]["text_file"]).read_text(encoding="utf-8")
+            again = parse_items(pid, text, doc["source_text"]["text_file"], doc["source_text"]["url"])
+            self.assertEqual(again, doc["items"], pid)
+            self.assertEqual(validate_items(text, doc["items"]), [], pid)
+            self.assertTrue(any(it["status"] == STATUS_IN and it["kind"] == "保障责任" for it in doc["items"]), pid)
+            self.assertTrue(any(it["status"] == STATUS_IN and it["kind"] == "责任免除" for it in doc["items"]), pid)
+
+    def test_gap_items_have_no_fabricated_quote(self):
+        for pid in BATCH:
+            doc = load(pid)
+            for item in doc["items"]:
+                if item["status"] == STATUS_GAP:
+                    self.assertEqual(item["quote"], "")
+                    self.assertEqual(item["name"], STATUS_GAP)
+                    self.assertEqual(item["figures"], [])
+                    self.assertTrue(item["reason"])
+
+    def test_tampered_quote_fails(self):
+        doc = load("HC-F30-01")
+        text = (ROOT / doc["source_text"]["text_file"]).read_text(encoding="utf-8")
+        bad = json.loads(json.dumps(doc["items"]))
+        target = next(it for it in bad if it["status"] == STATUS_IN)
+        target["quote"] = target["quote"].replace("保险", "保障", 1)
+        self.assertTrue(validate_items(text, bad))
+
+    def test_files_and_catalog_urls(self):
+        conn = sqlite3.connect(ROOT / "kb" / "catalog.db")
+        for pid, cash in (("HC-F30-11", True), ("HC-F30-15", True), ("HC-F30-04", False), ("HC-F30-12", False)):
+            doc = load(pid)
+            kinds = {f["kind"]: f for f in doc["files"]}
+            self.assertEqual(kinds["现金价值表"]["status"], STATUS_IN if cash else STATUS_GAP)
+            if cash:
+                row = conn.execute("SELECT cash_value_url FROM products WHERE product_id=?", (pid,)).fetchone()
+                self.assertEqual(row[0], kinds["现金价值表"]["url"])
+                self.assertTrue(kinds["现金价值表"]["url"].startswith("https://"))
+        ten = load("HC-F30-10")
+        kinds = {f["kind"]: f for f in ten["files"]}
+        self.assertEqual(kinds["费率表"]["status"], STATUS_GAP)
+        self.assertEqual(kinds["基本保险金额表"]["status"], STATUS_IN)
+        self.assertIn("基本保险金额表", kinds["费率表"]["reason"])
+        two = load("HC-F30-02")
+        rate = next(f for f in two["files"] if f["kind"] == "费率表")
+        self.assertEqual(rate["status"], STATUS_IN)
+        self.assertIn("不是可读中文", rate["reason"])
+
+    def test_database_matches_json(self):
+        conn = sqlite3.connect(ROOT / "kb" / "structured" / "items.db")
+        for pid in BATCH:
+            doc = load(pid)
+            n = conn.execute("SELECT COUNT(*) FROM clause_items WHERE product_id=?", (pid,)).fetchone()[0]
+            self.assertEqual(n, len(doc["items"]))
+            text = conn.execute(
+                "SELECT text FROM source_texts WHERE product_id=? AND doc_kind=?", (pid, "保险条款")).fetchone()[0]
+            self.assertEqual(text, (ROOT / doc["source_text"]["text_file"]).read_text(encoding="utf-8"))
+
+    def test_validator_script_and_banned_words(self):
+        out = subprocess.run([sys.executable, str(ROOT / "tools" / "validate_structured.py")],
+                             cwd=ROOT, capture_output=True, text=True)
+        self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+        blobs = []
+        for path in (ROOT / "kb" / "structured").glob("*.json"):
+            doc = json.loads(path.read_text(encoding="utf-8"))
+            doc["items"] = [{k: v for k, v in it.items() if k != "quote"} for it in doc["items"]]
+            blobs.append(json.dumps(doc, ensure_ascii=False))
+        for path in [ROOT / "kb" / "structured" / "SCHEMA.md",
+                     ROOT / "hengce_core" / "clause_struct.py",
+                     ROOT / "tools" / "build_structured.py",
+                     ROOT / "tools" / "validate_structured.py"]:
+            blobs.append(path.read_text(encoding="utf-8"))
+        blob = "\n".join(blobs)
+        for bad in BANNED:
+            self.assertNotIn(bad, blob)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

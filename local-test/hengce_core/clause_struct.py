@@ -1,0 +1,476 @@
+"""把保险条款正文拆成保障责任、给付比例、责任免除条目。
+
+只做切片：条目引文、名称、章节号、金额原文都是条款文本里的连续子串。
+对不上的条目状态写「数据补充中」，引文留空。
+"""
+from __future__ import annotations
+
+import hashlib
+import re
+import sqlite3
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+STATUS_IN = "已入库"
+STATUS_GAP = "数据补充中"
+KINDS = ("保障责任", "给付比例", "责任免除")
+KIND_CODE = {"保障责任": "duty", "给付比例": "ratio", "责任免除": "excl"}
+
+SECTION_RE = re.compile(
+    r"(?m)^[ \t\f]*(?P<num>\d{1,2}(?:\.\d+){1,2})[ \t]+(?P<title>保险责任|责任免除|给付比例|赔付比例)(?P<rest>[^\n]*)$"
+)
+BOUNDARY_RE = re.compile(
+    r"(?m)^[ \t\f]*(?:(?P<chapter>第[0-9一二三四五六七八九十百]+章)[ \t]+\S"
+    r"|(?P<sec>\d{1,2}(?:\.\d+){1,2})[ \t]+\S|(?P<bare>\d{1,2})[ \t]{2,}\S)"
+)
+CHILD_RE_TMPL = r"(?m)^[ \t\f]*(?P<num>{num}\.\d+)[ \t]+(?P<rest>\S[^\n]*)$"
+BENEFIT_ENUM_RE = re.compile(
+    r"(?m)^[ \t\f]*(?P<label>\d{1,2}[、.．](?!\d)|[（(][一二三四五六七八九十]+[）)])[ \t]*(?P<rest>[^\n]{0,80})$"
+)
+INLINE_BENEFIT_RE = re.compile(
+    r"(?:(?<=\n)|(?<=[ \t]{2}))（[一二三四五六七八九十]+）[ \t]*[^\n]{0,24}保险金"
+)
+PAY_ENUM_RE = re.compile(
+    r"(?m)^[ \t\f]*\d{1,2}[、.．](?!\d)[ \t]*(?P<rest>[^\n]*(?:给付比例|赔付比例|免赔额)[^\n]*)$"
+)
+EXCL_RE = re.compile(
+    r"(?m)^[ \t\f]*(?P<label>[（(]\d{1,2}[）)]|\d{1,2}[、.．](?!\d)|[（(][一二三四五六七八九十]+[）)]|发生上述)[ \t]*(?P<rest>[^\n]*)$"
+)
+FIGURE_RE = re.compile(r"\d+(?:\.\d+)?[ \t]*万元|\d+(?:\.\d+)?[ \t]*元|\d+(?:\.\d+)?[ \t]*%|\d+(?:\.\d+)?[ \t]*倍")
+SCHEDULE_LINE_RE = re.compile(r"给付比例")
+LABEL_RE = re.compile(
+    r"^[ \t\f]*(\d{1,2}(?:\.\d+){1,2}|\d{1,2}[、.．](?!\d)|[（(]\d{1,2}[）)]|[（(][一二三四五六七八九十]+[）)]|发生上述)"
+)
+
+SCHEMA_SQL = """
+CREATE TABLE IF NOT EXISTS source_texts(
+  product_id TEXT NOT NULL,
+  doc_kind TEXT NOT NULL,
+  path TEXT NOT NULL,
+  url TEXT NOT NULL DEFAULT '',
+  sha256 TEXT NOT NULL,
+  text TEXT NOT NULL,
+  PRIMARY KEY(product_id, doc_kind)
+);
+CREATE TABLE IF NOT EXISTS clause_items(
+  item_id TEXT PRIMARY KEY,
+  product_id TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  status TEXT NOT NULL,
+  name TEXT NOT NULL,
+  quote TEXT NOT NULL,
+  section TEXT NOT NULL DEFAULT '',
+  item_label TEXT NOT NULL DEFAULT '',
+  page INTEGER,
+  page_end INTEGER,
+  char_start INTEGER,
+  char_end INTEGER,
+  source_file TEXT NOT NULL DEFAULT '',
+  source_url TEXT NOT NULL DEFAULT '',
+  reason TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS item_figures(
+  id INTEGER PRIMARY KEY,
+  item_id TEXT NOT NULL,
+  raw TEXT NOT NULL,
+  value REAL,
+  unit TEXT NOT NULL,
+  quote_index INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS source_files(
+  product_id TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  status TEXT NOT NULL,
+  url TEXT NOT NULL DEFAULT '',
+  listing_page TEXT NOT NULL DEFAULT '',
+  filename TEXT NOT NULL DEFAULT '',
+  text_file TEXT NOT NULL DEFAULT '',
+  sha256 TEXT NOT NULL DEFAULT '',
+  reason TEXT NOT NULL DEFAULT '',
+  PRIMARY KEY(product_id, kind)
+);
+"""
+
+
+def sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def sha256_text(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def page_of(text: str, offset: int) -> int:
+    return text.count("\f", 0, max(0, offset)) + 1
+
+
+def _boundary(text: str, pos: int, sec_num: str) -> int:
+    for m in BOUNDARY_RE.finditer(text, pos + 1):
+        token = m.group("chapter") or m.group("sec") or m.group("bare")
+        if token == sec_num or token.startswith(sec_num + "."):
+            continue
+        return m.start()
+    return len(text)
+
+
+def find_sections(text: str, title: str) -> list[tuple[int, int, str]]:
+    """返回 (start, end, section_no)。只留跨度超过 200 字、且互不重叠的正文段。"""
+    found = []
+    for m in SECTION_RE.finditer(text):
+        if m.group("title") != title and not (title == "给付比例" and m.group("title") == "赔付比例"):
+            continue
+        num = m.group("num")
+        # 给付比例可能是 2.5.4，保险责任 / 责任免除取「2.4」这种两段编号，避免把 2.4.1 当成整章。
+        if title in ("保险责任", "责任免除") and num.count(".") != 1:
+            continue
+        end = _boundary(text, m.start(), num)
+        if end - m.start() < 200:
+            continue
+        found.append((m.start(), end, num))
+    found.sort(key=lambda x: (x[1] - x[0]), reverse=True)
+    kept = []
+    for span in found:
+        if any(not (span[1] <= k[0] or span[0] >= k[1]) for k in kept):
+            continue
+        kept.append(span)
+    kept.sort()
+    return kept
+
+
+def _markers(text: str, start: int, end: int, kind: str) -> list[int]:
+    region = text[start:end]
+    points = []
+    if kind == "责任免除":
+        for m in EXCL_RE.finditer(region):
+            if m.start() < 5:
+                continue
+            points.append(start + m.start())
+        return sorted(set(points))
+    parent = SECTION_RE.match(text[start:end])
+    sec = parent.group("num") if parent else ""
+    if sec:
+        for m in re.finditer(CHILD_RE_TMPL.format(num=re.escape(sec)), region):
+            if m.start() > 0:
+                points.append(start + m.start())
+    for m in BENEFIT_ENUM_RE.finditer(region):
+        rest = m.group("rest")
+        if any(token in rest for token in ("保险金", "豁免", "给付比例", "赔付比例")):
+            if m.start() > 0:
+                points.append(start + m.start())
+    for m in PAY_ENUM_RE.finditer(region):
+        if m.start() > 0:
+            points.append(start + m.start())
+    for m in INLINE_BENEFIT_RE.finditer(region):
+        if m.start() > 0:
+            points.append(start + m.start())
+    return sorted(set(points))
+
+
+def _line_name(quote: str) -> tuple[str, str]:
+    """返回 (name, item_label)。name 必须是 quote 的连续子串，否则为「数据补充中」。"""
+    first = quote.split("\n", 1)[0].replace("\f", "")
+    label = ""
+    m = LABEL_RE.match(first)
+    rest = first
+    if m:
+        label = m.group(1)
+        rest = first[m.end():].strip()
+    title = rest.strip()
+    split = re.match(r"(\S(?:.{0,40}?))[ \t]{2,}(\S.*)$", title)
+    if split:
+        title = split.group(1).strip()
+    if title and title in quote:
+        return title[:80], label if label and label in quote else ""
+    if label and label in quote:
+        return label, label
+    m2 = re.search(r"[^\s\f]{2,24}", quote)
+    if m2:
+        return m2.group(0), label if label and label in quote else ""
+    return STATUS_GAP, ""
+
+
+def _section_of(quote: str, parent: str) -> str:
+    m = re.match(r"[ \t\f]*(\d{1,2}(?:\.\d+){1,2})", quote)
+    if m:
+        return m.group(1)
+    return parent
+
+
+def _figures(quote: str) -> list[dict]:
+    out = []
+    for m in FIGURE_RE.finditer(quote):
+        raw = m.group(0)
+        if raw.rstrip().endswith("倍") and "保险" not in quote and "给付" not in quote:
+            continue
+        parsed = _parse_figure(raw)
+        if not parsed:
+            continue
+        value, unit = parsed
+        out.append({"raw": raw, "value": value, "unit": unit, "quote_index": m.start()})
+    return out
+
+
+def _parse_figure(raw: str) -> tuple[float, str] | None:
+    compact = re.sub(r"\s+", "", raw)
+    m = re.fullmatch(r"(\d+(?:\.\d+)?)(万元|元|%|倍)", compact)
+    if not m:
+        return None
+    return float(m.group(1)), m.group(2)
+
+
+def _slice_item(product_id: str, text: str, start: int, end: int, kind: str, parent: str,
+                source_file: str, source_url: str) -> dict | None:
+    quote = text[start:end]
+    if len(quote.strip()) < 12:
+        return None
+    # 条目在下一个条目标题处结束，去掉尾部多余空行，但必须仍是原文切片。
+    trimmed = quote.rstrip()
+    if len(trimmed) < 12:
+        return None
+    end = start + len(trimmed)
+    quote = text[start:end]
+    name, label = _line_name(quote)
+    section = _section_of(quote, parent)
+    head = quote.split("\n", 1)[0]
+    if kind != "责任免除" and ("给付比例" in head or "赔付比例" in head or "免赔额" in head):
+        kind = "给付比例"
+    return {
+        "kind": kind,
+        "status": STATUS_IN,
+        "name": name,
+        "quote": quote,
+        "section": section,
+        "item_label": label,
+        "page": page_of(text, start),
+        "page_end": page_of(text, end - 1),
+        "char_start": start,
+        "char_end": end,
+        "source_file": source_file,
+        "source_url": source_url,
+        "figures": _figures(quote),
+        "reason": "",
+    }
+
+
+def _schedule_lines(text: str, covered: list[tuple[int, int]]) -> list[tuple[int, int]]:
+    """主文之外、单独成行、同时写出给付比例和百分数的短句。多列挤在一行的金额表不收。"""
+    spans = []
+    for m in SCHEDULE_LINE_RE.finditer(text):
+        line_start = text.rfind("\n", 0, m.start()) + 1
+        line_end = text.find("\n", m.end())
+        if line_end < 0:
+            line_end = len(text)
+        if any(line_start >= a and line_end <= b for a, b in covered):
+            continue
+        line = text[line_start:line_end]
+        stripped = line.strip().replace("\f", "")
+        if not stripped.startswith("给付比例") or "可选择" not in stripped or "%" not in stripped:
+            continue
+        if len(stripped) > 100 or len(stripped) < 8:
+            continue
+        spans.append((line_start, line_end))
+    uniq = []
+    seen = set()
+    for span in spans:
+        if span in seen:
+            continue
+        seen.add(span)
+        uniq.append(span)
+    return uniq
+
+
+def _nearby_heading(text: str, pos: int) -> str:
+    window = text[max(0, pos - 2500):pos]
+    for line in reversed(window.splitlines()):
+        s = line.replace("\f", "").strip()
+        if not s or len(s) > 40:
+            continue
+        if "保障计划表" in s or s.startswith("附表") or SECTION_RE.match(line.replace("\f", "")):
+            if s in text:
+                return s
+    return STATUS_GAP
+
+
+def parse_items(product_id: str, text: str, source_file: str, source_url: str) -> list[dict]:
+    raw: list[dict] = []
+    covered: list[tuple[int, int]] = []
+    for title, kind in (("保险责任", "保障责任"), ("给付比例", "给付比例"), ("责任免除", "责任免除")):
+        for start, end, num in find_sections(text, title):
+            points = [start, *_markers(text, start, end, "责任免除" if kind == "责任免除" else "保障责任"), end]
+            for a, b in zip(points, points[1:]):
+                item = _slice_item(product_id, text, a, b, kind, num, source_file, source_url)
+                if item:
+                    raw.append(item)
+                    covered.append((item["char_start"], item["char_end"]))
+    for a, b in _schedule_lines(text, covered):
+        item = _slice_item(product_id, text, a, b, "给付比例", "", source_file, source_url)
+        if not item:
+            continue
+        if not re.fullmatch(r"\d{1,2}(?:\.\d+)+", item["section"] or ""):
+            item["section"] = "保障计划表" if "保障计划表" in text[:a] else _nearby_heading(text, a)
+        raw.append(item)
+
+    # 保障责任里已经写明比例或金额的，再记一条给付比例，引文仍是同一段原文。
+    twins = []
+    for item in raw:
+        if item["kind"] != "保障责任" or not item["figures"]:
+            continue
+        twin = dict(item)
+        twin["kind"] = "给付比例"
+        twin["figures"] = [dict(fig) for fig in item["figures"]]
+        twins.append(twin)
+    raw.extend(twins)
+
+    grouped = {k: [it for it in raw if it["kind"] == k] for k in KINDS}
+    items = []
+    for kind in KINDS:
+        rows = grouped[kind]
+        if not rows:
+            items.append({
+                "item_id": f"{product_id}-{KIND_CODE[kind]}-000",
+                "kind": kind,
+                "status": STATUS_GAP,
+                "name": STATUS_GAP,
+                "quote": "",
+                "section": "",
+                "item_label": "",
+                "page": None,
+                "page_end": None,
+                "char_start": None,
+                "char_end": None,
+                "source_file": source_file,
+                "source_url": source_url,
+                "figures": [],
+                "reason": _gap_reason(kind),
+            })
+            continue
+        for n, item in enumerate(rows, 1):
+            item["item_id"] = f"{product_id}-{KIND_CODE[kind]}-{n:03d}"
+            items.append(item)
+    return items
+
+
+def _gap_reason(kind: str) -> str:
+    if kind == "给付比例":
+        return "条款正文里没有定位到给付比例、百分数或金额的原文条目。"
+    if kind == "责任免除":
+        return "条款正文里没有定位到「责任免除」章节。"
+    return "条款正文里没有定位到「保险责任」章节。"
+
+
+def validate_items(text: str, items: list[dict]) -> list[str]:
+    errors = []
+    seen = set()
+    for item in items:
+        iid = item.get("item_id", "")
+        if iid in seen:
+            errors.append(f"{iid} 重复")
+        seen.add(iid)
+        status = item.get("status")
+        quote = item.get("quote") or ""
+        if status == STATUS_GAP:
+            if quote:
+                errors.append(f"{iid} 标了数据补充中，引文却不是空的")
+            if item.get("name") != STATUS_GAP:
+                errors.append(f"{iid} 数据补充中的名称应写数据补充中")
+            if item.get("figures"):
+                errors.append(f"{iid} 数据补充中不应带数值")
+            continue
+        if status != STATUS_IN:
+            errors.append(f"{iid} 状态无法识别")
+            continue
+        if not quote:
+            errors.append(f"{iid} 已入库但没有引文")
+            continue
+        start, end = item.get("char_start"), item.get("char_end")
+        if not isinstance(start, int) or not isinstance(end, int):
+            errors.append(f"{iid} 缺少原文位置")
+            continue
+        if text[start:end] != quote:
+            errors.append(f"{iid} 引文与原文切片不一致")
+        if quote not in text:
+            errors.append(f"{iid} 引文不是原文的连续子串")
+        name = item.get("name") or ""
+        if name != STATUS_GAP and name not in quote:
+            errors.append(f"{iid} 名称不在引文中")
+        section = item.get("section") or ""
+        if section and section != STATUS_GAP and section not in text:
+            errors.append(f"{iid} 章节号不在原文中")
+        label = item.get("item_label") or ""
+        if label and label not in quote:
+            errors.append(f"{iid} 条号不在引文中")
+        if item.get("page") != page_of(text, start):
+            errors.append(f"{iid} 起始页码与原文分页符不一致")
+        if item.get("page_end") != page_of(text, end - 1):
+            errors.append(f"{iid} 结束页码与原文分页符不一致")
+        for fig in item.get("figures") or []:
+            raw = fig.get("raw") or ""
+            idx = fig.get("quote_index")
+            if not isinstance(idx, int) or quote[idx:idx + len(raw)] != raw:
+                errors.append(f"{iid} 数值原文不在引文的记录位置")
+                continue
+            parsed = _parse_figure(raw)
+            if not parsed or parsed != (fig.get("value"), fig.get("unit")):
+                errors.append(f"{iid} 数值字段与引文中的「{raw}」不一致")
+    return errors
+
+
+def file_magic_ok(path: Path) -> bool:
+    head = path.read_bytes()[:8]
+    suf = path.suffix.lower()
+    if suf == ".pdf":
+        return head.startswith(b"%PDF")
+    if suf == ".xlsx":
+        return head.startswith(b"PK")
+    if suf == ".xls":
+        return head.startswith(b"\xd0\xcf\x11\xe0")
+    if suf == ".txt":
+        return True
+    return False
+
+
+def write_db(db_path: Path, products: list[dict], texts: dict[tuple[str, str], str]) -> None:
+    if db_path.exists():
+        db_path.unlink()
+    conn = sqlite3.connect(db_path)
+    conn.executescript(SCHEMA_SQL)
+    for (pid, kind), text in texts.items():
+        conn.execute(
+            "INSERT INTO source_texts(product_id, doc_kind, path, url, sha256, text) VALUES(?,?,?,?,?,?)",
+            (pid, kind, "", "", sha256_text(text), text),
+        )
+    for prod in products:
+        pid = prod["product_id"]
+        src = prod["source_text"]
+        conn.execute(
+            "UPDATE source_texts SET path=?, url=? WHERE product_id=? AND doc_kind=?",
+            (src["text_file"], src["url"], pid, "保险条款"),
+        )
+        for f in prod["files"]:
+            conn.execute(
+                "INSERT INTO source_files(product_id, kind, status, url, listing_page, filename, text_file, sha256, reason)"
+                " VALUES(?,?,?,?,?,?,?,?,?)",
+                (pid, f["kind"], f["status"], f.get("url") or "", f.get("listing_page") or "",
+                 f.get("filename") or "", f.get("text_file") or "", f.get("sha256") or "", f.get("reason") or ""),
+            )
+        for item in prod["items"]:
+            conn.execute(
+                "INSERT INTO clause_items(item_id, product_id, kind, status, name, quote, section, item_label,"
+                " page, page_end, char_start, char_end, source_file, source_url, reason)"
+                " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (item["item_id"], pid, item["kind"], item["status"], item["name"], item["quote"],
+                 item.get("section") or "", item.get("item_label") or "", item.get("page"), item.get("page_end"),
+                 item.get("char_start"), item.get("char_end"), item.get("source_file") or "",
+                 item.get("source_url") or "", item.get("reason") or ""),
+            )
+            for fig in item.get("figures") or []:
+                conn.execute(
+                    "INSERT INTO item_figures(item_id, raw, value, unit, quote_index) VALUES(?,?,?,?,?)",
+                    (item["item_id"], fig["raw"], fig["value"], fig["unit"], fig["quote_index"]),
+                )
+    conn.commit()
+    conn.close()
