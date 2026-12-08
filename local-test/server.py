@@ -46,9 +46,12 @@ CST = timezone(timedelta(hours=8))  # 北京时间（固定偏移，Windows 无�
 TRIAL_DAYS = 7
 PLANS = {
     "free": {"label": "免费试用", "daily": 30},
-    "pro": {"label": "专业版", "daily": 2000},  # 2026-12-03 湘影确认每天 2000 次
+    "pro": {"label": "专业版", "daily": 2000},  # 2026-12-03 确认每天 2000 次
 }
 PRO_PRICE = {"month": 2299, "year": 22990}  # 元
+PRO_FIRST_MONTH = "专业版首月半价 ¥1,149.5"  # 标价 2299 的首次订阅 5 折，与定价页一致
+CONTACT_PATH = "/#contact"
+CONTACT_LABEL = "回复邮件或联系我们开通"
 SESSION_DAYS = 14
 BANNED = (("工小财", "衡策"), ("中国工商银行", "某国有大行"), ("工商银行", "某国有大行"), ("工行", "某国有大行"), ("ICBC", "某国有大行"), ("icbc", "某国有大行"))
 QUESTION_MAX = 500
@@ -142,7 +145,22 @@ class Catalog:
 CAT = Catalog(CFG["catalog"])
 
 MISSING_NOTE = "要点文件未提取到，以条款原文为准"
-BENEFIT = benmod.load()  # 从官方说明书还原并自检通过的现金价值表（kb/benefit/*.json）
+BENEFIT_SUPPLEMENT = "数据补充中。没有可展示的年度现金价值表（已入库说明书的利益演示列错位，或现金价值数字无法逐项对上正文），不显示利益数字。"
+
+
+def _published_benefit() -> dict:
+    """只保留现金价值每一格都能在已入库说明书正文里对上的产品。对不上的不进入演示。"""
+    docs = benmod.load()
+    kept = {}
+    for pid, doc in docs.items():
+        path = ROOT / "kb" / "md" / f"{pid}-manual.md"
+        text = path.read_text(encoding="utf-8") if path.exists() else ""
+        if benmod.publishable(doc, text):
+            kept[pid] = doc
+    return kept
+
+
+BENEFIT = _published_benefit()
 PRO_ONLY_MSG = "这是专业版功能，免费版暂不提供。"
 
 
@@ -196,6 +214,9 @@ CREATE TABLE IF NOT EXISTS bookings(
   topics TEXT NOT NULL, note TEXT NOT NULL, visitor TEXT);
 CREATE TABLE IF NOT EXISTS signup_log(
   id INTEGER PRIMARY KEY, ip TEXT NOT NULL, visitor TEXT NOT NULL, ts TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS trial_notices(
+  user_id INTEGER NOT NULL, notice_key TEXT NOT NULL, channel TEXT NOT NULL, created_at TEXT NOT NULL,
+  PRIMARY KEY (user_id, notice_key, channel));
 """ + wb.SCHEMA
 
 
@@ -606,7 +627,7 @@ h1{{font-family:"Songti SC","SimSun",serif}}
                   "/api/track": self.track, "/api/chat": self.chat, "/api/advisor-gap": self.advisor_gap,
                   "/api/book": self.book, "/api/pro-apply": self.pro_apply, "/api/forgot": self.forgot,
                   "/api/reset": self.reset_password, "/api/admin/pro-apply": self.admin_pro_apply,
-                  "/api/admin/reset-link": self.admin_reset_link}
+                  "/api/admin/reset-link": self.admin_reset_link, "/api/trial-notice": self.dismiss_trial_notice}
         if path in PRO_POST:
             pu = self.pro_user()
             if not pu:
@@ -640,7 +661,116 @@ h1{{font-family:"Songti SC","SimSun",serif}}
         if not u:
             return {"logged_in": False}
         st = self.status(u)
-        return {"logged_in": True, "email": u["email"], "is_admin": self.is_admin(u), **st}
+        notice = self.trial_notice(u, st)
+        self.maybe_trial_email(u, notice)
+        return {"logged_in": True, "email": u["email"], "is_admin": self.is_admin(u), **st,
+                "trial_notice": notice, "renewal": self.renewal(u, st)}
+
+    def _notice_key(self, u, st) -> str | None:
+        """免费试用：剩 2 天、剩 1 天、到期当天各对应一个提醒。专业版不提醒。"""
+        if not u or u["plan"] != "free" or st["plan"] == "pro":
+            return None
+        if st["trial_expired"]:
+            ends = datetime.fromisoformat(u["trial_ends"])
+            return "d0" if ends.date() == now().date() else None
+        if st["trial_days_left"] == 2:
+            return "d2"
+        if st["trial_days_left"] == 1:
+            return "d1"
+        return None
+
+    def _notice_body(self, u, st, key: str) -> dict:
+        ends = st["trial_ends"]
+        if key == "d2":
+            lead = f"免费试用还剩 2 天，到 {ends}（北京时间）结束。"
+        elif key == "d1":
+            lead = f"免费试用还剩 1 天，到 {ends}（北京时间）结束。"
+        else:
+            lead = f"免费试用在今天到期（{ends}，北京时间）。"
+        return {
+            "key": key,
+            "message": lead + f"{PRO_FIRST_MONTH}。在线支付尚未开通，不会自动扣款。",
+            "offer": PRO_FIRST_MONTH,
+            "cta": CONTACT_LABEL,
+            "href": CONTACT_PATH,
+        }
+
+    def trial_notice(self, u, st) -> dict | None:
+        """到期前和到期当天各提醒一次。已点掉或已经展示过的不再返回。"""
+        key = self._notice_key(u, st)
+        if not key:
+            return None
+        seen = db().execute(
+            "SELECT 1 FROM trial_notices WHERE user_id=? AND notice_key=? AND channel='banner'",
+            (u["id"], key)).fetchone()
+        if seen:
+            return None
+        return self._notice_body(u, st, key)
+
+    def dismiss_trial_notice(self, d):
+        u = self.user()
+        if not u:
+            return self.json(401, {"ok": False, "error": "login_required", "message": "请先登录。"})
+        key = str(d.get("key", "")).strip()
+        if key not in ("d2", "d1", "d0"):
+            return self.json(400, {"ok": False, "message": "没有这条提醒。"})
+        with _write_lock:
+            db().execute(
+                "INSERT OR IGNORE INTO trial_notices(user_id,notice_key,channel,created_at) VALUES(?,?,?,?)",
+                (u["id"], key, "banner", now().isoformat(timespec="seconds")))
+        return self.json(200, {"ok": True})
+
+    def maybe_trial_email(self, u, notice: dict | None) -> None:
+        """发信未配置时直接跳过，不报错。配置了也只尝试一次。"""
+        if not notice:
+            return
+        mailer = mailmod.configured_mailer()
+        if mailer is None:
+            return
+        key = notice["key"]
+        with _write_lock:
+            cur = db().execute(
+                "INSERT OR IGNORE INTO trial_notices(user_id,notice_key,channel,created_at) VALUES(?,?,?,?)",
+                (u["id"], key, "email", now().isoformat(timespec="seconds")))
+            if cur.rowcount == 0:
+                return
+        link = mailmod.public_base() + CONTACT_PATH
+        body = clean(
+            "你好，\n\n"
+            f"{notice['message']}\n\n"
+            f"续用请回复这封邮件，或打开下面的页面联系我们开通：\n{link}\n\n"
+            "衡策 · 保险经纪人助理\n"
+        )
+        subject = {"d2": "衡策免费试用还剩 2 天", "d1": "衡策免费试用还剩 1 天"}.get(key, "衡策免费试用今天到期")
+        try:
+            mailer.send(u["email"], subject, body)
+        except Exception as exc:
+            print(f"[mail] 试用提醒未发出：{type(exc).__name__}", file=sys.stderr)
+
+    def renewal(self, u, st) -> dict | None:
+        """试用或专业版到期后一直放着的说明，不是报错。"""
+        if not u:
+            return None
+        if u["plan"] == "pro" and st["plan"] != "pro":
+            return {
+                "title": "专业版期限已到",
+                "message": "你仍然可以登录并查看工作台，问答和测算已暂停。",
+                "offer": "",
+                "cta": CONTACT_LABEL,
+                "href": CONTACT_PATH,
+                "note": "在线支付尚未开通，不会自动扣款。",
+            }
+        if u["plan"] != "free" or not st["trial_expired"]:
+            return None
+        return {
+            "title": "免费试用已结束",
+            "message": (f"7 天免费试用已于 {st['trial_ends']}（北京时间）结束。"
+                        "你仍然可以登录并查看工作台，问答和测算已暂停。"),
+            "offer": PRO_FIRST_MONTH,
+            "cta": CONTACT_LABEL,
+            "href": CONTACT_PATH,
+            "note": "在线支付尚未开通，不会自动扣款。管理员确认后才会开通。",
+        }
 
     def status(self, u) -> dict:
         plan = u["plan"] if u["plan"] in PLANS else "free"
@@ -931,8 +1061,16 @@ h1{{font-family:"Songti SC","SimSun",serif}}
         with _write_lock:
             st = self.status(u)
             if st["trial_expired"]:
-                self.json(403, {"ok": False, "error": "trial_expired",
-                                "message": f"7 天免费试用已于 {st['trial_ends']}（北京时间）到期。可提交专业版开通申请，管理员确认后开通，不会自动扣款。"})
+                if u["plan"] == "pro":
+                    message = "专业版期限已到。你仍然可以登录并查看工作台，问答和测算已暂停。续用请回复邮件或联系我们开通。在线支付尚未开通，不会自动扣款。"
+                    offer = ""
+                else:
+                    message = (f"7 天免费试用已于 {st['trial_ends']}（北京时间）结束。"
+                               "你仍然可以登录并查看工作台，问答和测算已暂停。"
+                               f"续用请回复邮件或联系我们开通，{PRO_FIRST_MONTH}。在线支付尚未开通，不会自动扣款。")
+                    offer = PRO_FIRST_MONTH
+                self.json(403, {"ok": False, "error": "trial_expired", "message": message, "offer": offer,
+                                "contact_path": CONTACT_PATH, "contact_label": CONTACT_LABEL})
                 return None
             if st["used_today"] >= st["daily_limit"]:
                 self.json(429, {"ok": False, "error": "daily_limit",
@@ -1048,12 +1186,12 @@ h1{{font-family:"Songti SC","SimSun",serif}}
                          "exclusion_note": "" if g["责任免除"] else MISSING_NOTE,
                          "ratio_note": "" if g["给付比例"] else MISSING_NOTE,
                          "benefit": benmod.summary(BENEFIT, pid),
-                         "benefit_note": "" if pid in BENEFIT else "尚未收录：没有可用的年度现金价值表（说明书利益演示在已入库文本中列错位，不能可靠还原），不显示利益数字。"})
+                         "benefit_note": "" if pid in BENEFIT else BENEFIT_SUPPLEMENT})
         event(self.visitor(), u["id"], "feature", "专业版产品对比", " | ".join(c["product"]["name"][:20] for c in cols))
         conds = {(c["benefit"]["condition"]["age"], c["benefit"]["condition"]["gender"], c["benefit"]["condition"]["pay_years"])
                  for c in cols if c["benefit"]}
         with_b = sum(1 for c in cols if c["benefit"])
-        bnote = ("所选产品都没有可用的现金价值表，利益指标尚未收录。" if not with_b else
+        bnote = ("所选产品都没有可展示的现金价值表，利益指标数据补充中。" if not with_b else
                  "利益指标为各产品说明书示例条件下的数据；" + ("示例年龄、性别、交费期相同，内部收益率可并排参考（保额、保费不同不影响收益率）。"
                                          if len(conds) == 1 and with_b > 1 else "只有部分产品有数据，或示例条件不同，不能直接横比。"))
         return self.json(200, {"ok": True, "columns": cols, "benefit_same_condition": len(conds) == 1 and with_b == len(cols),
@@ -1080,12 +1218,11 @@ h1{{font-family:"Songti SC","SimSun",serif}}
                 continue
             doc = BENEFIT.get(m["product_id"])
             items.append({"id": m["product_id"], "name": m["product_name"], "insurer": m["insurer"], "category": m["category"],
-                          "status": "已收录（说明书示例）" if doc else "尚未收录",
+                          "status": "已收录（说明书示例）" if doc else "数据补充中",
                           "condition": doc["condition"] if doc else None,
                           "condition_text": benmod.condition_text(doc["condition"]) if doc else ""})
         return self.json(200, {"ok": True, "products": items, "collected": sum(1 for i in items if i["condition"]),
-                               "missing_note": "尚未收录的产品：已入库的说明书文本里利益演示表格列错位，不能当现金价值表用；"
-                                               "需要保险公司官方现金价值表或计划书后才能演示。", "disclaimer": benmod.DISCLAIMER})
+                               "missing_note": BENEFIT_SUPPLEMENT, "disclaimer": benmod.DISCLAIMER})
 
     def _benefit_args(self, d):
         try:

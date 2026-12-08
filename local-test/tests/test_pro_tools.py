@@ -3,8 +3,9 @@
 python3 tests/test_pro_tools.py
 
 - 免费账号调所有新接口都是 403；未登录 401。
-- 没有现金价值表的产品 / 条件不一致：返回「尚未收录」，响应里没有任何利益数字。
-- 有表的产品（HC-F30-07、HC-F30-15，从官方说明书 PDF 还原）：现金价值与说明书一致，IRR 独立复算一致。
+- 没有可展示现金价值表的产品 / 条件不一致：返回「数据补充中」，响应里没有任何利益数字。
+- 能对上已入库说明书的产品（目前只有 HC-F30-15）：现金价值与说明书一致，IRR 独立复算一致。
+- HC-F30-07 的文件还在，但有一格现金价值对不上已入库正文，接口不展示数字。
 - 数据六项全部「尚未收录」，不出现数字记录。
 - 获客数据按账号隔离；业绩看板只汇总自己录入的数字；分享链接只读、可停用、不含账号信息。
 """
@@ -127,32 +128,45 @@ class ProTools(unittest.TestCase):
     def test_benefit_not_collected_has_no_numbers(self):
         _, lst = self.call(self.pro, "/api/pro/benefit/products")
         collected = {p["id"] for p in lst["products"] if p["condition"]}
-        self.assertEqual(collected, {"HC-F30-07", "HC-F30-15"})
-        self.assertEqual(lst["collected"], 2)
-        for pid in ("HC-F30-01", "HC-F30-08", "HC-F30-24"):  # 说明书 md 里串列 / 没有表
+        self.assertEqual(collected, {"HC-F30-15"})
+        self.assertEqual(lst["collected"], 1)
+        withheld = next(p for p in lst["products"] if p["id"] == "HC-F30-07")
+        self.assertEqual(withheld["status"], "数据补充中")
+        self.assertIsNone(withheld["condition"])
+        for pid in ("HC-F30-01", "HC-F30-07", "HC-F30-08", "HC-F30-24"):  # 列错位、对不上，或没有表
             code, d = self.call(self.pro, "/api/pro/benefit", {"product_id": pid, "age": 40, "gender": "男", "pay_years": 10})
             self.assertEqual(code, 200); self.assertFalse(d["ok"]); self.assertEqual(d["status"], "not_collected")
-            self.assertIn("尚未收录", d["message"])
+            self.assertIn("数据补充中", d["message"])
+            blob = json.dumps(d, ensure_ascii=False)
             for k in BENEFIT_KEYS:
                 self.assertNotIn(k, d)
+            self.assertNotIn("5230", blob)
+            self.assertNotIn("1000000", blob)
+            self.assertNotIn("1,000,000", blob)
         # 有表的产品，条件不一致：不外推
         for args in ((30, "男", 10), (40, "女", 10), (40, "男", 5)):
-            code, d = self.call(self.pro, "/api/pro/benefit", {"product_id": "HC-F30-07", "age": args[0], "gender": args[1], "pay_years": args[2]})
+            code, d = self.call(self.pro, "/api/pro/benefit", {"product_id": "HC-F30-15", "age": args[0], "gender": args[1], "pay_years": args[2]})
             self.assertFalse(d["ok"]); self.assertEqual(d["status"], "condition_mismatch"); self.assertIn("不做推算", d["message"])
+            self.assertIn("数据补充中", d["message"])
             for k in BENEFIT_KEYS:
                 self.assertNotIn(k, d)
-        self.assertEqual(self.pro.call("/api/pro/benefit", {"product_id": "HC-F30-07", "age": "x", "gender": "男", "pay_years": 10})[0], 400)
+        self.assertEqual(self.pro.call("/api/pro/benefit", {"product_id": "HC-F30-15", "age": "x", "gender": "男", "pay_years": 10})[0], 400)
 
     def test_benefit_matches_manual(self):
+        doc07 = json.loads((ROOT / "kb" / "benefit" / "HC-F30-07.json").read_text("utf-8"))
+        doc15 = json.loads((ROOT / "kb" / "benefit" / "HC-F30-15.json").read_text("utf-8"))
+        text07 = (ROOT / "kb" / "md" / "HC-F30-07-manual.md").read_text("utf-8")
+        text15 = (ROOT / "kb" / "md" / "HC-F30-15-manual.md").read_text("utf-8")
+        self.assertFalse(benmod.publishable(doc07, text07))  # 第 65 年现金价值不在已入库正文里
+        self.assertTrue(benmod.publishable(doc15, text15))
         _, p0 = self.pro.call("/api/me")
-        code, d = self.call(self.pro, "/api/pro/benefit", {"product_id": "HC-F30-07", "age": 40, "gender": "男", "pay_years": 10})
+        code, d = self.call(self.pro, "/api/pro/benefit", {"product_id": "HC-F30-15", "age": 40, "gender": "男", "pay_years": 10})
         self.assertEqual(code, 200); self.assertTrue(d["ok"], d)
         rows = {r["year"]: r for r in d["rows"]}
-        # 与说明书第 3–4 页原表逐项核对（人工从 PDF 抄录的几个点）
-        for y, cv, cum in ((1, 5230, 49140), (10, 515290, 491400), (20, 613470, 491400), (65, 1000000, 491400)):
+        for y, cv, cum in ((1, 12240, 58660), (10, 597560, 586600), (60, 957150, 586600)):
             self.assertEqual((rows[y]["cash_value"], rows[y]["cum_premium"]), (cv, cum), y)
         for r in d["rows"]:
-            self.assertAlmostEqual(r["irr"], round(independent_irr(49140, 10, r["year"], r["cash_value"]) * 100, 2), places=2)
+            self.assertAlmostEqual(r["irr"], round(independent_irr(58660, 10, r["year"], r["cash_value"]) * 100, 2), places=2)
             self.assertAlmostEqual(r["gold"], r["cash_value"] / r["cum_premium"], places=3)
         self.assertEqual(d["breakeven_year"], 10)
         self.assertNotIn(11, rows)  # 原表没有的年度不补
@@ -160,9 +174,6 @@ class ProTools(unittest.TestCase):
         self.assertTrue(d["source"]["url"].startswith("https://"))
         _, p1 = self.pro.call("/api/me")
         self.assertEqual(p1["used_today"], p0["used_today"] + 1)  # 测算计次
-        _, d15 = self.call(self.pro, "/api/pro/benefit", {"product_id": "HC-F30-15", "age": 40, "gender": "男", "pay_years": 10})
-        r15 = {r["year"]: r["cash_value"] for r in d15["rows"]}
-        self.assertEqual((r15[1], r15[10], r15[60]), (12240, 597560, 957150))
 
     def test_benefit_json_rebuilds_from_pdf(self):
         pdf_dir = Path("/workspace/hengce-free30/pdfs")
@@ -181,22 +192,27 @@ class ProTools(unittest.TestCase):
 
     # ---- 产品对比
     def test_compare_benefit(self):
-        code, d = self.call(self.pro, "/api/pro/compare?ids=HC-F30-07,HC-F30-15")
+        code, d = self.call(self.pro, "/api/pro/compare?ids=HC-F30-15,HC-F30-01")
         self.assertEqual(code, 200)
-        self.assertTrue(d["benefit_same_condition"])
-        for col in d["columns"]:
-            self.assertTrue(col["benefit"]["points"]); self.assertEqual(col["benefit_note"], "")
-            self.assertIn("exclusion", col)  # 保留原有要点对比
-        pts = {p["year"]: p for p in d["columns"][0]["benefit"]["points"]}
-        self.assertEqual(pts[10]["cash_value"], 515290)
+        self.assertFalse(d["benefit_same_condition"])
+        self.assertIn("不能直接横比", d["benefit_note"])
+        shown, hidden = d["columns"]
+        self.assertTrue(shown["benefit"]["points"]); self.assertEqual(shown["benefit_note"], "")
+        self.assertIn("exclusion", shown)
+        pts = {p["year"]: p for p in shown["benefit"]["points"]}
+        self.assertEqual(pts[10]["cash_value"], 597560)
+        self.assertIsNone(hidden["benefit"]); self.assertIn("数据补充中", hidden["benefit_note"])
+        self.assertTrue(hidden["exclusion"])
         code, d = self.call(self.pro, "/api/pro/compare?ids=HC-F30-01,HC-F30-10")
         self.assertFalse(d["benefit_same_condition"])
         for col in d["columns"]:
-            self.assertIsNone(col["benefit"]); self.assertIn("尚未收录", col["benefit_note"])
+            self.assertIsNone(col["benefit"]); self.assertIn("数据补充中", col["benefit_note"])
             self.assertTrue(col["exclusion"])
-        self.assertIn("尚未收录", d["benefit_note"])
+        self.assertIn("数据补充中", d["benefit_note"])
         code, d = self.call(self.pro, "/api/pro/compare?ids=HC-F30-07,HC-F30-01")
-        self.assertFalse(d["benefit_same_condition"]); self.assertIn("不能直接横比", d["benefit_note"])
+        self.assertFalse(d["benefit_same_condition"]); self.assertIn("数据补充中", d["benefit_note"])
+        for col in d["columns"]:
+            self.assertIsNone(col["benefit"])
 
     # ---- 数据
     def test_data_not_collected(self):
@@ -237,14 +253,16 @@ class ProTools(unittest.TestCase):
     def test_plan_and_share_link(self):
         code, d = self.call(self.pro, "/api/pro/plans", {"product_id": "HC-F30-01", "age": 40, "gender": "男", "pay_years": 10})
         self.assertEqual(code, 400)  # 没有现金价值表的不能存
-        code, d = self.call(self.pro, "/api/pro/plans", {"product_id": "HC-F30-07", "age": 40, "gender": "男", "pay_years": 10, "title": "测试计划书"})
+        code, d = self.call(self.pro, "/api/pro/plans", {"product_id": "HC-F30-07", "age": 40, "gender": "男", "pay_years": 10, "title": "对不上的不保存"})
+        self.assertEqual(code, 400)
+        code, d = self.call(self.pro, "/api/pro/plans", {"product_id": "HC-F30-15", "age": 40, "gender": "男", "pay_years": 10, "title": "测试计划书"})
         self.assertEqual(code, 200); pid = d["id"]
         self.assertEqual(self.pro2.call("/api/pro/share", {"plan_id": pid})[0], 404)  # 别人的计划书不能分享
         code, s = self.call(self.pro, "/api/pro/share", {"plan_id": pid})
         self.assertEqual(code, 200); self.assertTrue(s["path"].startswith("/s/"))
         page = urllib.request.urlopen(self.base + s["path"], timeout=10).read().decode("utf-8")  # 未登录也能看只读页
         self.seen.append(page)
-        for must in ("测试计划书", "515,290", "不构成投保建议", "衡策 · 保险经纪人助理", "官方原文"):
+        for must in ("测试计划书", "597,560", "不构成投保建议", "衡策 · 保险经纪人助理", "官方原文"):
             self.assertIn(must, page)
         self.assertNotIn("pro@test.local", page)
         _, plans = self.call(self.pro, "/api/pro/plans")
