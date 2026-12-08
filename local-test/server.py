@@ -66,7 +66,11 @@ SIGNUP_WINDOW = 24 * 3600
 SIGNUP_MAX = 5
 BOOK_WINDOW = 3600
 BOOK_MAX = 10
+CAPTCHA_WINDOW = 10 * 60
+FORGOT_WINDOW = 15 * 60
+REGISTER_ATTEMPT_WINDOW = 3600
 _book_hits: dict[str, list[float]] = {}
+_rate_hits: dict[str, list[float]] = {}
 CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
        "img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'self'; "
        "frame-ancestors 'none'")
@@ -78,6 +82,9 @@ DISPOSABLE_DOMAINS = {
 }
 BAD_TLDS = {"invalid", "localhost", "test", "example"}
 REGISTER_MSG = "请直接登录。新邮箱会完成注册；如果这个邮箱以前用过，请登录或使用找回密码。页面不会说明这个邮箱是否已经注册。"
+VERIFY_MSG = "如果这是新邮箱，验证邮件会发到该邮箱。验证完成前不能登录。页面不会说明这个邮箱是否已经注册，也不会在未配置发信时声称已经验证。"
+FORGOT_MAIL_MSG = "如果这个邮箱已注册，重置链接会发到该邮箱，24 小时内有效、用过即失效。页面不会显示链接。如果没有收到邮件，可以通过页面底部的预约方式联系管理员。"
+FORGOT_NO_MAIL_MSG = "演示环境暂未开通邮件找回，请重新注册，或通过页面底部的预约方式联系管理员。"
 _login_fails: dict[str, list[float]] = {}
 _login_guard = threading.Lock()
 
@@ -220,6 +227,9 @@ CREATE TABLE IF NOT EXISTS bookings(
   topics TEXT NOT NULL, note TEXT NOT NULL, visitor TEXT);
 CREATE TABLE IF NOT EXISTS signup_log(
   id INTEGER PRIMARY KEY, ip TEXT NOT NULL, visitor TEXT NOT NULL, ts TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS email_verifications(
+  id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, token_hash TEXT, expires TEXT,
+  created_at TEXT NOT NULL, used_at TEXT);
 CREATE TABLE IF NOT EXISTS trial_notices(
   user_id INTEGER NOT NULL, notice_key TEXT NOT NULL, channel TEXT NOT NULL, created_at TEXT NOT NULL,
   PRIMARY KEY (user_id, notice_key, channel));
@@ -310,6 +320,26 @@ def login_clear(email: str) -> None:
         _login_fails.pop("e:" + email, None)
 
 
+def _positive_int(env: str, default: int) -> int:
+    raw = (os.environ.get(env) or "").strip()
+    if raw.isdigit() and int(raw) > 0:
+        return int(raw)
+    return default
+
+
+def rate_limited(key: str, limit: int, window: float) -> bool:
+    """单进程滑动窗口。超限返回 True，并且这次不记入窗口，避免把锁定时间越推越后。"""
+    nowt = time.monotonic()
+    with _login_guard:
+        arr = [t for t in _rate_hits.get(key, []) if nowt - t < window]
+        if len(arr) >= limit:
+            _rate_hits[key] = arr
+            return True
+        arr.append(nowt)
+        _rate_hits[key] = arr
+        return False
+
+
 def sign_session(user_id: int, epoch: int, exp: int) -> str:
     """登录 cookie。签名覆盖用户、口令代数和到期时间，不把口令放进 cookie。"""
     body = f"{int(user_id)}.{int(epoch)}.{int(exp)}"
@@ -360,6 +390,8 @@ def ensure_schema() -> None:
         db().execute("ALTER TABLE users ADD COLUMN consent_version TEXT")
     if "session_epoch" not in cols:
         db().execute("ALTER TABLE users ADD COLUMN session_epoch INTEGER NOT NULL DEFAULT 0")
+    if "email_verified" not in cols:
+        db().execute("ALTER TABLE users ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 1")
     bcols = {row[1] for row in db().execute("PRAGMA table_info(bookings)")}
     if "ip" not in bcols:
         db().execute("ALTER TABLE bookings ADD COLUMN ip TEXT")
@@ -512,6 +544,15 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path or "/"
         canon = origin + path
         text = text.replace("__CANONICAL__", canon).replace("__ORIGIN__", origin)
+        mailer = mailmod.configured_mailer()
+        if mailer:
+            forgot_lead = ("填写注册邮箱并通过人机校验。如果这个邮箱已注册，重置链接会发到该邮箱，24 小时内有效、用过即失效。"
+                           "页面不会显示链接，也不会说明邮箱是否已注册。如果没有收到邮件，可以通过页面底部的预约方式联系管理员。")
+            verify_note = "<p class=\"demo-note\">已配置发信。新注册要先打开邮件里的验证链接才能登录。</p>"
+        else:
+            forgot_lead = FORGOT_NO_MAIL_MSG + "这个页面不会发送邮件，提交也不会显示成发送成功。"
+            verify_note = ""
+        text = text.replace("__FORGOT_LEAD__", forgot_lead).replace("__VERIFY_NOTE__", verify_note)
         self.send(status, text.encode("utf-8"), "text/html; charset=utf-8")
 
     def redirect(self, to: str):
@@ -564,6 +605,9 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         if path == "/api/meta":
             return self.meta()
         if path == "/api/captcha":
+            limit = _positive_int("HENGCE_CAPTCHA_PER_10MIN", 40)
+            if rate_limited("cap:" + self.client_ip(), limit, CAPTCHA_WINDOW):
+                return self.json(429, {"ok": False, "message": "人机校验刷新太频繁，请 10 分钟后再试。"})
             cid, image = capmod.issue()
             return self.json(200, {"ok": True, "id": cid, "image": image})
         if path.startswith("/api/captcha/") and path.endswith(".png"):
@@ -592,6 +636,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             "/favicon.ico": ("favicon.ico", "image/x-icon"),
             "/apple-touch-icon.png": ("apple-touch-icon.png", "image/png"),
             "/og.png": ("og.png", "image/png"),
+            "/captcha.js": ("captcha.js", "text/javascript; charset=utf-8"),
         }
         if path in static_files:
             filename, ctype = static_files[path]
@@ -610,6 +655,8 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             return self.page("login.html")
         if path == "/forgot":
             return self.page("forgot.html")
+        if path == "/verify":
+            return self.verify_email_page()
         if path == "/reset":
             return self.page("reset.html")
         if path == "/apply":
@@ -892,21 +939,40 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         vid = self.visitor()
         if signup_blocked(ip, vid):
             return self.json(429, {"ok": False, "message": "当前网络今天的注册次数已用完，请 24 小时后再试。"})
+        attempt_limit = _positive_int("HENGCE_REGISTER_PER_HOUR", 20)
+        if rate_limited("reg:" + ip, attempt_limit, REGISTER_ATTEMPT_WINDOW):
+            return self.json(429, {"ok": False, "message": "注册尝试太频繁，请 1 小时后再试。"})
         salt, h = hash_pw(pw)
         created = now()
+        mailer = mailmod.configured_mailer()
+        verified = 0 if mailer else 1
+        message = VERIFY_MSG if mailer else REGISTER_MSG
+        resend_id = None
+        user_id = None
         with _write_lock:
             try:
                 cur = db().execute(
-                    "INSERT INTO users(email,pw_salt,pw_hash,created_at,trial_ends,consent_at,consent_version) VALUES(?,?,?,?,?,?,?)",
+                    "INSERT INTO users(email,pw_salt,pw_hash,created_at,trial_ends,consent_at,consent_version,email_verified) VALUES(?,?,?,?,?,?,?,?)",
                     (email, salt, h, created.isoformat(timespec="seconds"),
                      (created + timedelta(days=TRIAL_DAYS)).isoformat(timespec="seconds"),
-                     created.isoformat(timespec="seconds"), POLICY_VERSION))
+                     created.isoformat(timespec="seconds"), POLICY_VERSION, verified))
                 db().execute("INSERT INTO signup_log(ip,visitor,ts) VALUES(?,?,?)",
                              (ip, vid, created.isoformat(timespec="seconds")))
+                user_id = cur.lastrowid
             except sqlite3.IntegrityError:
-                return self.json(200, {"ok": True, "message": REGISTER_MSG})
-        event(self.visitor(), cur.lastrowid, "funnel", "完成注册")
-        return self.json(200, {"ok": True, "message": REGISTER_MSG}, self.start_session(cur.lastrowid))
+                if mailer:
+                    row = db().execute("SELECT id, email_verified FROM users WHERE email=?", (email,)).fetchone()
+                    if row and int(row["email_verified"] or 0) == 0:
+                        resend_id = row["id"]
+        if user_id is None:
+            if resend_id:
+                self._issue_verify(resend_id, email, mailer)
+            return self.json(200, {"ok": True, "message": message})
+        event(self.visitor(), user_id, "funnel", "完成注册")
+        if mailer:
+            self._issue_verify(user_id, email, mailer)
+            return self.json(200, {"ok": True, "message": message, "verification_required": True})
+        return self.json(200, {"ok": True, "message": message}, self.start_session(user_id))
 
     def login(self, d):
         if not self.require_captcha(d):
@@ -919,6 +985,8 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         if row:
             _, h = hash_pw(str(d.get("password", "")), bytes.fromhex(row["pw_salt"]))
             if hmac.compare_digest(h, row["pw_hash"]):
+                if int(row["email_verified"] if "email_verified" in row.keys() else 1) == 0:
+                    return self.json(403, {"ok": False, "message": "请先打开邮件里的验证链接，再登录。"})
                 login_clear(email)
                 event(self.visitor(), row["id"], "funnel", "登录")
                 return self.json(200, {"ok": True}, self.start_session(row["id"]))
@@ -993,22 +1061,62 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         return self.json(200, {"ok": True, "message": "申请已提交。在线支付尚未开通，不会扣款。管理员确认后为你开通专业版。"})
 
     def forgot(self, d):
-        """不向请求者返回重置链接，也不说明邮箱是否已注册。"""
+        """不向请求者返回重置链接，也不说明邮箱是否已注册。没配发信时不说邮件会发出。"""
         if not self.require_captcha(d):
             return
         email = str(d.get("email", "")).strip().lower()
+        ip = self.client_ip()
+        forgot_limit = _positive_int("HENGCE_FORGOT_PER_15MIN", 5)
+        if (rate_limited("forgot-ip:" + ip, forgot_limit, FORGOT_WINDOW)
+                or rate_limited("forgot-email:" + email, forgot_limit, FORGOT_WINDOW)):
+            return self.json(429, {"ok": False, "message": "找回申请太频繁，请 15 分钟后再试。"})
         mailer = mailmod.configured_mailer()
-        if mailer:
-            message = "如果这个邮箱已注册，重置链接会发到该邮箱，24 小时内有效、用过即失效。页面不会显示链接。如果没有收到邮件，可以通过你们已有的联系方式找管理员。"
-        else:
-            message = "如果这个邮箱已注册，找回申请已记下。当前没有配置发信，页面不会显示重置链接。如果没有收到邮件，可以通过你们已有的联系方式找管理员。"
+        message = FORGOT_MAIL_MSG if mailer else FORGOT_NO_MAIL_MSG
         if email_problem(email) is None:
             row = db().execute("SELECT id FROM users WHERE email=?", (email,)).fetchone()
             if row:
                 self._remember_reset(row["id"], email, mailer)
         else:
             hash_pw("x" * 8)
-        return self.json(200, {"ok": True, "message": message})
+        return self.json(200, {"ok": bool(mailer), "mail": bool(mailer), "message": message})
+
+    def _issue_verify(self, user_id: int, email: str, mailer) -> None:
+        raw = secrets.token_urlsafe(32)
+        expires = (now() + timedelta(hours=24)).isoformat(timespec="seconds")
+        token_hash = hashlib.sha256(raw.encode()).hexdigest()
+        with _write_lock:
+            db().execute(
+                "INSERT INTO email_verifications(user_id,token_hash,expires,created_at) VALUES(?,?,?,?)",
+                (user_id, token_hash, expires, now().isoformat(timespec="seconds")))
+        link = mailmod.public_base() + "/verify?token=" + raw
+        body = clean(
+            "你好，\n\n"
+            "有人用这个邮箱在衡策注册。如果是你本人，请在 24 小时内打开下面的链接完成验证，之后才能登录。\n\n"
+            f"{link}\n\n"
+            "如果不是你本人，忽略这封邮件即可。\n\n"
+            "衡策 · 个人演示\n"
+        )
+        mailer.send(email, "衡策邮箱验证", body)
+
+    def verify_email_page(self):
+        token = (parse_qs(urlparse(self.path).query).get("token") or [""])[0].strip()
+        limit = _positive_int("HENGCE_VERIFY_PER_HOUR", 20)
+        if rate_limited("verify:" + self.client_ip(), limit, 3600):
+            return self.error_page(429, "请稍后再试", "验证链接打开太频繁，请 1 小时后再试。")
+        ok = False
+        if re.fullmatch(r"[A-Za-z0-9_-]{20,80}", token):
+            th = hashlib.sha256(token.encode()).hexdigest()
+            row = db().execute(
+                "SELECT * FROM email_verifications WHERE token_hash=? AND used_at IS NULL", (th,)).fetchone()
+            if row and row["expires"] and row["expires"] >= now().isoformat(timespec="seconds"):
+                with _write_lock:
+                    db().execute("UPDATE users SET email_verified=1 WHERE id=?", (row["user_id"],))
+                    db().execute("UPDATE email_verifications SET used_at=? WHERE id=?",
+                                 (now().isoformat(timespec="seconds"), row["id"]))
+                ok = True
+        if ok:
+            return self.error_page(200, "邮箱已验证", "可以回到登录页，用这个邮箱和密码登录。")
+        return self.error_page(400, "验证链接无效", "链接无效、已使用或已过期。请回到注册页再试一次。")
 
     def _remember_reset(self, user_id: int, email: str, mailer) -> None:
         if mailer is None:
@@ -1478,9 +1586,9 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         for key, c in cat.items():
             names = [m["product_name"] for m in CAT.rows.values() if m["category"] == c and m["product_name"] in allowed][:3]
             if names:
-                prods[key] = "产品库中同类产品（仅供查条款，不构成推荐）：" + "、".join(names)
+                prods[key] = "仅供查阅条款：" + "、".join(names)
         result["_slots"] = slots
-        text_out = gapmod.render_text(name, result, products=prods).replace("推荐产品：产品库中同类产品", "产品库中同类产品")
+        text_out = gapmod.render_text(name, result, products=prods)
         result.pop("_slots")
         event(self.visitor(), u["id"], "feature", "保障缺口测算",
               "缺口：" + ("/".join(v["label"] for v in result["items"].values() if v["gap"] > 0) or "无"))

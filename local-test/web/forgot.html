@@ -33,29 +33,44 @@ input{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px 13
 .msg{border-radius:10px;padding:10px 14px;font-size:14px;margin-top:12px;display:none}
 .msg.ok{display:block;background:var(--pine-soft);color:var(--pine)}
 .msg.err{display:block;background:#f7e6e0;color:var(--clay)}
+.cap-status{display:flex;align-items:center;min-height:52px;max-width:70%;padding:6px 8px;border:1px dashed var(--line);border-radius:8px;background:#fff;color:var(--muted);font-size:12.5px;line-height:1.45}
+.cap-status[hidden],.cap img[hidden]{display:none}
+.foot{margin-top:18px;font-size:13px}
 </style></head><body><div class="wrap"><form class="card" id="f">
 <a href="/login">← 返回登录</a>
 <h1>找回密码</h1>
-<p>填写注册邮箱并通过人机校验。如果这个邮箱已注册，并且站点已配置发信，重置链接会发到邮箱，24 小时内有效、用过即失效。页面不会显示链接，也不会说明邮箱是否已注册。如果没有收到邮件，可以通过你们已有的联系方式找管理员。</p>
+<p id="forgot-lead">__FORGOT_LEAD__</p>
 <label for="email">邮箱</label><input id="email" type="email" autocomplete="email" required placeholder="name@example.com"/>
 <label for="cap-answer" style="margin-top:12px">人机校验</label>
-<div class="cap"><img id="cap" alt="校验字符图片" width="148" height="52"/><button type="button" id="cap-new">换一张</button></div>
+<div class="cap"><span class="cap-status" id="cap-status">验证码加载中…服务可能正在唤醒，约30秒</span><img id="cap" alt="" hidden width="148" height="52"/><button type="button" id="cap-new">换一张</button></div>
 <input id="cap-answer" autocomplete="off" inputmode="latin" autocapitalize="characters" placeholder="输入图中字符"/>
 <div class="msg" id="msg"></div>
-<button class="btn" type="submit">提交找回申请</button>
+<button class="btn" id="go" type="submit">提交找回申请</button>
+<p class="foot"><a href="/#contact">页面底部的预约方式</a>在首页。</p>
 </form></div>
+<script src="/captcha.js"></script>
 <script>
-let capId = '';
-async function loadCap(){ const r = await fetch('/api/captcha'); const d = await r.json(); capId = d.id; document.getElementById('cap').src = d.image; document.getElementById('cap-answer').value = ''; }
-document.getElementById('cap-new').onclick = () => loadCap();
-loadCap();
+const cap = mountCaptcha({img:'cap', status:'cap-status', button:'cap-new'});
+const go = document.getElementById('go');
 document.getElementById('f').onsubmit = async e => {
   e.preventDefault();
   const m = document.getElementById('msg');
-  const r = await fetch('/api/forgot', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({email: document.getElementById('email').value, captcha_id: capId, captcha_answer: document.getElementById('cap-answer').value})});
-  const d = await r.json().catch(()=>({}));
-  m.className = 'msg ' + (d.ok ? 'ok' : 'err');
-  m.textContent = d.message || '提交没有成功。';
-  if (!d.ok) await loadCap();
+  if (go.disabled) return;
+  if (!cap.id()) { m.className = 'msg err'; m.textContent = document.getElementById('cap-status').textContent || '请先完成人机校验'; return; }
+  go.disabled = true;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 20000);
+  try {
+    const r = await fetch('/api/forgot', {method:'POST', headers:{'Content-Type':'application/json'}, signal: ctrl.signal, body: JSON.stringify({email: document.getElementById('email').value, captcha_id: cap.id(), captcha_answer: document.getElementById('cap-answer').value})});
+    const d = await r.json().catch(()=>({}));
+    m.className = 'msg ' + (d.ok ? 'ok' : 'err');
+    m.textContent = d.message || '提交没有成功。';
+    if (!d.ok) { go.disabled = false; await cap.reload(); }
+  } catch (_) {
+    m.className = 'msg err';
+    m.textContent = '提交没有成功。网络异常或服务正在唤醒，请再试一次。';
+    go.disabled = false;
+    await cap.reload();
+  } finally { clearTimeout(timer); }
 };
 </script></body></html>

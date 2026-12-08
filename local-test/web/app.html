@@ -204,7 +204,7 @@ td.r,th.r{text-align:right}
     <div style="display:flex;gap:10px;margin-top:12px"><button class="btn btn-primary" id="gcalc">开始测算</button><button class="btn btn-ghost" id="gsample">填入示例</button></div>
     <p class="note">只把计算结果返回给你；网站不保存这里填写的收入、负债等原文，运营统计只记“用过一次测算”和缺口险种。</p>
   </div>
-  <div class="panel" id="gres"><div class="empty" style="margin:60px auto"><div class="seal">衡</div><b>五险种缺口，逐项列式</b><p style="font-size:13px">应备 − 已备 = 缺口，建议补充向上取整到 10 万。金额由规则计算，不由模型估算。</p></div></div>
+  <div class="panel" id="gres"><div class="empty" style="margin:60px auto"><div class="seal">衡</div><b>五险种缺口，逐项列式</b><p style="font-size:13px">应备 − 已备 = 缺口。缺口大于 0 时，旁边的整数向上取整到 10 万。金额由规则计算，不由模型估算。测算仅供参考，不构成投保建议，具体以保险合同和保险公司核保结果为准。</p></div></div>
 </section>
 
 <footer style="padding:8px 28px 22px;font-size:12px;color:#6b7570"><a href="/privacy">隐私政策</a> · <a href="/terms">服务与免责说明</a></footer>
@@ -411,8 +411,8 @@ $('gcalc').onclick = async () => { const m = $('gmsg'); m.className = 'msg'; con
     m.className = 'msg err'; m.textContent = d.message ? (d.missing ? '还缺：' + d.missing.map(k => NAMES[k] || k).join('、') + '。' : d.message) : (d.errors || []).join('；') || '出错了';
     if (d.error === 'daily_limit') { setQuota(d.used_today, d.daily_limit); banner(d.message); } return; }
   setQuota(d.used_today, d.daily_limit);
-  const rows = Object.values(d.result.items).map(it => '<tr><td><b>' + esc(it.label) + '</b></td><td>' + it.need + '</td><td>' + it.have + '</td><td><div class="bar"><i style="width:' + Math.min(100, it.ratio) + '%"></i></div><small>' + it.ratio + '%</small></td>' + (it.gap > 0 ? '<td class="g">' + it.gap + '</td><td>' + it.suggest + '</td>' : '<td class="ok">充足</td><td>—</td>') + '</tr>').join('');
-  $('gres').innerHTML = '<b>测算结果</b> <small style="color:var(--muted)">' + esc(d.result.age) + ' 岁 · 单位：万元</small><table style="margin-top:10px"><thead><tr><th>险种</th><th>应备</th><th>已备</th><th>已备占比</th><th>缺口</th><th>建议补充</th></tr></thead><tbody>' + rows + '</tbody></table>' + (d.warnings?.length ? '<p class="note" style="color:var(--clay)">' + esc(d.warnings.join('；')) + '</p>' : '') + '<pre style="margin-top:14px">' + esc(d.text) + '</pre>'; };
+  const rows = Object.values(d.result.items).map(it => '<tr><td><b>' + esc(it.label) + '</b></td><td>' + it.need + '</td><td>' + it.have + '</td><td><div class="bar"><i style="width:' + Math.min(100, it.ratio) + '%"></i></div><small>' + it.ratio + '%</small></td>' + (it.gap > 0 ? '<td class="g">' + it.gap + '</td><td>' + it.suggest + '</td>' : '<td class="ok">缺口 0</td><td>—</td>') + '</tr>').join('');
+  $('gres').innerHTML = '<b>测算结果</b> <small style="color:var(--muted)">' + esc(d.result.age) + ' 岁 · 单位：万元</small><table style="margin-top:10px"><thead><tr><th>险种</th><th>应备</th><th>已备</th><th>已备占比</th><th>缺口</th><th>取整到10万</th></tr></thead><tbody>' + rows + '</tbody></table><p class="note">测算仅供参考，不构成投保建议，具体以保险合同和保险公司核保结果为准。</p>' + (d.warnings?.length ? '<p class="note" style="color:var(--clay)">' + esc(d.warnings.join('；')) + '</p>' : '') + '<pre style="margin-top:14px">' + esc(d.text) + '</pre>'; };
 
 (async () => { me = await api('/api/me'); if (!me.logged_in) return; renderMe(); $('tab-pro').classList.toggle('hidden', !me.pro_fields); $('tab-cmp').classList.toggle('hidden', !me.pro_fields); ['ben','data','acq'].forEach(n => $('tab-'+n).classList.toggle('hidden', !me.pro_tools)); $('upg').classList.toggle('hidden', !!me.pro_fields);
   const p = await api('/api/products'); products = p.products || []; $('pcount').textContent = products.length + ' 款'; renderProducts();

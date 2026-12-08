@@ -179,6 +179,17 @@ class MailHarness:
         cls.user = Client(cls.base)
         assert cls.admin.call("/api/register", stamp(cls.base, {"email": "admin@test.local", "password": "Test-admin-123", "consent": True}))[0] == 200
         assert cls.user.call("/api/register", stamp(cls.base, {"email": "mail@test.local", "password": "Test-user-123", "consent": True}))[0] == 200
+        cls.confirm("admin@test.local", "Test-admin-123", cls.admin)
+        cls.confirm("mail@test.local", "Test-user-123", cls.user)
+
+    @classmethod
+    def confirm(cls, email, password, client):
+        text = next(item["body"]["text"] for item in reversed(Sink.box) if email in item["body"]["to"])
+        token = text.split("token=", 1)[1].split()[0]
+        with urllib.request.urlopen(cls.base + "/verify?token=" + token, timeout=10) as r:
+            assert r.status == 200
+        code, body = client.call("/api/login", stamp(cls.base, {"email": email, "password": password}))
+        assert code == 200, body
 
     @classmethod
     def tearDownClass(cls):
