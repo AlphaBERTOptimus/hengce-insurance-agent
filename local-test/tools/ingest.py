@@ -42,6 +42,9 @@ def ingest_one(conn, row: dict, files: dict, free_tier: int, is_test: int) -> st
 
 
 def main():
+    from hengce_core.banned_terms import enforce_repo_scan
+
+    enforce_repo_scan()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--catalog", default=DEFAULT_CATALOG)
     ap.add_argument("--batch"); ap.add_argument("--docs-dir", default=".")

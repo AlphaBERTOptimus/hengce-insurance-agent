@@ -143,9 +143,35 @@ def extract_screen_args(query: str) -> dict:
         token = count.group(1)
         args["limit"] = _CN_DIGIT.get(token, int(token) if token.isdigit() else 8)
 
+    _apply_sort(text, args)
+    return {key: value for key, value in args.items() if value is not None}
+
+
+def _apply_sort(text: str, args: dict) -> None:
+    """用户点了字段就按该字段排；没点名时保持默认的年缴保费从低到高。"""
+    patterns = (
+        (r"保额(?:最高|从高到低|降序)", "coverage_amount", "desc"),
+        (r"保额(?:最低|从低到高|升序)", "coverage_amount", "asc"),
+        (r"保费(?:最低|从低到高|最便宜|升序)", "annual_premium", "asc"),
+        (r"保费(?:最高|从高到低|最贵|降序)", "annual_premium", "desc"),
+        (r"等待期(?:最短|从短到长)", "waiting_days", "asc"),
+        (r"等待期(?:最长|从长到短)", "waiting_days", "desc"),
+    )
+    hits = []
+    for pattern, field, order in patterns:
+        match = re.search(pattern, text)
+        if match:
+            hits.append((match.start(), field, order))
+    if hits:
+        hits.sort()
+        _start, field, order = hits[0]
+        args["sort_by"] = field
+        args["sort_order"] = order
+        return
     if re.search(r"从高到低|最高|最贵", text):
         args["sort_order"] = "desc"
-    return {key: value for key, value in args.items() if value is not None}
+    elif re.search(r"从低到高|最低|最便宜", text):
+        args["sort_order"] = "asc"
 
 
 def has_screen_constraint(query: str) -> bool:

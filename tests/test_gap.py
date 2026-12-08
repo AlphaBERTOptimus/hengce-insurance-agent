@@ -95,3 +95,19 @@ def test_compliance_blocks_real_company_wording():
     }
     result = check_plan(plan, draft=True)
     assert result["ok"] is False
+
+
+def test_compliance_scans_reasons_and_highlights():
+    plan = {
+        "sample": True,
+        "methods": ["double_ten", "human_life", "survivor"],
+        "statements": standard_statements(draft=True),
+        "advisor_name": "",
+        "allocation": {
+            "kept": [{"reason": "这款推荐购买", "highlights": ["保障说明"]}],
+            "deferred": [],
+        },
+    }
+    result = check_plan(plan, draft=True)
+    assert result["ok"] is False
+    assert any(item["id"] == "no_sales_claim" and not item["pass"] for item in result["items"])

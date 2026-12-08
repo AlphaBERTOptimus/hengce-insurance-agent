@@ -26,7 +26,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from hengce_core import catalog as cat  # noqa: E402
 
-BANNED = ("工小财", "工商银行", "ICBC", "icbc", "工行", "\u9ec4\u6e58\u5f71")  # 最后一个是本人姓名，不在代码里写明文
+_NAME = "\u9ec4\u6e58\u5f71"  # 本人姓名，不写明文
+BANNED = tuple(part.strip() for part in os.environ.get("HENGCE_BANNED_TERMS", "").split(",") if part.strip()) + (_NAME,)
 SAMPLE = "【测试样例】星河演示专业版测试重疾险"
 # (产品编号, 产品名, 责任免除问题, 给付比例问题)
 PICKS = [

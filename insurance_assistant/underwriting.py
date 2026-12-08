@@ -18,6 +18,10 @@ OUTCOME_LABELS = {
     "cn": {"standard": "标体", "loading": "加费", "exclude": "除外", "postpone": "延期", "decline": "拒保"},
     "hk": {"standard": "標準體", "loading": "加費", "exclude": "除外", "postpone": "延期", "decline": "拒保"},
 }
+SOURCE_NOTE = {
+    "cn": "示例，非核保规则，以保险公司核保为准",
+    "hk": "示例，非核保規則，以保險公司核保為準",
+}
 
 
 def screen_underwriting(query: str, *, market: str = "cn") -> dict:
@@ -43,7 +47,10 @@ def screen_underwriting(query: str, *, market: str = "cn") -> dict:
 
 
 def _badge(language: str, code: str, likely: bool, note: str) -> dict:
-    return {"code": code, "label": OUTCOME_LABELS[language][code], "likely": likely, "note": note}
+    marker = SOURCE_NOTE[language]
+    if marker not in note:
+        note = note.rstrip("。") + "。" + marker
+    return {"code": code, "label": OUTCOME_LABELS[language][code], "likely": likely, "note": note, "source_note": marker}
 
 
 def _findings(query: str, language: str) -> list[dict]:
@@ -233,4 +240,5 @@ def _policy(query: str, language: str) -> dict | None:
         "title": "舊保單體檢" if language == "hk" else "旧保单体检",
         "gaps": gaps,
         "replace": "如要換新單，先完成核保再談舊單，切勿先行退保。" if language == "hk" else "若要换新单，先完成核保再谈旧单，切勿先行退保。",
+        "source_note": SOURCE_NOTE[language],
     }

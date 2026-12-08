@@ -11,7 +11,7 @@
 | 检索段落 | 51,101 | — |
 | 免费版范围 | 30 款（锁定不变） | 30 款 |
 
-工具链（已推送 `fec0e3d`/`86848c8`）：`tools/harvest_insurer.py`（披露页→PDF→md→batch.csv，支持 JS 拼接/详情页二级抓取/自动去重/保司归属与险种自动纠正）+ `tools/ingest.py --batch`（入库，不降级已有档位）。待采公司名册：`tools/insurer_roster.json`（30 家已列域名）。
+工具链（已推送 `fec0e3d`/`86848c8`）：`tools/harvest_insurer.py`（披露页→PDF→md→batch.csv，支持 JS 拼接/详情页二级抓取/自动去重/保司归属与险种自动纠正）+ `tools/ingest.py --batch`（入库，不降级已有档位）。待采公司名册：`tools/insurer_roster.json`（已列域名，不含指向具体银行的寿险牌照简称）。
 
 ## 已入库公司与缺口明细
 

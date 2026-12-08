@@ -17,7 +17,7 @@ from hengce_core import mailer as mailmod
 from tests.captcha_helper import stamp
 
 ROOT = Path(__file__).resolve().parent.parent
-BANNED = ("工商银行", "工行", "ICBC", "工小财", "黄湘影", "Flora")
+BANNED = tuple(part.strip() for part in os.environ.get("HENGCE_BANNED_TERMS", "").split(",") if part.strip()) + ("黄湘影", "Flora")
 
 
 def free_port():

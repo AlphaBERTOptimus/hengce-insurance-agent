@@ -118,7 +118,12 @@ def _filter_sentence(filters: dict) -> str:
     if filters.get("exclude_coverage_periods"):
         parts.append("排除" + "、".join(filters["exclude_coverage_periods"]))
     order = "从高到低" if filters.get("sort_order") == "desc" else "从低到高"
-    parts.append(f"按年缴保费{order}")
+    field = {
+        "annual_premium": "年缴保费",
+        "coverage_amount": "保额",
+        "waiting_days": "等待期",
+    }.get(filters.get("sort_by") or "annual_premium", "年缴保费")
+    parts.append(f"按{field}{order}")
     return "，".join(parts) if parts else "未设置额外阈值"
 
 

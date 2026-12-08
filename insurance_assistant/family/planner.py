@@ -69,7 +69,7 @@ def plan_family(
             {"kept": len(allocation["kept"]), "deferred": len(allocation["deferred"])},
         )
     )
-    plan_id = plan_id or uuid.uuid4().hex[:12]
+    plan_id = plan_id or uuid.uuid4().hex
     confirmed_at = None
     if not draft:
         confirmed_at = datetime.now(timezone.utc).astimezone().strftime("%Y-%m-%d %H:%M")
@@ -156,7 +156,7 @@ def _plan_hong_kong(
             {"kept": len(allocation["kept"]), "deferred": len(allocation["deferred"]), "savings": len(savings)},
         )
     )
-    plan_id = plan_id or uuid.uuid4().hex[:12]
+    plan_id = plan_id or uuid.uuid4().hex
     confirmed_at = None
     if not draft:
         confirmed_at = datetime.now(timezone.utc).astimezone().strftime("%Y-%m-%d %H:%M")

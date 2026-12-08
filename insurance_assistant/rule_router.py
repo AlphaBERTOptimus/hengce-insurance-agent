@@ -8,7 +8,7 @@ from __future__ import annotations
 import re
 
 from .catalog import INSURER_ALIASES, mentioned_insurers, mentioned_products
-from .schema import DOMAIN_LABELS, INTENT_LABELS, Decision
+from .schema import DOMAIN_LABELS, INTENT_LABELS, INTENT_ORDER, Decision
 from .slots import detect_categories, has_screen_constraint
 
 _PROCESS = (
@@ -361,6 +361,42 @@ def _catalog_locked(query: str, history: list[str] | None) -> bool:
     )
 
 
+def _wants_product_screen(query: str) -> bool:
+    """年龄本身不算筛选。要有保费、预算或以内/低于这类条件，才和别的意图并列出筛选卡。"""
+    if not detect_categories(query) and "险" not in query:
+        return False
+    return bool(re.search(r"以内|以下|低于|不超过|不高于|预算|保费|最便宜|最低|最高|排序", query))
+
+
+def _residual_process(query: str, specials: list[str]) -> bool:
+    text = query
+    if "claims_qa" in specials:
+        for cue in _CLAIMS_CUES:
+            text = text.replace(cue, "")
+        for cue in ("理赔", "理賠", "索赔", "报案"):
+            text = text.replace(cue, "")
+    if "underwriting_screen" in specials:
+        text = text.replace("核保", "").replace("承保", "")
+    if "family_plan" in specials:
+        for cue in _FAMILY_PLAN_CUES:
+            text = text.replace(cue, "")
+    if "clause_compare" in specials:
+        for cue in _CLAUSE_CUES:
+            text = text.replace(cue, "")
+    return any(token in text for token in _PROCESS)
+
+
+def _companion_intents(query: str, specials: list[str]) -> list[str]:
+    found: list[str] = []
+    if _wants_product_screen(query):
+        found.append("product_screen")
+    if mentioned_products(query) and "clause_compare" not in specials:
+        found.append("product_insight")
+    if _residual_process(query, specials):
+        found.append("sales_process")
+    return [item for item in found if item not in specials]
+
+
 def _classify_core(
     query: str,
     history: list[str] | None = None,
@@ -370,6 +406,26 @@ def _classify_core(
     from .domains.routing import detect_domains, non_insurance_routes
 
     history = history or []
+    specials: list[str] = []
+    if is_family_plan(query) or _continues_family_plan(query, history):
+        specials.append("family_plan")
+    if is_claims_qa(query):
+        specials.append("claims_qa")
+    if is_clause_compare(query):
+        specials.append("clause_compare")
+    if is_underwriting_screen(query):
+        specials.append("underwriting_screen")
+    extras = _companion_intents(query, specials) if specials else []
+    if specials and (len(specials) > 1 or extras):
+        ordered = [item for item in INTENT_ORDER if item in set(specials + extras)]
+        return Decision(
+            intents=ordered,
+            domains=["insurance"],
+            routes=[("insurance", item) for item in ordered],
+            needs_clarification=False,
+            rationale="一句话里有多项请求，对应的卡片都会返回。",
+            router="rule",
+        )
     if is_family_plan(query) or _continues_family_plan(query, history):
         return Decision(
             intents=["family_plan"],

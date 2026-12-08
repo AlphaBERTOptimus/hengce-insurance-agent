@@ -1,5 +1,6 @@
 """结构化条款：引文必须是已保存原文的连续切片，数值必须能在引文里逐字找到。"""
 import json
+import os
 import sqlite3
 import subprocess
 import sys
@@ -11,7 +12,9 @@ sys.path.insert(0, str(ROOT))
 
 from hengce_core.clause_struct import STATUS_GAP, STATUS_IN, parse_items, validate_items  # noqa: E402
 
-BANNED = ("\u9ec4\u6e58\u5f71", "\u5de5\u5546\u94f6\u884c")
+BANNED = ("\u9ec4\u6e58\u5f71",) + tuple(
+    part.strip() for part in os.environ.get("HENGCE_BANNED_TERMS", "").split(",") if part.strip()
+)
 BATCH = ["HC-F30-01", "HC-F30-02", "HC-F30-03", "HC-F30-04", "HC-F30-05",
          "HC-F30-06", "HC-F30-07", "HC-F30-08", "HC-F30-09", "HC-F30-10",
          "HC-F30-11", "HC-F30-12", "HC-F30-13", "HC-F30-14", "HC-F30-15",

@@ -142,7 +142,7 @@ def build_pdf(plan: dict, destination: Path) -> Path:
         _body(pdf, f"年度保费预算（按口述年预算）：{yuan_text(gap['premium_budget'])}。")
     else:
         _body(pdf, f"年度保费预算（家庭年收入的 10%）：{yuan_text(gap['premium_budget'])}。")
-    _body(pdf, "建议保额是三种口径的中位数，再取整到 10 万元。医疗险固定按 200 万元演示。")
+    _body(pdf, "建议保额是三种口径的中位数，再向上取整到 10 万元。医疗险固定按 200 万元演示。")
     for person in gap["members"]:
         rec = person["recommended"]
         bits = "  ".join(f"{KIND_TITLES[key]} {yuan_text(rec[key])}" for key in KIND_TITLES)

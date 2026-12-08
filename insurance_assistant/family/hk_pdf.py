@@ -142,7 +142,7 @@ def build_hk_pdf(plan: dict, destination: Path) -> Path:
     pdf.add_page()
     _h1(pdf, "六、建議保額與示例保費")
     _body(pdf, f"保費預算（家庭年收入的 10%）：{money(gap['premium_budget'])}。")
-    _body(pdf, "建議保額是三種口徑的中位數，再取整到 10 萬。高端醫療固定按 400 萬港元演示後再換算。")
+    _body(pdf, "建議保額是三種口徑的中位數，再向上取整到 10 萬。高端醫療固定按 400 萬港元演示後再換算。")
     for person in gap["members"]:
         rec = person["recommended"]
         bits = "  ".join(f"{KIND_TITLES[key]} {money(rec[key])}" for key in KIND_TITLES)
