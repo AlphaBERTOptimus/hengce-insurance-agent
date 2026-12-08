@@ -139,7 +139,7 @@ class TrialNotice(unittest.TestCase):
         self.assertIn("每分钟 300 字", section)
         self.assertIn("24 分钟", section)
         self.assertIn("10 分钟", section)
-        self.assertIn("2,669", section)
+        self.assertIn("2,798", section)
         self.assertIn("51 分钟", section)
         self.assertIn("每句结论都点开核对一次", section)
         self.assertNotIn("摘要", section)

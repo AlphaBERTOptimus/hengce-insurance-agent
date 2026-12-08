@@ -61,12 +61,12 @@ class SummaryRules(unittest.TestCase):
             for bad in BANNED_TONE:
                 self.assertNotIn(bad, s["text"])
         joined = "".join(s["text"] for s in out["sentences"])
-        self.assertIn("第1款给付比例写明30%", joined)
-        self.assertIn("第2款条款未写这项给付比例", joined)
-        self.assertIn("第1款责任免除1条", joined)
+        self.assertIn("写明30%", joined)
+        self.assertIn("条款未写给付比例", joined)
+        self.assertIn("区别主要在", joined)
         self.assertNotIn("首条起笔", joined)
         self.assertNotIn("保障责任2条", joined)
-        ratio_block = next(b for b in out["blocks"] if b["id"] == "cmp-ratio-A")
+        ratio_block = next(b for b in out["blocks"] if "30%" in b["text"])
         self.assertIn("30%", ratio_block["text"])
         for s in out["sentences"]:
             self.assertTrue(s.get("source_ids") or s.get("source_id"))

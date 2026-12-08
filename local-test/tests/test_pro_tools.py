@@ -216,9 +216,11 @@ class ProTools(unittest.TestCase):
         self.assertLessEqual(summary["chars"], 300)
         self.assertEqual(summary["chars"], len(plain(summary["text"])))
         self.assertIn("150%", summary["text"])
-        self.assertIn("轻症疾病保险金给付30%", summary["text"])
-        self.assertIn("责任免除22条", summary["text"])
+        self.assertIn("轻症单独按基本保险金额的30%", summary["text"])
+        self.assertIn("责任免除都是8条", summary["text"])
+        self.assertNotIn("责任免除22条", summary["text"])
         self.assertIn("4倍", summary["text"])
+        self.assertIn("区别主要在", summary["text"])
         self.assertNotIn("首条起笔", summary["text"])
         for bad in ("推荐", "更好", "优势", "适合", "划算"):
             self.assertNotIn(bad, summary["text"])
