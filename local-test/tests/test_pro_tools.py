@@ -214,6 +214,39 @@ class ProTools(unittest.TestCase):
         for col in d["columns"]:
             self.assertIsNone(col["benefit"])
 
+    def test_compare_summary_cites_body(self):
+        code, d = self.call(self.pro, "/api/pro/compare?ids=HC-F30-15,HC-F30-14,HC-F30-01")
+        self.assertEqual(code, 200, d)
+        summary = d["summary"]
+        self.assertLessEqual(summary["chars"], 300)
+        self.assertEqual(summary["chars"], len("".join(summary["text"].split())))
+        self.assertGreaterEqual(len(summary["sentences"]), 4)
+        blocks = {b["id"]: b["text"] for b in summary["blocks"]}
+        parts = []
+        for col in d["columns"]:
+            for it in col["exclusion"] + col["ratio"]:
+                parts.append(it["text"])
+            parts.append(col["exclusion_note"])
+            parts.append(col["ratio_note"])
+            parts.append(col["benefit_note"])
+            if col["benefit"]:
+                parts.append(col["benefit"]["condition_text"])
+        parts.append(blocks["cmp-cover"])
+        blob = "".join("".join(p.split()) for p in parts if p)
+        for s in summary["sentences"]:
+            self.assertTrue(s["text"] and s["source_id"])
+            self.assertIn(s["source_id"], blocks)
+            cited = "".join(blocks[s["source_id"]].split())
+            self.assertTrue(cited)
+            self.assertIn(cited, blob)
+            for bad in ("推荐", "更好", "优势", "适合", "划算"):
+                self.assertNotIn(bad, s["text"])
+        texts = "".join(s["text"] for s in summary["sentences"])
+        self.assertIn("保障责任未入库。", texts)
+        self.assertIn("第2款给付比例未入库。", texts)
+        self.assertIn("第1款现金价值有说明书示例。", texts)
+        self.assertIn("第3款现金价值未入库。", texts)
+
     # ---- 数据
     def test_data_not_collected(self):
         _, d = self.call(self.pro, "/api/pro/data")
