@@ -81,10 +81,9 @@ def _ratio_point(items: list[dict]) -> tuple[str, list[str], str] | None:
             continue
         first_at = int(figs[0].get("quote_index") or 0)
         stored = it.get("name") or ""
-        if stored.endswith("保险金") and stored in quote[:first_at] and len(stored) <= 24:
+        name = _heading_before(quote, first_at)
+        if not name and stored in quote and len(stored) <= 24:
             name = stored
-        else:
-            name = _heading_before(quote, first_at)
         if not name or name not in quote:
             continue
         raws = []
@@ -111,72 +110,113 @@ def _legacy_fig(text: str) -> str:
     return m.group(0) if m else ""
 
 
-def _add(sentences: list[dict], blocks: list[dict], text: str, sid: str, body: str) -> None:
-    if not text or not body:
+def _add(sentences: list[dict], blocks: list[dict], text: str, sources: list[tuple[str, str]]) -> None:
+    sources = [(sid, body) for sid, body in sources if sid and body]
+    if not text or not sources:
         return
-    sentences.append({"text": text, "source_id": sid})
-    if not any(b["id"] == sid for b in blocks):
-        blocks.append({"id": sid, "text": body})
+    sentences.append({"text": text, "source_id": sources[0][0], "source_ids": [sid for sid, _ in sources]})
+    for sid, body in sources:
+        if not any(b["id"] == sid for b in blocks):
+            blocks.append({"id": sid, "text": body})
 
 
-def _from_clause(tag: str, pid: str, clause: dict, sentences: list[dict], blocks: list[dict]) -> None:
-    if clause.get("ratio_name") and clause.get("ratio_figs") and clause.get("ratio_quote"):
-        figs = "、".join(clause["ratio_figs"])
-        _add(sentences, blocks,
-             f"{tag}{clause['ratio_name']}给付{figs}。",
-             f"cmp-q-ratio-{pid}", clause["ratio_quote"])
-    if clause.get("exclusion"):
-        _add(sentences, blocks,
-             f"{tag}责任免除{clause['exclusion']}条。",
-             f"cmp-q-ex-{pid}", clause.get("exclusion_quote") or f"{tag}责任免除")
-    if clause.get("duty"):
-        _add(sentences, blocks,
-             f"{tag}保障责任{clause['duty']}条。",
-             f"cmp-q-duty-{pid}", clause.get("duty_quote") or f"{tag}保障责任")
-    if clause.get("gaps"):
-        _add(sentences, blocks,
-             f"{tag}没有{'、'.join(clause['gaps'])}。",
-             f"cmp-q-gap-{pid}", clause.get("gap_text") or "、".join(clause["gaps"]))
+_CATS = ("重疾", "医疗", "意外", "寿险", "年金")
 
 
-def _from_columns(tag: str, pid: str, col: dict, sentences: list[dict], blocks: list[dict]) -> None:
+def _point(tag: str, pid: str, col: dict) -> dict:
+    """一款产品在摘要里用得上的给付要点和责任免除条数，出处都是原文。"""
+    clause = col.get("clause") or {}
+    if clause:
+        figs = "、".join(clause.get("ratio_figs") or [])
+        name = clause.get("ratio_name") or ""
+        ratio = f"{tag}{name}给付{figs}" if name and figs and clause.get("ratio_quote") else ""
+        return {
+            "tag": tag, "pid": pid,
+            "ratio": ratio,
+            "ratio_src": (f"cmp-q-ratio-{pid}", clause.get("ratio_quote") or ""),
+            "ex": clause.get("exclusion") or 0,
+            "ex_src": (f"cmp-q-ex-{pid}", clause.get("exclusion_quote") or ""),
+            "light": "轻症" in (clause.get("ratio_quote") or "") or "轻症" in name,
+        }
+    ratio_items = col.get("ratio") or []
+    blob = "\n".join(it.get("text") or "" for it in ratio_items)
+    fig = _legacy_fig(blob)
+    ratio = f"{tag}给付比例写明{fig}" if fig else ""
     exclusion = col.get("exclusion") or []
-    ratio = col.get("ratio") or []
-    if exclusion:
-        blob = "\n".join(it.get("text") or "" for it in exclusion)
-        _add(sentences, blocks, f"{tag}责任免除{len(exclusion)}条。", f"cmp-ex-{pid}", blob)
-    else:
-        note = col.get("exclusion_note") or "未入库"
-        _add(sentences, blocks, f"{tag}责任免除未入库。", f"cmp-ex-{pid}", note)
-    if ratio:
-        blob = "\n".join(it.get("text") or "" for it in ratio)
-        fig = _legacy_fig(blob)
-        text = f"{tag}给付比例写明{fig}。" if fig else f"{tag}给付比例{len(ratio)}条。"
-        _add(sentences, blocks, text, f"cmp-ratio-{pid}", blob)
-    else:
-        note = col.get("ratio_note") or "未入库"
-        _add(sentences, blocks, f"{tag}给付比例未入库。", f"cmp-ratio-{pid}", note)
-    benefit = col.get("benefit")
-    if benefit:
-        text = benefit.get("condition_text") or "说明书示例"
-        _add(sentences, blocks, f"{tag}现金价值有说明书示例。", f"cmp-cv-{pid}", text)
-    else:
-        note = col.get("benefit_note") or "未入库"
-        _add(sentences, blocks, f"{tag}现金价值未入库。", f"cmp-cv-{pid}", note)
+    return {
+        "tag": tag, "pid": pid,
+        "ratio": ratio,
+        "ratio_src": (f"cmp-ratio-{pid}", blob or (col.get("ratio_note") or "未入库")),
+        "ex": len(exclusion),
+        "ex_src": (f"cmp-ex-{pid}", "\n".join(it.get("text") or "" for it in exclusion) or (col.get("exclusion_note") or "未入库")),
+        "light": "轻症" in blob,
+        "ratio_missing": not ratio_items,
+    }
+
+
+def _ex_sentence(group: list[dict]) -> tuple[str, list] | None:
+    known = [p for p in group if p["ex"] and p["ex_src"][1]]
+    if len(known) >= 2:
+        a, b = known[0], known[1]
+        if a["ex"] == b["ex"]:
+            text = f"{a['tag']}责任免除{a['ex']}条，与{b['tag']}同为{b['ex']}条。"
+        elif a["ex"] < b["ex"]:
+            text = f"{a['tag']}的责任免除有{a['ex']}条，比{b['tag']}的{b['ex']}条少。"
+        else:
+            text = f"{a['tag']}的责任免除有{a['ex']}条，比{b['tag']}的{b['ex']}条多。"
+        return text, [a["ex_src"], b["ex_src"]]
+    if len(known) == 1:
+        p = known[0]
+        return f"{p['tag']}责任免除{p['ex']}条。", [p["ex_src"]]
+    return None
+
+
+def _cat_sentences(cat: str, group: list[dict], sentences: list[dict], blocks: list[dict]) -> None:
+    n = len(group)
+    head = f"{n}款{cat}" if n > 1 else f"{cat}这一款"
+    with_ratio = [p for p in group if p["ratio"]]
+    without = [p for p in group if not p["ratio"]]
+    if with_ratio:
+        bits = [p["ratio"] for p in with_ratio]
+        srcs = [p["ratio_src"] for p in with_ratio]
+        if len(with_ratio) == 1 and without and n > 1:
+            other = without[0]
+            text = f"{head}里，{with_ratio[0]['ratio']}，{other['tag']}条款未写这项给付比例。"
+            srcs = srcs + [other["ratio_src"]]
+        elif n == 1:
+            text = f"{head}，{with_ratio[0]['ratio']}。"
+        else:
+            text = f"{head}里，" + "，".join(bits) + "。"
+        _add(sentences, blocks, text, srcs)
+    elif n == 1:
+        _add(sentences, blocks, f"{head}，条款未写入给付比例。", [group[0]["ratio_src"]])
+    ex = _ex_sentence(group)
+    if ex and (n == 1 or not with_ratio or ex[0] not in "".join(s["text"] for s in sentences[-1:])):
+        # 单款时把免除并进上一句，避免变成清单。
+        if n == 1 and sentences and sentences[-1]["text"].startswith(head):
+            extra, srcs = ex
+            sentences[-1]["text"] = sentences[-1]["text"][:-1] + "，" + extra
+            sentences[-1]["source_ids"] = list(dict.fromkeys(sentences[-1]["source_ids"] + [s[0] for s in srcs]))
+            sentences[-1]["source_id"] = sentences[-1]["source_ids"][0]
+            for sid, body in srcs:
+                if body and not any(b["id"] == sid for b in blocks):
+                    blocks.append({"id": sid, "text": body})
+        else:
+            _add(sentences, blocks, ex[0], ex[1])
 
 
 def summarize(columns: list[dict], max_chars: int = 300) -> dict:
-    """返回句子、出处块、拼接正文和去空白字数。超过上限时从末句删，直到放得下。"""
+    """按险种写成几句对比。超过上限时从末句删。"""
     sentences: list[dict] = []
     blocks: list[dict] = []
+    grouped: dict[str, list] = {}
     for i, col in enumerate(columns, 1):
         pid = str(col.get("product", {}).get("id") or i)
-        tag = f"第{i}款"
-        clause = col.get("clause")
-        if clause:
-            _from_clause(tag, pid, clause, sentences, blocks)
-        else:
-            _from_columns(tag, pid, col, sentences, blocks)
+        cat = col.get("product", {}).get("category") or "未分险种"
+        grouped.setdefault(cat, []).append(_point(f"第{i}款", pid, col))
+    order = [c for c in _CATS if c in grouped] + [c for c in grouped if c not in _CATS]
+    for cat in order:
+        _cat_sentences(cat, grouped[cat], sentences, blocks)
     while len(sentences) > 1 and _chars(sentences) > max_chars:
         sentences.pop()
     if sentences and _chars(sentences) > max_chars:

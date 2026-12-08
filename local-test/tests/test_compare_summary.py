@@ -61,14 +61,15 @@ class SummaryRules(unittest.TestCase):
             for bad in BANNED_TONE:
                 self.assertNotIn(bad, s["text"])
         joined = "".join(s["text"] for s in out["sentences"])
-        self.assertIn("第1款责任免除1条。", joined)
-        self.assertIn("第1款给付比例写明30%。", joined)
-        self.assertIn("第2款给付比例未入库。", joined)
-        self.assertIn("第2款现金价值未入库。", joined)
+        self.assertIn("第1款给付比例写明30%", joined)
+        self.assertIn("第2款条款未写这项给付比例", joined)
+        self.assertIn("第1款责任免除1条", joined)
         self.assertNotIn("首条起笔", joined)
-        self.assertIn("第1款现金价值有说明书示例。", joined)
-        ratio_block = next(b for b in out["blocks"] if b["id"].endswith("ratio-A") or b["id"] == "cmp-ratio-A")
+        self.assertNotIn("保障责任2条", joined)
+        ratio_block = next(b for b in out["blocks"] if b["id"] == "cmp-ratio-A")
         self.assertIn("30%", ratio_block["text"])
+        for s in out["sentences"]:
+            self.assertTrue(s.get("source_ids") or s.get("source_id"))
 
     def test_over_limit_drops_tail_but_keeps_sources(self):
         columns = [col("A", exclusion=[{"text": "一二三四五六七八九十"}])]

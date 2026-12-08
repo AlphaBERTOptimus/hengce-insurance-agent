@@ -653,7 +653,7 @@ h1{{font-family:"Songti SC","SimSun",serif}}
             "product_count": n,
             "catalog_products": st["catalog_products"],
             "kb_products": st["kb_products"],
-            "benefit_products": sorted(BENEFIT),
+            "benefit_products": sorted(set(BENEFIT) | {pid for pid, book in benmod.CASH.items() if book.rows or book.kind == "formula"}),
             "note": f"自助网站，知识库为真实在售产品（免费档 {n} 款），不是旧演示的 27 款虚构产品。",
         })
 
@@ -1223,10 +1223,23 @@ h1{{font-family:"Songti SC","SimSun",serif}}
             if m["product_name"] not in allowed:
                 continue
             doc = BENEFIT.get(m["product_id"])
+            book = benmod.CASH.get(m["product_id"])
+            if doc:
+                status, cond, text = "已收录（说明书示例）", doc["condition"], benmod.condition_text(doc["condition"])
+            elif book and book.kind == "formula":
+                status, cond, text = "已收录（合同公式）", {"formula": True}, "按合同公式计算"
+            elif book and book.rows:
+                pay, gender, age = sorted(book.rows)[0]
+                cond = {"age": age, "gender": gender, "pay_years": pay}
+                basis = "基本保险金额" if book.kind == "sum" else "年交保费"
+                text = f"现金价值表 · {age} 周岁起 · {gender} · 每{book.unit}元{basis}"
+                status = "已收录（现金价值表）"
+                if book.guaranteed_only:
+                    text += " · 保证部分，不含红利"
+            else:
+                status, cond, text = "数据补充中", None, ""
             items.append({"id": m["product_id"], "name": m["product_name"], "insurer": m["insurer"], "category": m["category"],
-                          "status": "已收录（说明书示例）" if doc else "数据补充中",
-                          "condition": doc["condition"] if doc else None,
-                          "condition_text": benmod.condition_text(doc["condition"]) if doc else ""})
+                          "status": status, "condition": cond, "condition_text": text})
         return self.json(200, {"ok": True, "products": items, "collected": sum(1 for i in items if i["condition"]),
                                "missing_note": BENEFIT_SUPPLEMENT, "disclaimer": benmod.DISCLAIMER})
 
@@ -1238,8 +1251,8 @@ h1{{font-family:"Songti SC","SimSun",serif}}
         gender = d.get("gender")
         if gender not in ("男", "女"):
             return None, "请选择性别。"
-        if not (0 <= age <= 80) or not (1 <= pay <= 30):
-            return None, "年龄 0–80 岁，缴费期 1–30 年。"
+        if not (0 <= age <= 106) or not (0 <= pay <= 30):
+            return None, "年龄 0–106 岁，缴费期 0–30 年（0 表示趸交）。"
         return (age, gender, pay), ""
 
     def benefit_demo(self, u, d):
@@ -1250,7 +1263,12 @@ h1{{font-family:"Songti SC","SimSun",serif}}
         args, err = self._benefit_args(d)
         if not args:
             return self.json(400, {"ok": False, "message": err})
-        res = benmod.demo(BENEFIT, pid, *args)
+        extra = {k: d.get(k) for k in ("sum_assured", "premium", "elapsed_days", "cover_days") if d.get(k) not in (None, "")}
+        res = benmod.demo(BENEFIT, pid, *args, **extra)
+        if res.get("source") and not res["source"].get("url"):
+            res["source"]["url"] = m.get("cash_value_url") or ""
+        res.setdefault("product_name", m["product_name"])
+        res.setdefault("insurer", m["insurer"])
         if not res["ok"]:
             return self.json(200, {**res, "product_name": m["product_name"], "disclaimer": benmod.DISCLAIMER})
         if not self.gate("benefit"):

@@ -143,7 +143,9 @@ class Tiers(unittest.TestCase):
         self.assertNotEqual(d["product_count"], 27)
         self.assertIn("自助网站", d["note"])
         self.assertIn("不是旧演示的 27 款虚构产品", d["note"])
-        self.assertEqual(d["benefit_products"], ["HC-F30-15"])
+        self.assertIn("HC-F30-15", d["benefit_products"])
+        self.assertIn("HC-F30-01", d["benefit_products"])
+        self.assertNotIn("HC-F30-24", d["benefit_products"])
 
     def test_plans_and_limits(self):
         _, f = self.free.call("/api/me"); _, p = self.pro.call("/api/me")

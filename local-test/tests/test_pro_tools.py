@@ -128,26 +128,23 @@ class ProTools(unittest.TestCase):
     def test_benefit_not_collected_has_no_numbers(self):
         _, lst = self.call(self.pro, "/api/pro/benefit/products")
         collected = {p["id"] for p in lst["products"] if p["condition"]}
-        self.assertEqual(collected, {"HC-F30-15"})
-        self.assertEqual(lst["collected"], 1)
-        withheld = next(p for p in lst["products"] if p["id"] == "HC-F30-07")
+        self.assertIn("HC-F30-15", collected)
+        self.assertIn("HC-F30-01", collected)
+        self.assertNotIn("HC-F30-24", collected)
+        withheld = next(p for p in lst["products"] if p["id"] == "HC-F30-24")
         self.assertEqual(withheld["status"], "数据补充中")
         self.assertIsNone(withheld["condition"])
-        for pid in ("HC-F30-01", "HC-F30-07", "HC-F30-08", "HC-F30-24"):  # 列错位、对不上，或没有表
-            code, d = self.call(self.pro, "/api/pro/benefit", {"product_id": pid, "age": 40, "gender": "男", "pay_years": 10})
-            self.assertEqual(code, 200); self.assertFalse(d["ok"]); self.assertEqual(d["status"], "not_collected")
-            self.assertIn("数据补充中", d["message"])
-            blob = json.dumps(d, ensure_ascii=False)
-            for k in BENEFIT_KEYS:
-                self.assertNotIn(k, d)
-            self.assertNotIn("5230", blob)
-            self.assertNotIn("1000000", blob)
-            self.assertNotIn("1,000,000", blob)
-        # 有表的产品，条件不一致：不外推
-        for args in ((30, "男", 10), (40, "女", 10), (40, "男", 5)):
+        code, d = self.call(self.pro, "/api/pro/benefit", {"product_id": "HC-F30-24", "age": 40, "gender": "男", "pay_years": 10})
+        self.assertEqual(code, 200); self.assertFalse(d["ok"]); self.assertEqual(d["status"], "not_collected")
+        self.assertIn("红利演示不展示", d["message"])
+        blob = json.dumps(d, ensure_ascii=False)
+        for k in BENEFIT_KEYS:
+            self.assertNotIn(k, d)
+        self.assertNotIn("682.20", blob)
+        # 说明书示例之外的年龄，若现金价值表有这一格就展示原格；对不上的不外推
+        for args in ((80, "男", 10), (40, "男", 9)):
             code, d = self.call(self.pro, "/api/pro/benefit", {"product_id": "HC-F30-15", "age": args[0], "gender": args[1], "pay_years": args[2]})
-            self.assertFalse(d["ok"]); self.assertEqual(d["status"], "condition_mismatch"); self.assertIn("不做推算", d["message"])
-            self.assertIn("数据补充中", d["message"])
+            self.assertFalse(d["ok"]); self.assertEqual(d["status"], "condition_mismatch"); self.assertIn("数据补充中", d["message"])
             for k in BENEFIT_KEYS:
                 self.assertNotIn(k, d)
         self.assertEqual(self.pro.call("/api/pro/benefit", {"product_id": "HC-F30-15", "age": "x", "gender": "男", "pay_years": 10})[0], 400)
@@ -201,18 +198,14 @@ class ProTools(unittest.TestCase):
         self.assertIn("exclusion", shown)
         pts = {p["year"]: p for p in shown["benefit"]["points"]}
         self.assertEqual(pts[10]["cash_value"], 597560)
-        self.assertIsNone(hidden["benefit"]); self.assertIn("数据补充中", hidden["benefit_note"])
+        self.assertTrue(hidden["benefit"]["points"])
         self.assertTrue(hidden["exclusion"])
-        code, d = self.call(self.pro, "/api/pro/compare?ids=HC-F30-01,HC-F30-10")
+        code, d = self.call(self.pro, "/api/pro/compare?ids=HC-F30-10,HC-F30-24")
         self.assertFalse(d["benefit_same_condition"])
         for col in d["columns"]:
             self.assertIsNone(col["benefit"]); self.assertIn("数据补充中", col["benefit_note"])
             self.assertTrue(col["exclusion"])
         self.assertIn("数据补充中", d["benefit_note"])
-        code, d = self.call(self.pro, "/api/pro/compare?ids=HC-F30-07,HC-F30-01")
-        self.assertFalse(d["benefit_same_condition"]); self.assertIn("数据补充中", d["benefit_note"])
-        for col in d["columns"]:
-            self.assertIsNone(col["benefit"])
 
     def test_compare_summary_uses_structured_clauses(self):
         from hengce_core.compare_summary import ENABLED, plain

@@ -140,7 +140,11 @@ td.r,th.r{text-align:right}
     <div class="form2" style="margin-top:10px">
       <div><label>被保险人年龄 <span class="req">*</span></label><input id="b-age" type="number" placeholder="40"/></div>
       <div><label>性别 <span class="req">*</span></label><select id="b-gender"><option value="">请选择</option><option>男</option><option>女</option></select></div>
-      <div><label>缴费期（年） <span class="req">*</span></label><input id="b-pay" type="number" placeholder="10"/></div>
+      <div><label>缴费期（年，0 为趸交） <span class="req">*</span></label><input id="b-pay" type="number" placeholder="10"/></div>
+      <div><label>基本保险金额（元，不填按表头单位）</label><input id="b-sum" type="number" placeholder="1000"/></div>
+      <div><label>年交保费（元，公式或按保费列表时填）</label><input id="b-prem" type="number" placeholder=""/></div>
+      <div><label>已经过日数（公式型）</label><input id="b-elapsed" type="number" placeholder=""/></div>
+      <div><label>保障日数（公式型）</label><input id="b-cover" type="number" placeholder=""/></div>
       <div><label>计划书标题（保存时用）</label><input id="b-title" placeholder="例如：王先生 · 终身寿险演示"/></div>
     </div>
     <div style="display:flex;gap:10px;margin-top:12px"><button class="btn btn-primary" id="bgo">查看利益演示</button><button class="btn btn-ghost" id="bsave" disabled>存成计划书</button></div>
@@ -264,7 +268,11 @@ function cmpCell(items, note, srcId){ if (!items.length) return '<p class="note"
   return '<div data-src="' + esc(srcId) + '">' + items.map(it => '<div class="src" style="margin-top:6px"><div class="ex">' + esc(it.text) + '</div><small style="color:var(--muted)">' + esc(it.doctype) + ' · ' + esc(it.section) + '</small>' + (it.url ? ' <a href="' + esc(it.url) + '" target="_blank" rel="noopener noreferrer">官方原文 ↗</a>' : '') + '</div>').join('') + '</div>'; }
 function jumpSrc(id){ const nodes = [...document.querySelectorAll('[data-src="' + id + '"]')]; const el = nodes.find(n => n.offsetParent !== null) || nodes[0]; if (el) el.scrollIntoView({behavior:'smooth', block:'center'}); }
 function summaryHtml(s){ if (!s || !s.sentences) return '';
-  const lines = s.sentences.map(x => '<p>' + esc(x.text) + ' <a href="#' + esc(x.source_id) + '" data-jump="' + esc(x.source_id) + '">出处</a></p>').join('');
+  const lines = s.sentences.map(x => {
+    const ids = x.source_ids && x.source_ids.length ? x.source_ids : [x.source_id];
+    const links = ids.map(id => '<a href="#' + esc(id) + '" data-jump="' + esc(id) + '">出处</a>').join('');
+    return '<p>' + esc(x.text) + ' ' + links + '</p>';
+  }).join('');
   return '<div class="cmp-sum"><b>结论摘要</b> <small style="color:var(--muted)">' + s.chars + ' 字，按条款条数和原文要点拼接，不评价好坏</small>' + lines + '<p class="note" style="margin:0">点「出处」跳到下面对应段落。</p></div>'; }
 $('cgo').onclick = async () => { $('cres').innerHTML = '<span class="spin"></span>读取要点…';
   const d = await api('/api/pro/compare?ids=' + encodeURIComponent(csel.join(',')));
@@ -294,7 +302,7 @@ function renderBen(){ const f = $('bfilter').value.trim(); const groups = {};
     $('bsel').innerHTML = '<b>' + esc(p.name) + '</b> · ' + esc(p.insurer) + '<br/>' + (p.condition ? '已收录说明书示例：' + esc(p.condition_text) + '。只有这组条件有现金价值表，其他条件不推算。' : '<span class="tag">数据补充中</span> ' + esc($('bsel').dataset.missing));
     if (p.condition) { $('b-age').value = p.condition.age; $('b-gender').value = p.condition.gender; $('b-pay').value = p.condition.pay_years; } }); }
 $('bfilter').oninput = () => bprods && renderBen();
-function benArgs(){ return {product_id: bpick, age: $('b-age').value, gender: $('b-gender').value, pay_years: $('b-pay').value}; }
+function benArgs(){ return {product_id: bpick, age: $('b-age').value, gender: $('b-gender').value, pay_years: $('b-pay').value, sum_assured: $('b-sum').value, premium: $('b-prem').value, elapsed_days: $('b-elapsed').value, cover_days: $('b-cover').value}; }
 $('bgo').onclick = async () => { const m = $('bmsg'); m.className = 'msg'; if (!bpick) { m.className = 'msg err'; m.textContent = '请先在左侧选一款产品。'; return; }
   $('bres').innerHTML = '<span class="spin"></span>读取现金价值表…'; const d = await api('/api/pro/benefit', benArgs()); blast = null; $('bsave').disabled = true;
   if (!d.ok) { const stopped = trialStopped(d);
@@ -306,10 +314,12 @@ $('bgo').onclick = async () => { const m = $('bmsg'); m.className = 'msg'; if (!
     if (d.error === 'daily_limit') setQuota(d.used_today, d.daily_limit); return; }
   if (me && me.used_today != null) setQuota(me.used_today + 1, me.daily_limit);
   blast = d; $('bsave').disabled = false; const max = Math.max(...d.rows.map(r => r.cash_value));
-  $('bres').innerHTML = '<b>' + esc(d.product_name) + '</b><div class="note">' + esc(d.condition_text) + ' · ' + esc(d.scope) + '</div>'
+  const money = v => v == null ? '—' : Number(v).toLocaleString();
+  $('bres').innerHTML = '<b>' + esc(d.product_name) + '</b><div class="note">' + esc(d.condition_text) + ' · ' + esc(d.scope) + (d.calc_note ? ' · ' + esc(d.calc_note) : '') + (d.guaranteed_only ? ' · 保证部分，不含红利' : '') + '</div>'
+    + (d.formula ? '<p class="note">公式原文：' + esc(d.formula) + '</p>' : '')
     + '<table style="margin-top:10px"><thead><tr><th>保单年度</th><th>年末年龄</th><th class="r">累计保费</th><th class="r">现金价值</th><th>现金价值走势</th><th class="r">内部收益率</th><th class="r">含金量</th></tr></thead><tbody>'
-    + d.rows.map(r => '<tr><td>' + r.year + '</td><td>' + r.age + '</td><td class="r">' + r.cum_premium.toLocaleString() + '</td><td class="r">' + r.cash_value.toLocaleString() + '</td><td><div class="bar"><i style="width:' + (r.cash_value / max * 100).toFixed(1) + '%"></i></div></td><td class="r">' + (r.irr == null ? '—' : r.irr + '%') + '</td><td class="r">' + (r.gold == null ? '—' : r.gold) + '</td></tr>').join('')
-    + '</tbody></table><p class="note">现金价值首次不低于已交保费：' + (d.breakeven_year ? '第 ' + d.breakeven_year + ' 年' : '表内未出现') + '。表中只列说明书原表里有的年度。</p>'
+    + d.rows.map(r => '<tr><td>' + (r.year == null ? '—' : r.year) + '</td><td>' + (r.age == null ? '—' : r.age) + '</td><td class="r">' + money(r.cum_premium) + '</td><td class="r">' + money(r.cash_value) + '</td><td><div class="bar"><i style="width:' + (r.cash_value / max * 100).toFixed(1) + '%"></i></div></td><td class="r">' + (r.irr == null ? '—' : r.irr + '%') + '</td><td class="r">' + (r.gold == null ? '—' : r.gold) + '</td></tr>').join('')
+    + '</tbody></table><p class="note">现金价值首次不低于已交保费：' + (d.breakeven_year ? '第 ' + d.breakeven_year + ' 年' : '表内未出现') + '。只展示原表里对得上的格子，不外推。</p>'
     + '<p class="note">' + esc(d.irr_def) + '<br/>' + esc(d.gold_def) + '<br/>' + esc(d.source.timing) + '</p>'
     + '<p class="note">出处：' + esc(d.insurer) + '《' + esc(d.product_name) + '》' + esc(d.source.doc) + ' 第 ' + esc([...new Set(d.source.pages)].join('–')) + ' 页 <a href="' + esc(d.source.url) + '" target="_blank" rel="noopener noreferrer">官方原文 ↗</a></p><p class="note">' + esc(d.disclaimer) + '</p>'; };
 $('bsave').onclick = async () => { const m = $('bmsg'); const d = await api('/api/pro/plans', {...benArgs(), title: $('b-title').value});
