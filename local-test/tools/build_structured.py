@@ -28,7 +28,8 @@ from hengce_core.clause_struct import (  # noqa: E402
 BATCH = ("HC-F30-01", "HC-F30-02", "HC-F30-03", "HC-F30-04", "HC-F30-05",
          "HC-F30-06", "HC-F30-07", "HC-F30-08", "HC-F30-09", "HC-F30-10",
          "HC-F30-11", "HC-F30-12", "HC-F30-13", "HC-F30-14", "HC-F30-15",
-         "HC-F30-16", "HC-F30-17", "HC-F30-18", "HC-F30-22", "HC-F30-23")
+         "HC-F30-16", "HC-F30-17", "HC-F30-18", "HC-F30-19", "HC-F30-20",
+         "HC-F30-21", "HC-F30-22", "HC-F30-23", "HC-F30-24")
 
 # 目录里原来没有、这次在保司公开信息披露页上找到的文件。
 FOUND = {
@@ -183,6 +184,12 @@ def _gaps(text: str, files: list[dict]) -> list[dict]:
     for f in files:
         if f["status"] == STATUS_GAP:
             gaps.append({"kind": f["kind"], "status": STATUS_GAP, "reason": f["reason"]})
+    if "附录 1 保险计划表" in text and "有基本医疗保险" in text:
+        gaps.append({
+            "kind": "院后康复赔付比例",
+            "status": STATUS_GAP,
+            "reason": "附录 1 里院后康复的赔付比例是多列对照，文本层把「有基本医疗保险」「无基本医疗保险」和百分数拆开，没有按格拆成条目。一般医疗里单独成句的百分数，以及质子重离子同一行写出的赔付比例，已经入库。",
+        })
     if "保障计划表" in text:
         gaps.append({
             "kind": "保障计划表金额",

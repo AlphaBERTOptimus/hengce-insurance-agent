@@ -199,7 +199,23 @@ def _markers(text: str, start: int, end: int, kind: str) -> list[int]:
         rest = m.group(1).strip()
         if m.start() > 0 and rest.startswith(("养老年金", "身故保险金", "满期保险金", "生存保险金", "年金")):
             points.append(start + m.start())
+    # 中信保诚把责任名称单独写成「（1） 重大疾病保险金」「一、 一般医疗保险金」。
+    # 只在标题在前的条款里切，并且该行本身就是名称，避免改动前几批已经入库的切法。
+    if SECTION_TITLE_FIRST.match(region):
+        for m in re.finditer(r"(?m)^[ \t\f]*[（(]\d{1,2}[）)][ \t]+([^\n]*)$", region):
+            rest = m.group(1).strip()
+            if m.start() > 0 and _is_benefit_title(rest):
+                points.append(start + m.start())
+        for m in re.finditer(r"(?m)^[ \t\f]*[一二三四五六七八九十]+[、.．][ \t]*([^\n]*)$", region):
+            rest = m.group(1).strip()
+            if m.start() > 0 and _is_benefit_title(rest):
+                points.append(start + m.start())
     return sorted(set(points))
+
+
+def _is_benefit_title(rest: str) -> bool:
+    return len(rest) <= 24 and "、" not in rest and "。" not in rest and (
+        rest.endswith("保险金") or rest in ("养老年金", "年金"))
 
 
 def _line_name(quote: str) -> tuple[str, str]:
@@ -248,10 +264,11 @@ def _figures(quote: str) -> list[dict]:
 
 def _parse_figure(raw: str) -> tuple[float, str] | None:
     compact = re.sub(r"\s+", "", raw)
-    m = re.fullmatch(r"(\d+(?:\.\d+)?)(万元|元|%|倍|周岁)", compact)
+    m = re.fullmatch(r"(-?)(\d+(?:\.\d+)?)(万元|元|%|倍|周岁)", compact)
     if not m:
         return None
-    return float(m.group(1)), m.group(2)
+    sign = -1.0 if m.group(1) else 1.0
+    return sign * float(m.group(2)), m.group(3)
 
 
 def _slice_item(product_id: str, text: str, start: int, end: int, kind: str, parent: str,
@@ -422,6 +439,28 @@ def parse_items(product_id: str, text: str, source_file: str, source_url: str) -
         in_duty = any(not (b <= x or a >= y) for x, y in duty_spans)
         if in_duty or _is_guarantee(quote) or "开始领取日" in quote or "开始领取年龄" in quote:
             raw.extend(_annuity_items(product_id, text, a, b, source_file, source_url))
+    for start, end, kind, name in _rule_blocks(text):
+        if "演示" in text[start:end] or "假设红利" in text[start:end]:
+            continue
+        item = _slice_item(product_id, text, start, end, kind, "", source_file, source_url)
+        if not item or name not in item["quote"]:
+            continue
+        item["kind"] = kind
+        item["name"] = name
+        if kind == "费率调整":
+            fixed = []
+            for fig in item["figures"]:
+                idx = fig["quote_index"]
+                if idx > 0 and item["quote"][idx - 1] == "-":
+                    fig = dict(fig)
+                    fig["quote_index"] = idx - 1
+                    fig["raw"] = item["quote"][idx - 1:idx + len(fig["raw"])]
+                    parsed = _parse_figure(fig["raw"])
+                    if parsed:
+                        fig["value"], fig["unit"] = parsed
+                fixed.append(fig)
+            item["figures"] = fixed
+        raw.append(item)
 
     grouped = {k: [it for it in raw if it["kind"] == k] for k in KINDS}
     items = []
@@ -449,10 +488,10 @@ def parse_items(product_id: str, text: str, source_file: str, source_url: str) -
         for n, item in enumerate(rows, 1):
             item["item_id"] = f"{product_id}-{KIND_CODE[kind]}-{n:03d}"
             items.append(item)
-    extra = [it for it in raw if it["kind"] in ("年金领取", "保证利率")]
+    extra = [it for it in raw if it["kind"] in ("年金领取", "保证利率", "分红规则", "费率调整")]
     seen = set()
-    seq = {"年金领取": 0, "保证利率": 0}
-    code = {"年金领取": "ann", "保证利率": "gr"}
+    seq = {"年金领取": 0, "保证利率": 0, "分红规则": 0, "费率调整": 0}
+    code = {"年金领取": "ann", "保证利率": "gr", "分红规则": "div", "费率调整": "adj"}
     for item in extra:
         key = (item["kind"], item["name"], item["char_start"], item["char_end"])
         if key in seen:
@@ -462,6 +501,98 @@ def parse_items(product_id: str, text: str, source_file: str, source_url: str) -
         item["item_id"] = f"{product_id}-{code[item['kind']]}-{seq[item['kind']]:03d}"
         items.append(item)
     return items
+
+
+def _rule_blocks(text: str) -> list[tuple[int, int, str, str]]:
+    """分红规则和费率调整规则。只切条款里写明规则的章节，不收红利演示或假设红利。"""
+    out = []
+    specs = (
+        ("保单红利", "分红规则", "保单红利"),
+        ("保险费率调整", "费率调整", "保险费率调整"),
+    )
+    for title, kind, name in specs:
+        found = re.search(
+            rf"(?m)^[ \t\f]*{title}[ \t]{{2,}}\d{{1,2}}(?:\.\d+){{1,2}}[ \t]+\S", text)
+        if not found:
+            continue
+        end = _next_rule_end(text, found.end())
+        out.append((found.start(), end, kind, name))
+    # 只有真有「保单红利」专节的产品才收这些段落。19 的名词释义提到储存生息利率，但没有分红专节，不收。
+    if any(kind == "分红规则" for _a, _b, kind, _n in out):
+        for key, kind, name in (
+            ("我们不分配红利", "分红规则", "不分配红利"),
+            ("红利分配而产生的相关利益是不", "分红规则", "红利分配"),
+            ("不再享有保险单借款、红利", "分红规则", "现金红利"),
+            ("公布现金红利储存生息利率", "分红规则", "现金红利储存生息利率"),
+            ("有效保险金额的基础", "给付比例", "有效保险金额"),
+        ):
+            i = text.find(key)
+            if i < 0:
+                continue
+            start = text.rfind("\n\n", 0, i)
+            start = 0 if start < 0 else start + 2
+            end = text.find("\n\n", i)
+            end = len(text) if end < 0 else end
+            bound = TITLE_FIRST_BOUNDARY.search(text, i)
+            if bound and bound.start() < end:
+                end = bound.start()
+            # 递增比例的计算公式在下一段，收到下一节标题为止，仍是 1.1 的原文。
+            if key == "有效保险金额的基础" and bound and start < bound.start() < start + 1200:
+                end = bound.start()
+            if name not in text[start:end]:
+                continue
+            if "演示" in text[start:end] or "假设" in text[start:end]:
+                continue
+            out.append((start, end, kind, name))
+    out.extend(_payout_lines(text))
+    return out
+
+
+def _payout_lines(text: str) -> list[tuple[int, int, str, str]]:
+    """费率可调医疗险附录里能单独成句的赔付比例。多列金额表不整表入库。"""
+    i = -1
+    start_at = 0
+    while True:
+        found = text.find("附录 1 保险计划表", start_at)
+        if found < 0:
+            break
+        start_at = found + 8
+        if "赔付比例" in text[found:found + 2500]:
+            i = found
+    if i < 0:
+        return []
+    j = text.find("附录 2", i + 10)
+    if j < 0:
+        return []
+    block = text[i:j]
+    spans = []
+    # 一般医疗：三行写明医院和百分数。
+    a = block.find("公立医院普通部：")
+    b = block.find("90%", a if a >= 0 else 0)
+    if a >= 0 and b > a and "60%" in block[a:b + 3]:
+        end = block.find("\n", b)
+        spans.append((i + a, i + (end if end > 0 else b + 3), "给付比例", "赔付比例"))
+    # 质子重离子：赔付比例和 100% 在同一行。
+    key = "离子医疗"
+    k = block.find(key)
+    if k >= 0:
+        line = block.rfind("\n", 0, k) + 1
+        line_end = block.find("\n", k)
+        row = block[line:line_end if line_end > 0 else len(block)]
+        if "赔付比例" in row and "100%" in row:
+            spans.append((i + line, i + (line_end if line_end > 0 else len(block)), "给付比例", "赔付比例"))
+    return spans
+
+
+def _next_rule_end(text: str, pos: int) -> int:
+    hits = []
+    m = TITLE_FIRST_BOUNDARY.search(text, pos)
+    if m:
+        hits.append(m.start())
+    m = re.search(r"(?m)^[ \t\f]*\d{1,2}[ \t]{2,}如何", text[pos:])
+    if m:
+        hits.append(pos + m.start())
+    return min(hits) if hits else len(text)
 
 
 def _paragraphs(text: str) -> list[tuple[int, int]]:

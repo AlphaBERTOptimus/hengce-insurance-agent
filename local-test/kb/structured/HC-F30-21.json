@@ -1,0 +1,259 @@
+{
+ "product_id": "HC-F30-21",
+ "product_name": "中信保诚「爱满分」两全保险",
+ "insurer": "中信保诚人寿保险有限公司",
+ "category": "寿险",
+ "filing_no": "中信保诚人寿[2026]两全保险055号",
+ "batch": 1,
+ "source_text": {
+  "doc_kind": "保险条款",
+  "filename": "kb/sources/HC-F30-21/clause.pdf",
+  "text_file": "kb/sources/HC-F30-21/clause.txt",
+  "url": "https://gwoss.citic-prudential.citic/uploadfiles%2Fproductsonsale%2F20260901%2FfMKtkD4HTe.pdf?5Lit5L+h5L+d6K+a44CM54ix5ruh5YiG44CN5Lik5YWo5L+d6Zmp5Lqn5ZOB5p2h5qy+LnBkZg==",
+  "listing_page": "https://www.citic-prudential.com.cn/productsonsale/list.html",
+  "sha256": "0011282eae96a22a4fd272f5f6400c1eb95076b9e088f8f3a77da5f108f371ff",
+  "text_sha256": "ef9b857d9fbaf41e93084264d393ada0fa27bdd962cfe44b716e57fc9ca52d00",
+  "pages": 10
+ },
+ "files": [
+  {
+   "kind": "保险条款",
+   "status": "已入库",
+   "url": "https://gwoss.citic-prudential.citic/uploadfiles%2Fproductsonsale%2F20260901%2FfMKtkD4HTe.pdf?5Lit5L+h5L+d6K+a44CM54ix5ruh5YiG44CN5Lik5YWo5L+d6Zmp5Lqn5ZOB5p2h5qy+LnBkZg==",
+   "listing_page": "https://www.citic-prudential.com.cn/productsonsale/list.html",
+   "filename": "kb/sources/HC-F30-21/clause.pdf",
+   "text_file": "kb/sources/HC-F30-21/clause.txt",
+   "sha256": "0011282eae96a22a4fd272f5f6400c1eb95076b9e088f8f3a77da5f108f371ff",
+   "bytes": 166195,
+   "reason": ""
+  },
+  {
+   "kind": "费率表",
+   "status": "已入库",
+   "url": "https://gwoss.citic-prudential.citic/uploadfiles%2Fproductsonsale%2F20260901%2FfEybJKziid.pdf?5Lit5L+h5L+d6K+a44CM54ix5ruh5YiG44CN5Lik5YWo5L+d6Zmp5Lqn5ZOB6LS5546H6KGoLnBkZg==",
+   "listing_page": "https://www.citic-prudential.com.cn/productsonsale/list.html",
+   "filename": "kb/sources/HC-F30-21/rate.pdf",
+   "text_file": "kb/sources/HC-F30-21/rate.txt",
+   "sha256": "d55250dadfb669f622c367a53d794e801555f4c7613e53bd09cc176058d74437",
+   "bytes": 585536,
+   "reason": ""
+  },
+  {
+   "kind": "现金价值表",
+   "status": "已入库",
+   "url": "https://gwoss.citic-prudential.citic/uploadfiles%2Fproductsonsale%2F20260901%2Fr85PJ2EZ5H.pdf?5Lit5L+h5L+d6K+a44CM54ix5ruh5YiG44CN5Lik5YWo5L+d6Zmp5Lqn5ZOB546w6YeR5Lu35YC85YWo6KGoLnBkZg==",
+   "listing_page": "https://www.citic-prudential.com.cn/productsonsale/list.html",
+   "filename": "kb/sources/HC-F30-21/cash_value.pdf",
+   "text_file": "kb/sources/HC-F30-21/cash_value.txt",
+   "sha256": "39f3abe14ece88cfb08e1ebe926b967b05aed2f6cf8ddd1886b98241f9cc2d63",
+   "bytes": 601103,
+   "reason": ""
+  }
+ ],
+ "gaps": [],
+ "items": [
+  {
+   "kind": "保障责任",
+   "status": "已入库",
+   "name": "保险责任",
+   "quote": "保险责任     1.2   在本合同保险期间内，我们将承担以下保险责任：",
+   "section": "1.2",
+   "item_label": "",
+   "page": 2,
+   "page_end": 2,
+   "char_start": 1415,
+   "char_end": 1452,
+   "source_file": "kb/sources/HC-F30-21/clause.txt",
+   "source_url": "https://gwoss.citic-prudential.citic/uploadfiles%2Fproductsonsale%2F20260901%2FfMKtkD4HTe.pdf?5Lit5L+h5L+d6K+a44CM54ix5ruh5YiG44CN5Lik5YWo5L+d6Zmp5Lqn5ZOB5p2h5qy+LnBkZg==",
+   "figures": [],
+   "reason": "",
+   "item_id": "HC-F30-21-duty-001"
+  },
+  {
+   "kind": "保障责任",
+   "status": "已入库",
+   "name": "身故保险金",
+   "quote": "               （1） 身故保险金\n\n                  若被保险人在本合同保险期间内身故，我们将按下列较大者给付身故保险金，\n                  本合同效力终止：\n\n                  1    被保险人身故时本合同基本保险金额对应的已交保险费×K；\n\n                  2    被保险人身故时本合同基本保险金额×已交费年期数+被保险人身故时\n                       本合同基本保险金额对应的已交保险费。\n\n                       K 值与被保险人身故时的到达年龄相关，详见下表：\n\n                                到达年龄           K\n                       17 周岁（见 8 名词释义）及以下     100%\n                               18-40 周岁       160%\n                               41-60 周岁       140%\n                             61 周岁及以上         120%\n                 注：到达年龄 = 被保险人的投保年龄 + 被保险人身故时的保单年度（见 8 名\n                 词释义）数- 1。",
+   "section": "1.2",
+   "item_label": "（1）",
+   "page": 2,
+   "page_end": 2,
+   "char_start": 1454,
+   "char_end": 2096,
+   "source_file": "kb/sources/HC-F30-21/clause.txt",
+   "source_url": "https://gwoss.citic-prudential.citic/uploadfiles%2Fproductsonsale%2F20260901%2FfMKtkD4HTe.pdf?5Lit5L+h5L+d6K+a44CM54ix5ruh5YiG44CN5Lik5YWo5L+d6Zmp5Lqn5ZOB5p2h5qy+LnBkZg==",
+   "figures": [
+    {
+     "raw": "100%",
+     "value": 100.0,
+     "unit": "%",
+     "quote_index": 401
+    },
+    {
+     "raw": "160%",
+     "value": 160.0,
+     "unit": "%",
+     "quote_index": 452
+    },
+    {
+     "raw": "140%",
+     "value": 140.0,
+     "unit": "%",
+     "quote_index": 503
+    },
+    {
+     "raw": "120%",
+     "value": 120.0,
+     "unit": "%",
+     "quote_index": 554
+    }
+   ],
+   "reason": "",
+   "item_id": "HC-F30-21-duty-002"
+  },
+  {
+   "kind": "保障责任",
+   "status": "已入库",
+   "name": "满期保险金",
+   "quote": "               （2） 满期保险金\n\n                  被保险人在本合同满期日仍然生存，我们将按下列两项之和给付满期保险金，\n                  本合同效力终止：\n\n                  1    本合同满期时基本保险金额×已交费年期数\n\n                  2    本合同满期时基本保险金额对应的已交保险费\n\n               本合同已交保险费按下列公式计算：\n\n               已交保险费=本合同当时基本保险金额对应的年度应交保险费×已交费年期数\n\n               上述各项保险金我们仅给付其中一项，给付后本合同效力终止。\n\n               为未成年人投保本合同的，在被保险人年满 18 周岁（不含）之前，您与其他各保险\n               公司约定的身故保险金额和与我们约定的身故保险金额总和累计不得超过国务院保\n               险监督管理机构规定的限额，且被保险人身故时我们与其他保险公司实际给付的身\n               故保险金总和也不超过前述限额。",
+   "section": "1.2",
+   "item_label": "（2）",
+   "page": 2,
+   "page_end": 2,
+   "char_start": 2098,
+   "char_end": 2612,
+   "source_file": "kb/sources/HC-F30-21/clause.txt",
+   "source_url": "https://gwoss.citic-prudential.citic/uploadfiles%2Fproductsonsale%2F20260901%2FfMKtkD4HTe.pdf?5Lit5L+h5L+d6K+a44CM54ix5ruh5YiG44CN5Lik5YWo5L+d6Zmp5Lqn5ZOB5p2h5qy+LnBkZg==",
+   "figures": [],
+   "reason": "",
+   "item_id": "HC-F30-21-duty-003"
+  },
+  {
+   "kind": "给付比例",
+   "status": "已入库",
+   "name": "身故保险金",
+   "quote": "               （1） 身故保险金\n\n                  若被保险人在本合同保险期间内身故，我们将按下列较大者给付身故保险金，\n                  本合同效力终止：\n\n                  1    被保险人身故时本合同基本保险金额对应的已交保险费×K；\n\n                  2    被保险人身故时本合同基本保险金额×已交费年期数+被保险人身故时\n                       本合同基本保险金额对应的已交保险费。\n\n                       K 值与被保险人身故时的到达年龄相关，详见下表：\n\n                                到达年龄           K\n                       17 周岁（见 8 名词释义）及以下     100%\n                               18-40 周岁       160%\n                               41-60 周岁       140%\n                             61 周岁及以上         120%\n                 注：到达年龄 = 被保险人的投保年龄 + 被保险人身故时的保单年度（见 8 名\n                 词释义）数- 1。",
+   "section": "1.2",
+   "item_label": "（1）",
+   "page": 2,
+   "page_end": 2,
+   "char_start": 1454,
+   "char_end": 2096,
+   "source_file": "kb/sources/HC-F30-21/clause.txt",
+   "source_url": "https://gwoss.citic-prudential.citic/uploadfiles%2Fproductsonsale%2F20260901%2FfMKtkD4HTe.pdf?5Lit5L+h5L+d6K+a44CM54ix5ruh5YiG44CN5Lik5YWo5L+d6Zmp5Lqn5ZOB5p2h5qy+LnBkZg==",
+   "figures": [
+    {
+     "raw": "100%",
+     "value": 100.0,
+     "unit": "%",
+     "quote_index": 401
+    },
+    {
+     "raw": "160%",
+     "value": 160.0,
+     "unit": "%",
+     "quote_index": 452
+    },
+    {
+     "raw": "140%",
+     "value": 140.0,
+     "unit": "%",
+     "quote_index": 503
+    },
+    {
+     "raw": "120%",
+     "value": 120.0,
+     "unit": "%",
+     "quote_index": 554
+    }
+   ],
+   "reason": "",
+   "item_id": "HC-F30-21-ratio-001"
+  },
+  {
+   "kind": "责任免除",
+   "status": "已入库",
+   "name": "责任免除",
+   "quote": "责任免除       2.1   因下列情形之一导致被保险人身故的，我们不承担给付身故保险金的责任：",
+   "section": "2.1",
+   "item_label": "",
+   "page": 3,
+   "page_end": 3,
+   "char_start": 2898,
+   "char_end": 2948,
+   "source_file": "kb/sources/HC-F30-21/clause.txt",
+   "source_url": "https://gwoss.citic-prudential.citic/uploadfiles%2Fproductsonsale%2F20260901%2FfMKtkD4HTe.pdf?5Lit5L+h5L+d6K+a44CM54ix5ruh5YiG44CN5Lik5YWo5L+d6Zmp5Lqn5ZOB5p2h5qy+LnBkZg==",
+   "figures": [],
+   "reason": "",
+   "item_id": "HC-F30-21-excl-001"
+  },
+  {
+   "kind": "责任免除",
+   "status": "已入库",
+   "name": "投保人对被保险人的故意杀害、故意伤害；",
+   "quote": "                 （1） 投保人对被保险人的故意杀害、故意伤害；",
+   "section": "2.1",
+   "item_label": "（1）",
+   "page": 3,
+   "page_end": 3,
+   "char_start": 2950,
+   "char_end": 2990,
+   "source_file": "kb/sources/HC-F30-21/clause.txt",
+   "source_url": "https://gwoss.citic-prudential.citic/uploadfiles%2Fproductsonsale%2F20260901%2FfMKtkD4HTe.pdf?5Lit5L+h5L+d6K+a44CM54ix5ruh5YiG44CN5Lik5YWo5L+d6Zmp5Lqn5ZOB5p2h5qy+LnBkZg==",
+   "figures": [],
+   "reason": "",
+   "item_id": "HC-F30-21-excl-002"
+  },
+  {
+   "kind": "责任免除",
+   "status": "已入库",
+   "name": "被保险人故意犯罪或者抗拒依法采取的刑事强制措施；",
+   "quote": "                 （2） 被保险人故意犯罪或者抗拒依法采取的刑事强制措施；",
+   "section": "2.1",
+   "item_label": "（2）",
+   "page": 3,
+   "page_end": 3,
+   "char_start": 2992,
+   "char_end": 3037,
+   "source_file": "kb/sources/HC-F30-21/clause.txt",
+   "source_url": "https://gwoss.citic-prudential.citic/uploadfiles%2Fproductsonsale%2F20260901%2FfMKtkD4HTe.pdf?5Lit5L+h5L+d6K+a44CM54ix5ruh5YiG44CN5Lik5YWo5L+d6Zmp5Lqn5ZOB5p2h5qy+LnBkZg==",
+   "figures": [],
+   "reason": "",
+   "item_id": "HC-F30-21-excl-003"
+  },
+  {
+   "kind": "责任免除",
+   "status": "已入库",
+   "name": "被保险人自本合同成立或者本合同效力恢复之日起 2 年内自杀，但被保险人",
+   "quote": "                 （3） 被保险人自本合同成立或者本合同效力恢复之日起 2 年内自杀，但被保险人\n                    自杀时为无民事行为能力人的除外。",
+   "section": "2.1",
+   "item_label": "（3）",
+   "page": 3,
+   "page_end": 3,
+   "char_start": 3039,
+   "char_end": 3132,
+   "source_file": "kb/sources/HC-F30-21/clause.txt",
+   "source_url": "https://gwoss.citic-prudential.citic/uploadfiles%2Fproductsonsale%2F20260901%2FfMKtkD4HTe.pdf?5Lit5L+h5L+d6K+a44CM54ix5ruh5YiG44CN5Lik5YWo5L+d6Zmp5Lqn5ZOB5p2h5qy+LnBkZg==",
+   "figures": [],
+   "reason": "",
+   "item_id": "HC-F30-21-excl-004"
+  },
+  {
+   "kind": "责任免除",
+   "status": "已入库",
+   "name": "第（1）项情形导致被保险人身故的，本合同终止，我们向被保险人的继承",
+   "quote": "                 发生上述第（1）项情形导致被保险人身故的，本合同终止，我们向被保险人的继承\n                 人（除投保人本人外）退还本合同的现金价值；发生上述其他情形导致被保险人身\n                 故的，本合同终止，我们向您退还本合同的现金价值。",
+   "section": "2.1",
+   "item_label": "发生上述",
+   "page": 3,
+   "page_end": 3,
+   "char_start": 3134,
+   "char_end": 3284,
+   "source_file": "kb/sources/HC-F30-21/clause.txt",
+   "source_url": "https://gwoss.citic-prudential.citic/uploadfiles%2Fproductsonsale%2F20260901%2FfMKtkD4HTe.pdf?5Lit5L+h5L+d6K+a44CM54ix5ruh5YiG44CN5Lik5YWo5L+d6Zmp5Lqn5ZOB5p2h5qy+LnBkZg==",
+   "figures": [],
+   "reason": "",
+   "item_id": "HC-F30-21-excl-005"
+  }
+ ]
+}

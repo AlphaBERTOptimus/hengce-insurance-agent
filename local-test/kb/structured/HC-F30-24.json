@@ -1,0 +1,340 @@
+{
+ "product_id": "HC-F30-24",
+ "product_name": "中信保诚「隽享瑞金玺耀版」终身寿险B3款（分红型）",
+ "insurer": "中信保诚人寿保险有限公司",
+ "category": "寿险",
+ "filing_no": "中信保诚人寿[2026]终身寿险067号",
+ "batch": 1,
+ "source_text": {
+  "doc_kind": "保险条款",
+  "filename": "kb/sources/HC-F30-24/clause.pdf",
+  "text_file": "kb/sources/HC-F30-24/clause.txt",
+  "url": "https://gwoss.citic-prudential.citic/uploadfiles%2Fproductsonsale%2F20261106%2Ft4b6x6nmfA.pdf?5Lit5L+h5L+d6K+a44CM6Zq95Lqr55Ge6YeR54666ICA54mI44CN57uI6Lqr5a+/6ZmpQjPmrL7vvIjliIbnuqLlnovvvInkuqflk4HmnaHmrL4ucGRm",
+  "listing_page": "https://www.citic-prudential.com.cn/productsonsale/list.html",
+  "sha256": "abe93f5ac9b51edad8712aaa02b6ee486cfce4a41903a28eeff8238ad5dc24a4",
+  "text_sha256": "634a5e1df6a0561a9ec99b4df25fc22073683d81a6cc2f46561b52c10d8d2d89",
+  "pages": 11
+ },
+ "files": [
+  {
+   "kind": "保险条款",
+   "status": "已入库",
+   "url": "https://gwoss.citic-prudential.citic/uploadfiles%2Fproductsonsale%2F20261106%2Ft4b6x6nmfA.pdf?5Lit5L+h5L+d6K+a44CM6Zq95Lqr55Ge6YeR54666ICA54mI44CN57uI6Lqr5a+/6ZmpQjPmrL7vvIjliIbnuqLlnovvvInkuqflk4HmnaHmrL4ucGRm",
+   "listing_page": "https://www.citic-prudential.com.cn/productsonsale/list.html",
+   "filename": "kb/sources/HC-F30-24/clause.pdf",
+   "text_file": "kb/sources/HC-F30-24/clause.txt",
+   "sha256": "abe93f5ac9b51edad8712aaa02b6ee486cfce4a41903a28eeff8238ad5dc24a4",
+   "bytes": 148156,
+   "reason": ""
+  },
+  {
+   "kind": "费率表",
+   "status": "已入库",
+   "url": "https://gwoss.citic-prudential.citic/uploadfiles%2Fproductsonsale%2F20261106%2FjZ3BZr6AZd.pdf?5Lit5L+h5L+d6K+a44CM6Zq95Lqr55Ge6YeR54666ICA54mI44CN57uI6Lqr5a+/6ZmpQjPmrL7vvIjliIbnuqLlnovvvInkuqflk4HotLnnjofooagucGRm",
+   "listing_page": "https://www.citic-prudential.com.cn/productsonsale/list.html",
+   "filename": "kb/sources/HC-F30-24/rate.pdf",
+   "text_file": "kb/sources/HC-F30-24/rate.txt",
+   "sha256": "c75ab58c070430950d0093fb68fe796e1125f98d5a39ef2097d49f457bfb1690",
+   "bytes": 8876525,
+   "reason": ""
+  },
+  {
+   "kind": "现金价值表",
+   "status": "已入库",
+   "url": "https://gwoss.citic-prudential.citic/uploadfiles%2Fproductsonsale%2F20261106%2FRtH5DxrAzE.pdf?5Lit5L+h5L+d6K+a44CM6Zq95Lqr55Ge6YeR54666ICA54mI44CN57uI6Lqr5a+/6ZmpQjPmrL7vvIjliIbnuqLlnovvvInkuqflk4HnjrDph5Hku7flgLzlhajooagucGRm",
+   "listing_page": "https://www.citic-prudential.com.cn/productsonsale/list.html",
+   "filename": "kb/sources/HC-F30-24/cash_value.pdf",
+   "text_file": "kb/sources/HC-F30-24/cash_value.txt",
+   "sha256": "fefcb6f85133f8ecdae4536f71a664dfa58e2fd4060e181a59c4162ad2b69e66",
+   "bytes": 16748400,
+   "reason": ""
+  }
+ ],
+ "gaps": [],
+ "items": [
+  {
+   "kind": "保障责任",
+   "status": "已入库",
+   "name": "保险责任",
+   "quote": "保险责任      1.2   若被保险人在本合同保险期间内身故，我们将承担以下保险责任：\n\n                （1）   若被保险人身故时未满 18 周岁（见 8 名词释义），我们将按下列两项的较大\n                      者给付身故保险金，给付后本合同效力终止：\n\n                  1   被保险人身故时本合同基本保险金额对应的已交保险费；\n\n                  2   被保险人身故时本合同基本保险金额对应的现金价值（见 6.1 条）。\n\n                （2）   若被保险人身故时已满 18 周岁（含），且在本合同交费期满日（含）之前，\n                      我们将按下列两项的较大者给付身故保险金，给付后本合同效力终止：\n\n                  1   被保险人身故时本合同基本保险金额对应的已交保险费×K；\n\n                  2   被保险人身故时本合同基本保险金额对应的现金价值。\n\n                （3）   若被保险人身故时已满 18 周岁（含），且在本合同交费期满日之后，我们将\n                      按下列三项的最大者给付身故保险金，给付后本合同效力终止：\n\n                  1   被保险人身故时本合同的有效保险金额；\n\n                  2   被保险人身故时本合同基本保险金额对应的已交保险费×K；\n\n                  3   被保险人身故时本合同基本保险金额对应的现金价值。\n\n                本合同已交保险费按下列公式计算：\n\n                  已交保险费 = 本合同当时基本保险金额对应的年度应交保险费×已交费年期数\n\n                K 值与被保险人身故时的到达年龄相关，详见下表：\n\n                                到达年龄          K\n                             17 周岁及以下        100%\n                               18-40 周岁      160%\n                               41-60 周岁      140%\n                             61 周岁及以上        120%\n                注：到达年龄 = 被保险人的投保年龄 + 被保险人身故时的保单年度数- 1。\n\f                 为未成年人投保的人身保险，在被保险人成年之前，因被保险人身故给付的保险金总\n                 和不得超过国务院保险监督管理机构规定的限额，身故给付的保险金额总和约定也不\n                 得超过前述限额。",
+   "section": "1.2",
+   "item_label": "",
+   "page": 2,
+   "page_end": 3,
+   "char_start": 1888,
+   "char_end": 3182,
+   "source_file": "kb/sources/HC-F30-24/clause.txt",
+   "source_url": "https://gwoss.citic-prudential.citic/uploadfiles%2Fproductsonsale%2F20261106%2Ft4b6x6nmfA.pdf?5Lit5L+h5L+d6K+a44CM6Zq95Lqr55Ge6YeR54666ICA54mI44CN57uI6Lqr5a+/6ZmpQjPmrL7vvIjliIbnuqLlnovvvInkuqflk4HmnaHmrL4ucGRm",
+   "figures": [
+    {
+     "raw": "100%",
+     "value": 100.0,
+     "unit": "%",
+     "quote_index": 948
+    },
+    {
+     "raw": "160%",
+     "value": 160.0,
+     "unit": "%",
+     "quote_index": 998
+    },
+    {
+     "raw": "140%",
+     "value": 140.0,
+     "unit": "%",
+     "quote_index": 1048
+    },
+    {
+     "raw": "120%",
+     "value": 120.0,
+     "unit": "%",
+     "quote_index": 1098
+    }
+   ],
+   "reason": "",
+   "item_id": "HC-F30-24-duty-001"
+  },
+  {
+   "kind": "给付比例",
+   "status": "已入库",
+   "name": "保险责任",
+   "quote": "保险责任      1.2   若被保险人在本合同保险期间内身故，我们将承担以下保险责任：\n\n                （1）   若被保险人身故时未满 18 周岁（见 8 名词释义），我们将按下列两项的较大\n                      者给付身故保险金，给付后本合同效力终止：\n\n                  1   被保险人身故时本合同基本保险金额对应的已交保险费；\n\n                  2   被保险人身故时本合同基本保险金额对应的现金价值（见 6.1 条）。\n\n                （2）   若被保险人身故时已满 18 周岁（含），且在本合同交费期满日（含）之前，\n                      我们将按下列两项的较大者给付身故保险金，给付后本合同效力终止：\n\n                  1   被保险人身故时本合同基本保险金额对应的已交保险费×K；\n\n                  2   被保险人身故时本合同基本保险金额对应的现金价值。\n\n                （3）   若被保险人身故时已满 18 周岁（含），且在本合同交费期满日之后，我们将\n                      按下列三项的最大者给付身故保险金，给付后本合同效力终止：\n\n                  1   被保险人身故时本合同的有效保险金额；\n\n                  2   被保险人身故时本合同基本保险金额对应的已交保险费×K；\n\n                  3   被保险人身故时本合同基本保险金额对应的现金价值。\n\n                本合同已交保险费按下列公式计算：\n\n                  已交保险费 = 本合同当时基本保险金额对应的年度应交保险费×已交费年期数\n\n                K 值与被保险人身故时的到达年龄相关，详见下表：\n\n                                到达年龄          K\n                             17 周岁及以下        100%\n                               18-40 周岁      160%\n                               41-60 周岁      140%\n                             61 周岁及以上        120%\n                注：到达年龄 = 被保险人的投保年龄 + 被保险人身故时的保单年度数- 1。\n\f                 为未成年人投保的人身保险，在被保险人成年之前，因被保险人身故给付的保险金总\n                 和不得超过国务院保险监督管理机构规定的限额，身故给付的保险金额总和约定也不\n                 得超过前述限额。",
+   "section": "1.2",
+   "item_label": "",
+   "page": 2,
+   "page_end": 3,
+   "char_start": 1888,
+   "char_end": 3182,
+   "source_file": "kb/sources/HC-F30-24/clause.txt",
+   "source_url": "https://gwoss.citic-prudential.citic/uploadfiles%2Fproductsonsale%2F20261106%2Ft4b6x6nmfA.pdf?5Lit5L+h5L+d6K+a44CM6Zq95Lqr55Ge6YeR54666ICA54mI44CN57uI6Lqr5a+/6ZmpQjPmrL7vvIjliIbnuqLlnovvvInkuqflk4HmnaHmrL4ucGRm",
+   "figures": [
+    {
+     "raw": "100%",
+     "value": 100.0,
+     "unit": "%",
+     "quote_index": 948
+    },
+    {
+     "raw": "160%",
+     "value": 160.0,
+     "unit": "%",
+     "quote_index": 998
+    },
+    {
+     "raw": "140%",
+     "value": 140.0,
+     "unit": "%",
+     "quote_index": 1048
+    },
+    {
+     "raw": "120%",
+     "value": 120.0,
+     "unit": "%",
+     "quote_index": 1098
+    }
+   ],
+   "reason": "",
+   "item_id": "HC-F30-24-ratio-001"
+  },
+  {
+   "kind": "给付比例",
+   "status": "已入库",
+   "name": "有效保险金额",
+   "quote": "基本保险金额、   1.1   本合同（指您购买的《中信保诚「隽享瑞金玺耀版」终身寿险 B3 款（分红型）》产\n有效保险金额及         品合同）的基本保险金额由您与我们约定并在保险合同上载明。\n累积交清增额保         本合同第一个保单年度（见 8 名词释义）内有效保险金额等于基本保险金额，自第二\n险金额             个保单年度起，各保单年度的有效保险金额在上一个保单年度的有效保险金额的基础\n                上递增 1.75%。计算公式如下：\n\n                  有效保险金额 = 上一个保单年度的有效保险金额×（1+1.75%）\n\n                本合同的累积交清增额保险金额指因保单红利（见 1.3 条）购买交清增额保险而累积\n                增加的保险金额。\n\n                如果基本保险金额有所变更，基本保险金额以变更后的为准，本合同的有效保险金额\n                将同比例变更。",
+   "section": "",
+   "item_label": "",
+   "page": 2,
+   "page_end": 2,
+   "char_start": 1425,
+   "char_end": 1884,
+   "source_file": "kb/sources/HC-F30-24/clause.txt",
+   "source_url": "https://gwoss.citic-prudential.citic/uploadfiles%2Fproductsonsale%2F20261106%2Ft4b6x6nmfA.pdf?5Lit5L+h5L+d6K+a44CM6Zq95Lqr55Ge6YeR54666ICA54mI44CN57uI6Lqr5a+/6ZmpQjPmrL7vvIjliIbnuqLlnovvvInkuqflk4HmnaHmrL4ucGRm",
+   "figures": [
+    {
+     "raw": "1.75%",
+     "value": 1.75,
+     "unit": "%",
+     "quote_index": 231
+    },
+    {
+     "raw": "1.75%",
+     "value": 1.75,
+     "unit": "%",
+     "quote_index": 291
+    }
+   ],
+   "reason": "",
+   "item_id": "HC-F30-24-ratio-002"
+  },
+  {
+   "kind": "责任免除",
+   "status": "已入库",
+   "name": "责任免除",
+   "quote": "责任免除       2.1   因下列情形之一导致被保险人身故的，我们不承担给付身故保险金的责任：",
+   "section": "2.1",
+   "item_label": "",
+   "page": 3,
+   "page_end": 3,
+   "char_start": 4374,
+   "char_end": 4424,
+   "source_file": "kb/sources/HC-F30-24/clause.txt",
+   "source_url": "https://gwoss.citic-prudential.citic/uploadfiles%2Fproductsonsale%2F20261106%2Ft4b6x6nmfA.pdf?5Lit5L+h5L+d6K+a44CM6Zq95Lqr55Ge6YeR54666ICA54mI44CN57uI6Lqr5a+/6ZmpQjPmrL7vvIjliIbnuqLlnovvvInkuqflk4HmnaHmrL4ucGRm",
+   "figures": [],
+   "reason": "",
+   "item_id": "HC-F30-24-excl-001"
+  },
+  {
+   "kind": "责任免除",
+   "status": "已入库",
+   "name": "投保人对被保险人的故意杀害、故意伤害；",
+   "quote": "                 （1） 投保人对被保险人的故意杀害、故意伤害；",
+   "section": "2.1",
+   "item_label": "（1）",
+   "page": 3,
+   "page_end": 3,
+   "char_start": 4426,
+   "char_end": 4466,
+   "source_file": "kb/sources/HC-F30-24/clause.txt",
+   "source_url": "https://gwoss.citic-prudential.citic/uploadfiles%2Fproductsonsale%2F20261106%2Ft4b6x6nmfA.pdf?5Lit5L+h5L+d6K+a44CM6Zq95Lqr55Ge6YeR54666ICA54mI44CN57uI6Lqr5a+/6ZmpQjPmrL7vvIjliIbnuqLlnovvvInkuqflk4HmnaHmrL4ucGRm",
+   "figures": [],
+   "reason": "",
+   "item_id": "HC-F30-24-excl-002"
+  },
+  {
+   "kind": "责任免除",
+   "status": "已入库",
+   "name": "被保险人故意犯罪或者抗拒依法采取的刑事强制措施；",
+   "quote": "                 （2） 被保险人故意犯罪或者抗拒依法采取的刑事强制措施；",
+   "section": "2.1",
+   "item_label": "（2）",
+   "page": 3,
+   "page_end": 3,
+   "char_start": 4468,
+   "char_end": 4513,
+   "source_file": "kb/sources/HC-F30-24/clause.txt",
+   "source_url": "https://gwoss.citic-prudential.citic/uploadfiles%2Fproductsonsale%2F20261106%2Ft4b6x6nmfA.pdf?5Lit5L+h5L+d6K+a44CM6Zq95Lqr55Ge6YeR54666ICA54mI44CN57uI6Lqr5a+/6ZmpQjPmrL7vvIjliIbnuqLlnovvvInkuqflk4HmnaHmrL4ucGRm",
+   "figures": [],
+   "reason": "",
+   "item_id": "HC-F30-24-excl-003"
+  },
+  {
+   "kind": "责任免除",
+   "status": "已入库",
+   "name": "被保险人自本合同成立或者本合同效力恢复之日起 2 年内自杀，但被保险人",
+   "quote": "                 （3） 被保险人自本合同成立或者本合同效力恢复之日起 2 年内自杀，但被保险人\n                    自杀时为无民事行为能力人的除外。",
+   "section": "2.1",
+   "item_label": "（3）",
+   "page": 3,
+   "page_end": 3,
+   "char_start": 4515,
+   "char_end": 4608,
+   "source_file": "kb/sources/HC-F30-24/clause.txt",
+   "source_url": "https://gwoss.citic-prudential.citic/uploadfiles%2Fproductsonsale%2F20261106%2Ft4b6x6nmfA.pdf?5Lit5L+h5L+d6K+a44CM6Zq95Lqr55Ge6YeR54666ICA54mI44CN57uI6Lqr5a+/6ZmpQjPmrL7vvIjliIbnuqLlnovvvInkuqflk4HmnaHmrL4ucGRm",
+   "figures": [],
+   "reason": "",
+   "item_id": "HC-F30-24-excl-004"
+  },
+  {
+   "kind": "责任免除",
+   "status": "已入库",
+   "name": "第（1）项情形导致被保险人身故的，本合同终止，我们向被保险人的继承",
+   "quote": "                 发生上述第（1）项情形导致被保险人身故的，本合同终止，我们向被保险人的继承\n                 人（除投保人本人外）退还本合同的现金价值；发生上述其他情形导致被保险人身故\n                 的，本合同终止，我们向您退还本合同的现金价值。",
+   "section": "2.1",
+   "item_label": "发生上述",
+   "page": 3,
+   "page_end": 3,
+   "char_start": 4610,
+   "char_end": 4760,
+   "source_file": "kb/sources/HC-F30-24/clause.txt",
+   "source_url": "https://gwoss.citic-prudential.citic/uploadfiles%2Fproductsonsale%2F20261106%2Ft4b6x6nmfA.pdf?5Lit5L+h5L+d6K+a44CM6Zq95Lqr55Ge6YeR54666ICA54mI44CN57uI6Lqr5a+/6ZmpQjPmrL7vvIjliIbnuqLlnovvvInkuqflk4HmnaHmrL4ucGRm",
+   "figures": [],
+   "reason": "",
+   "item_id": "HC-F30-24-excl-005"
+  },
+  {
+   "kind": "分红规则",
+   "status": "已入库",
+   "name": "保单红利",
+   "quote": "保单红利       1.3   在本合同保险期间内，您可享有分红。我们每年根据分红保险业务的实际经营状况确\n                 定红利分配方案。本合同的红利分配是不确定的。如果有红利分配，我们将于本合同\n                 的保单周年日（见 8 名词释义）派发给您。我们会每年向您提供一份红利通知书，告\n                 知您分红的具体情况。\n\n                 保单红利的分配方式为现金红利方式，您可选择以下方式之一领取：\n\n                 （1） 储存生息：红利留存在本公司，每年按照现金红利储存生息利率（见 8 名词释\n                     义）以复利方式累积生息。在本合同保险期间内，您可采取现金领取的方式\n                     随时申请领取留存在本公司的现金红利余额；\n\n                 （2） 抵交保险费：红利留存在本公司，用于抵交保险费，如果有余额将按前述第（1）\n                     项约定进行储存生息；\n\n                 （3） 购买交清保额：根据本公司当时有效的规定，以红利作为一次性交清保险费购\n                     买交清增额保险，增加本合同的累积交清增额保险金额。购买交清保额后，\n                     我们将根据下列方式确认累积交清增额保险金额对应的各项保险金，在我们\n                     按本条款第 1.2 条“保险责任”给付各项保险金时给付：\n\n                    累积交清增额保险金额对应的各项保险金=当时基本保险金额对应的该项保\n                    险金×累积交清增额保险金额÷当时基本保险金额\n\n                 如果您在投保时没有选定红利领取的方式，我们将按储存生息方式处理。如果本合同\n                 终止，我们将不派发当年度及以后年度的现金红利。在我们退还本合同的现金价值、\n                 给付身故保险金或保险期间届满时，若有留存在本公司的现金红利，将一并给付。",
+   "section": "",
+   "item_label": "",
+   "page": 3,
+   "page_end": 3,
+   "char_start": 3186,
+   "char_end": 4156,
+   "source_file": "kb/sources/HC-F30-24/clause.txt",
+   "source_url": "https://gwoss.citic-prudential.citic/uploadfiles%2Fproductsonsale%2F20261106%2Ft4b6x6nmfA.pdf?5Lit5L+h5L+d6K+a44CM6Zq95Lqr55Ge6YeR54666ICA54mI44CN57uI6Lqr5a+/6ZmpQjPmrL7vvIjliIbnuqLlnovvvInkuqflk4HmnaHmrL4ucGRm",
+   "figures": [],
+   "reason": "",
+   "item_id": "HC-F30-24-div-001"
+  },
+  {
+   "kind": "分红规则",
+   "status": "已入库",
+   "name": "不分配红利",
+   "quote": "效力中止与恢复   3.3   在本合同效力中止期间，我们不分配红利，且不承担保险责任。",
+   "section": "",
+   "item_label": "",
+   "page": 4,
+   "page_end": 4,
+   "char_start": 6091,
+   "char_end": 6135,
+   "source_file": "kb/sources/HC-F30-24/clause.txt",
+   "source_url": "https://gwoss.citic-prudential.citic/uploadfiles%2Fproductsonsale%2F20261106%2Ft4b6x6nmfA.pdf?5Lit5L+h5L+d6K+a44CM6Zq95Lqr55Ge6YeR54666ICA54mI44CN57uI6Lqr5a+/6ZmpQjPmrL7vvIjliIbnuqLlnovvvInkuqflk4HmnaHmrL4ucGRm",
+   "figures": [],
+   "reason": "",
+   "item_id": "HC-F30-24-div-002"
+  },
+  {
+   "kind": "分红规则",
+   "status": "已入库",
+   "name": "红利分配",
+   "quote": "                本合同为分红保险合同，您的保单实际具有的现金价值除保险单上载明的数值之外，\n                可能还包括由于红利分配而产生的相关利益。由于因红利分配而产生的相关利益是不\n                保证的且无法事先确定，只能根据每年分红的实际状况确定，所以未在保险单上载明。",
+   "section": "",
+   "item_label": "",
+   "page": 6,
+   "page_end": 6,
+   "char_start": 9008,
+   "char_end": 9170,
+   "source_file": "kb/sources/HC-F30-24/clause.txt",
+   "source_url": "https://gwoss.citic-prudential.citic/uploadfiles%2Fproductsonsale%2F20261106%2Ft4b6x6nmfA.pdf?5Lit5L+h5L+d6K+a44CM6Zq95Lqr55Ge6YeR54666ICA54mI44CN57uI6Lqr5a+/6ZmpQjPmrL7vvIjliIbnuqLlnovvvInkuqflk4HmnaHmrL4ucGRm",
+   "figures": [],
+   "reason": "",
+   "item_id": "HC-F30-24-div-003"
+  },
+  {
+   "kind": "分红规则",
+   "status": "已入库",
+   "name": "现金红利",
+   "quote": "                减额交清后，您不必再支付保险费，本合同继续有效，但不再享有保险单借款、红利\n                分配等权益，我们将退还您留存在我们公司的现金红利。对于已用于购买交清保额的\n                现金红利在减额交清时将不作退还。",
+   "section": "",
+   "item_label": "",
+   "page": 7,
+   "page_end": 7,
+   "char_start": 10182,
+   "char_end": 10322,
+   "source_file": "kb/sources/HC-F30-24/clause.txt",
+   "source_url": "https://gwoss.citic-prudential.citic/uploadfiles%2Fproductsonsale%2F20261106%2Ft4b6x6nmfA.pdf?5Lit5L+h5L+d6K+a44CM6Zq95Lqr55Ge6YeR54666ICA54mI44CN57uI6Lqr5a+/6ZmpQjPmrL7vvIjliIbnuqLlnovvvInkuqflk4HmnaHmrL4ucGRm",
+   "figures": [],
+   "reason": "",
+   "item_id": "HC-F30-24-div-004"
+  },
+  {
+   "kind": "分红规则",
+   "status": "已入库",
+   "name": "现金红利储存生息利率",
+   "quote": "现金红利储存生    8.4   我们在每月第一个营业日公布现金红利储存生息利率，用于计算当月产生的利息，每\n息利率              月产生的利息将在下一个保单周年日记入本金。",
+   "section": "",
+   "item_label": "",
+   "page": 10,
+   "page_end": 10,
+   "char_start": 14288,
+   "char_end": 14381,
+   "source_file": "kb/sources/HC-F30-24/clause.txt",
+   "source_url": "https://gwoss.citic-prudential.citic/uploadfiles%2Fproductsonsale%2F20261106%2Ft4b6x6nmfA.pdf?5Lit5L+h5L+d6K+a44CM6Zq95Lqr55Ge6YeR54666ICA54mI44CN57uI6Lqr5a+/6ZmpQjPmrL7vvIjliIbnuqLlnovvvInkuqflk4HmnaHmrL4ucGRm",
+   "figures": [],
+   "reason": "",
+   "item_id": "HC-F30-24-div-005"
+  }
+ ]
+}

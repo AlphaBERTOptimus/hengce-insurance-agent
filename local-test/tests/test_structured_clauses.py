@@ -15,7 +15,8 @@ BANNED = ("\u9ec4\u6e58\u5f71", "\u5de5\u5546\u94f6\u884c")
 BATCH = ["HC-F30-01", "HC-F30-02", "HC-F30-03", "HC-F30-04", "HC-F30-05",
          "HC-F30-06", "HC-F30-07", "HC-F30-08", "HC-F30-09", "HC-F30-10",
          "HC-F30-11", "HC-F30-12", "HC-F30-13", "HC-F30-14", "HC-F30-15",
-         "HC-F30-16", "HC-F30-17", "HC-F30-18", "HC-F30-22", "HC-F30-23"]
+         "HC-F30-16", "HC-F30-17", "HC-F30-18", "HC-F30-19", "HC-F30-20",
+         "HC-F30-21", "HC-F30-22", "HC-F30-23", "HC-F30-24"]
 
 
 def load(pid):
@@ -100,6 +101,32 @@ class StructuredClauses(unittest.TestCase):
         ages = [fig["raw"] for it in load("HC-F30-08")["items"] if it["kind"] == "年金领取" for fig in it["figures"] if fig["unit"] == "周岁"]
         self.assertIn("55 周岁", ages)
         self.assertIn("65 周岁", [fig["raw"] for it in twenty_two["items"] if it["kind"] == "年金领取" for fig in it["figures"]])
+        nineteen = load("HC-F30-19")
+        ratios = [fig["raw"] for it in nineteen["items"] if it["kind"] == "给付比例" for fig in it["figures"]]
+        self.assertEqual(ratios, ["50%", "20%"])
+        twenty = load("HC-F30-20")
+        adjust = [it for it in twenty["items"] if it["kind"] == "费率调整" and it["status"] == STATUS_IN]
+        self.assertEqual(len(adjust), 1)
+        self.assertIn("上限为 30%", adjust[0]["quote"])
+        self.assertIn("放弃续保", adjust[0]["quote"])
+        self.assertEqual([fig["raw"] for fig in adjust[0]["figures"]], ["85%", "-10%", "30%"])
+        self.assertTrue(any(g["kind"] == "院后康复赔付比例" and g["status"] == STATUS_GAP for g in twenty["gaps"]))
+        payout = [it["quote"] for it in twenty["items"] if it["kind"] == "给付比例"]
+        self.assertTrue(any("公立医院普通部：100%" in q and "60%" in q and "90%" in q for q in payout))
+        self.assertTrue(any("离子医疗" in q and "100%" in q for q in payout))
+        twenty_four = load("HC-F30-24")
+        dividends = [it for it in twenty_four["items"] if it["kind"] == "分红规则" and it["status"] == STATUS_IN]
+        self.assertGreaterEqual(len(dividends), 4)
+        blob = "\n".join(it["quote"] for it in dividends)
+        self.assertIn("红利分配是不确定的", blob)
+        self.assertIn("我们不分配红利", blob)
+        self.assertIn("公布现金红利储存生息利率", blob)
+        self.assertNotIn("演示", blob)
+        self.assertNotIn("假设", blob)
+        self.assertEqual([fig for it in dividends for fig in it["figures"]], [])
+        step = next(it for it in twenty_four["items"] if it["name"] == "有效保险金额")
+        self.assertEqual([fig["raw"] for fig in step["figures"]], ["1.75%", "1.75%"])
+        self.assertIn("（1+1.75%）", step["quote"])
 
     def test_database_matches_json(self):
         conn = sqlite3.connect(ROOT / "kb" / "structured" / "items.db")
