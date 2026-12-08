@@ -140,6 +140,7 @@ class TrialNotice(unittest.TestCase):
         self.assertIn("37 分钟", section)
         self.assertIn("51 分钟", section)
         self.assertIn("每句结论都点开核对一次", section)
+        self.assertNotIn("摘要", section)
         self.assertNotIn("实测", section)
         self.assertNotIn("1.61", section)
         self.assertNotIn("2 小时 45", section)

@@ -4,6 +4,8 @@ from __future__ import annotations
 COVER_ID = "cmp-cover"
 COVER_TEXT = "保障责任未入库。本次对比正文没有保障责任条目。"
 PREFIX_LEN = 8
+# 默认关闭。数据补齐后改为 True，对比接口才会返回 summary，工作台才会显示结论摘要。
+ENABLED = False
 
 
 def plain(text: str) -> str:

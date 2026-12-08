@@ -1195,12 +1195,14 @@ h1{{font-family:"Songti SC","SimSun",serif}}
         bnote = ("所选产品都没有可展示的现金价值表，利益指标数据补充中。" if not with_b else
                  "利益指标为各产品说明书示例条件下的数据；" + ("示例年龄、性别、交费期相同，内部收益率可并排参考（保额、保费不同不影响收益率）。"
                                          if len(conds) == 1 and with_b > 1 else "只有部分产品有数据，或示例条件不同，不能直接横比。"))
-        summary = summod.summarize(cols)
-        return self.json(200, {"ok": True, "columns": cols, "summary": summary,
-                               "benefit_same_condition": len(conds) == 1 and with_b == len(cols),
-                               "benefit_note": bnote, "benefit_defs": [benmod.IRR_DEF, benmod.GOLD_DEF],
-                               "disclaimer": "要点摘自保险公司公开披露的产品说明书 / 保险条款，仅供查询参考，不构成投保建议，以保险合同条款为准。"
-                                             "利益指标为本工具按说明书现金价值计算，仅供查询参考。"})
+        payload = {"ok": True, "columns": cols,
+                   "benefit_same_condition": len(conds) == 1 and with_b == len(cols),
+                   "benefit_note": bnote, "benefit_defs": [benmod.IRR_DEF, benmod.GOLD_DEF],
+                   "disclaimer": "要点摘自保险公司公开披露的产品说明书 / 保险条款，仅供查询参考，不构成投保建议，以保险合同条款为准。"
+                                 "利益指标为本工具按说明书现金价值计算，仅供查询参考。"}
+        if summod.ENABLED:
+            payload["summary"] = summod.summarize(cols)
+        return self.json(200, payload)
 
     # ---- 专业版：利益演示 / 数据 / 获客（全部 pro 专用，免费版 403）
     def pro_user(self):
