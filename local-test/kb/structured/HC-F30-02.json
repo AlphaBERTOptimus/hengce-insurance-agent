@@ -36,7 +36,7 @@
    "text_file": "kb/sources/HC-F30-02/rate.txt",
    "sha256": "dc415f08d06787e9e0f16f8ca8389bc8ce8befb89855fc2ba1a7c3f51d27aa1a",
    "bytes": 343769,
-   "reason": "原始文件已保存。文本层没有可用的 Unicode 映射，抽出的文字不是可读中文，未当作引文。"
+   "reason": "原始 PDF 已保存。文本层没有 Unicode 映射，抽出的文字不是可读中文。另用 300dpi 渲染第一页后做 OCR，抽查年龄 0 岁、1 岁的若干格，OCR 与画面读数不一致，转写不入库。"
   },
   {
    "kind": "现金价值表",

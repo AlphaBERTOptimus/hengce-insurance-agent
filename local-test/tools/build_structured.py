@@ -25,8 +25,9 @@ from hengce_core.clause_struct import (  # noqa: E402
     write_db,
 )
 
-BATCH = ("HC-F30-01", "HC-F30-02", "HC-F30-03", "HC-F30-04", "HC-F30-07",
-         "HC-F30-10", "HC-F30-11", "HC-F30-12", "HC-F30-14", "HC-F30-15")
+BATCH = ("HC-F30-01", "HC-F30-02", "HC-F30-03", "HC-F30-04", "HC-F30-05",
+         "HC-F30-06", "HC-F30-07", "HC-F30-10", "HC-F30-11", "HC-F30-12",
+         "HC-F30-13", "HC-F30-14", "HC-F30-15", "HC-F30-17", "HC-F30-18")
 
 # 目录里原来没有、这次在保司公开信息披露页上找到的文件。
 FOUND = {
@@ -36,6 +37,7 @@ FOUND = {
         "现金价值表": "https://www.generalichina.com/u/cms/www/202604/02094813ajqx.xls",
     },
     "HC-F30-14": {"现金价值表": "https://www.generalichina.com/u/cms/www/202604/01100138y7ag.xlsx"},
+    "HC-F30-18": {"现金价值表": "https://www.generalichina.com/u/cms/www/202604/291414030cgt.xls"},
     "HC-F30-15": {
         "费率表": "https://www.generalichina.com/u/cms/www/202609/071552275cbl.xlsx",
         "现金价值表": "https://www.generalichina.com/u/cms/www/202609/07155232l6ny.xls",
@@ -46,6 +48,17 @@ MISSING_REASON = {
     ("HC-F30-04", "现金价值表"): "中英人寿在售产品信息公开页（list-4.shtml）该产品只挂条款、产品说明书、费率表，没有现金价值表。未编造链接。",
     ("HC-F30-10", "费率表"): "中意人寿该产品公开信息披露页没有名为费率表的文件，挂出的是「基本保险金额表」（每1,000元保险费）。未把金额表改称为费率表。",
     ("HC-F30-12", "现金价值表"): "中意人寿该产品公开信息披露页只挂条款、产品说明书、费率表，没有现金价值表。",
+    ("HC-F30-05", "现金价值表"): "中英人寿在售产品信息公开页该产品只挂条款、产品说明书、费率表，没有现金价值表。",
+    ("HC-F30-13", "现金价值表"): "中意人寿该产品公开信息披露页只挂条款、产品说明书、费率表，没有现金价值表。",
+    ("HC-F30-17", "现金价值表"): "中意人寿该产品公开信息披露页只挂条款、产品说明书、费率表，没有现金价值表。",
+}
+
+# 文本层读不出来、OCR 抽查也没对上的，写明原因，不把转写当正文。
+TEXT_NOTES = {
+    ("HC-F30-02", "费率表"): (
+        "原始 PDF 已保存。文本层没有 Unicode 映射，抽出的文字不是可读中文。"
+        "另用 300dpi 渲染第一页后做 OCR，抽查年龄 0 岁、1 岁的若干格，OCR 与画面读数不一致，转写不入库。"
+    ),
 }
 
 # 披露页上的其他正式表。kind 用页面上的名称，不改叫费率表。
@@ -133,7 +146,7 @@ def _ensure_text(path: Path) -> Path:
     return dest
 
 
-def _file_obj(kind: str, path: Path | None, url: str, listing: str, reason: str) -> dict:
+def _file_obj(pid: str, kind: str, path: Path | None, url: str, listing: str, reason: str) -> dict:
     if path is None:
         return {
             "kind": kind, "status": STATUS_GAP, "url": url, "listing_page": listing,
@@ -143,7 +156,10 @@ def _file_obj(kind: str, path: Path | None, url: str, listing: str, reason: str)
         raise SystemExit(f"{path} 不是预期的原始文件")
     text_path = _ensure_text(path)
     extracted = text_path.read_text(encoding="utf-8", errors="replace")
-    if not any(token in extracted for token in ("费率", "现金价值", "保险金额", "保险费", "保费", "条款")):
+    noted = TEXT_NOTES.get((pid, kind))
+    if noted:
+        reason = noted
+    elif not any(token in extracted for token in ("费率", "现金价值", "保险金额", "保险费", "保费", "条款")):
         reason = (reason + " " if reason else "") + "原始文件已保存。文本层没有可用的 Unicode 映射，抽出的文字不是可读中文，未当作引文。"
     return {
         "kind": kind, "status": STATUS_IN, "url": url, "listing_page": listing,
@@ -180,7 +196,7 @@ def build_one(row: dict) -> tuple[dict, str]:
     errors = validate_items(text, items)
     if errors:
         raise SystemExit(f"{pid} 校验失败\n" + "\n".join(errors[:30]))
-    files = [_file_obj("保险条款", clause, row["clause_url"], listing, "")]
+    files = [_file_obj(pid, "保险条款", clause, row["clause_url"], listing, "")]
     for kind, stem, col in (("费率表", "rate", "rate_url"), ("现金价值表", "cash_value", "cash_value_url")):
         url = (FOUND.get(pid, {}).get(kind) or row.get(col) or "").strip()
         path = _locate(directory, stem)
@@ -188,9 +204,9 @@ def build_one(row: dict) -> tuple[dict, str]:
         if path is None:
             reason = MISSING_REASON.get((pid, kind), "公开信息披露页未找到该文件，未编造链接。")
             url = ""
-        files.append(_file_obj(kind, path, url, listing, reason))
+        files.append(_file_obj(pid, kind, path, url, listing, reason))
     for extra in EXTRA.get(pid, []):
-        files.append(_file_obj(extra["kind"], _locate(directory, extra["stem"]), extra["url"], listing, ""))
+        files.append(_file_obj(pid, extra["kind"], _locate(directory, extra["stem"]), extra["url"], listing, ""))
     doc = {
         "product_id": pid,
         "product_name": row["product_name"],

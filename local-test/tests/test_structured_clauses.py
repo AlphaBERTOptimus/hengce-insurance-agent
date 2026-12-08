@@ -12,8 +12,9 @@ sys.path.insert(0, str(ROOT))
 from hengce_core.clause_struct import STATUS_GAP, STATUS_IN, parse_items, validate_items  # noqa: E402
 
 BANNED = ("\u9ec4\u6e58\u5f71", "\u5de5\u5546\u94f6\u884c")
-BATCH = ["HC-F30-01", "HC-F30-02", "HC-F30-03", "HC-F30-04", "HC-F30-07",
-         "HC-F30-10", "HC-F30-11", "HC-F30-12", "HC-F30-14", "HC-F30-15"]
+BATCH = ["HC-F30-01", "HC-F30-02", "HC-F30-03", "HC-F30-04", "HC-F30-05",
+         "HC-F30-06", "HC-F30-07", "HC-F30-10", "HC-F30-11", "HC-F30-12",
+         "HC-F30-13", "HC-F30-14", "HC-F30-15", "HC-F30-17", "HC-F30-18"]
 
 
 def load(pid):
@@ -68,6 +69,18 @@ class StructuredClauses(unittest.TestCase):
         rate = next(f for f in two["files"] if f["kind"] == "费率表")
         self.assertEqual(rate["status"], STATUS_IN)
         self.assertIn("不是可读中文", rate["reason"])
+        self.assertIn("不入库", rate["reason"])
+        for pid in ("HC-F30-05", "HC-F30-13", "HC-F30-17"):
+            kinds = {f["kind"]: f for f in load(pid)["files"]}
+            self.assertEqual(kinds["现金价值表"]["status"], STATUS_GAP, pid)
+            self.assertEqual(kinds["费率表"]["status"], STATUS_IN, pid)
+        eighteen = {f["kind"]: f for f in load("HC-F30-18")["files"]}
+        self.assertEqual(eighteen["现金价值表"]["status"], STATUS_IN)
+        self.assertTrue(eighteen["现金价值表"]["url"].endswith(".xls"))
+        five = load("HC-F30-05")
+        ratio_names = [it["name"] for it in five["items"] if it["kind"] == "给付比例" and it["status"] == STATUS_IN]
+        self.assertTrue(any("伤残等级" in name for name in ratio_names))
+        self.assertTrue(any("骨折" in name for name in ratio_names))
 
     def test_database_matches_json(self):
         conn = sqlite3.connect(ROOT / "kb" / "structured" / "items.db")

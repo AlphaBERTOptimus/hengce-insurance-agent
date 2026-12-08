@@ -36,7 +36,10 @@ PAY_ENUM_RE = re.compile(
 EXCL_RE = re.compile(
     r"(?m)^[ \t\f]*(?P<label>[（(]\d{1,2}[）)]|\d{1,2}[、.．](?!\d)|[（(][一二三四五六七八九十]+[）)]|发生上述)[ \t]*(?P<rest>[^\n]*)$"
 )
-FIGURE_RE = re.compile(r"\d+(?:\.\d+)?[ \t]*万元|\d+(?:\.\d+)?[ \t]*元|\d+(?:\.\d+)?[ \t]*%|\d+(?:\.\d+)?[ \t]*倍")
+FIGURE_RE = re.compile(
+    r"\d+(?:\.\d+)?[ \t]*万元|\d+(?:\.\d+)?[ \t]*元|\d+(?:\.\d+)?[ \t]*%"
+    r"|\d+(?:\.\d+)?[ \t]*\n[ \t]*倍|\d+(?:\.\d+)?[ \t]*倍"
+)
 SCHEDULE_LINE_RE = re.compile(r"给付比例")
 LABEL_RE = re.compile(
     r"^[ \t\f]*(\d{1,2}(?:\.\d+){1,2}|\d{1,2}[、.．](?!\d)|[（(]\d{1,2}[）)]|[（(][一二三四五六七八九十]+[）)]|发生上述)"
@@ -129,6 +132,13 @@ def find_sections(text: str, title: str) -> list[tuple[int, int, str]]:
             continue
         end = _boundary(text, m.start(), num)
         if end - m.start() < 200:
+            continue
+        body = text[m.start():min(end, m.start() + 800)]
+        if title == "责任免除" and "因下列" not in body and "不承担" not in body:
+            continue
+        if title == "保险责任" and not any(
+            token in body for token in ("我们承担", "我们按照", "承担如下", "承担以下", "承担保险责任")
+        ):
             continue
         found.append((m.start(), end, num))
     found.sort(key=lambda x: (x[1] - x[0]), reverse=True)
@@ -256,6 +266,50 @@ def _slice_item(product_id: str, text: str, start: int, end: int, kind: str, par
     }
 
 
+def _ratio_blocks(text: str) -> list[tuple[int, int, str]]:
+    """附表里单独成块、逐行写出百分数的给付比例表。只切到表结束，不把后面的伤残代码表带进来。"""
+    spans = []
+    key = "伤残等级与保险金给付比例关系表"
+    start_at = 0
+    while True:
+        i = text.find(key, start_at)
+        if i < 0:
+            break
+        start_at = i + len(key)
+        window = text[i:i + 700]
+        if "一级" not in window or "100%" not in window or "十级" not in window:
+            continue
+        line = text.rfind("\n", 0, i) + 1
+        ten = window.find("十级")
+        end = i + ten
+        end = text.find("\n", end)
+        if end < 0:
+            end = len(text)
+        section = "附表" if "附表" in text[max(0, line - 80):line + 20] else "附件 1"
+        if section not in text:
+            section = STATUS_GAP
+        spans.append((line, end, section))
+    key2 = "人身保险骨折程度与保险金给付比例表"
+    start_at = 0
+    while True:
+        i = text.find(key2, start_at)
+        if i < 0:
+            break
+        start_at = i + len(key2)
+        if "开放性骨折" not in text[i:i + 800]:
+            continue
+        line = text.rfind("\n", 0, i) + 1
+        marker = "所有同侧跗骨作为同一骨处理。"
+        j = text.find(marker, i)
+        if j > 0:
+            section = "附件 2" if "附件 2" in text[max(0, line - 40):line + 80] else STATUS_GAP
+            if section != STATUS_GAP and section not in text:
+                section = STATUS_GAP
+            spans.append((line, j + len(marker), section))
+        break
+    return spans
+
+
 def _schedule_lines(text: str, covered: list[tuple[int, int]]) -> list[tuple[int, int]]:
     """主文之外、单独成行、同时写出给付比例和百分数的短句。多列挤在一行的金额表不收。"""
     spans = []
@@ -313,6 +367,16 @@ def parse_items(product_id: str, text: str, source_file: str, source_url: str) -
         if not re.fullmatch(r"\d{1,2}(?:\.\d+)+", item["section"] or ""):
             item["section"] = "保障计划表" if "保障计划表" in text[:a] else _nearby_heading(text, a)
         raw.append(item)
+    for a, b, section in _ratio_blocks(text):
+        if any(not (b <= x or a >= y) for x, y in covered):
+            continue
+        item = _slice_item(product_id, text, a, b, "给付比例", section, source_file, source_url)
+        if not item:
+            continue
+        item["kind"] = "给付比例"
+        item["section"] = section
+        raw.append(item)
+        covered.append((item["char_start"], item["char_end"]))
 
     # 保障责任里已经写明比例或金额的，再记一条给付比例，引文仍是同一段原文。
     twins = []
