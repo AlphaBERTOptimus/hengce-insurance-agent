@@ -137,10 +137,12 @@ class TrialNotice(unittest.TestCase):
         self.assertIn("每个字段约 15 秒", section)
         self.assertIn("每个操作约 3 秒", section)
         self.assertIn("每分钟 300 字", section)
-        self.assertIn("38 分钟", section)
+        self.assertIn("37 分钟", section)
         self.assertIn("51 分钟", section)
+        self.assertIn("每句结论都点开核对一次", section)
         self.assertNotIn("实测", section)
         self.assertNotIn("1.61", section)
+        self.assertNotIn("2 小时 45", section)
         self.assertNotIn("客户说", section)
         for bad in ("Yvonne", "Flora", "黄湘影", "工商银行", "ICBC", "工小财"):
             self.assertNotIn(bad, html)
