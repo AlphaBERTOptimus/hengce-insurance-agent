@@ -19,6 +19,13 @@ KIND_CODE = {"保障责任": "duty", "给付比例": "ratio", "责任免除": "e
 SECTION_RE = re.compile(
     r"(?m)^[ \t\f]*(?P<num>\d{1,2}(?:\.\d+){1,2})[ \t]+(?P<title>保险责任|责任免除|给付比例|赔付比例)(?P<rest>[^\n]*)$"
 )
+# 中信保诚条款把标题放在编号前面：「保险责任       1.1   在本合同……」
+SECTION_TITLE_FIRST = re.compile(
+    r"(?m)^[ \t\f]*(?P<title>保险责任|责任免除|给付比例|赔付比例)[ \t]{2,}(?P<num>\d{1,2}(?:\.\d+){1,2})[ \t]+\S"
+)
+TITLE_FIRST_BOUNDARY = re.compile(
+    r"(?m)^[ \t\f]*[\u4e00-\u9fff]{2,16}[ \t]{2,}\d{1,2}(?:\.\d+){1,2}[ \t]+\S"
+)
 BOUNDARY_RE = re.compile(
     r"(?m)^[ \t\f]*(?:(?P<chapter>第[0-9一二三四五六七八九十百]+章)[ \t]+\S"
     r"|(?P<sec>\d{1,2}(?:\.\d+){1,2})[ \t]+\S|(?P<bare>\d{1,2})[ \t]{2,}\S)"
@@ -111,26 +118,37 @@ def page_of(text: str, offset: int) -> int:
     return text.count("\f", 0, max(0, offset)) + 1
 
 
-def _boundary(text: str, pos: int, sec_num: str) -> int:
+def _boundary(text: str, pos: int, sec_num: str, *, title_first: bool = False) -> int:
+    hits = []
     for m in BOUNDARY_RE.finditer(text, pos + 1):
         token = m.group("chapter") or m.group("sec") or m.group("bare")
-        if token == sec_num or token.startswith(sec_num + "."):
+        if token == sec_num or (sec_num and token.startswith(sec_num + ".")):
             continue
-        return m.start()
-    return len(text)
+        # 标题在前的条款里，「1   一般生存保险金」不是新章节。
+        if title_first and m.group("bare"):
+            continue
+        hits.append(m.start())
+        break
+    if title_first:
+        m = TITLE_FIRST_BOUNDARY.search(text, pos + 1)
+        if m:
+            hits.append(m.start())
+    return min(hits) if hits else len(text)
 
 
 def find_sections(text: str, title: str) -> list[tuple[int, int, str]]:
     """返回 (start, end, section_no)。只留跨度超过 200 字、且互不重叠的正文段。"""
     found = []
-    for m in SECTION_RE.finditer(text):
+    matches = [(m, False) for m in SECTION_RE.finditer(text)]
+    matches += [(m, True) for m in SECTION_TITLE_FIRST.finditer(text)]
+    for m, title_first in matches:
         if m.group("title") != title and not (title == "给付比例" and m.group("title") == "赔付比例"):
             continue
         num = m.group("num")
         # 给付比例可能是 2.5.4，保险责任 / 责任免除取「2.4」这种两段编号，避免把 2.4.1 当成整章。
         if title in ("保险责任", "责任免除") and num.count(".") != 1:
             continue
-        end = _boundary(text, m.start(), num)
+        end = _boundary(text, m.start(), num, title_first=title_first)
         if end - m.start() < 200:
             continue
         body = text[m.start():min(end, m.start() + 800)]
@@ -168,7 +186,7 @@ def _markers(text: str, start: int, end: int, kind: str) -> list[int]:
                 points.append(start + m.start())
     for m in BENEFIT_ENUM_RE.finditer(region):
         rest = m.group("rest")
-        if any(token in rest for token in ("保险金", "豁免", "给付比例", "赔付比例")):
+        if any(token in rest for token in ("保险金", "豁免", "给付比例", "赔付比例", "养老年金", "关爱金")) or rest.startswith("年金"):
             if m.start() > 0:
                 points.append(start + m.start())
     for m in PAY_ENUM_RE.finditer(region):
@@ -176,6 +194,10 @@ def _markers(text: str, start: int, end: int, kind: str) -> list[int]:
             points.append(start + m.start())
     for m in INLINE_BENEFIT_RE.finditer(region):
         if m.start() > 0:
+            points.append(start + m.start())
+    for m in re.finditer(r"(?m)^[ \t\f]*[（(]\d{1,2}[）)][ \t]*([^\n]{0,24})", region):
+        rest = m.group(1).strip()
+        if m.start() > 0 and rest.startswith(("养老年金", "身故保险金", "满期保险金", "生存保险金", "年金")):
             points.append(start + m.start())
     return sorted(set(points))
 
@@ -226,7 +248,7 @@ def _figures(quote: str) -> list[dict]:
 
 def _parse_figure(raw: str) -> tuple[float, str] | None:
     compact = re.sub(r"\s+", "", raw)
-    m = re.fullmatch(r"(\d+(?:\.\d+)?)(万元|元|%|倍)", compact)
+    m = re.fullmatch(r"(\d+(?:\.\d+)?)(万元|元|%|倍|周岁)", compact)
     if not m:
         return None
     return float(m.group(1)), m.group(2)
@@ -388,6 +410,18 @@ def parse_items(product_id: str, text: str, source_file: str, source_url: str) -
         twin["figures"] = [dict(fig) for fig in item["figures"]]
         twins.append(twin)
     raw.extend(twins)
+    duty_spans = [(a, b) for a, b, _n in find_sections(text, "保险责任")]
+    for a, b in _paragraphs(text):
+        if "较晚者" in text[a:b]:
+            nxt = text.find("9.2", b)
+            if nxt > b:
+                line = text.rfind("\n", a, nxt)
+                if line > a:
+                    b = line
+        quote = text[a:b]
+        in_duty = any(not (b <= x or a >= y) for x, y in duty_spans)
+        if in_duty or _is_guarantee(quote) or "开始领取日" in quote or "开始领取年龄" in quote:
+            raw.extend(_annuity_items(product_id, text, a, b, source_file, source_url))
 
     grouped = {k: [it for it in raw if it["kind"] == k] for k in KINDS}
     items = []
@@ -415,7 +449,90 @@ def parse_items(product_id: str, text: str, source_file: str, source_url: str) -
         for n, item in enumerate(rows, 1):
             item["item_id"] = f"{product_id}-{KIND_CODE[kind]}-{n:03d}"
             items.append(item)
+    extra = [it for it in raw if it["kind"] in ("年金领取", "保证利率")]
+    seen = set()
+    seq = {"年金领取": 0, "保证利率": 0}
+    code = {"年金领取": "ann", "保证利率": "gr"}
+    for item in extra:
+        key = (item["kind"], item["name"], item["char_start"], item["char_end"])
+        if key in seen:
+            continue
+        seen.add(key)
+        seq[item["kind"]] += 1
+        item["item_id"] = f"{product_id}-{code[item['kind']]}-{seq[item['kind']]:03d}"
+        items.append(item)
     return items
+
+
+def _paragraphs(text: str) -> list[tuple[int, int]]:
+    out = []
+    i = 0
+    while i < len(text):
+        m = re.search(r"\n[ \t]*\n", text[i:])
+        if not m:
+            if text[i:].strip():
+                out.append((i, len(text)))
+            break
+        end = i + m.start()
+        if text[i:end].strip():
+            out.append((i, end))
+        i = i + m.end()
+    return out
+
+
+def _is_guarantee(quote: str) -> bool:
+    return "最低保证利率" in quote and "演示" not in quote and re.search(r"\d+(?:\.\d+)?[ \t]*%", quote) is not None
+
+
+def _annuity_names(quote: str) -> list[tuple[str, str]]:
+    """返回 (kind, name)。name 必须是 quote 里的连续文字。演示利率不收。结算利率本身不单列。"""
+    if "演示" in quote:
+        return []
+    found = []
+    if _is_guarantee(quote):
+        found.append(("保证利率", "最低保证利率"))
+    if any(token in quote for token in ("开始领取年龄", "开始领取日")) and "给付比例为" not in quote:
+        name = "开始领取年龄" if "开始领取年龄" in quote else "开始领取日"
+        found.append(("年金领取", name))
+    if "领取频率" in quote or ("按年领取" in quote and "按月领取" in quote):
+        name = "领取频率" if "领取频率" in quote else "按年领取"
+        found.append(("年金领取", name))
+    if "给付比例" in quote and "年金" in quote and re.search(r"\d+(?:\.\d+)?[ \t]*%", quote) and not _is_guarantee(quote):
+        found.append(("年金领取", "给付比例"))
+    if "保单周年日" in quote and any(token in quote for token in ("生存保险金", "养老年金", "关爱金", "特别关爱金")) and "%" in quote:
+        found.append(("年金领取", "保单周年日"))
+    return found
+
+
+def _age_figures(quote: str, figures: list[dict]) -> list[dict]:
+    out = [dict(fig) for fig in figures]
+    used = {fig["quote_index"] for fig in out}
+    for m in re.finditer(r"\d{1,3}[ \t]*周岁", quote):
+        if m.start() in used:
+            continue
+        raw = m.group(0)
+        out.append({"raw": raw, "value": float(re.match(r"\d+", raw).group()), "unit": "周岁", "quote_index": m.start()})
+    return out
+
+
+def _annuity_items(product_id: str, text: str, start: int, end: int, source_file: str, source_url: str) -> list[dict]:
+    quote = text[start:end]
+    out = []
+    for kind, name in _annuity_names(quote):
+        if name not in quote:
+            continue
+        item = _slice_item(product_id, text, start, end, kind, "", source_file, source_url)
+        if not item:
+            continue
+        item["kind"] = kind
+        item["name"] = name
+        if kind == "年金领取":
+            item["figures"] = _age_figures(item["quote"], item["figures"])
+        elif kind == "保证利率":
+            # 只留百分数。这段里的 1% 是条款写明的最低保证利率，不是演示利率或结算利率。
+            item["figures"] = [fig for fig in item["figures"] if fig["unit"] == "%"]
+        out.append(item)
+    return out
 
 
 def _gap_reason(kind: str) -> str:

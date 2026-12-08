@@ -26,8 +26,9 @@ from hengce_core.clause_struct import (  # noqa: E402
 )
 
 BATCH = ("HC-F30-01", "HC-F30-02", "HC-F30-03", "HC-F30-04", "HC-F30-05",
-         "HC-F30-06", "HC-F30-07", "HC-F30-10", "HC-F30-11", "HC-F30-12",
-         "HC-F30-13", "HC-F30-14", "HC-F30-15", "HC-F30-17", "HC-F30-18")
+         "HC-F30-06", "HC-F30-07", "HC-F30-08", "HC-F30-09", "HC-F30-10",
+         "HC-F30-11", "HC-F30-12", "HC-F30-13", "HC-F30-14", "HC-F30-15",
+         "HC-F30-16", "HC-F30-17", "HC-F30-18", "HC-F30-22", "HC-F30-23")
 
 # 目录里原来没有、这次在保司公开信息披露页上找到的文件。
 FOUND = {
@@ -38,6 +39,7 @@ FOUND = {
     },
     "HC-F30-14": {"现金价值表": "https://www.generalichina.com/u/cms/www/202604/01100138y7ag.xlsx"},
     "HC-F30-18": {"现金价值表": "https://www.generalichina.com/u/cms/www/202604/291414030cgt.xls"},
+    "HC-F30-16": {"现金价值表": "https://www.generalichina.com/u/cms/www/202611/20123907iu9p.xls"},
     "HC-F30-15": {
         "费率表": "https://www.generalichina.com/u/cms/www/202609/071552275cbl.xlsx",
         "现金价值表": "https://www.generalichina.com/u/cms/www/202609/07155232l6ny.xls",
@@ -51,6 +53,9 @@ MISSING_REASON = {
     ("HC-F30-05", "现金价值表"): "中英人寿在售产品信息公开页该产品只挂条款、产品说明书、费率表，没有现金价值表。",
     ("HC-F30-13", "现金价值表"): "中意人寿该产品公开信息披露页只挂条款、产品说明书、费率表，没有现金价值表。",
     ("HC-F30-17", "现金价值表"): "中意人寿该产品公开信息披露页只挂条款、产品说明书、费率表，没有现金价值表。",
+    ("HC-F30-16", "费率表"): "中意人寿该产品公开信息披露页没有名为费率表的文件，挂出的是「基本保险金额表」。未把金额表改称为费率表。",
+    ("HC-F30-22", "费率表"): "中信保诚在售产品页该产品的「产品费率表」链接是空的（/uploadfiles/），页面脚本会去掉这项。没有可下载的正式文件。",
+    ("HC-F30-22", "现金价值表"): "中信保诚在售产品页该产品的「现金价值全表」链接是空的（/uploadfiles/），页面脚本会去掉这项。没有可下载的正式文件。",
 }
 
 # 文本层读不出来、OCR 抽查也没对上的，写明原因，不把转写当正文。
@@ -67,6 +72,11 @@ EXTRA = {
         "kind": "基本保险金额表",
         "stem": "basic_amount",
         "url": "https://www.generalichina.com/u/cms/www/202609/160939225ujm.pdf",
+    }],
+    "HC-F30-16": [{
+        "kind": "基本保险金额表",
+        "stem": "basic_amount",
+        "url": "https://www.generalichina.com/u/cms/www/202611/20123857zg53.pdf",
     }],
 }
 
@@ -256,6 +266,17 @@ def _update_catalog(docs: list[dict]) -> None:
             elif f["kind"] == "现金价值表" and cols[9] != f["url"]:
                 cols[9] = f["url"]
         lines[i] = ",".join(cols)
+    # 目录里曾写入残缺链接 https:/uploadfiles/，披露页上没有对应文件，清空以免当成正式地址。
+    for i, line in enumerate(lines):
+        if "https:/uploadfiles/" not in line:
+            continue
+        cols = line.split(",")
+        if len(cols) < 10:
+            continue
+        for idx in (7, 9):
+            if cols[idx] == "https:/uploadfiles/":
+                cols[idx] = ""
+        lines[i] = ",".join(cols)
     out = nl.join(lines)
     if not out.endswith(nl) and raw.endswith(nl.encode()):
         out += nl
@@ -272,6 +293,8 @@ def _update_catalog(docs: list[dict]) -> None:
             conn.execute("UPDATE products SET rate_url=? WHERE product_id=?", (rate, doc["product_id"]))
         if cash:
             conn.execute("UPDATE products SET cash_value_url=? WHERE product_id=?", (cash, doc["product_id"]))
+    conn.execute("UPDATE products SET rate_url='' WHERE rate_url='https:/uploadfiles/'")
+    conn.execute("UPDATE products SET cash_value_url='' WHERE cash_value_url='https:/uploadfiles/'")
     conn.commit()
     conn.close()
 

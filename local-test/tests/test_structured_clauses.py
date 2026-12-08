@@ -13,8 +13,9 @@ from hengce_core.clause_struct import STATUS_GAP, STATUS_IN, parse_items, valida
 
 BANNED = ("\u9ec4\u6e58\u5f71", "\u5de5\u5546\u94f6\u884c")
 BATCH = ["HC-F30-01", "HC-F30-02", "HC-F30-03", "HC-F30-04", "HC-F30-05",
-         "HC-F30-06", "HC-F30-07", "HC-F30-10", "HC-F30-11", "HC-F30-12",
-         "HC-F30-13", "HC-F30-14", "HC-F30-15", "HC-F30-17", "HC-F30-18"]
+         "HC-F30-06", "HC-F30-07", "HC-F30-08", "HC-F30-09", "HC-F30-10",
+         "HC-F30-11", "HC-F30-12", "HC-F30-13", "HC-F30-14", "HC-F30-15",
+         "HC-F30-16", "HC-F30-17", "HC-F30-18", "HC-F30-22", "HC-F30-23"]
 
 
 def load(pid):
@@ -81,6 +82,24 @@ class StructuredClauses(unittest.TestCase):
         ratio_names = [it["name"] for it in five["items"] if it["kind"] == "给付比例" and it["status"] == STATUS_IN]
         self.assertTrue(any("伤残等级" in name for name in ratio_names))
         self.assertTrue(any("骨折" in name for name in ratio_names))
+        sixteen = {f["kind"]: f for f in load("HC-F30-16")["files"]}
+        self.assertEqual(sixteen["费率表"]["status"], STATUS_GAP)
+        self.assertEqual(sixteen["基本保险金额表"]["status"], STATUS_IN)
+        self.assertTrue(sixteen["现金价值表"]["url"].endswith(".xls"))
+        twenty_two = load("HC-F30-22")
+        kinds = {f["kind"]: f for f in twenty_two["files"]}
+        self.assertEqual(kinds["费率表"]["status"], STATUS_GAP)
+        self.assertEqual(kinds["现金价值表"]["status"], STATUS_GAP)
+        guarantee = [it for it in twenty_two["items"] if it["kind"] == "保证利率" and it["status"] == STATUS_IN]
+        self.assertEqual(len(guarantee), 1)
+        self.assertIn("最低保证利率", guarantee[0]["quote"])
+        self.assertEqual([fig["raw"] for fig in guarantee[0]["figures"]], ["1%"])
+        blob = "\n".join(it["quote"] + it["name"] for it in twenty_two["items"])
+        self.assertNotIn("演示利率", blob)
+        self.assertNotIn("结算利率", "".join(it["name"] for it in twenty_two["items"]))
+        ages = [fig["raw"] for it in load("HC-F30-08")["items"] if it["kind"] == "年金领取" for fig in it["figures"] if fig["unit"] == "周岁"]
+        self.assertIn("55 周岁", ages)
+        self.assertIn("65 周岁", [fig["raw"] for it in twenty_two["items"] if it["kind"] == "年金领取" for fig in it["figures"]])
 
     def test_database_matches_json(self):
         conn = sqlite3.connect(ROOT / "kb" / "structured" / "items.db")

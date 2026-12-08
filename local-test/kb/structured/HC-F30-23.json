@@ -1,0 +1,480 @@
+{
+ "product_id": "HC-F30-23",
+ "product_name": "中信保诚「基石恒固至尊版」年金保险C0款",
+ "insurer": "中信保诚人寿保险有限公司",
+ "category": "年金",
+ "filing_no": "中信保诚人寿[2026]年金保险062号",
+ "batch": 1,
+ "source_text": {
+  "doc_kind": "保险条款",
+  "filename": "kb/sources/HC-F30-23/clause.pdf",
+  "text_file": "kb/sources/HC-F30-23/clause.txt",
+  "url": "https://gwoss.citic-prudential.citic/uploadfiles%2Fproductsonsale%2F20260929%2FSNRFfXc5HP.pdf?5Lit5L+h5L+d6K+a44CM5Z+655+z5oGS5Zu66Iez5bCK54mI44CN5bm06YeR5L+d6ZmpQzDmrL7kuqflk4HmnaHmrL4ucGRm",
+  "listing_page": "https://www.citic-prudential.com.cn/productsonsale/list.html",
+  "sha256": "19d0dae2c08c045b9f61e5e8b16b9e54ee757c80af967fc7256936870da9df9f",
+  "text_sha256": "344a21d1b41f361d8dd70bff7c78539e06e70c0bd44bfe92b4b1ebb3855a359e",
+  "pages": 12
+ },
+ "files": [
+  {
+   "kind": "保险条款",
+   "status": "已入库",
+   "url": "https://gwoss.citic-prudential.citic/uploadfiles%2Fproductsonsale%2F20260929%2FSNRFfXc5HP.pdf?5Lit5L+h5L+d6K+a44CM5Z+655+z5oGS5Zu66Iez5bCK54mI44CN5bm06YeR5L+d6ZmpQzDmrL7kuqflk4HmnaHmrL4ucGRm",
+   "listing_page": "https://www.citic-prudential.com.cn/productsonsale/list.html",
+   "filename": "kb/sources/HC-F30-23/clause.pdf",
+   "text_file": "kb/sources/HC-F30-23/clause.txt",
+   "sha256": "19d0dae2c08c045b9f61e5e8b16b9e54ee757c80af967fc7256936870da9df9f",
+   "bytes": 145312,
+   "reason": ""
+  },
+  {
+   "kind": "费率表",
+   "status": "已入库",
+   "url": "https://gwoss.citic-prudential.citic/uploadfiles%2Fproductsonsale%2F20260929%2FaPNSSPySk2.pdf?5Lit5L+h5L+d6K+a44CM5Z+655+z5oGS5Zu66Iez5bCK54mI44CN5bm06YeR5L+d6ZmpQzDmrL7kuqflk4HotLnnjofooagucGRm",
+   "listing_page": "https://www.citic-prudential.com.cn/productsonsale/list.html",
+   "filename": "kb/sources/HC-F30-23/rate.pdf",
+   "text_file": "kb/sources/HC-F30-23/rate.txt",
+   "sha256": "bf121aad8d5415f7bde2e198071bf779cb65aadd8143b28a90dcf7f0f2cbe651",
+   "bytes": 4140121,
+   "reason": ""
+  },
+  {
+   "kind": "现金价值表",
+   "status": "已入库",
+   "url": "https://gwoss.citic-prudential.citic/uploadfiles%2Fproductsonsale%2F20260929%2FzDadChbEHE.pdf?5Lit5L+h5L+d6K+a44CM5Z+655+z5oGS5Zu66Iez5bCK54mI44CN5bm06YeR5L+d6ZmpQzDmrL7kuqflk4HnjrDph5Hku7flgLzlhajooagucGRm",
+   "listing_page": "https://www.citic-prudential.com.cn/productsonsale/list.html",
+   "filename": "kb/sources/HC-F30-23/cash_value.pdf",
+   "text_file": "kb/sources/HC-F30-23/cash_value.txt",
+   "sha256": "13c3fec27727030d19a2f757c8552e7e5260380dffb4b63fd6ec024316cb067e",
+   "bytes": 8225630,
+   "reason": ""
+  }
+ ],
+ "gaps": [],
+ "items": [
+  {
+   "kind": "保障责任",
+   "status": "已入库",
+   "name": "保险责任",
+   "quote": "保险责任      1.2    在本合同保险期间内，我们将承担以下保险责任：",
+   "section": "1.2",
+   "item_label": "",
+   "page": 2,
+   "page_end": 2,
+   "char_start": 1585,
+   "char_end": 1624,
+   "source_file": "kb/sources/HC-F30-23/clause.txt",
+   "source_url": "https://gwoss.citic-prudential.citic/uploadfiles%2Fproductsonsale%2F20260929%2FSNRFfXc5HP.pdf?5Lit5L+h5L+d6K+a44CM5Z+655+z5oGS5Zu66Iez5bCK54mI44CN5bm06YeR5L+d6ZmpQzDmrL7kuqflk4HmnaHmrL4ucGRm",
+   "figures": [],
+   "reason": "",
+   "item_id": "HC-F30-23-duty-001"
+  },
+  {
+   "kind": "保障责任",
+   "status": "已入库",
+   "name": "生存保险金",
+   "quote": "                 （1） 生存保险金\n\n                    1   一般生存保险金\n\n                    若您选择的交费期间为一次性交清，自本合同第五个保单周年日（见 8 名词\n                    释义）起至保险期间届满，若被保险人在每个保单周年日生存，我们将在该\n                    保单周年日（含满期日）按本合同已交保险费的 2%给付一般生存保险金。\n\n                    若您选择的交费期间为 3 年交，自本合同第六个保单周年日起至保险期间届\n                    满，若被保险人在每个保单周年日生存，我们将在该保单周年日（含满期日）\n                    按本合同已交保险费的 2%给付一般生存保险金。\n\n                    若您选择的交费期间为 5 年交，自本合同第七个保单周年日起至保险期间届\n                    满，若被保险人在每个保单周年日生存，我们将在该保单周年日（含满期日）\n                    按本合同已交保险费的 2%给付一般生存保险金。\n\n                    若您选择的交费期间为 10 年交，自本合同第九个保单周年日起至保险期间\n                    届满，若被保险人在每个保单周年日生存，我们将在该保单周年日（含满期\n                    日）按本合同已交保险费的 2%给付一般生存保险金。\n\n                    2   特别生存保险金\n\n                    若您选择的交费期间为一次性交清或 3 年交，且若被保险人在本合同第五个\n                    保单周年日生存，我们将在本合同第五个保单周年日按本合同当时基本保险\n                    金额的 10%给付特别生存保险金。\n\n                    若您选择的交费期间为 5 年交，且若被保险人在本合同第六个保单周年日生\n                    存，我们将在本合同第六个保单周年日按本合同当时基本保险金额的 10%给\n                    付特别生存保险金。\n\n                    若您选择的交费期间为 10 年交，且若被保险人在本合同第八个保单周年日\n                    生存，我们将在本合同第八个保单周年日按本合同当时基本保险金额的 10%\n                    给付特别生存保险金。\n\n                    若在上述保单周年日同时满足一般生存保险金给付条件，我们将同时给付该\n                    保单周年日的一般生存保险金。",
+   "section": "1.2",
+   "item_label": "（1）",
+   "page": 2,
+   "page_end": 2,
+   "char_start": 1626,
+   "char_end": 2879,
+   "source_file": "kb/sources/HC-F30-23/clause.txt",
+   "source_url": "https://gwoss.citic-prudential.citic/uploadfiles%2Fproductsonsale%2F20260929%2FSNRFfXc5HP.pdf?5Lit5L+h5L+d6K+a44CM5Z+655+z5oGS5Zu66Iez5bCK54mI44CN5bm06YeR5L+d6ZmpQzDmrL7kuqflk4HmnaHmrL4ucGRm",
+   "figures": [
+    {
+     "raw": "2%",
+     "value": 2.0,
+     "unit": "%",
+     "quote_index": 213
+    },
+    {
+     "raw": "2%",
+     "value": 2.0,
+     "unit": "%",
+     "quote_index": 369
+    },
+    {
+     "raw": "2%",
+     "value": 2.0,
+     "unit": "%",
+     "quote_index": 525
+    },
+    {
+     "raw": "2%",
+     "value": 2.0,
+     "unit": "%",
+     "quote_index": 682
+    },
+    {
+     "raw": "10%",
+     "value": 10.0,
+     "unit": "%",
+     "quote_index": 863
+    },
+    {
+     "raw": "10%",
+     "value": 10.0,
+     "unit": "%",
+     "quote_index": 985
+    },
+    {
+     "raw": "10%",
+     "value": 10.0,
+     "unit": "%",
+     "quote_index": 1129
+    }
+   ],
+   "reason": "",
+   "item_id": "HC-F30-23-duty-002"
+  },
+  {
+   "kind": "保障责任",
+   "status": "已入库",
+   "name": "身故保险金",
+   "quote": "                 （2） 身故保险金\n\n                    若被保险人在本合同保险期间内身故，我们将按下列两项的较大者给付身故\n                    保险金，本合同效力终止：\n\f                     1   被保险人身故时本合同基本保险金额对应的已交保险费；\n\n                     2   被保险人身故时本合同基本保险金额对应的现金价值（见第 6.1 条）。",
+   "section": "1.2",
+   "item_label": "（2）",
+   "page": 2,
+   "page_end": 3,
+   "char_start": 2881,
+   "char_end": 3108,
+   "source_file": "kb/sources/HC-F30-23/clause.txt",
+   "source_url": "https://gwoss.citic-prudential.citic/uploadfiles%2Fproductsonsale%2F20260929%2FSNRFfXc5HP.pdf?5Lit5L+h5L+d6K+a44CM5Z+655+z5oGS5Zu66Iez5bCK54mI44CN5bm06YeR5L+d6ZmpQzDmrL7kuqflk4HmnaHmrL4ucGRm",
+   "figures": [],
+   "reason": "",
+   "item_id": "HC-F30-23-duty-003"
+  },
+  {
+   "kind": "保障责任",
+   "status": "已入库",
+   "name": "满期保险金",
+   "quote": "                 （3） 满期保险金\n\n                    若被保险人在本合同满期日生存，我们将按本合同满期时已交保险费给付满\n                    期保险金，本合同效力终止。\n\n                    本合同已交保险费按下列公式计算：\n\n                    已交保险费=本合同当时基本保险金额对应的年度应交保险费×已交费年期\n                    数",
+   "section": "1.2",
+   "item_label": "（3）",
+   "page": 3,
+   "page_end": 3,
+   "char_start": 3110,
+   "char_end": 3340,
+   "source_file": "kb/sources/HC-F30-23/clause.txt",
+   "source_url": "https://gwoss.citic-prudential.citic/uploadfiles%2Fproductsonsale%2F20260929%2FSNRFfXc5HP.pdf?5Lit5L+h5L+d6K+a44CM5Z+655+z5oGS5Zu66Iez5bCK54mI44CN5bm06YeR5L+d6ZmpQzDmrL7kuqflk4HmnaHmrL4ucGRm",
+   "figures": [],
+   "reason": "",
+   "item_id": "HC-F30-23-duty-004"
+  },
+  {
+   "kind": "给付比例",
+   "status": "已入库",
+   "name": "生存保险金",
+   "quote": "                 （1） 生存保险金\n\n                    1   一般生存保险金\n\n                    若您选择的交费期间为一次性交清，自本合同第五个保单周年日（见 8 名词\n                    释义）起至保险期间届满，若被保险人在每个保单周年日生存，我们将在该\n                    保单周年日（含满期日）按本合同已交保险费的 2%给付一般生存保险金。\n\n                    若您选择的交费期间为 3 年交，自本合同第六个保单周年日起至保险期间届\n                    满，若被保险人在每个保单周年日生存，我们将在该保单周年日（含满期日）\n                    按本合同已交保险费的 2%给付一般生存保险金。\n\n                    若您选择的交费期间为 5 年交，自本合同第七个保单周年日起至保险期间届\n                    满，若被保险人在每个保单周年日生存，我们将在该保单周年日（含满期日）\n                    按本合同已交保险费的 2%给付一般生存保险金。\n\n                    若您选择的交费期间为 10 年交，自本合同第九个保单周年日起至保险期间\n                    届满，若被保险人在每个保单周年日生存，我们将在该保单周年日（含满期\n                    日）按本合同已交保险费的 2%给付一般生存保险金。\n\n                    2   特别生存保险金\n\n                    若您选择的交费期间为一次性交清或 3 年交，且若被保险人在本合同第五个\n                    保单周年日生存，我们将在本合同第五个保单周年日按本合同当时基本保险\n                    金额的 10%给付特别生存保险金。\n\n                    若您选择的交费期间为 5 年交，且若被保险人在本合同第六个保单周年日生\n                    存，我们将在本合同第六个保单周年日按本合同当时基本保险金额的 10%给\n                    付特别生存保险金。\n\n                    若您选择的交费期间为 10 年交，且若被保险人在本合同第八个保单周年日\n                    生存，我们将在本合同第八个保单周年日按本合同当时基本保险金额的 10%\n                    给付特别生存保险金。\n\n                    若在上述保单周年日同时满足一般生存保险金给付条件，我们将同时给付该\n                    保单周年日的一般生存保险金。",
+   "section": "1.2",
+   "item_label": "（1）",
+   "page": 2,
+   "page_end": 2,
+   "char_start": 1626,
+   "char_end": 2879,
+   "source_file": "kb/sources/HC-F30-23/clause.txt",
+   "source_url": "https://gwoss.citic-prudential.citic/uploadfiles%2Fproductsonsale%2F20260929%2FSNRFfXc5HP.pdf?5Lit5L+h5L+d6K+a44CM5Z+655+z5oGS5Zu66Iez5bCK54mI44CN5bm06YeR5L+d6ZmpQzDmrL7kuqflk4HmnaHmrL4ucGRm",
+   "figures": [
+    {
+     "raw": "2%",
+     "value": 2.0,
+     "unit": "%",
+     "quote_index": 213
+    },
+    {
+     "raw": "2%",
+     "value": 2.0,
+     "unit": "%",
+     "quote_index": 369
+    },
+    {
+     "raw": "2%",
+     "value": 2.0,
+     "unit": "%",
+     "quote_index": 525
+    },
+    {
+     "raw": "2%",
+     "value": 2.0,
+     "unit": "%",
+     "quote_index": 682
+    },
+    {
+     "raw": "10%",
+     "value": 10.0,
+     "unit": "%",
+     "quote_index": 863
+    },
+    {
+     "raw": "10%",
+     "value": 10.0,
+     "unit": "%",
+     "quote_index": 985
+    },
+    {
+     "raw": "10%",
+     "value": 10.0,
+     "unit": "%",
+     "quote_index": 1129
+    }
+   ],
+   "reason": "",
+   "item_id": "HC-F30-23-ratio-001"
+  },
+  {
+   "kind": "责任免除",
+   "status": "已入库",
+   "name": "责任免除",
+   "quote": "责任免除       2.1   因下列情形之一导致被保险人身故的，我们不承担给付身故保险金的责任：",
+   "section": "2.1",
+   "item_label": "",
+   "page": 3,
+   "page_end": 3,
+   "char_start": 3577,
+   "char_end": 3627,
+   "source_file": "kb/sources/HC-F30-23/clause.txt",
+   "source_url": "https://gwoss.citic-prudential.citic/uploadfiles%2Fproductsonsale%2F20260929%2FSNRFfXc5HP.pdf?5Lit5L+h5L+d6K+a44CM5Z+655+z5oGS5Zu66Iez5bCK54mI44CN5bm06YeR5L+d6ZmpQzDmrL7kuqflk4HmnaHmrL4ucGRm",
+   "figures": [],
+   "reason": "",
+   "item_id": "HC-F30-23-excl-001"
+  },
+  {
+   "kind": "责任免除",
+   "status": "已入库",
+   "name": "投保人对被保险人的故意杀害、故意伤害；",
+   "quote": "                 （1） 投保人对被保险人的故意杀害、故意伤害；",
+   "section": "2.1",
+   "item_label": "（1）",
+   "page": 3,
+   "page_end": 3,
+   "char_start": 3629,
+   "char_end": 3669,
+   "source_file": "kb/sources/HC-F30-23/clause.txt",
+   "source_url": "https://gwoss.citic-prudential.citic/uploadfiles%2Fproductsonsale%2F20260929%2FSNRFfXc5HP.pdf?5Lit5L+h5L+d6K+a44CM5Z+655+z5oGS5Zu66Iez5bCK54mI44CN5bm06YeR5L+d6ZmpQzDmrL7kuqflk4HmnaHmrL4ucGRm",
+   "figures": [],
+   "reason": "",
+   "item_id": "HC-F30-23-excl-002"
+  },
+  {
+   "kind": "责任免除",
+   "status": "已入库",
+   "name": "被保险人故意犯罪或者抗拒依法采取的刑事强制措施；",
+   "quote": "                 （2） 被保险人故意犯罪或者抗拒依法采取的刑事强制措施；",
+   "section": "2.1",
+   "item_label": "（2）",
+   "page": 3,
+   "page_end": 3,
+   "char_start": 3671,
+   "char_end": 3716,
+   "source_file": "kb/sources/HC-F30-23/clause.txt",
+   "source_url": "https://gwoss.citic-prudential.citic/uploadfiles%2Fproductsonsale%2F20260929%2FSNRFfXc5HP.pdf?5Lit5L+h5L+d6K+a44CM5Z+655+z5oGS5Zu66Iez5bCK54mI44CN5bm06YeR5L+d6ZmpQzDmrL7kuqflk4HmnaHmrL4ucGRm",
+   "figures": [],
+   "reason": "",
+   "item_id": "HC-F30-23-excl-003"
+  },
+  {
+   "kind": "责任免除",
+   "status": "已入库",
+   "name": "被保险人自本合同成立或者本合同效力恢复之日起 2 年内自杀，但被保险人",
+   "quote": "                 （3） 被保险人自本合同成立或者本合同效力恢复之日起 2 年内自杀，但被保险人\n                    自杀时为无民事行为能力人的除外。",
+   "section": "2.1",
+   "item_label": "（3）",
+   "page": 3,
+   "page_end": 3,
+   "char_start": 3718,
+   "char_end": 3811,
+   "source_file": "kb/sources/HC-F30-23/clause.txt",
+   "source_url": "https://gwoss.citic-prudential.citic/uploadfiles%2Fproductsonsale%2F20260929%2FSNRFfXc5HP.pdf?5Lit5L+h5L+d6K+a44CM5Z+655+z5oGS5Zu66Iez5bCK54mI44CN5bm06YeR5L+d6ZmpQzDmrL7kuqflk4HmnaHmrL4ucGRm",
+   "figures": [],
+   "reason": "",
+   "item_id": "HC-F30-23-excl-004"
+  },
+  {
+   "kind": "责任免除",
+   "status": "已入库",
+   "name": "第（1）项情形导致被保险人身故的，本合同终止，我们向被保险人的继承",
+   "quote": "                 发生上述第（1）项情形导致被保险人身故的，本合同终止，我们向被保险人的继承\n                 人（除投保人本人外）退还本合同的现金价值；发生上述其他情形导致被保险人身\n                 故的，本合同终止，我们向您退还本合同的现金价值。",
+   "section": "2.1",
+   "item_label": "发生上述",
+   "page": 3,
+   "page_end": 3,
+   "char_start": 3813,
+   "char_end": 3963,
+   "source_file": "kb/sources/HC-F30-23/clause.txt",
+   "source_url": "https://gwoss.citic-prudential.citic/uploadfiles%2Fproductsonsale%2F20260929%2FSNRFfXc5HP.pdf?5Lit5L+h5L+d6K+a44CM5Z+655+z5oGS5Zu66Iez5bCK54mI44CN5bm06YeR5L+d6ZmpQzDmrL7kuqflk4HmnaHmrL4ucGRm",
+   "figures": [],
+   "reason": "",
+   "item_id": "HC-F30-23-excl-005"
+  },
+  {
+   "kind": "年金领取",
+   "status": "已入库",
+   "name": "保单周年日",
+   "quote": "                    若您选择的交费期间为一次性交清，自本合同第五个保单周年日（见 8 名词\n                    释义）起至保险期间届满，若被保险人在每个保单周年日生存，我们将在该\n                    保单周年日（含满期日）按本合同已交保险费的 2%给付一般生存保险金。",
+   "section": "",
+   "item_label": "",
+   "page": 2,
+   "page_end": 2,
+   "char_start": 1687,
+   "char_end": 1851,
+   "source_file": "kb/sources/HC-F30-23/clause.txt",
+   "source_url": "https://gwoss.citic-prudential.citic/uploadfiles%2Fproductsonsale%2F20260929%2FSNRFfXc5HP.pdf?5Lit5L+h5L+d6K+a44CM5Z+655+z5oGS5Zu66Iez5bCK54mI44CN5bm06YeR5L+d6ZmpQzDmrL7kuqflk4HmnaHmrL4ucGRm",
+   "figures": [
+    {
+     "raw": "2%",
+     "value": 2.0,
+     "unit": "%",
+     "quote_index": 152
+    }
+   ],
+   "reason": "",
+   "item_id": "HC-F30-23-ann-001"
+  },
+  {
+   "kind": "年金领取",
+   "status": "已入库",
+   "name": "保单周年日",
+   "quote": "                    若您选择的交费期间为 3 年交，自本合同第六个保单周年日起至保险期间届\n                    满，若被保险人在每个保单周年日生存，我们将在该保单周年日（含满期日）\n                    按本合同已交保险费的 2%给付一般生存保险金。",
+   "section": "",
+   "item_label": "",
+   "page": 2,
+   "page_end": 2,
+   "char_start": 1853,
+   "char_end": 2007,
+   "source_file": "kb/sources/HC-F30-23/clause.txt",
+   "source_url": "https://gwoss.citic-prudential.citic/uploadfiles%2Fproductsonsale%2F20260929%2FSNRFfXc5HP.pdf?5Lit5L+h5L+d6K+a44CM5Z+655+z5oGS5Zu66Iez5bCK54mI44CN5bm06YeR5L+d6ZmpQzDmrL7kuqflk4HmnaHmrL4ucGRm",
+   "figures": [
+    {
+     "raw": "2%",
+     "value": 2.0,
+     "unit": "%",
+     "quote_index": 142
+    }
+   ],
+   "reason": "",
+   "item_id": "HC-F30-23-ann-002"
+  },
+  {
+   "kind": "年金领取",
+   "status": "已入库",
+   "name": "保单周年日",
+   "quote": "                    若您选择的交费期间为 5 年交，自本合同第七个保单周年日起至保险期间届\n                    满，若被保险人在每个保单周年日生存，我们将在该保单周年日（含满期日）\n                    按本合同已交保险费的 2%给付一般生存保险金。",
+   "section": "",
+   "item_label": "",
+   "page": 2,
+   "page_end": 2,
+   "char_start": 2009,
+   "char_end": 2163,
+   "source_file": "kb/sources/HC-F30-23/clause.txt",
+   "source_url": "https://gwoss.citic-prudential.citic/uploadfiles%2Fproductsonsale%2F20260929%2FSNRFfXc5HP.pdf?5Lit5L+h5L+d6K+a44CM5Z+655+z5oGS5Zu66Iez5bCK54mI44CN5bm06YeR5L+d6ZmpQzDmrL7kuqflk4HmnaHmrL4ucGRm",
+   "figures": [
+    {
+     "raw": "2%",
+     "value": 2.0,
+     "unit": "%",
+     "quote_index": 142
+    }
+   ],
+   "reason": "",
+   "item_id": "HC-F30-23-ann-003"
+  },
+  {
+   "kind": "年金领取",
+   "status": "已入库",
+   "name": "保单周年日",
+   "quote": "                    若您选择的交费期间为 10 年交，自本合同第九个保单周年日起至保险期间\n                    届满，若被保险人在每个保单周年日生存，我们将在该保单周年日（含满期\n                    日）按本合同已交保险费的 2%给付一般生存保险金。",
+   "section": "",
+   "item_label": "",
+   "page": 2,
+   "page_end": 2,
+   "char_start": 2165,
+   "char_end": 2320,
+   "source_file": "kb/sources/HC-F30-23/clause.txt",
+   "source_url": "https://gwoss.citic-prudential.citic/uploadfiles%2Fproductsonsale%2F20260929%2FSNRFfXc5HP.pdf?5Lit5L+h5L+d6K+a44CM5Z+655+z5oGS5Zu66Iez5bCK54mI44CN5bm06YeR5L+d6ZmpQzDmrL7kuqflk4HmnaHmrL4ucGRm",
+   "figures": [
+    {
+     "raw": "2%",
+     "value": 2.0,
+     "unit": "%",
+     "quote_index": 143
+    }
+   ],
+   "reason": "",
+   "item_id": "HC-F30-23-ann-004"
+  },
+  {
+   "kind": "年金领取",
+   "status": "已入库",
+   "name": "保单周年日",
+   "quote": "                    若您选择的交费期间为一次性交清或 3 年交，且若被保险人在本合同第五个\n                    保单周年日生存，我们将在本合同第五个保单周年日按本合同当时基本保险\n                    金额的 10%给付特别生存保险金。",
+   "section": "",
+   "item_label": "",
+   "page": 2,
+   "page_end": 2,
+   "char_start": 2355,
+   "char_end": 2502,
+   "source_file": "kb/sources/HC-F30-23/clause.txt",
+   "source_url": "https://gwoss.citic-prudential.citic/uploadfiles%2Fproductsonsale%2F20260929%2FSNRFfXc5HP.pdf?5Lit5L+h5L+d6K+a44CM5Z+655+z5oGS5Zu66Iez5bCK54mI44CN5bm06YeR5L+d6ZmpQzDmrL7kuqflk4HmnaHmrL4ucGRm",
+   "figures": [
+    {
+     "raw": "10%",
+     "value": 10.0,
+     "unit": "%",
+     "quote_index": 134
+    }
+   ],
+   "reason": "",
+   "item_id": "HC-F30-23-ann-005"
+  },
+  {
+   "kind": "年金领取",
+   "status": "已入库",
+   "name": "保单周年日",
+   "quote": "                    若您选择的交费期间为 5 年交，且若被保险人在本合同第六个保单周年日生\n                    存，我们将在本合同第六个保单周年日按本合同当时基本保险金额的 10%给\n                    付特别生存保险金。",
+   "section": "",
+   "item_label": "",
+   "page": 2,
+   "page_end": 2,
+   "char_start": 2504,
+   "char_end": 2645,
+   "source_file": "kb/sources/HC-F30-23/clause.txt",
+   "source_url": "https://gwoss.citic-prudential.citic/uploadfiles%2Fproductsonsale%2F20260929%2FSNRFfXc5HP.pdf?5Lit5L+h5L+d6K+a44CM5Z+655+z5oGS5Zu66Iez5bCK54mI44CN5bm06YeR5L+d6ZmpQzDmrL7kuqflk4HmnaHmrL4ucGRm",
+   "figures": [
+    {
+     "raw": "10%",
+     "value": 10.0,
+     "unit": "%",
+     "quote_index": 107
+    }
+   ],
+   "reason": "",
+   "item_id": "HC-F30-23-ann-006"
+  },
+  {
+   "kind": "年金领取",
+   "status": "已入库",
+   "name": "保单周年日",
+   "quote": "                    若您选择的交费期间为 10 年交，且若被保险人在本合同第八个保单周年日\n                    生存，我们将在本合同第八个保单周年日按本合同当时基本保险金额的 10%\n                    给付特别生存保险金。",
+   "section": "",
+   "item_label": "",
+   "page": 2,
+   "page_end": 2,
+   "char_start": 2647,
+   "char_end": 2789,
+   "source_file": "kb/sources/HC-F30-23/clause.txt",
+   "source_url": "https://gwoss.citic-prudential.citic/uploadfiles%2Fproductsonsale%2F20260929%2FSNRFfXc5HP.pdf?5Lit5L+h5L+d6K+a44CM5Z+655+z5oGS5Zu66Iez5bCK54mI44CN5bm06YeR5L+d6ZmpQzDmrL7kuqflk4HmnaHmrL4ucGRm",
+   "figures": [
+    {
+     "raw": "10%",
+     "value": 10.0,
+     "unit": "%",
+     "quote_index": 108
+    }
+   ],
+   "reason": "",
+   "item_id": "HC-F30-23-ann-007"
+  }
+ ]
+}
