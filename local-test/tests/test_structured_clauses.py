@@ -16,7 +16,8 @@ BATCH = ["HC-F30-01", "HC-F30-02", "HC-F30-03", "HC-F30-04", "HC-F30-05",
          "HC-F30-06", "HC-F30-07", "HC-F30-08", "HC-F30-09", "HC-F30-10",
          "HC-F30-11", "HC-F30-12", "HC-F30-13", "HC-F30-14", "HC-F30-15",
          "HC-F30-16", "HC-F30-17", "HC-F30-18", "HC-F30-19", "HC-F30-20",
-         "HC-F30-21", "HC-F30-22", "HC-F30-23", "HC-F30-24"]
+         "HC-F30-21", "HC-F30-22", "HC-F30-23", "HC-F30-24", "HC-F30-25",
+         "HC-F30-26", "HC-F30-27", "HC-F30-28", "HC-F30-29", "HC-F30-30"]
 
 
 def load(pid):
@@ -127,6 +128,23 @@ class StructuredClauses(unittest.TestCase):
         step = next(it for it in twenty_four["items"] if it["name"] == "有效保险金额")
         self.assertEqual([fig["raw"] for fig in step["figures"]], ["1.75%", "1.75%"])
         self.assertIn("（1+1.75%）", step["quote"])
+        for pid in ("HC-F30-25", "HC-F30-26", "HC-F30-27", "HC-F30-28", "HC-F30-29", "HC-F30-30"):
+            kinds = {f["kind"]: f for f in load(pid)["files"]}
+            self.assertEqual(kinds["保险条款"]["status"], STATUS_IN, pid)
+            self.assertTrue(kinds["保险条款"]["url"].startswith("https://cmsweb.aegonthtf.com/"), pid)
+            self.assertEqual(kinds["费率表"]["status"], STATUS_GAP, pid)
+            self.assertEqual(kinds["现金价值表"]["status"], STATUS_GAP, pid)
+            self.assertEqual(kinds["费率表"]["url"], "", pid)
+        twenty_six = load("HC-F30-26")
+        ann = [it for it in twenty_six["items"] if it["kind"] == "年金领取" and it["status"] == STATUS_IN]
+        self.assertTrue(any("起始领取年龄" == it["name"] and "五十五周岁" in it["quote"] for it in ann))
+        self.assertTrue(any("0.085" in it["quote"] and "月领方式" == it["name"] for it in ann))
+        self.assertFalse(any(fig["raw"] == "55 周岁" for it in ann for fig in it["figures"]))
+        thirty = load("HC-F30-30")
+        self.assertTrue(any(it["kind"] == "年金领取" and it["figures"] and it["figures"][0]["raw"] == "5.21%" for it in thirty["items"]))
+        twenty_nine = load("HC-F30-29")
+        self.assertTrue(any(it["kind"] == "给付比例" and it["status"] == STATUS_GAP for it in twenty_nine["items"]))
+        self.assertFalse(any("100%" in it["quote"] for it in twenty_nine["items"] if it["kind"] == "给付比例"))
 
     def test_database_matches_json(self):
         conn = sqlite3.connect(ROOT / "kb" / "structured" / "items.db")

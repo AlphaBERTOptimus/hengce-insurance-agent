@@ -1187,7 +1187,8 @@ h1{{font-family:"Songti SC","SimSun",serif}}
                          "exclusion_note": "" if g["责任免除"] else MISSING_NOTE,
                          "ratio_note": "" if g["给付比例"] else MISSING_NOTE,
                          "benefit": benmod.summary(BENEFIT, pid),
-                         "benefit_note": "" if pid in BENEFIT else BENEFIT_SUPPLEMENT})
+                         "benefit_note": "" if pid in BENEFIT else BENEFIT_SUPPLEMENT,
+                         "clause": summod.load_clause(ROOT, pid)})
         event(self.visitor(), u["id"], "feature", "专业版产品对比", " | ".join(c["product"]["name"][:20] for c in cols))
         conds = {(c["benefit"]["condition"]["age"], c["benefit"]["condition"]["gender"], c["benefit"]["condition"]["pay_years"])
                  for c in cols if c["benefit"]}

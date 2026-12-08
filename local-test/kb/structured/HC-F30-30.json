@@ -1,0 +1,292 @@
+{
+ "product_id": "HC-F30-30",
+ "product_name": "同方全球「臻满e」2026互联网年金保险",
+ "insurer": "同方全球人寿保险有限公司",
+ "category": "年金",
+ "filing_no": "同方全球人寿〔2026〕年金保险004号",
+ "batch": 1,
+ "source_text": {
+  "doc_kind": "保险条款",
+  "filename": "kb/sources/HC-F30-30/clause.pdf",
+  "text_file": "kb/sources/HC-F30-30/clause.txt",
+  "url": "https://cmsweb.aegonthtf.com/upload/jfimg/2026-28/d0c0b664fe064d258fd1a6ca79393f00.pdf",
+  "listing_page": "https://www.aegonthtf.com/gkxxpl/zxxx/hlwbx/",
+  "sha256": "57d8e5aef32b771f4628e227d2569c2174460d9d58247cdaf2c31dbd31d2b814",
+  "text_sha256": "7f1862c7c6c61b845050e2eaa34258517b69c45d75458a7af8f4d5e50ca035af",
+  "pages": 14
+ },
+ "files": [
+  {
+   "kind": "保险条款",
+   "status": "已入库",
+   "url": "https://cmsweb.aegonthtf.com/upload/jfimg/2026-28/d0c0b664fe064d258fd1a6ca79393f00.pdf",
+   "listing_page": "https://www.aegonthtf.com/gkxxpl/zxxx/hlwbx/",
+   "filename": "kb/sources/HC-F30-30/clause.pdf",
+   "text_file": "kb/sources/HC-F30-30/clause.txt",
+   "sha256": "57d8e5aef32b771f4628e227d2569c2174460d9d58247cdaf2c31dbd31d2b814",
+   "bytes": 397783,
+   "reason": ""
+  },
+  {
+   "kind": "费率表",
+   "status": "数据补充中",
+   "url": "",
+   "listing_page": "https://www.aegonthtf.com/gkxxpl/zxxx/hlwbx/",
+   "filename": "",
+   "text_file": "",
+   "sha256": "",
+   "bytes": 0,
+   "reason": "同方全球公开信息披露「互联网保险」栏目该产品只挂条款 PDF，没有费率表。个人养老金和新型产品栏目也没有。未编造链接。"
+  },
+  {
+   "kind": "现金价值表",
+   "status": "数据补充中",
+   "url": "",
+   "listing_page": "https://www.aegonthtf.com/gkxxpl/zxxx/hlwbx/",
+   "filename": "",
+   "text_file": "",
+   "sha256": "",
+   "bytes": 0,
+   "reason": "同方全球公开信息披露「互联网保险」栏目该产品只挂条款 PDF，没有现金价值表。个人养老金和新型产品栏目也没有。未编造链接。"
+  }
+ ],
+ "gaps": [
+  {
+   "kind": "费率表",
+   "status": "数据补充中",
+   "reason": "同方全球公开信息披露「互联网保险」栏目该产品只挂条款 PDF，没有费率表。个人养老金和新型产品栏目也没有。未编造链接。"
+  },
+  {
+   "kind": "现金价值表",
+   "status": "数据补充中",
+   "reason": "同方全球公开信息披露「互联网保险」栏目该产品只挂条款 PDF，没有现金价值表。个人养老金和新型产品栏目也没有。未编造链接。"
+  }
+ ],
+ "items": [
+  {
+   "kind": "保障责任",
+   "status": "已入库",
+   "name": "保险责任",
+   "quote": "2.4   保险责任\n\n               在本合同有效期内，我们承担的保险责任包括：生存年金、满期保险金和身故保险\n               金。",
+   "section": "2.4",
+   "item_label": "2.4",
+   "page": 4,
+   "page_end": 4,
+   "char_start": 5640,
+   "char_end": 5721,
+   "source_file": "kb/sources/HC-F30-30/clause.txt",
+   "source_url": "https://cmsweb.aegonthtf.com/upload/jfimg/2026-28/d0c0b664fe064d258fd1a6ca79393f00.pdf",
+   "figures": [],
+   "reason": "",
+   "item_id": "HC-F30-30-duty-001"
+  },
+  {
+   "kind": "保障责任",
+   "status": "已入库",
+   "name": "生存年金",
+   "quote": "      2.4.1   生存年金\n\n               自本合同第五个保单周年日起，若被保险人于每个保单周年日（不含保险期间届满\n               时的保单周年日）的零时生存，我们每年将按领取时本合同累计已交纳的保险费的\n               5.21%给付生存年金。",
+   "section": "2.4.1",
+   "item_label": "2.4.1",
+   "page": 4,
+   "page_end": 4,
+   "char_start": 5723,
+   "char_end": 5874,
+   "source_file": "kb/sources/HC-F30-30/clause.txt",
+   "source_url": "https://cmsweb.aegonthtf.com/upload/jfimg/2026-28/d0c0b664fe064d258fd1a6ca79393f00.pdf",
+   "figures": [
+    {
+     "raw": "5.21%",
+     "value": 5.21,
+     "unit": "%",
+     "quote_index": 139
+    }
+   ],
+   "reason": "",
+   "item_id": "HC-F30-30-duty-002"
+  },
+  {
+   "kind": "保障责任",
+   "status": "已入库",
+   "name": "满期保险金",
+   "quote": "      2.4.2   满期保险金\n\n               若被保险人在本合同保险期间届满时生存，我们将按领取时本合同对应的基本保险\n               金额给付满期保险金，本合同效力终止。",
+   "section": "2.4.2",
+   "item_label": "2.4.2",
+   "page": 4,
+   "page_end": 4,
+   "char_start": 5876,
+   "char_end": 5982,
+   "source_file": "kb/sources/HC-F30-30/clause.txt",
+   "source_url": "https://cmsweb.aegonthtf.com/upload/jfimg/2026-28/d0c0b664fe064d258fd1a6ca79393f00.pdf",
+   "figures": [],
+   "reason": "",
+   "item_id": "HC-F30-30-duty-003"
+  },
+  {
+   "kind": "保障责任",
+   "status": "已入库",
+   "name": "身故保险金",
+   "quote": "      2.4.3   身故保险金\n\n               若被保险人身故，我们将按被保险人身故时以下两项金额的较高者向身故保险金受\n               益人给付身故保险金，本合同效力终止：\n\n               1. 本合同累计已交纳的保险费；\n\n               2. 本合同的现金价值（见释义）。\n\n               若我们已按本合同的约定给付身故保险金，我们不再承担给付生存年金和满期保险\n               金的责任。",
+   "section": "2.4.3",
+   "item_label": "2.4.3",
+   "page": 4,
+   "page_end": 4,
+   "char_start": 5984,
+   "char_end": 6231,
+   "source_file": "kb/sources/HC-F30-30/clause.txt",
+   "source_url": "https://cmsweb.aegonthtf.com/upload/jfimg/2026-28/d0c0b664fe064d258fd1a6ca79393f00.pdf",
+   "figures": [],
+   "reason": "",
+   "item_id": "HC-F30-30-duty-004"
+  },
+  {
+   "kind": "给付比例",
+   "status": "已入库",
+   "name": "生存年金",
+   "quote": "      2.4.1   生存年金\n\n               自本合同第五个保单周年日起，若被保险人于每个保单周年日（不含保险期间届满\n               时的保单周年日）的零时生存，我们每年将按领取时本合同累计已交纳的保险费的\n               5.21%给付生存年金。",
+   "section": "2.4.1",
+   "item_label": "2.4.1",
+   "page": 4,
+   "page_end": 4,
+   "char_start": 5723,
+   "char_end": 5874,
+   "source_file": "kb/sources/HC-F30-30/clause.txt",
+   "source_url": "https://cmsweb.aegonthtf.com/upload/jfimg/2026-28/d0c0b664fe064d258fd1a6ca79393f00.pdf",
+   "figures": [
+    {
+     "raw": "5.21%",
+     "value": 5.21,
+     "unit": "%",
+     "quote_index": 139
+    }
+   ],
+   "reason": "",
+   "item_id": "HC-F30-30-ratio-001"
+  },
+  {
+   "kind": "责任免除",
+   "status": "已入库",
+   "name": "责任免除",
+   "quote": "2.5   责任免除\n\n               在本合同有效期内，因下列情形之一导致被保险人身故，我们不承担给付身故保险\n               金的责任：",
+   "section": "2.5",
+   "item_label": "2.5",
+   "page": 4,
+   "page_end": 4,
+   "char_start": 6233,
+   "char_end": 6317,
+   "source_file": "kb/sources/HC-F30-30/clause.txt",
+   "source_url": "https://cmsweb.aegonthtf.com/upload/jfimg/2026-28/d0c0b664fe064d258fd1a6ca79393f00.pdf",
+   "figures": [],
+   "reason": "",
+   "item_id": "HC-F30-30-excl-001"
+  },
+  {
+   "kind": "责任免除",
+   "status": "已入库",
+   "name": "您对被保险人的故意杀害、故意伤害；",
+   "quote": "               1. 您对被保险人的故意杀害、故意伤害；",
+   "section": "2.5",
+   "item_label": "1.",
+   "page": 4,
+   "page_end": 4,
+   "char_start": 6319,
+   "char_end": 6354,
+   "source_file": "kb/sources/HC-F30-30/clause.txt",
+   "source_url": "https://cmsweb.aegonthtf.com/upload/jfimg/2026-28/d0c0b664fe064d258fd1a6ca79393f00.pdf",
+   "figures": [],
+   "reason": "",
+   "item_id": "HC-F30-30-excl-002"
+  },
+  {
+   "kind": "责任免除",
+   "status": "已入库",
+   "name": "被保险人故意犯罪或抗拒依法采取的刑事强制措施；",
+   "quote": "               2. 被保险人故意犯罪或抗拒依法采取的刑事强制措施；",
+   "section": "2.5",
+   "item_label": "2.",
+   "page": 4,
+   "page_end": 4,
+   "char_start": 6356,
+   "char_end": 6397,
+   "source_file": "kb/sources/HC-F30-30/clause.txt",
+   "source_url": "https://cmsweb.aegonthtf.com/upload/jfimg/2026-28/d0c0b664fe064d258fd1a6ca79393f00.pdf",
+   "figures": [],
+   "reason": "",
+   "item_id": "HC-F30-30-excl-003"
+  },
+  {
+   "kind": "责任免除",
+   "status": "已入库",
+   "name": "被保险人自本合同成立或者本合同效力恢复之日起两年内自杀，但被保险人自",
+   "quote": "               3. 被保险人自本合同成立或者本合同效力恢复之日起两年内自杀，但被保险人自\n                  杀时为无民事行为能力人的除外。",
+   "section": "2.5",
+   "item_label": "3.",
+   "page": 4,
+   "page_end": 4,
+   "char_start": 6399,
+   "char_end": 6485,
+   "source_file": "kb/sources/HC-F30-30/clause.txt",
+   "source_url": "https://cmsweb.aegonthtf.com/upload/jfimg/2026-28/d0c0b664fe064d258fd1a6ca79393f00.pdf",
+   "figures": [],
+   "reason": "",
+   "item_id": "HC-F30-30-excl-004"
+  },
+  {
+   "kind": "责任免除",
+   "status": "已入库",
+   "name": "第 1 项情形导致被保险人身故的，本合同效力终止，我们向被保险人的继",
+   "quote": "\f               发生上述第 1 项情形导致被保险人身故的，本合同效力终止，我们向被保险人的继\n               承人退还本合同的现金价值，但法律另有规定的除外。",
+   "section": "2.5",
+   "item_label": "发生上述",
+   "page": 4,
+   "page_end": 5,
+   "char_start": 6486,
+   "char_end": 6580,
+   "source_file": "kb/sources/HC-F30-30/clause.txt",
+   "source_url": "https://cmsweb.aegonthtf.com/upload/jfimg/2026-28/d0c0b664fe064d258fd1a6ca79393f00.pdf",
+   "figures": [],
+   "reason": "",
+   "item_id": "HC-F30-30-excl-005"
+  },
+  {
+   "kind": "责任免除",
+   "status": "已入库",
+   "name": "其他情形导致被保险人身故的，本合同效力终止，我们向您退还本合同的",
+   "quote": "               发生上述其他情形导致被保险人身故的，本合同效力终止，我们向您退还本合同的\n               现金价值。",
+   "section": "2.5",
+   "item_label": "发生上述",
+   "page": 5,
+   "page_end": 5,
+   "char_start": 6582,
+   "char_end": 6654,
+   "source_file": "kb/sources/HC-F30-30/clause.txt",
+   "source_url": "https://cmsweb.aegonthtf.com/upload/jfimg/2026-28/d0c0b664fe064d258fd1a6ca79393f00.pdf",
+   "figures": [],
+   "reason": "",
+   "item_id": "HC-F30-30-excl-006"
+  },
+  {
+   "kind": "年金领取",
+   "status": "已入库",
+   "name": "生存年金",
+   "quote": "               自本合同第五个保单周年日起，若被保险人于每个保单周年日（不含保险期间届满\n               时的保单周年日）的零时生存，我们每年将按领取时本合同累计已交纳的保险费的\n               5.21%给付生存年金。",
+   "section": "",
+   "item_label": "",
+   "page": 4,
+   "page_end": 4,
+   "char_start": 5743,
+   "char_end": 5874,
+   "source_file": "kb/sources/HC-F30-30/clause.txt",
+   "source_url": "https://cmsweb.aegonthtf.com/upload/jfimg/2026-28/d0c0b664fe064d258fd1a6ca79393f00.pdf",
+   "figures": [
+    {
+     "raw": "5.21%",
+     "value": 5.21,
+     "unit": "%",
+     "quote_index": 119
+    }
+   ],
+   "reason": "",
+   "item_id": "HC-F30-30-ann-001"
+  }
+ ]
+}

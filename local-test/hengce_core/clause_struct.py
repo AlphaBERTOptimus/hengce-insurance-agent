@@ -49,7 +49,7 @@ FIGURE_RE = re.compile(
 )
 SCHEDULE_LINE_RE = re.compile(r"给付比例")
 LABEL_RE = re.compile(
-    r"^[ \t\f]*(\d{1,2}(?:\.\d+){1,2}|\d{1,2}[、.．](?!\d)|[（(]\d{1,2}[）)]|[（(][一二三四五六七八九十]+[）)]|发生上述)"
+    r"^[ \t\f]*(\d{1,2}(?:\.\d+){1,3}|\d{1,2}[、.．](?!\d)|[（(]\d{1,2}[）)]|[（(][一二三四五六七八九十]+[）)]|发生上述)"
 )
 
 SCHEMA_SQL = """
@@ -195,6 +195,11 @@ def _markers(text: str, start: int, end: int, kind: str) -> list[int]:
     for m in INLINE_BENEFIT_RE.finditer(region):
         if m.start() > 0:
             points.append(start + m.start())
+    # 2.4.3.1 这种四级编号，只在该行就是责任名称时切开。
+    for m in re.finditer(r"(?m)^[ \t\f]*\d{1,2}(?:\.\d+){3}[ \t]+([^\n]*)$", region):
+        rest = m.group(1).strip()
+        if m.start() > 0 and _is_benefit_title(rest):
+            points.append(start + m.start())
     for m in re.finditer(r"(?m)^[ \t\f]*[（(]\d{1,2}[）)][ \t]*([^\n]{0,24})", region):
         rest = m.group(1).strip()
         if m.start() > 0 and rest.startswith(("养老年金", "身故保险金", "满期保险金", "生存保险金", "年金")):
@@ -216,6 +221,14 @@ def _markers(text: str, start: int, end: int, kind: str) -> list[int]:
 def _is_benefit_title(rest: str) -> bool:
     return len(rest) <= 24 and "、" not in rest and "。" not in rest and (
         rest.endswith("保险金") or rest in ("养老年金", "年金"))
+
+
+def _menu_stub(quote: str) -> bool:
+    """责任清单里单独成条的名称。正文在后面的分条里，清单本身不记成责任。"""
+    compact = "".join(quote.split())
+    if len(compact) > 40 or any(token in compact for token in ("若", "我们", "给付", "不承担")):
+        return False
+    return compact.endswith(("；", "。")) and "保险金" in compact
 
 
 def _line_name(quote: str) -> tuple[str, str]:
@@ -437,7 +450,7 @@ def parse_items(product_id: str, text: str, source_file: str, source_url: str) -
                     b = line
         quote = text[a:b]
         in_duty = any(not (b <= x or a >= y) for x, y in duty_spans)
-        if in_duty or _is_guarantee(quote) or "开始领取日" in quote or "开始领取年龄" in quote:
+        if in_duty or _is_guarantee(quote) or any(token in quote for token in ("开始领取日", "开始领取年龄", "起始领取年龄")):
             raw.extend(_annuity_items(product_id, text, a, b, source_file, source_url))
     for start, end, kind, name in _rule_blocks(text):
         if "演示" in text[start:end] or "假设红利" in text[start:end]:
@@ -461,6 +474,7 @@ def parse_items(product_id: str, text: str, source_file: str, source_url: str) -
                 fixed.append(fig)
             item["figures"] = fixed
         raw.append(item)
+    raw = [it for it in raw if not (it["kind"] == "保障责任" and _menu_stub(it["quote"]))]
 
     grouped = {k: [it for it in raw if it["kind"] == k] for k in KINDS}
     items = []
@@ -632,6 +646,16 @@ def _annuity_names(quote: str) -> list[tuple[str, str]]:
         found.append(("年金领取", "给付比例"))
     if "保单周年日" in quote and any(token in quote for token in ("生存保险金", "养老年金", "关爱金", "特别关爱金")) and "%" in quote:
         found.append(("年金领取", "保单周年日"))
+    # 同方全球年金把「开始」写成「起始」，月领写成「年领方式 / 月领方式」。旧条款没有这些写法。
+    if "起始领取年龄" in quote and ("五种" in quote or "不得变更" in quote):
+        found.append(("年金领取", "起始领取年龄"))
+    if ("年领方式" in quote or "月领方式" in quote) and "基本保险金额" in quote and ("倍" in quote or "0.085" in quote):
+        found.append(("年金领取", "年领方式" if "年领方式" in quote else "月领方式"))
+    if "保证领取期" in quote and "合计领取" in quote:
+        found.append(("年金领取", "保证领取期"))
+    if ("生存年金" in quote and "保单周年日" in quote and "%" in quote
+            and "开始领取日" not in quote and "开始领取年龄" not in quote):
+        found.append(("年金领取", "生存年金"))
     return found
 
 

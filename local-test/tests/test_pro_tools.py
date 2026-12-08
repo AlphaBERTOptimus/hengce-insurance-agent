@@ -214,13 +214,25 @@ class ProTools(unittest.TestCase):
         for col in d["columns"]:
             self.assertIsNone(col["benefit"])
 
-    def test_compare_hides_summary_while_switch_is_off(self):
-        from hengce_core.compare_summary import ENABLED
-        self.assertFalse(ENABLED)
+    def test_compare_summary_uses_structured_clauses(self):
+        from hengce_core.compare_summary import ENABLED, plain
+        self.assertTrue(ENABLED)
         code, d = self.call(self.pro, "/api/pro/compare?ids=HC-F30-15,HC-F30-14,HC-F30-01")
         self.assertEqual(code, 200, d)
-        self.assertNotIn("summary", d)
-        self.assertGreaterEqual(len(d["columns"]), 2)
+        summary = d["summary"]
+        self.assertLessEqual(summary["chars"], 300)
+        self.assertEqual(summary["chars"], len(plain(summary["text"])))
+        self.assertIn("150%", summary["text"])
+        self.assertIn("轻症疾病保险金给付30%", summary["text"])
+        self.assertIn("责任免除22条", summary["text"])
+        self.assertIn("4倍", summary["text"])
+        self.assertNotIn("首条起笔", summary["text"])
+        for bad in ("推荐", "更好", "优势", "适合", "划算"):
+            self.assertNotIn(bad, summary["text"])
+        ids = {b["id"]: b["text"] for b in summary["blocks"]}
+        for s in summary["sentences"]:
+            self.assertIn(s["source_id"], ids)
+            self.assertTrue(ids[s["source_id"]])
         self.assertTrue(d["columns"][0]["exclusion"])
 
     # ---- 数据
