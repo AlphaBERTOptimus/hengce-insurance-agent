@@ -1,7 +1,16 @@
-"""自建字符图校验。答案只留在本进程内存，图片响应和 JSON 都不带答案。"""
+"""自建字符图校验。
+
+答案不放进 JSON，也不写进题目编号。题目编号是「到期时间.随机数.HMAC」，
+HMAC 用服务端密钥盖住答案。进程重启后，只要密钥没变、题目还没过期，
+提交的答案仍然能验过。图片字节只缓存在本进程里，重启后那张图的地址会 404，
+已经显示在页面上的图不受影响。同一进程里一道题只能用一次；答错也作废。
+"""
 from __future__ import annotations
 
+import hashlib
+import hmac
 import random
+import re
 import secrets
 import struct
 import threading
@@ -50,8 +59,11 @@ COUNT = 4
 TTL = 300
 INK = (23, 53, 44)
 BG = (244, 241, 234)
+_TOKEN = re.compile(r"(\d{10,12})\.([0-9a-f]{16})\.([0-9a-f]{64})")
 _lock = threading.Lock()
-_live: dict[str, tuple[str, float, bytes]] = {}
+_secret = b""
+_images: dict[str, tuple[float, bytes]] = {}
+_used: dict[str, float] = {}
 
 
 def _png(width: int, height: int, rows: list[bytes]) -> bytes:
@@ -118,44 +130,80 @@ def _render(text: str, rng: random.Random) -> bytes:
     return _png(width, height, raw_rows)
 
 
+def configure(secret: str) -> None:
+    """设置 HMAC 密钥。服务启动时调用；测试也可以直接调用。"""
+    global _secret
+    _secret = (secret or "").encode("utf-8")
+
+
+def _mac(answer: str, exp: int, nonce: str) -> str:
+    msg = f"{answer}|{exp}|{nonce}".encode("utf-8")
+    return hmac.new(_secret, msg, hashlib.sha256).hexdigest()
+
+
+def _parse(cid: str) -> tuple[int, str, str] | None:
+    m = _TOKEN.fullmatch((cid or "").strip())
+    if not m:
+        return None
+    return int(m.group(1)), m.group(2), m.group(3)
+
+
 def _purge(now: float) -> None:
-    dead = [key for key, (_, exp, _) in _live.items() if exp < now]
-    for key in dead:
-        _live.pop(key, None)
-    if len(_live) > 400:
-        for key, _ in sorted(_live.items(), key=lambda item: item[1][1])[:100]:
-            _live.pop(key, None)
+    dead_png = [key for key, item in _images.items() if item[0] < now]
+    for key in dead_png:
+        _images.pop(key, None)
+    dead_used = [key for key, exp in _used.items() if exp < now]
+    for key in dead_used:
+        _used.pop(key, None)
+    if len(_images) > 400:
+        for key, _ in sorted(_images.items(), key=lambda item: item[1][0])[:100]:
+            _images.pop(key, None)
 
 
 def issue() -> tuple[str, str]:
-    """返回 (题目编号, 图片地址)。答案不在返回值里。"""
+    """返回 (题目编号, 图片地址)。答案不在返回值里，编号里也没有明文答案。"""
+    if not _secret:
+        configure(secrets.token_hex(32))
     text = "".join(secrets.choice(ALPHABET) for _ in range(COUNT))
     png = _render(text, random.Random(secrets.randbits(64)))
-    cid = secrets.token_urlsafe(12)
-    now = time.monotonic()
+    exp = int(time.time()) + TTL
+    nonce = secrets.token_hex(8)
+    cid = f"{exp}.{nonce}.{_mac(text, exp, nonce)}"
     with _lock:
-        _purge(now)
-        _live[cid] = (text, now + TTL, png)
+        _purge(time.time())
+        _images[nonce] = (float(exp), png)
     return cid, f"/api/captcha/{cid}.png"
 
 
 def png_of(cid: str) -> bytes | None:
-    with _lock:
-        item = _live.get(cid)
-    if not item or item[1] < time.monotonic():
+    parsed = _parse(cid)
+    if not parsed or parsed[0] < time.time():
         return None
-    return item[2]
+    with _lock:
+        item = _images.get(parsed[1])
+    if not item or item[0] < time.time():
+        return None
+    return item[1]
 
 
 def verify(cid: str, answer: str) -> bool:
-    """一次性。答错、过期或重复使用都失败，题目随即作废。"""
-    cid = (cid or "").strip()
+    """签名和到期时间不依赖进程内存。同一进程里答错、过期或重复使用都失败。"""
+    parsed = _parse(cid)
+    if not parsed or not _secret:
+        return False
+    exp, nonce, sig = parsed
+    now = time.time()
+    if exp < now:
+        return False
     guess = "".join(ch for ch in (answer or "").upper() if ch.isalnum())
     with _lock:
-        item = _live.pop(cid, None)
-    if not item or item[1] < time.monotonic():
-        return False
-    return len(guess) == COUNT and secrets.compare_digest(item[0], guess)
+        _purge(now)
+        if nonce in _used:
+            return False
+        _used[nonce] = float(exp)
+        _images.pop(nonce, None)
+    ok = len(guess) == COUNT and secrets.compare_digest(_mac(guess, exp, nonce), sig)
+    return ok
 
 
 def recognize(data: bytes) -> str:
