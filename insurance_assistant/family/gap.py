@@ -21,7 +21,6 @@ CI_TREATMENT_RESERVE = 300_000
 CHILD_CI = 300_000
 CHILD_ACCIDENT = 200_000
 MEDICAL_SUM = 2_000_000
-ROUND_TO = 100_000
 
 ASSUMPTIONS = [
     "双十原则：有收入成员的定期寿险建议保额 = 个人年收入 × 10；全家年度保费预算上限 = 家庭年收入 × 10%。重疾按个人年收入 × 5，意外按个人年收入 × 5。这是演示规则，不是监管公式。",
@@ -44,11 +43,15 @@ def annuity_factor(years: int, rate: Decimal = DISCOUNT_RATE) -> Decimal:
     return (Decimal(1) - (Decimal(1) + rate) ** Decimal(-years)) / rate
 
 
-def _round_coverage(amount: int) -> int:
+def round_up_100k(amount: int) -> int:
+    """向上取整到 10 万。小于等于 0 返回 0。与 local-test 侧同一公式。"""
     if amount <= 0:
         return 0
-    rounded = int(Decimal(amount) / Decimal(ROUND_TO) + Decimal("0.5")) * ROUND_TO
-    return max(ROUND_TO, rounded)
+    return -(-int(amount) // 100_000) * 100_000
+
+
+def _round_coverage(amount: int) -> int:
+    return round_up_100k(amount)
 
 
 def _median(values: list[int]) -> int:

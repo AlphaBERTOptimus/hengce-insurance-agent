@@ -11,11 +11,43 @@ REQUIRED_LINES = (
     "虚构",
 )
 
+_SALES_BANS = ("保本", "稳赚", "最好", "推荐购买", "穩賺", "推薦購買")
+
+
+def _published_text(plan: dict) -> str:
+    """声明，以及会写进 PDF 的产品理由、亮点。"""
+    parts: list[str] = [str(item) for item in (plan.get("statements") or [])]
+
+    def take(item) -> None:
+        if not isinstance(item, dict):
+            return
+        if item.get("reason"):
+            parts.append(str(item["reason"]))
+        highlights = item.get("highlights") or []
+        if isinstance(highlights, str):
+            parts.append(highlights)
+        else:
+            parts.extend(str(piece) for piece in highlights)
+
+    allocation = plan.get("allocation") or {}
+    for item in list(allocation.get("kept") or []) + list(allocation.get("deferred") or []):
+        take(item)
+    comparisons = plan.get("comparisons") or {}
+    if isinstance(comparisons, dict):
+        for group in comparisons.values():
+            if isinstance(group, list):
+                for item in group:
+                    take(item)
+    for item in plan.get("savings") or []:
+        take(item)
+    return "\n".join(parts)
+
 
 def check_plan(plan: dict, *, draft: bool) -> dict:
     if plan.get("market") == "hk":
         return _check_hk(plan, draft=draft)
     text = "\n".join(plan.get("statements") or [])
+    published = _published_text(plan)
     items = []
 
     def add(item_id: str, ok: bool, message: str) -> None:
@@ -33,8 +65,10 @@ def check_plan(plan: dict, *, draft: bool) -> dict:
         "顾问确认前带草稿水印；确认后才可去掉。",
     )
     forbidden = ("佣金比例", "真实客户", "中国人寿", "中国平安", "太平洋保险")
-    leaked = [word for word in forbidden if word in text]
+    leaked = [word for word in forbidden if word in published]
     add("no_real_entity", not leaked, "不出现真实公司、真实客户或佣金。" if not leaked else "发现禁用表述：" + "、".join(leaked))
+    sales = [word for word in _SALES_BANS if word in published]
+    add("no_sales_claim", not sales, "产品理由和亮点没有绝对化承诺或推销用语。" if not sales else "发现禁用销售用语：" + "、".join(sales))
     return {"ok": all(item["pass"] for item in items), "items": items}
 
 
@@ -76,6 +110,7 @@ def _hk_statements(*, draft: bool) -> list[str]:
 
 def _check_hk(plan: dict, *, draft: bool) -> dict:
     text = "\n".join(plan.get("statements") or [])
+    published = _published_text(plan)
     items = []
 
     def add(item_id: str, ok: bool, message: str) -> None:
@@ -94,6 +129,8 @@ def _check_hk(plan: dict, *, draft: bool) -> dict:
         "顧問確認前帶草稿水印；確認後才可去掉。",
     )
     forbidden = ("佣金比例", "真實客戶", "友邦", "保誠", "宏利", "中國人壽", "中國平安", "太平洋保險", "匯豐保險")
-    leaked = [word for word in forbidden if word in text]
+    leaked = [word for word in forbidden if word in published]
     add("no_real_entity", not leaked, "不出現真實公司、真實客戶或佣金。" if not leaked else "發現禁用表述：" + "、".join(leaked))
+    sales = [word for word in _SALES_BANS if word in published]
+    add("no_sales_claim", not sales, "產品理由和亮點沒有絕對化承諾或推銷用語。" if not sales else "發現禁用銷售用語：" + "、".join(sales))
     return {"ok": all(item["pass"] for item in items), "items": items}

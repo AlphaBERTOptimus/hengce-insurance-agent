@@ -46,6 +46,11 @@ def test_claims_cards_are_structured_and_do_not_promise_payment():
     assert "等待期与既往症" in titles
     assert "免赔额和医保顺序" in titles
     assert "理赔时效和异议" in titles
+    timeline = next(item["text"] for item in pitfall["pitfalls"] if item["title"] == "理赔时效和异议")
+    assert "第二十三条" in timeline
+    assert "三十日内" in timeline
+    assert "另有约定" in timeline
+    assert "法定期限" not in timeline
     assert "先按当地医保规则结算" in pitfall["pitfalls"][1]["text"]
 
     hk = answer_claims(HK_FLOW, market="hk")

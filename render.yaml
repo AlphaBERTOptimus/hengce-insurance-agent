@@ -14,6 +14,8 @@ services:
         value: https://open.bigmodel.cn/api/paas/v4
       - key: OPENAI_MODEL
         value: glm-5.3-flash
+      - key: HENGCE_SECRET
+        generateValue: true
       - key: ROUTER_TEMPERATURE
         value: "0"
       - key: ANSWER_TEMPERATURE

@@ -126,11 +126,12 @@ class KnowledgeIndex:
                     out.append(Passage(path.name, title, body or title, bits[0], bits[1], "｜".join(bits[2:])))
         return out
 
-    def match_product(self, query: str, allowed: set[str] | None = None) -> str:
+    def match_product(self, query: str, allowed: set[str] | None = None) -> tuple[str, str]:
+        """返回 (产品名, exact|fuzzy|'')。重合度够但不是原文里的全名时，不要当成已经点名。"""
         names = [n for n in self.products if allowed is None or n in allowed]
         for name in sorted(names, key=len, reverse=True):
-            if name in query:
-                return name
+            if name and name in query:
+                return name, "exact"
         best, best_score = "", 0.0
         q = _bigrams(query)
         for name in names:
@@ -139,7 +140,9 @@ class KnowledgeIndex:
                 hit = len(grams & q) / len(grams)
                 if hit > best_score:
                     best, best_score = name, hit
-        return best if best_score >= 0.6 else ""
+        if best_score >= 0.6:
+            return best, "fuzzy"
+        return "", ""
 
     def _score(self, query: str, p: Passage) -> float:
         text = f"{p.title}\n{p.body}"
@@ -167,7 +170,9 @@ class KnowledgeIndex:
 
     def search(self, query: str, top_k: int = 4, allowed: set[str] | None = None) -> dict:
         pool_all = [p for p in self.passages if allowed is None or p.product in allowed]
-        product = self.match_product(query, allowed)
+        product, kind = self.match_product(query, allowed)
+        if kind == "fuzzy":
+            return {"product": "", "hits": [], "clarify": f"你问的是《{product}》吗"}
         if product:
             pool = [p for p in pool_all if p.product == product]
             q = query.replace(product, "") or query

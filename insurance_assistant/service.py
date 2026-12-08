@@ -164,24 +164,34 @@ class ChatService:
 
         history = list(session.messages)
         decision, router_note = await self._route(text, history, domain)
-        intents = decision.effective_intents
-        if any(intent == "claims_qa" for _domain, intent in decision.effective_routes):
-            return self._claims(session_id, session, text, decision, started, market or "cn")
-        if any(intent == "clause_compare" for _domain, intent in decision.effective_routes):
-            return self._clause(session_id, session, text, decision, started, market or "cn", currency or "CNY")
-        if any(intent == "underwriting_screen" for _domain, intent in decision.effective_routes):
-            return self._underwriting(session_id, session, text, decision, started, market or "cn")
-        if any(intent == "family_plan" for _domain, intent in decision.effective_routes):
-            return self._family_plan(
-                session_id,
-                session,
-                text,
-                decision,
-                started,
-                settings=self.settings,
-                market=market or "cn",
-                currency=currency or ("HKD" if (market or "cn") == "hk" else "CNY"),
-            )
+        special_names = {"claims_qa", "clause_compare", "underwriting_screen", "family_plan"}
+        route_pairs = list(decision.effective_routes)
+        specials = [intent for _domain, intent in route_pairs if intent in special_names]
+        regular = [(domain, intent) for domain, intent in route_pairs if intent not in special_names]
+        if specials and not regular:
+            if len(specials) == 1:
+                only = specials[0]
+                if only == "claims_qa":
+                    return self._claims(session_id, session, text, decision, started, market or "cn")
+                if only == "clause_compare":
+                    return self._clause(session_id, session, text, decision, started, market or "cn", currency or "CNY")
+                if only == "underwriting_screen":
+                    return self._underwriting(session_id, session, text, decision, started, market or "cn")
+                if only == "family_plan":
+                    return self._family_plan(
+                        session_id,
+                        session,
+                        text,
+                        decision,
+                        started,
+                        settings=self.settings,
+                        market=market or "cn",
+                        currency=currency or ("HKD" if (market or "cn") == "hk" else "CNY"),
+                    )
+            payload = _payload(session_id, decision, "", [], started, self.settings)
+            payload = self._merge_special_cards(payload, session, text, specials, market, currency)
+            self._remember(session, text, payload["answer"])
+            return payload
 
         if decision.needs_clarification:
             answer = decision.clarifying_question or "能再说得具体一点吗？"
@@ -202,7 +212,7 @@ class ChatService:
                 missing = [
                     _ROUTE_TOOL[(domain, intent)]
                     for domain, intent in decision.effective_routes
-                    if _ROUTE_TOOL[(domain, intent)] not in called
+                    if (domain, intent) in _ROUTE_TOOL and _ROUTE_TOOL[(domain, intent)] not in called
                 ]
                 if missing:
                     traces = _run_tools(decision, text)
@@ -226,6 +236,77 @@ class ChatService:
         if router_note:
             payload["rationale"] = f"{payload['rationale']} {router_note}".strip()
         payload["router"] = mode
+        if specials:
+            payload = self._merge_special_cards(payload, session, text, specials, market, currency)
+        return payload
+
+    def _merge_special_cards(self, payload, session, text, specials, market, currency):
+        """一项专门卡片之外还有别的意图时，把每张卡都放进同一次回复。"""
+        leads = []
+        calls = list(payload.get("tool_calls") or [])
+        use_market = market if market in {"cn", "hk"} else "cn"
+        if "claims_qa" in specials:
+            from .claims.guide import answer_claims
+
+            guide = answer_claims(text, market=use_market)
+            payload["claims"] = guide
+            leads.append(guide["lead"])
+            calls.append({
+                "name": "claims_guide",
+                "title": "理賠問答" if guide["market"] == "hk" else "理赔问答",
+                "arguments": {"market": guide["market"], "topics": "、".join(guide["topics"])},
+                "ok": True,
+                "error": None,
+            })
+        if "clause_compare" in specials:
+            from .clause_compare import compare_clauses
+
+            guide = compare_clauses(
+                text,
+                market=use_market,
+                currency=currency if currency in {"HKD", "USD", "CNY"} else "CNY",
+            )
+            payload["clause_compare"] = guide
+            leads.append(guide["lead"])
+            calls.append({
+                "name": "clause_compare",
+                "title": "條款對比" if guide["market"] == "hk" else "条款对比",
+                "arguments": {"market": guide["market"], "columns": len(guide["columns"])},
+                "ok": True,
+                "error": None,
+            })
+        if "underwriting_screen" in specials:
+            from .underwriting import screen_underwriting
+
+            guide = screen_underwriting(text, market=use_market)
+            payload["underwriting"] = guide
+            leads.append(guide["lead"])
+            calls.append({
+                "name": "underwriting_screen",
+                "title": "核保初篩" if guide["market"] == "hk" else "核保初筛",
+                "arguments": {"market": guide["market"], "findings": len(guide["findings"])},
+                "ok": True,
+                "error": None,
+            })
+        if "family_plan" in specials:
+            fam = self._family_plan(
+                payload["session_id"],
+                session,
+                text,
+                Decision(intents=["family_plan"], routes=[("insurance", "family_plan")], router="rule"),
+                0,
+                settings=self.settings,
+                market=use_market,
+                currency=currency or ("HKD" if use_market == "hk" else "CNY"),
+            )
+            payload["family_plan"] = fam.get("family_plan")
+            leads.append(fam.get("answer") or "")
+            calls.extend(fam.get("tool_calls") or [])
+        combined = "\n".join(part for part in leads + [payload.get("answer") or ""] if part).strip()
+        payload["answer"] = combined
+        payload["tool_calls"] = calls
+        if session.messages and session.messages[-1]["role"] == "assistant":
+            session.messages[-1]["content"] = combined
         return payload
 
     def _clause(self, session_id, session, text, decision, started, market, currency):
@@ -338,9 +419,16 @@ class ChatService:
         from agentscope.event import EventType
         from agentscope.message import AssistantMsg, Msg, UserMsg
 
-        routes = decision.effective_routes or [
-            ("insurance", intent) for intent in decision.effective_intents
+        routes = [
+            pair
+            for pair in (
+                decision.effective_routes
+                or [("insurance", intent) for intent in decision.effective_intents]
+            )
+            if pair in _ROUTE_TOOL
         ]
+        if not routes:
+            return "", []
         if session.agent is None:
             session.agent = build_answer_agent(self.settings)
             _seed(session.agent, history)
@@ -367,7 +455,7 @@ class ChatService:
         traces = _traces_from_message(final) if final is not None else []
         if not text and traces:
             text = compose(
-                Decision(intents=intents, router="llm"),
+                Decision(intents=list(decision.effective_intents), routes=list(decision.routes), router="llm"),
                 traces,
             )
         return text, traces

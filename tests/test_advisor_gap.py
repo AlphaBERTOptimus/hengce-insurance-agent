@@ -1,4 +1,4 @@
-"""「工小财」缺口测算引擎校验：公式样例 + 话术抽取 + 文案模板。"""
+"""单人缺口测算：公式样例、话术抽取和文案模板。"""
 from insurance_assistant.family.advisor_gap import (
     SAMPLE_EXPECTED, SAMPLE_SLOTS, calculate, extract_slots, missing_required,
     validate, run,
@@ -22,10 +22,22 @@ def test_slot_parsing_labels():
 
 
 def test_unit_conversion():
-    from insurance_assistant.family.advisor_gap import _to_wan
+    from decimal import Decimal
+
+    from insurance_assistant.family.advisor_gap import _to_wan, extract_slots, validate
     assert _to_wan("500000元") == 50
     assert _to_wan("50w") == 50
+    assert _to_wan("50万元") == 50
     assert _to_wan("50") == 50
+    assert _to_wan("8千") == Decimal("0.8")
+    assert _to_wan("8000元") == Decimal("0.8")
+    slots = extract_slots("收入8000元，支出5000元，60岁退休")
+    assert slots["annual_income"] == Decimal("0.8")
+    assert slots["annual_expense"] == Decimal("0.5")
+    warned = validate({"annual_income": 10001, "annual_expense": 20, "retire_age": 60}, age=35)
+    assert any("1 亿" in item for item in warned)
+    exact = validate({"annual_income": 10000, "annual_expense": 20, "retire_age": 60}, age=35)
+    assert not any("1 亿" in item for item in exact)
 
 
 def test_validation_and_missing():

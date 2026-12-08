@@ -33,7 +33,7 @@ def load_settings() -> Settings:
     dashscope_key = os.getenv("DASHSCOPE_API_KEY", "").strip()
     deepseek_key = os.getenv("DEEPSEEK_API_KEY", "").strip()
     base_url = os.getenv("OPENAI_BASE_URL", "").strip() or None
-    model = os.getenv("OPENAI_MODEL", "").strip()
+    model = os.getenv("LLM_MODEL", "").strip() or os.getenv("OPENAI_MODEL", "").strip()
 
     if openai_key:
         provider = "openai"

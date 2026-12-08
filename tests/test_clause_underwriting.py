@@ -80,3 +80,6 @@ def test_underwriting_cards_state_limits_and_policy_gaps():
     mild = screen_underwriting("体检异常：轻度脂肪肝", market="cn")
     liver = mild["findings"][0]
     assert next(item for item in liver["outcomes"] if item["code"] == "standard")["likely"] is True
+    note = "示例，非核保规则，以保险公司核保为准"
+    assert all(note in outcome["note"] for finding in cn["findings"] for outcome in finding["outcomes"])
+    assert cn["policy"]["source_note"] == note

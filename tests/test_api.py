@@ -41,6 +41,19 @@ def test_multi_intent_hero():
     assert body["tool_calls"][0]["arguments"]["max_annual_premium"] == 5000
 
 
+def test_claims_and_screen_cards_both_return():
+    body = _client().post(
+        "/api/chat",
+        json={"message": "理赔流程，顺便找5000以内的重疾险"},
+    ).json()
+    ids = [item["id"] for item in body["intents"]]
+    assert "claims_qa" in ids
+    assert "product_screen" in ids
+    assert body["claims"]["steps"]
+    assert any(item["name"] == "screen_products" for item in body["tool_calls"])
+    assert body["products"] or body["tool_calls"]
+
+
 def test_ambiguous_question():
     body = _client().post("/api/chat", json={"message": "这个怎么样？"}).json()
     assert body["needs_clarification"] is True

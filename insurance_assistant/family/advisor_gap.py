@@ -1,4 +1,4 @@
-"""客户经理视角的单人保险缺口测算（「工小财」技能移植版）。
+"""客户经理视角的单人保险缺口测算。
 
 与 family/gap.py 的家庭三口径模型并行使用：本模块面向客户经理单客户
 快速测算，5 个险种（寿险/年金/重疾/医疗/意外）、8 个槽位、确定性公式、
@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import re
 from decimal import Decimal, ROUND_HALF_UP
+
+from .gap import round_up_100k
 
 REQUIRED = ("annual_income", "annual_expense", "retire_age")
 OPTIONAL = ("life_cov", "annuity_paid", "ci_cov", "med_cov", "acc_cov")
@@ -47,17 +49,24 @@ DISCLAIMER = (
 
 
 def _to_wan(value) -> Decimal:
-    """50 / 50万 / 500000元 / 50w → 50（万元）。"""
+    """50 / 50万 / 500000元 / 50w / 8千 / 8000元 → 万元。单位跟在数字后面。"""
     if value is None:
         raise ValueError("empty")
-    text = str(value).strip().lower().replace("，", "").replace(",", "")
-    m = re.search(r"-?\d+(?:\.\d+)?", text)
+    text = str(value).strip().lower().replace("，", "").replace(",", "").replace(" ", "")
+    m = re.search(r"(-?\d+(?:\.\d+)?)(亿|万元|万|w|千元|千|元|块)?", text)
     if not m:
         raise ValueError(f"bad number: {value!r}")
-    number = Decimal(m.group())
-    if "元" in text and abs(number) < 10000:
+    number = Decimal(m.group(1))
+    unit = m.group(2) or ""
+    if unit in ("元", "块"):
         number = number / Decimal(10000)
-    if abs(number) >= 10000:
+    elif unit in ("千", "千元"):
+        number = number / Decimal(10)
+    elif unit == "亿":
+        number = number * Decimal(10000)
+    elif unit in ("万", "万元", "w"):
+        pass
+    elif abs(number) >= 10000:
         number = number / Decimal(10000)
     return number
 
@@ -68,13 +77,17 @@ def extract_slots(text: str) -> dict:
     compact = re.sub(r"\s+", "", text)
     for slot, aliases in _ALIASES.items():
         for alias in aliases:
-            unit = r"(?:万|w|万元|元|块)?"
-            m = re.search(re.escape(alias) + r"[为是:：]?(-?\d+(?:\.\d+)?)" + unit, compact)
+            m = re.search(
+                re.escape(alias) + r"[为是:：]?(-?\d+(?:\.\d+)?)(亿|万元|万|w|千元|千|元|块)?",
+                compact,
+                flags=re.I,
+            )
             if not m and slot == "retire_age":
                 m = re.search(r"(-?\d+(?:\.\d+)?)\s*岁" + re.escape(alias), compact)
             if m:
                 try:
-                    found[slot] = _to_wan(m.group(1))
+                    token = m.group(1) if m.lastindex == 1 else m.group(1) + (m.group(2) or "")
+                    found[slot] = _to_wan(token)
                 except ValueError:
                     pass
                 break
@@ -95,6 +108,8 @@ def validate(slots: dict, *, age: int | None = None) -> list[str]:
     retire = slots.get("retire_age")
     if income is None or Decimal(income) <= 0:
         errors.append("个人年收入必须大于 0")
+    elif Decimal(income) > 10000:
+        errors.append("年收入超过 1 亿元，请确认是否填写正确（不阻断测算，回复「确认」继续）")
     if expense is None or Decimal(expense) <= 0:
         errors.append("家庭年生活支出必须大于 0")
     elif income is not None and Decimal(expense) > Decimal(income):
@@ -141,7 +156,8 @@ def calculate(slots: dict, *, age: int) -> dict:
     items = {}
     for key, label in KINDS:
         gap = max(need[key] - have[key], Decimal(0))
-        suggest = (gap / Decimal(10)).to_integral_value(rounding="ROUND_CEILING") * 10 if gap > 0 else Decimal(0)
+        yuan_gap = int((gap * Decimal(10000)).to_integral_value(rounding=ROUND_HALF_UP))
+        suggest = Decimal(round_up_100k(yuan_gap)) / Decimal(10000)
         ratio = (have[key] / need[key] * 100).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP) if need[key] > 0 else Decimal("100.0")
         items[key] = {
             "label": label,

@@ -10,7 +10,13 @@ APW="Adm-$(head -c6 /dev/urandom | od -An -tx1 | tr -d ' \n')"
 
 chk "未登录首页 200" "$(curl -s -o $T/home.html -w '%{http_code}' -c $V -b $V $B/)" 200
 grep -q '¥2,299' $T/home.html && grep -q '¥0' $T/home.html && pass "首页含两档定价" || fail "首页含两档定价" ""
-! grep -qE '工小财|工商银行|ICBC' $T/home.html && pass "首页无禁用词" || fail "首页无禁用词" ""
+python3 - "$T/home.html" <<'PY'
+import os, sys
+text = open(sys.argv[1], encoding="utf-8", errors="ignore").read().lower()
+terms = [part.strip() for part in os.environ.get("HENGCE_BANNED_TERMS", "").split(",") if part.strip()]
+raise SystemExit(0 if not terms or all(part.lower() not in text for part in terms) else 1)
+PY
+[ $? -eq 0 ] && pass "首页无禁用词" || fail "首页无禁用词" ""
 chk "未登录 /app 跳登录(302)" "$(curl -s -o /dev/null -w '%{http_code}' -b $V $B/app)" 302
 chk "未登录 问答 401" "$(curl -s -o /dev/null -w '%{http_code}' -b $V -H "$J" -d '{"question":"中英人寿爱守护C款重大疾病保险的保障计划是什么？"}' $B/api/chat)" 401
 chk "未登录 测算 401" "$(curl -s -o /dev/null -w '%{http_code}' -b $V -H "$J" -d '{"age":35,"slots":{"annual_income":50,"annual_expense":20,"retire_age":60}}' $B/api/advisor-gap)" 401
@@ -37,10 +43,13 @@ print(f"PASS  问答：识别产品、{len(d['passages'])} 条出处段落、模
 PY
 curl -s -b $U -H "$J" -d '{"name":"王女士","age":35,"slots":{"annual_income":50,"annual_expense":20,"retire_age":60,"life_cov":100,"annuity_paid":10,"ci_cov":30,"med_cov":0,"acc_cov":50}}' $B/api/advisor-gap > $T/gap.json
 python3 - "$T/gap.json" <<'PY' || echo "FAIL  测算"
-import json,sys; d=json.load(open(sys.argv[1]))
-g={k:v['gap'] for k,v in d['result']['items'].items()}
-assert d['ok'] and g=={'life':400,'annuity':340,'ci':150,'medical':200,'accident':450}, g
-for bad in ('工小财','工商银行','ICBC'): assert bad not in json.dumps(d,ensure_ascii=False)
+import json, os, sys
+d = json.load(open(sys.argv[1]))
+g = {k: v['gap'] for k, v in d['result']['items'].items()}
+assert d['ok'] and g == {'life': 400, 'annuity': 340, 'ci': 150, 'medical': 200, 'accident': 450}, g
+blob = json.dumps(d, ensure_ascii=False).lower()
+terms = [part.strip() for part in os.environ.get("HENGCE_BANNED_TERMS", "").split(",") if part.strip()]
+assert all(part.lower() not in blob for part in terms)
 print("PASS  测算：寿险400/年金340/重疾150/医疗200/意外450（与原算法样例一致），无禁用词")
 PY
 chk "测算缺必填项 400（不计次）" "$(curl -s -o /dev/null -w '%{http_code}' -b $U -H "$J" -d '{"age":35,"slots":{"annual_income":50}}' $B/api/advisor-gap)" 400

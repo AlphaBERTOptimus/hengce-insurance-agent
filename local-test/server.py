@@ -43,6 +43,7 @@ from hengce_core import workbench as wb  # noqa: E402
 from hengce_core import captcha as capmod  # noqa: E402
 from hengce_core import mailer as mailmod  # noqa: E402
 from hengce_core import store as storemod  # noqa: E402
+from hengce_core.citations import review_citations  # noqa: E402
 from hengce_core.rag import KnowledgeIndex, asked_fields, question_type  # noqa: E402
 
 CST = timezone(timedelta(hours=8))  # 北京时间（固定偏移，Windows 无需 tzdata）
@@ -56,7 +57,6 @@ PRO_FIRST_MONTH = "专业版首月半价 ¥1,149.5"  # 标价 2299 的首次订�
 CONTACT_PATH = "/#contact"
 CONTACT_LABEL = "回复邮件或联系我们开通"
 SESSION_DAYS = 14
-BANNED = (("工小财", "衡策"), ("中国工商银行", "某国有大行"), ("工商银行", "某国有大行"), ("工行", "某国有大行"), ("ICBC", "某国有大行"), ("icbc", "某国有大行"))
 QUESTION_MAX = 500
 POLICY_VERSION = "2026-12-03"
 LOGIN_WINDOW = 15 * 60
@@ -90,6 +90,12 @@ _login_guard = threading.Lock()
 
 # ---------------------------------------------------------------- config
 
+def resolve_model_name(env_get, ini_value: str, default: str = "glm-5.3-flash") -> str:
+    """同时接受 LLM_MODEL 和 OPENAI_MODEL。前者优先，都没有时用配置文件。"""
+    chosen = (env_get("LLM_MODEL") or env_get("OPENAI_MODEL") or ini_value or default)
+    return str(chosen).strip() or default
+
+
 def load_config() -> dict:
     cp = configparser.ConfigParser()
     cp.read(ROOT / "config.local.ini", encoding="utf-8")
@@ -107,7 +113,10 @@ def load_config() -> dict:
         "admins": {e.strip().lower() for e in re.split(r"[,;\s]+", admins) if e.strip()},
         "llm_key": "" if get("llm", "enabled", "HENGCE_LLM", "on").lower() in ("off", "0", "false", "no") else llm_key,
         "llm_base": base.rstrip("/"),
-        "llm_model": get("llm", "model", "LLM_MODEL", "glm-5.3-flash"),
+        "llm_model": resolve_model_name(
+            os.environ.get,
+            cp.get("llm", "model", fallback=""),
+        ),
         # Render 注入 PORT。有 PORT 时监听 0.0.0.0:$PORT；本机不设 PORT 时仍用 HENGCE_PORT，只听 127.0.0.1。
         "port": int((os.environ.get("PORT") or "").strip() or get("server", "port", "HENGCE_PORT", "8765")),
         "host": (os.environ.get("HENGCE_HOST") or ("0.0.0.0" if (os.environ.get("PORT") or "").strip() else "127.0.0.1")).strip(),
@@ -183,7 +192,7 @@ def field_groups(pid: str, m) -> dict:
     for r in CAT.fields(pid):
         if r["field"] in groups:
             url = m["manual_url"] if r["doctype"] == "产品说明书" else m["clause_url"]
-            groups[r["field"]].append({"doctype": r["doctype"], "section": r["section"], "text": clean(r["body"]),
+            groups[r["field"]].append({"doctype": r["doctype"], "section": r["section"], "text": r["body"],
                                        "source": f"{m['insurer']}《{m['product_name']}》{r['doctype']}", "url": url})
     return groups
 
@@ -262,12 +271,6 @@ def app_login_next(path: str) -> str:
     if raw and len(raw) <= 500:
         return "/app?q=" + quote(raw, safe="")
     return "/app"
-
-
-def clean(text: str) -> str:
-    for bad, good in BANNED:
-        text = text.replace(bad, good)
-    return text
 
 
 def password_error(pw: str) -> str | None:
@@ -850,7 +853,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             if cur.rowcount == 0:
                 return
         link = mailmod.public_base() + CONTACT_PATH
-        body = clean(
+        body = (
             "你好，\n\n"
             f"{notice['message']}\n\n"
             f"续用请回复这封邮件，或打开下面的页面联系我们开通：\n{link}\n\n"
@@ -1089,7 +1092,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
                 "INSERT INTO email_verifications(user_id,token_hash,expires,created_at) VALUES(?,?,?,?)",
                 (user_id, token_hash, expires, now().isoformat(timespec="seconds")))
         link = mailmod.public_base() + "/verify?token=" + raw
-        body = clean(
+        body = (
             "你好，\n\n"
             "有人用这个邮箱在衡策注册。如果是你本人，请在 24 小时内打开下面的链接完成验证，之后才能登录。\n\n"
             f"{link}\n\n"
@@ -1144,7 +1147,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
                     (user_id, email, "issued", token_hash, expires, now().isoformat(timespec="seconds")))
                 reset_id = cur.lastrowid
         link = mailmod.public_base() + "/reset?token=" + raw
-        body = clean(
+        body = (
             "你好，\n\n"
             "有人在衡策提交了找回密码。如果是你本人，请在 24 小时内打开下面的链接设置新密码。这个链接只能使用一次。\n\n"
             f"{link}\n\n"
@@ -1274,6 +1277,13 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             return self.json(400, {"ok": False, "message": "请输入问题。"})
         allowed = self.allowed(u)
         res = CAT.index.search(q, top_k=4, allowed=allowed)
+        if res.get("clarify"):
+            st = self.status(u)
+            return self.json(200, {"ok": True, "counted": False, "mode": "clarify", "product": None, "passages": [],
+                                   "answer": res["clarify"],
+                                   "notes": ["名称接近但不是精确匹配，先确认产品，不把回答限定在这一款。"],
+                                   "used_today": st["used_today"], "daily_limit": st["daily_limit"],
+                                   "disclaimer": "内容仅供查询参考，不构成投保建议。"})
         hits = res["hits"]
         if not hits:
             st = self.status(u)
@@ -1293,7 +1303,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             url = m.get("manual_url") if p.doctype == "产品说明书" else m.get("clause_url")
             passages.append({"n": i, "product": p.product, "insurer": m.get("insurer", ""), "doctype": p.doctype,
                              "section": p.section, "field": p.field, "from_fields": p.is_field,
-                             "excerpt": clean(p.excerpt(700)), "url": url or "", "score": round(score, 2)})
+                             "excerpt": p.excerpt(700), "url": url or "", "score": round(score, 2)})
         notes = []
         if not res["product"]:
             notes.append(f"没有识别到具体产品名称。{PLANS[self.plan_of(u)]['label']}可查询 {len(allowed)} 款产品，可在左侧列表点选产品名后再问。")
@@ -1301,11 +1311,18 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             notes.append("专业版工作台另有「责任免除 / 给付比例」要点入口，按产品整理并附出处。")
         answer = llm_answer(q, hits)
         mode = "llm" if answer else "excerpt"
+        if answer:
+            reviewed = review_citations(answer, [p.body for _score, p in hits])
+            answer = reviewed["answer"]
+            if reviewed["action"] == "downgrade":
+                mode = "excerpt"
+            elif reviewed["action"] == "annotate":
+                mode = "annotated"
         if not answer:
             answer = "以下是检索到的条款 / 说明书原文段落（未调用模型，直接展示原文）："
         event(self.visitor(), u["id"], "feature", "条款 / 说明书问答", f"{res['product'] or '未识别产品'} · {question_type(q)}")
         st = self.status(u)
-        return self.json(200, {"ok": True, "counted": True, "answer": clean(answer), "mode": mode, "product": res["product"],
+        return self.json(200, {"ok": True, "counted": True, "answer": answer, "mode": mode, "product": res["product"],
                                "passages": passages, "notes": notes, "used_today": st["used_today"],
                                "daily_limit": st["daily_limit"],
                                "disclaimer": "内容摘自保险公司公开披露的条款与产品说明书，仅供查询参考，不构成投保建议，以保险合同条款为准。"})
@@ -1593,7 +1610,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         event(self.visitor(), u["id"], "feature", "保障缺口测算",
               "缺口：" + ("/".join(v["label"] for v in result["items"].values() if v["gap"] > 0) or "无"))
         st = self.status(u)
-        return self.json(200, {"ok": True, "result": result, "text": clean(text_out), "warnings": warnings,
+        return self.json(200, {"ok": True, "result": result, "text": text_out, "warnings": warnings,
                                "used_today": st["used_today"], "daily_limit": st["daily_limit"]})
 
 PRO_GET = {"/api/pro/benefit/products": "benefit_products", "/api/pro/plans": "plan_list", "/api/pro/data": "data_overview",
@@ -1613,7 +1630,7 @@ def render_share(sh: dict) -> str:
                    f"<td>{'—' if r['irr'] is None else str(r['irr']) + '%'}</td><td>{'—' if r['gold'] is None else r['gold']}</td></tr>"
                    for r in s["rows"])
     src = s["source"]
-    return clean(f"""<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    return f"""<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><title>{e(sh['title'])} · 衡策</title>
 <style>body{{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:860px;margin:24px auto;padding:0 16px;color:#1d2b24}}
 table{{width:100%;border-collapse:collapse;font-size:14px}}th,td{{border-bottom:1px solid #ddd;padding:6px;text-align:right}}th:first-child,td:first-child{{text-align:left}}
@@ -1626,7 +1643,7 @@ table{{width:100%;border-collapse:collapse;font-size:14px}}th,td{{border-bottom:
 <p class="note">出处：{e(s['insurer'])}《{e(s['product_name'])}》{e(src['doc'])}，第 {e('–'.join(str(x) for x in sorted(set(src['pages']))))} 页，
 <a href="{e(src['url'])}" rel="noopener noreferrer" target="_blank">保险公司官方原文</a>。</p>
 <p class="note">{e(s['disclaimer'])}</p>
-<p class="note">衡策 · 保险经纪人助理</p></body></html>""")
+<p class="note">衡策 · 保险经纪人助理</p></body></html>"""
 
 # ---------------------------------------------------------------- admin
 

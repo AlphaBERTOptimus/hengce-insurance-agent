@@ -147,7 +147,7 @@ class TrialNotice(unittest.TestCase):
         self.assertNotIn("1.61", section)
         self.assertNotIn("2 小时 45", section)
         self.assertNotIn("客户说", section)
-        for bad in ("Yvonne", "Flora", "黄湘影", "工商银行", "ICBC", "工小财"):
+        for bad in ("Yvonne", "Flora", "黄湘影", *(part.strip() for part in os.environ.get("HENGCE_BANNED_TERMS", "").split(",") if part.strip())):
             self.assertNotIn(bad, html)
 
 

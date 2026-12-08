@@ -156,7 +156,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.post("/api/advisor-gap")
     def advisor_gap(body: AdvisorGapIn) -> dict:
-        """「工小财」客户缺口测算：8 槽位、5 险种、确定性公式、纯文字输出。"""
+        """客户缺口测算：8 槽位、5 险种、确定性公式、纯文字输出。"""
         from .family.advisor_gap import ASK_TEXT, extract_slots, missing_required, run, validate
 
         slots: dict[str, float] = dict(body.slots or {})

@@ -1,8 +1,8 @@
 # 衡策
 
-面向银行、险企和基金销售场景的演示助手。保险、基金、理财共用同一套三个意图，领域可以自动识别，也可以在顶栏切换。一句话可以同时问两个领域。
+面向保险、基金和理财销售场景的演示助手。基金和理财各有产品洞见、产品筛选、业务流程这 3 个意图。保险在这 3 个之外还有家庭保障规划、理赔问答、条款对比、核保初筛，共 7 个意图。三条领域合计 13 条路由。领域可以自动识别，也可以在顶栏切换。一句话可以同时问两个领域。
 
-全部产品、公司和数字都是虚构样本，可以整库换成公开资料。这里没有、也不会引用任何银行的内部材料。
+`data/products.json`、`data/fund/products.json`、`data/wealth/products.json` 里的产品和数字是虚构样本。`local-test/kb` 来自各保险公司官网公开披露的条款和产品说明书，条目带出处链接。这里不收录银行内部材料。
 
 框架是 [AgentScope 2.0.12](https://github.com/agentscope-ai/agentscope)。
 
@@ -36,9 +36,9 @@ flowchart TD
   wP --> wKb[data/wealth/kb]
 ```
 
-技能文件在 `skills/`。保险沿用原来的三个目录，基金和理财各自再放一套同名意图。AgentScope 按「领域_意图」打开对应工具组，例如 `fund_product_screen`。
+技能文件在 `skills/`。下表是三个领域都有的产品洞见、产品筛选、业务流程。保险另外 4 个意图不在这张表里。AgentScope 按「领域_意图」打开对应工具组，例如 `fund_product_screen`。
 
-| 意图 | 保险 | 96.6%（114/118） | 理财 |
+| 意图 | 保险 | 基金 | 理财 |
 | --- | --- | --- | --- |
 | 产品洞见 | 点名或全库对比 | 点名，或按类型看收益和回撤 | 点名，或按 R1–R5 看业绩比较基准 |
 | 产品筛选 | 保费、保额、年龄、等待期、豁免 | 类型、近一年/三年收益、最大回撤、夏普、费率、规模、任职年限、风险等级 | 风险等级、期限、业绩比较基准、起投金额、开放/封闭 |
@@ -86,11 +86,13 @@ flowchart TD
 
 | 领域 | 准确率 |
 | --- | --- |
-| 保险 | 96.6%（114/118） |
+| 保险 | 95.0%（114/120） |
 | 基金 | 90.8%（59/65） |
 | 理财 | 90.0%（54/60） |
-| 跨领域 | 85.7%（12/14） |
-| 合计 | 92.7%（240/259） |
+| 跨领域 | 78.6%（11/14） |
+| 合计 | 91.9%（238/259） |
+
+四行的分子相加是 238，分母相加是 259，与合计一致。当前没有未分领域的用例。
 
 两处故意留下的口误是：保险「等待期短的那种医疗」和基金「回撤小一点的债基」。都没有写数字，规则只看到了流程。这是给模型路由器留的差距。本环境没有密钥，上表是规则基线，不是大模型准确率。
 
@@ -105,6 +107,8 @@ pip install -r requirements.txt
 cp .env.example .env
 python -m insurance_assistant
 ```
+
+跑测试时再装开发依赖：`pip install -r requirements-dev.txt`（其中包含 pytest）。
 
 或 `bash scripts/run.sh`。默认 <http://127.0.0.1:47231> 。
 
@@ -149,15 +153,16 @@ macOS 会依次尝试苹方、华文黑体、冬青黑体和宋体。Linux 会�
 
 | 领域 | 产品 | 知识库 |
 | --- | --- | --- |
-| 保险 | 96.6%（114/118） | `data/kb/` |
-| 基金 | 90.8%（59/65） | `data/fund/kb/` |
-| 理财 | 90.0%（54/60） | `data/wealth/kb/` |
+| 保险 | `data/products.json` | `data/kb/` |
+| 基金 | `data/fund/products.json` | `data/fund/kb/` |
+| 理财 | `data/wealth/products.json` | `data/wealth/kb/` |
 
 每份 JSON 都有 `dataset: sample` 和免责声明。别名不要互相包含。基金类型只用股票型、混合型、债券型、货币型、指数型、QDII。理财风险等级只用 R1–R5。
 
 ## 评测
 
 ```bash
+pip install -r requirements-dev.txt
 python -m pytest
 python eval/run_eval.py
 ```
@@ -166,7 +171,7 @@ python eval/run_eval.py
 
 一条判对，要意图集合、领域路由和「要不要澄清」都一致。跨领域按 `领域:意图` 配对计分。配置密钥后，评测报告会把模型结果和规则基线并排。
 
-意图说明、正例、负例和范围外写在 `insurance_assistant/intents/catalog.yaml`。没有模型密钥时，规则路由仍用原来的条件；目录里 `split: train` 的例句会补充措辞和负例守卫，`split: test` 只参加评测、不进索引。模型路由器的提示词使用同一份目录。页面上的「意图树」（`/intents`）给客户看领域、意图、技能和例句，不展示准确率。数字用 `python -m insurance_assistant.intent_report` 看。
+意图说明、正例、负例和范围外写在 `insurance_assistant/intents/catalog.yaml`。没有模型密钥时，规则路由仍用原来的条件；目录里 `split: train` 的例句会补充措辞和负例守卫，`split: test` 只参加评测、不进索引。`router_catalog_prompt` 会把留出集例句原文放进模型提示词，所以模型路由成绩不能当作留出评测。离线规则基线只使用 train 索引。页面上的「意图树」（`/intents`）给客户看领域、意图、技能和例句，不展示准确率。数字用 `python -m insurance_assistant.intent_report` 看。
 
 ## 线上自助站
 
@@ -182,7 +187,7 @@ Render 上的演示站在 `local-test/`，说明见 `local-test/README.md`。账
 
 报告是 8 到 12 页 PDF。顾问确认前每页水印是「草稿，不得发给客户」。确认接口 `POST /api/plan/{id}/confirm` 只去掉水印，不改金额。文件写明：给持牌中介顾问使用，不构成投保建议，不收保费，不算佣金；若要替换已有保单，请勿先退保。
 
-扩充后规则基线为 240/259（原始 153 条子集仍是 151 条判对）。家庭保障规划的路由用例在 `tests/test_family_router.py`，没有并进那 153 条，避免把基线口径改掉。
+扩充后规则基线为 238/259（原始 153 条子集仍是 151 条判对）。家庭保障规划的路由用例在 `tests/test_family_router.py`，没有并进那 153 条，避免把基线口径改掉。评测表里的保险 120 条含这套扩充后的保险用例，四行分母相加等于 259。
 
 条款对比和核保初筛也是单独的规则意图。点「示例条款对比」会并列三款虚构重疾并标出不一样的行。点「示例核保初筛」会给出甲状腺结节、脂肪肝等常见口径，以及旧保单缺了哪一类。底部写明不构成承保承诺，也不能让客户隐瞒告知。旧评测里的「比较两款保费」和「核保不通过之后」仍走原来的意图。
 
@@ -192,19 +197,17 @@ Render 上的演示站在 `local-test/`，说明见 `local-test/README.md`。账
 
 ## 声明
 
-演示产品不是在售产品，也不是报价。理财样本不受存款保险保障。知识库不是法律意见。正式销售以合同、风险揭示书和持牌机构的合规要求为准。
+演示目录里的产品不是在售产品，也不是报价。线上知识库 `local-test/kb` 摘自保险公司官网公开披露的条款和说明书，带出处链接，查询结果不是投保建议。理财样本不受存款保险保障。知识库摘录不是法律意见。正式销售以合同、风险揭示书和持牌机构的合规要求为准。
 
-## 正式部署（治本：不依赖沙箱）
+## 正式部署
 
-后端是标准 FastAPI 容器，任选其一：
+线上容器以仓库根目录的 `Dockerfile` 为准：基础镜像 `python:3.12-slim`，工作目录 `/srv/local-test`，只复制 `local-test/`，启动命令是 `python server.py`。这是 `local-test/server.py` 里的标准库 HTTP 服务。本机演示用的 `python -m insurance_assistant` 不在这个镜像里。
 
-| 平台 | 免费档 | 操作 |
-|---|---|---|
-| **Render（推荐）** | 750 小时/月，闲置 15 分钟休眠、冷启动约 1 分钟 | Dashboard → New → Blueprint → 连本仓库，自动读 `render.yaml`；在环境变量里填 `OPENAI_API_KEY`（智谱 Key）；部署完成后把 `ASSISTANT_URL` 换成分配的 `https://…onrender.com` |
-| Railway | 每月少量赠金 | 同样用 `Dockerfile`，`PORT` 由平台注入 |
-| Koyeb / Fly.io | 有限免费额度 | 同上 |
+Render 注入 `PORT` 时，进程监听 `0.0.0.0:$PORT`。没注入 `PORT` 时只监听 `127.0.0.1`。健康检查是 `GET /api/meta`。`render.yaml` 打开了 `autoDeploy`，合并到 main 后会重新部署。
 
-注意：
-- 免费档休眠期间对话会等约 1 分钟冷启动；可用 UptimeRobot 每 10 分钟 ping 一次 `/api/meta` 保持唤醒（违反多数免费档精神的灰色的做法，量小自便）。
-- 无密钥时服务照常启动并回退规则路由（`render.yaml` 里 Key 留空也能部署成功）。
-- 官网 `docs/index.html` 与 `docs/site/index.html` 顶部的 `ASSISTANT_URL` 改为新地址后，Pages 自动生效。
+| 平台 | 操作 |
+|---|---|
+| **Render** | Dashboard → New → Blueprint → 连接本仓库，读取 `render.yaml`。填 `OPENAI_API_KEY`。模型名可以写 `OPENAI_MODEL` 或 `LLM_MODEL`，`server.py` 两个都读，`LLM_MODEL` 优先。`HENGCE_SECRET` 由 Blueprint 用 `generateValue` 生成。 |
+| Railway、Koyeb、Fly.io | 使用同一份 `Dockerfile`。平台注入 `PORT`。 |
+
+免费档闲置后会休眠，冷启动时 `/api/meta` 会多等一会儿。没有模型密钥时，条款问答改为直接展示检索到的原文段落，服务仍然能启动。
