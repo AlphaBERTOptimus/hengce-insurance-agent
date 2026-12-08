@@ -1,9 +1,9 @@
 <!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>登录 / 注册 · 衡策</title>
-<meta name="description" content="登录或免费注册衡策。面向保险经纪人查询公开条款并做保障缺口测算。仅供查询参考，不构成投保建议。"/>
+<meta name="description" content="登录或免费注册衡策。个人演示项目，查询公开条款并做保障缺口测算参考。示例数字为虚构，不构成投保建议。"/>
 <link rel="canonical" href="__CANONICAL__"/>
 <meta property="og:title" content="登录 / 注册 · 衡策"/>
-<meta property="og:description" content="登录或免费注册衡策。面向保险经纪人查询公开条款并做保障缺口测算。"/>
+<meta property="og:description" content="登录或免费注册衡策。个人演示项目，查询公开条款并做保障缺口测算参考。"/>
 <meta property="og:type" content="website"/>
 <meta property="og:url" content="__CANONICAL__"/>
 <meta property="og:image" content="__ORIGIN__/og.png"/>
@@ -12,12 +12,12 @@
 <meta property="og:image:alt" content="衡策 · 保险经纪人助理"/>
 <meta name="twitter:card" content="summary_large_image"/>
 <meta name="twitter:title" content="登录 / 注册 · 衡策"/>
-<meta name="twitter:description" content="登录或免费注册衡策。面向保险经纪人查询公开条款并做保障缺口测算。"/>
+<meta name="twitter:description" content="登录或免费注册衡策。个人演示项目，查询公开条款并做保障缺口测算参考。"/>
 <meta name="twitter:image" content="__ORIGIN__/og.png"/>
 <link rel="icon" href="/favicon.ico" sizes="32x32"/>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
 <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
-<style>:root{--pine:#17352c;--pine-2:#2b6b59;--pine-soft:#e6efea;--gold:#c9a45c;--brass:#8d6a32;--brass-soft:#f4ecdc;--clay:#8c4633;--paper:#f4f1ea;--card:#fffefb;--ink:#18221e;--ink-2:#39443f;--muted:#6b7570;--line:#e5dfd3;--serif:"Songti SC","STSong","SimSun",serif;--sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Source Han Sans SC","Noto Sans CJK SC",sans-serif}
+<style>:root{--pine:#17352c;--pine-2:#2b6b59;--pine-soft:#e6efea;--gold:#c9a45c;--brass:#8d6a32;--brass-soft:#f4ecdc;--clay:#8c4633;--paper:#f4f1ea;--card:#fffefb;--ink:#18221e;--ink-2:#39443f;--muted:#6b7570;--line:#e5dfd3;--line-2:#d5ccbb;--serif:"Songti SC","STSong","SimSun",serif;--sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Source Han Sans SC","Noto Sans CJK SC",sans-serif}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.65}
 a{color:var(--pine-2)}button,input,select,textarea{font:inherit;color:inherit}
 .seal{width:36px;height:36px;display:grid;place-items:center;border-radius:3px;background:var(--pine);color:var(--gold);box-shadow:inset 0 0 0 2px var(--pine),inset 0 0 0 3px var(--gold);font-family:var(--serif);font-weight:700;font-size:17px}
@@ -60,16 +60,22 @@ label{font-size:13px;color:var(--ink-2);font-weight:600;display:block;margin:0 0
 .pw-eye{position:absolute;right:6px;width:36px;height:36px;border:0;background:transparent;cursor:pointer;font-size:16px;line-height:1;color:var(--muted);border-radius:8px}
 .pw-eye:hover{color:var(--ink)}
 .alt .wx .wx-main{color:var(--ink);font-weight:600}
-.alt .wx .wx-soon{font-size:12px;color:var(--ink-2);border:1px solid var(--line-2);border-radius:999px;padding:2px 10px;background:var(--paper-2,#f7f4ec)}
+.alt .wx .wx-soon{font-size:12px;color:var(--ink-2);border:1px solid var(--line-2,#d5ccbb);border-radius:999px;padding:2px 10px;background:var(--paper-2,#f7f4ec)}
 .demo-note{margin:0 0 14px;padding:10px 12px;border-radius:10px;background:var(--brass-soft);border:1px solid var(--line);color:var(--ink-2);font-size:12.5px;line-height:1.65}
+.field{margin:0 0 16px}
+.hint{margin-top:6px;font-size:12.5px;line-height:1.5;color:var(--muted);font-weight:400}
+.cap-status{display:flex;align-items:center;min-height:52px;max-width:70%;padding:6px 8px;border:1px dashed var(--line);border-radius:8px;background:#fff;color:var(--muted);font-size:12.5px;line-height:1.45}
+.cap-status[hidden],.cap img[hidden]{display:none}
+h2.continue{font-family:var(--serif);font-size:22px;line-height:1.35;margin:0 0 12px;color:var(--pine)}
 </style></head><body><div class="wrap">
 <aside class="side">
-  <a class="brand" href="/"><span class="seal">衡</span><span><b>衡策 · 保险经纪人助理</b><small>面向保险经纪人</small></span></a>
+  <a class="brand" href="/"><span class="seal">衡</span><span><b>衡策 · 保险经纪人助理</b><small>个人演示，示例数字为虚构</small></span></a>
   <div><h1>注册即开始<br/><em>7 天免费试用</em></h1>
   <ul><li>每天 30 次问答与测算</li><li>30 款真实在售产品的条款与说明书原文</li><li>每条回答附原文出处段落</li><li>保障缺口测算：寿险 / 年金 / 重疾 / 医疗 / 意外</li><li>到期不自动扣费，无需绑定支付方式</li></ul></div>
   <p class="foot">内容仅供查询参考，不构成投保建议，以保险合同条款为准。</p>
 </aside>
 <main class="main"><div class="card">
+  <h2 class="continue" id="apply-next" hidden>登录后继续申请专业版</h2>
   <div class="tabs"><button type="button" id="t-login">登录</button><button type="button" id="t-reg">注册</button></div>
   <p class="demo-note">这是演示环境。账号、预约和开通申请保存在运行服务的机器上；免费托管没有持久硬盘，重启后这些记录可能会被清空。请不要填写证件号、银行卡或详细财务信息。</p>
   <form id="f" novalidate>
@@ -77,8 +83,9 @@ label{font-size:13px;color:var(--ink-2);font-weight:600;display:block;margin:0 0
     <div class="field"><label for="pw">密码</label><div class="pw-box"><input id="pw" type="password" autocomplete="current-password" placeholder="至少 8 位" required/><button type="button" class="pw-eye" data-for="pw" aria-label="显示或隐藏密码">👁</button></div><div class="hint" id="pwhint"></div></div>
     <div class="field" id="pw2wrap" style="display:none"><label for="pw2">再输一次密码</label><div class="pw-box"><input id="pw2" type="password" autocomplete="new-password"/><button type="button" class="pw-eye" data-for="pw2" aria-label="显示或隐藏密码">👁</button></div></div>
     <div class="field" id="consentwrap" style="display:none"><label class="consent"><input id="consent" type="checkbox"/> <span>我已阅读并同意<a class="keep" href="/privacy">《隐私政策》</a>和<a class="keep" href="/terms">《用户服务与免责说明》</a></span></label></div>
+    __VERIFY_NOTE__
     <div class="field"><label for="cap-answer">人机校验</label>
-      <div class="cap"><img id="cap" alt="校验字符图片" width="148" height="52"/><button type="button" id="cap-new">换一张</button></div>
+      <div class="cap"><span class="cap-status" id="cap-status">验证码加载中…服务可能正在唤醒，约30秒</span><img id="cap" alt="" hidden width="148" height="52"/><button type="button" id="cap-new">换一张</button></div>
       <input id="cap-answer" autocomplete="off" inputmode="latin" autocapitalize="characters" placeholder="输入图中字符"/>
     </div>
     <div class="msg" id="msg"></div>
@@ -88,6 +95,7 @@ label{font-size:13px;color:var(--ink-2);font-weight:600;display:block;margin:0 0
   <div class="alt">其他方式<div class="wx"><span class="wx-main">微信扫码登录</span><span class="wx-soon">即将开放</span></div></div>
   <p style="margin:16px 0 0;font-size:12px"><a href="/privacy">隐私政策</a> · <a href="/terms">服务与免责说明</a></p>
 </div></main></div>
+<script src="/captcha.js"></script>
 <script>
 let mode = location.pathname === '/register' ? 'reg' : 'login';
 const $ = id => document.getElementById(id);
@@ -116,18 +124,21 @@ function setMode(m){ mode = m; $('t-login').classList.toggle('on', m==='login');
   $('pw').autocomplete = m==='login' ? 'current-password' : 'new-password'; $('pwhint').textContent = m==='reg' ? '密码为 8 到 128 位，会加盐哈希保存，网站不保存明文。' : '';
   $('msg').className='msg'; history.replaceState(null,'', (m==='login'?'/login':'/register') + location.search); }
 $('t-login').onclick = () => setMode('login'); $('t-reg').onclick = () => setMode('reg'); setMode(mode);
-let capId = '';
-async function loadCap(){ const r = await fetch('/api/captcha'); const d = await r.json(); capId = d.id; $('cap').src = d.image; $('cap-answer').value = ''; }
-$('cap-new').onclick = () => loadCap();
-loadCap();
-fetch('/api/me').then(r=>r.json()).then(me => { if (me.logged_in) location.href = dest; });
+if (dest === '/apply') { $('apply-next').hidden = false; document.title = '登录后继续申请专业版 · 衡策'; }
+const cap = mountCaptcha({img:'cap', status:'cap-status', button:'cap-new'});
+fetch('/api/me').then(r=>r.json()).then(me => { if (me.logged_in) location.href = dest; }).catch(() => {});
 $('f').onsubmit = async e => { e.preventDefault(); const m = $('msg');
+  if ($('go').disabled) return;
   if (mode==='reg' && $('pw').value !== $('pw2').value) { m.className='msg err'; m.textContent='两次输入的密码不一致。'; return; }
+  if (!cap.id()) { m.className='msg err'; m.textContent = $('cap-status').textContent || '请先完成人机校验'; return; }
   $('go').disabled = true;
-  try { const payload = {email:$('email').value, password:$('pw').value, captcha_id: capId, captcha_answer: $('cap-answer').value}; if (mode==='reg') payload.consent = $('consent').checked;
-    const r = await fetch(mode==='login'?'/api/login':'/api/register', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)});
-    const d = await r.json(); if (d.ok) { m.className='msg ok'; m.textContent = d.message || '登录成功'; setTimeout(()=>location.href=dest, 400); }
-    else { m.className='msg err'; m.textContent = d.message || '出错了'; await loadCap(); }
-  } catch(_) { m.className='msg err'; m.textContent='网络异常，请稍后重试；若持续失败请刷新页面。'; await loadCap(); }
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 20000);
+  try { const payload = {email:$('email').value, password:$('pw').value, captcha_id: cap.id(), captcha_answer: $('cap-answer').value}; if (mode==='reg') payload.consent = $('consent').checked;
+    const r = await fetch(mode==='login'?'/api/login':'/api/register', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload), signal: ctrl.signal});
+    const d = await r.json(); if (d.ok) { m.className='msg ok'; m.textContent = d.message || '登录成功'; setTimeout(()=>location.href=dest, 400); return; }
+    m.className='msg err'; m.textContent = d.message || '出错了'; await cap.reload();
+  } catch(_) { m.className='msg err'; m.textContent='网络异常或服务正在唤醒，请再试一次。'; await cap.reload(); }
+  finally { clearTimeout(timer); }
   $('go').disabled = false; };
 </script></body></html>

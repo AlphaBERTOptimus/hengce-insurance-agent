@@ -82,8 +82,11 @@ class Ops(unittest.TestCase):
         self.assertIn('id="book-cap"', html)
         self.assertIn("captcha_answer", html)
         forgot = urllib.request.urlopen(self.base + "/forgot", timeout=10).read().decode()
-        self.assertIn("如果没有收到邮件", forgot)
+        self.assertIn("暂未开通邮件找回", forgot)
+        self.assertIn("预约方式", forgot)
+        self.assertNotIn("重置链接会发到", forgot)
         self.assertNotIn("目前不能发信", forgot)
+        self.assertNotIn("你们已有的联系方式", forgot)
 
     def test_booking_is_stored_for_admin_only(self):
         code, d = self.anon.call("/api/book", stamp(self.base, {"name": "王女士", "contact": "13800000000", "topics": ["家庭缺口测算"], "note": "有房贷"}))

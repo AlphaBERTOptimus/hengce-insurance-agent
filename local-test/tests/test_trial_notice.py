@@ -193,6 +193,10 @@ class TrialMail(unittest.TestCase):
             user = Client(base)
             self.assertEqual(user.call("/api/register", stamp(base, {
                 "email": "mailtrial@test.local", "password": "Trial-pw-12345", "consent": True}))[0], 200)
+            token = Sink.box[-1]["text"].split("token=", 1)[1].split()[0]
+            urllib.request.urlopen(base + "/verify?token=" + token, timeout=10).read()
+            self.assertEqual(user.call("/api/login", stamp(base, {
+                "email": "mailtrial@test.local", "password": "Trial-pw-12345"}))[0], 200)
             set_trial(users, "mailtrial@test.local", datetime.now(CST) + timedelta(days=1, hours=12))
             before = len(Sink.box)
             code, first = user.call("/api/me")

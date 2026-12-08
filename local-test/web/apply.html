@@ -41,13 +41,24 @@ document.querySelectorAll('input[name=period]').forEach(el => el.addEventListene
 document.getElementById('f').onsubmit = async e => {
   e.preventDefault();
   const m = document.getElementById('msg');
-  const period = document.querySelector('input[name=period]:checked').value;
-  const r = await fetch('/api/pro-apply', {method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({period, note: document.getElementById('note').value})});
-  if (r.status === 401) { location.href = '/login?next=/apply'; return; }
-  const d = await r.json().catch(()=>({}));
-  m.className = 'msg ' + (d.ok ? 'ok' : 'err');
-  m.textContent = d.message || '没有提交成功。';
-  if (d.ok) document.getElementById('go').disabled = true;
+  const go = document.getElementById('go');
+  if (go.disabled) return;
+  go.disabled = true;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 20000);
+  try {
+    const period = document.querySelector('input[name=period]:checked').value;
+    const r = await fetch('/api/pro-apply', {method:'POST', headers:{'Content-Type':'application/json'}, signal: ctrl.signal,
+      body: JSON.stringify({period, note: document.getElementById('note').value})});
+    if (r.status === 401) { location.href = '/login?next=/apply'; return; }
+    const d = await r.json().catch(()=>({}));
+    m.className = 'msg ' + (d.ok ? 'ok' : 'err');
+    m.textContent = d.message || '没有提交成功。';
+    if (!d.ok) go.disabled = false;
+  } catch (_) {
+    m.className = 'msg err';
+    m.textContent = '提交没有成功。网络异常或服务正在唤醒，请再试一次。';
+    go.disabled = false;
+  } finally { clearTimeout(timer); }
 };
 </script></body></html>

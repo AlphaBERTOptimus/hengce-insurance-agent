@@ -38,10 +38,7 @@ ASK_TEXT = (
     "其中个人年收入、个人/家庭年生活支出、预计退休年龄为必填项。"
 )
 
-DISCLAIMER = (
-    "温馨提示：以上测算基于您提供的信息及通用模型，仅供营销参考，"
-    "不构成投保建议或收益承诺；具体保障方案以产品条款及客户实际情况为准。"
-)
+DISCLAIMER = "测算仅供参考，不构成投保建议，具体以保险合同和保险公司核保结果为准。"
 
 
 def _to_wan(value) -> Decimal:
@@ -169,31 +166,30 @@ def render_text(name: str, result: dict, *, products: dict | None = None) -> str
                  f"｜家庭年支出{int(result['_slots']['annual_expense'])}万元｜预计{int(result['_slots']['retire_age'])}岁退休")
     reasons = {
         "life": "寿险用于防范身故导致家庭收入中断，保障家人生活及债务偿还。",
-        "annuity": "年金用于补充退休后收入，结合养老规划分期配置。",
+        "annuity": "年金在这套算式里按退休后的支出年数估算，不是收益演示。",
         "ci": "重疾用于覆盖治疗储备与患病期间的收入损失。",
-        "medical": "医疗用于覆盖大额住院与治疗费用，保费低、杠杆高。",
+        "medical": "医疗在这套算式里按固定 200 万元估算。",
         "accident": "意外用于防范意外身故与伤残带来的收入中断。",
     }
     for idx, (key, label) in enumerate(KINDS, 1):
         item = result["items"][key]
         lines.append(f"\n{idx}、{label}")
         if item["gap"] <= 0:
-            lines.append(f"保障充足（应备{item['need']}万元，已备{item['have']}万元）")
+            lines.append(f"缺口为 0（应备{item['need']}万元，已备{item['have']}万元）")
             continue
         lines.append(f"保障缺口：{item['gap']}万元（应备{item['need']}万元，已备{item['have']}万元，已备占比{item['ratio']}%）")
-        lines.append(f"建议补充：{item['suggest']}万元")
-        row = (products or {}).get(key) or "暂无匹配产品，可在产品库中手工选择"
-        lines.append(f"推荐产品：{row}")
+        lines.append(f"向上取整到 10 万：{item['suggest']}万元")
+        row = (products or {}).get(key) or "条款库中暂无同类条目"
+        lines.append(f"条款库：{row}")
         lines.append(f"说明：{reasons[key]}")
-    lines.append("\n【保障建议】")
+    lines.append("\n【阅读顺序】")
     order = ["medical", "accident", "ci", "life", "annuity"]
     gaps = [label for key, label in KINDS if result["items"][key]["gap"] > 0]
     if not gaps:
-        lines.append("当前保障较为完善，建议定期检视。")
+        lines.append("五项缺口都是 0。可以以后用同一套算式再算一次。")
     else:
         ordered = [next(l for k, l in KINDS if k == key) for key in order if result["items"][key]["gap"] > 0]
-        lines.append("建议按以下顺序完善保障：" + "→".join(ordered) + "。")
-        lines.append("先补保费低、杠杆高的医疗与意外，再配置重疾、寿险，年金结合养老规划分期配置。")
+        lines.append("缺口大于 0 的项目：" + "、".join(ordered) + "。页面只列出算式。")
     lines.append("\n如需调整参数，可直接告诉我，例如「退休年龄改为65岁重新测算」。")
     lines.append("\n" + DISCLAIMER)
     return "\n".join(lines)

@@ -1,11 +1,12 @@
-"""发信。当前只接 Resend 的 HTTP API。换服务商时另写一个 Mailer.send。"""
+"""发信。配了 Resend 或 SMTP 才返回发信器；都没配就返回 None，调用方不得假装已经发出。"""
 from __future__ import annotations
 
 import json
 import os
+import smtplib
 import sys
-import urllib.error
 import urllib.request
+from email.message import EmailMessage
 
 RESEND_URL = "https://api.resend.com/emails"
 DEFAULT_PUBLIC_URL = "https://hengce-assistant.onrender.com"
@@ -41,13 +42,61 @@ class ResendMailer(Mailer):
             return False
 
 
+class SmtpMailer(Mailer):
+    def __init__(self, host: str, port: int, user: str, password: str, sender: str, use_tls: bool = True):
+        self.host = host
+        self.port = port
+        self.user = user
+        self.password = password
+        self.sender = sender
+        self.use_tls = use_tls
+
+    def send(self, to: str, subject: str, text: str) -> bool:
+        msg = EmailMessage()
+        msg["From"] = self.sender
+        msg["To"] = to
+        msg["Subject"] = subject
+        msg.set_content(text)
+        try:
+            with smtplib.SMTP(self.host, self.port, timeout=15) as smtp:
+                smtp.ehlo()
+                if self.use_tls:
+                    smtp.starttls()
+                    smtp.ehlo()
+                if self.user:
+                    smtp.login(self.user, self.password)
+                smtp.send_message(msg)
+            return True
+        except Exception as exc:
+            print(f"[mail] 发送失败：{type(exc).__name__}", file=sys.stderr)
+            return False
+
+
 def configured_mailer() -> Mailer | None:
+    """有发信配置才返回对象。Resend 优先，否则看 SMTP。缺任何必要项都返回 None。"""
     key = (os.environ.get("RESEND_API_KEY") or "").strip()
     sender = (os.environ.get("HENGCE_MAIL_FROM") or "").strip()
-    if not key or not sender:
-        return None
-    url = (os.environ.get("HENGCE_MAIL_API_URL") or RESEND_URL).strip() or RESEND_URL
-    return ResendMailer(key, sender, url)
+    if key and sender:
+        url = (os.environ.get("HENGCE_MAIL_API_URL") or RESEND_URL).strip() or RESEND_URL
+        return ResendMailer(key, sender, url)
+    host = (os.environ.get("SMTP_HOST") or "").strip()
+    smtp_from = (os.environ.get("SMTP_FROM") or sender).strip()
+    if host and smtp_from:
+        port_raw = (os.environ.get("SMTP_PORT") or "587").strip()
+        try:
+            port = int(port_raw)
+        except ValueError:
+            port = 587
+        tls = (os.environ.get("SMTP_TLS") or "1").strip().lower() not in ("0", "false", "no", "off")
+        return SmtpMailer(
+            host,
+            port,
+            (os.environ.get("SMTP_USER") or "").strip(),
+            os.environ.get("SMTP_PASSWORD") or "",
+            smtp_from,
+            tls,
+        )
+    return None
 
 
 def public_base() -> str:
