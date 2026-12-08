@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 DIR = Path(__file__).resolve().parent.parent / "kb" / "benefit"
@@ -83,18 +84,43 @@ def condition_text(c: dict) -> str:
     return f"{c['age']} 周岁 · {c['gender']} · {c['pay_mode']} {c['pay_years']} 年 · 年交保费 {c['premium']:,} 元"
 
 
+def _plain_digits(text: str) -> str:
+    return re.sub(r"(?<=\d),(?=\d)", "", text or "")
+
+
+def publishable(doc: dict, manual_text: str) -> bool:
+    """对外展示的前提：每一格现金价值都能在已入库说明书正文里对上，保费也能对上，且现金价值不随年度下降。
+
+    对不上的不展示，也不补数字。
+    """
+    if not _valid(doc) or not manual_text:
+        return False
+    norm = _plain_digits(manual_text)
+    cvs = []
+    for r in doc["rows"]:
+        cv = int(r["cash_value"])
+        cvs.append(cv)
+        if not re.search(rf"(?<!\d){cv}(?!\d)", norm):
+            return False
+    prem = int(doc["condition"]["premium"])
+    if not re.search(rf"(?<!\d){prem}(?!\d)", norm):
+        return False
+    return all(b >= a for a, b in zip(cvs, cvs[1:]))
+
+
 def demo(docs: dict, pid: str, age, gender, pay_years) -> dict:
     """返回 {"ok": True, ...} 或 {"ok": False, "status": "not_collected"|"condition_mismatch", "message": ...}"""
     doc = docs.get(pid)
     if not doc:
         return {"ok": False, "status": "not_collected",
-                "message": "尚未收录：这款产品没有可用的年度现金价值表。说明书里的利益演示在已入库文本中列错位，不能可靠还原；"
-                           "需要保险公司官方现金价值表或计划书（按年龄、性别、交费期逐年列出现金价值）后才能演示。"}
+                "message": "数据补充中。这款产品没有可展示的年度现金价值表：已入库的说明书利益演示列错位，"
+                           "或其中的现金价值数字无法逐项对上正文。不展示利益数字，也不做推算。"
+                           "需要保险公司官方现金价值表或计划书（按年龄、性别、交费期逐年列出现金价值）后再补充。"}
     c = doc["condition"]
     if (age, gender, pay_years) != (c["age"], c["gender"], c["pay_years"]):
         return {"ok": False, "status": "condition_mismatch", "available": condition_text(c),
-                "message": f"尚未收录：这款产品只收录了说明书示例条件（{condition_text(c)}）的现金价值。"
-                           f"你填的条件（{age} 周岁 · {gender} · {pay_years} 年交）没有现金价值表，不做推算；"
+                "message": f"数据补充中。这款产品只收录了说明书示例条件（{condition_text(c)}）的现金价值。"
+                           f"你填的条件（{age} 周岁 · {gender} · {pay_years} 年交）没有现金价值表，不做推算。"
                            "需要保险公司官方现金价值表或该条件的计划书。"}
     rows = table(doc)
     return {"ok": True, "product_id": pid, "product_name": doc["product_name"], "insurer": doc["insurer"],

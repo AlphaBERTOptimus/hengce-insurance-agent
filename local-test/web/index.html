@@ -300,6 +300,13 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
 /* fix: 顾问复核卡不再遮挡缺口表 */
 .demo .demo-float{position:static;width:min(360px,100%);margin:16px 0 0 auto}
 .authbox{display:flex;gap:10px}
+.timeboard{width:100%;min-width:720px;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.timeboard th,.timeboard td{padding:14px 16px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.timeboard th{font-size:13px;color:var(--muted);font-weight:600;background:var(--paper-2)}
+.timeboard td:first-child{font-weight:600;color:var(--pine)}
+.timeboard tr:last-child td{border-bottom:0;background:var(--brass-soft);font-weight:700}
+.time-note{margin:18px 0 0;color:var(--ink-2);font-size:14px;line-height:1.85}
+.time-note b{color:var(--ink)}
 .price-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 14px}
 .price-grid > div{min-width:0;max-width:100%}
 #market-kb .reveal{min-width:0}
@@ -328,6 +335,7 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
     <nav id="site-nav">
       <a href="#services">服务</a>
       <a href="#method">工作方式</a>
+      <a href="#value-example">示例</a>
       <a href="#principles">执业原则</a>
       <a href="#b2b">机构合作</a>
       <a href="#market-kb">定价</a>
@@ -579,6 +587,59 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
         </div>
       </div>
       <p class="reveal" style="margin-top:18px"><a href="#contact" style="display:inline-block;background:var(--pine);color:#fff;border-radius:10px;padding:12px 22px;font-weight:600">先约一次 20 分钟演示 →</a></p>
+    </div>
+  </section>
+
+  <section class="block" id="value-example" data-screen-label="05D Example">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div>
+          <span class="kicker">示例 · 不是客户评价</span>
+          <h2>一个家庭的保障方案，<br/>用和不用各要多久</h2>
+        </div>
+        <p>虚构家庭：陈先生 38 岁、配偶 36 岁、孩子 8 岁。用专业版的时间，是 2026-12-08 在工作台里把下面四步做完记下的页面耗时。不用衡策的时间是估算，依据写在表下。这里没有客户评价，也没有「某某经纪人说」。</p>
+      </div>
+      <div class="reveal" style="overflow-x:auto">
+        <table class="timeboard">
+          <thead>
+            <tr>
+              <th>步骤</th>
+              <th>用专业版（实测）</th>
+              <th>不用衡策（估算）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>录入家庭信息</td>
+              <td>0.36 秒。客户管理里保存三位成员。</td>
+              <td>约 20 分钟。把三人的称呼、年龄、角色，以及主要收入者的收入、支出、退休年龄和五项已有保额写进表格并核对单位。</td>
+            </tr>
+            <tr>
+              <td>保障缺口测算</td>
+              <td>0.16 秒。填入陈先生的年龄和收支后，五险种结果表出现。</td>
+              <td>约 40 分钟。寿险、年金、重疾、医疗、意外五项分别手算应备、已备、缺口，再向上取整。</td>
+            </tr>
+            <tr>
+              <td>挑选并对比产品</td>
+              <td>0.85 秒。选了终身寿险两款、重疾险一款，对比表出现。</td>
+              <td>约 75 分钟。打开三份条款或说明书，找到责任免除和给付比例，抄到一张并排表里。</td>
+            </tr>
+            <tr>
+              <td>利益演示并保存方案</td>
+              <td>0.24 秒。演示表 0.17 秒出现，再过 0.07 秒存成计划书。</td>
+              <td>约 30 分钟。从产品说明书示例表里抄已有年度的现金价值，写成一页可以转发的说明。</td>
+            </tr>
+            <tr>
+              <td>合计</td>
+              <td>1.61 秒</td>
+              <td>约 2 小时 45 分钟</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="time-note reveal"><b>实测怎么记的。</b>专业版测试账号登录后，在工作台依次完成：录入三位虚构成员、按陈先生 38 岁、年收入 36 万元、家庭年支出 18 万元、60 岁退休、已有寿险 20 万元和医疗 200 万元做缺口测算、对比「中意臻享一生（倍享版）终身寿险」「中意守护挚爱 3.0 定期寿险（互联网专属）」「中英人寿爱守护 C 款重大疾病保险」、用说明书里已经收录的示例条件生成利益演示并存成计划书。上表是各步从点击到页面给出结果的时间，不含阅读结果，也不含和客户沟通。打开工作台到可以操作另计 0.69 秒，没有放进合计。</p>
+      <p class="time-note reveal"><b>利益演示没有按 38 岁外推。</b>这一步用的是说明书已收录的示例条件：40 周岁、男性、10 年交。其他年龄、性别、交费期没有现金价值表，页面不做推算。</p>
+      <p class="time-note reveal"><b>「不用衡策」是估算，不是实测。</b>同一份交付物按手工步骤拆开：家庭信息大约 15 项，按每项 1 分钟书写和核对，取 20 分钟；五项缺口按每项 8 分钟列式、计算、取整，共 40 分钟；三款产品按每款 25 分钟定位责任免除和给付比例并摘录，共 75 分钟；抄一份说明书示例的现金价值表并写成说明，按 30 分钟。20 + 40 + 75 + 30 = 165 分钟，也就是约 2 小时 45 分钟。这里假设资料已经在手上，不含来回确认，也不含等待保险公司出具计划书。若还要等计划书，通常会再长出一个工作日，这次估算不含这段等待。</p>
     </div>
   </section>
 
