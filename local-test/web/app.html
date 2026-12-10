@@ -198,13 +198,13 @@ td.r,th.r{text-align:right}
       <div><label>现有重疾保额</label><input id="g-ci_cov" type="number" step="any"/></div>
       <div><label>现有医疗保额</label><input id="g-med_cov" type="number" step="any"/></div>
       <div><label>现有意外险保额</label><input id="g-acc_cov" type="number" step="any"/></div>
-      <div class="full"><label>或者一句话输入（会自动识别上面的项）</label><textarea id="g-text" style="height:64px" placeholder="年收入50万，支出20万，60岁退休，寿险100，年金10，重疾30，医疗0，意外50"></textarea></div>
+      <div class="full"><label>或者一句话输入（会自动识别上面的项）</label><textarea id="g-text" style="height:64px" placeholder="按上面的项目分别说明，未知项请不要写成 0"></textarea></div>
     </div>
     <div class="msg" id="gmsg"></div>
     <div style="display:flex;gap:10px;margin-top:12px"><button class="btn btn-primary" id="gcalc">开始测算</button><button class="btn btn-ghost" id="gsample">填入示例</button></div>
     <p class="note">只把计算结果返回给你；网站不保存这里填写的收入、负债等原文，运营统计只记“用过一次测算”和缺口险种。</p>
   </div>
-  <div class="panel" id="gres"><div class="empty" style="margin:60px auto"><div class="seal">衡</div><b>五险种缺口，逐项列式</b><p style="font-size:13px">应备 − 已备 = 缺口。缺口大于 0 时，旁边的整数向上取整到 10 万。金额由规则计算，不由模型估算。测算仅供参考，不构成投保建议，具体以保险合同和保险公司核保结果为准。</p></div></div>
+  <div class="panel" id="gres"><div class="empty" style="margin:60px auto"><div class="seal">衡</div><b>原有单人测算接口</b><p style="font-size:13px">这一页仍调用原来的单人接口，口径与家庭缺口演示不同。家庭缺口演示在 /gap，不计入资料库套餐，本版不标价。这里的结果按接口原样显示。测算仅供参考，不构成投保建议，具体以保险合同和保险公司核保结果为准。</p></div></div>
 </section>
 
 <footer style="padding:8px 28px 22px;font-size:12px;color:#6b7570"><a href="/privacy">隐私政策</a> · <a href="/terms">服务与免责说明</a></footer>

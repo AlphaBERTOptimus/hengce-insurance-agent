@@ -90,10 +90,8 @@ class Rules(unittest.TestCase):
         self.assertEqual(items["medical"]["gap"], 0)
         self.assertEqual(items["accident"]["gap"], 300)
         html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
-        for gap in ("缺 360万", "缺 350万", "缺 80万", "缺 300万", "已覆盖"):
-            self.assertIn(gap, html)
-        self.assertIn(">年金<", html)
-        self.assertIn("20×0.7×(85−60)", html)
+        for gap in ("缺 360万", "缺 350万", "缺 80万", "缺 300万", "已覆盖", "20×0.7×(85−60)", "意外 30×10"):
+            self.assertNotIn(gap, html)
 
     def test_sqlite_path_and_secret_hooks(self):
         saved = {key: os.environ.get(key) for key in ("HENGCE_DB", "DATABASE_URL", "HENGCE_SECRET")}

@@ -217,15 +217,28 @@ def test_dual_income_demo_numbers_and_mutually_exclusive_deaths():
 
 
 def test_page_copy_is_present_in_the_workbench():
-    page = (ROOT / "local-test" / "web" / "gap.html").read_text(encoding="utf-8")
+    landing = (ROOT / "local-test" / "web" / "gap.html").read_text(encoding="utf-8")
+    page = (ROOT / "local-test" / "web" / "gap-workbench.html").read_text(encoding="utf-8")
+    data = (ROOT / "local-test" / "web" / "gap-data.html").read_text(encoding="utf-8")
+    css = (ROOT / "local-test" / "web" / "gap.css").read_text(encoding="utf-8")
     script = (ROOT / "local-test" / "web" / "gap.js").read_text(encoding="utf-8")
     guide = (ROOT / "docs" / "gap-workbench-guide.md").read_text(encoding="utf-8")
-    assert "仅使用虚构案例进行验证" in page
-    assert "案例保存在本机；计算时会发送至服务器处理。" in page
+    assert "演示验证版，仅使用虚构案例" in landing
+    assert "进入工作台" in landing
+    assert "770000.00" in landing
+    assert "演示验证版，仅使用虚构案例。案例本机保存；计算时发送至服务器处理。" in page
+    assert "查看数据处理说明" in page
+    assert "不是加密保险库" in data
+    assert "不是防篡改审计" in data
+    assert "本机保存不会自动跨设备同步，请导出备份。" in script
+    assert ".only-narrow.cards { display: none; }" in css
+    assert ".only-narrow { display: none; }" not in css
     assert "gap_exact_yuan" in script
     assert "gap_talk_yuan" in script
-    for banned in ("工商银行", "ICBC", "工小财", "仅供营销参考", "推荐产品", "* 0.7", "* 10"):
+    for banned in ("工商银行", "ICBC", "工小财", "仅供营销参考", "推荐产品", "* 0.7", "* 10", "2,299", "2299"):
+        assert banned not in landing
         assert banned not in page
+        assert banned not in data
         assert banned not in script
     assert "不需要登录" in guide
     assert "不是防篡改审计" in guide
@@ -235,8 +248,14 @@ def test_http_gap_is_public_and_does_not_log_case_content(gap_server):
     base, err_path = gap_server
     page = _get(base + "/gap")
     assert page.status == 200
-    assert "仅使用虚构案例进行验证" in page.text
-    assert "案例保存在本机；计算时会发送至服务器处理。" in page.text
+    assert "演示验证版，仅使用虚构案例" in page.text
+    assert "进入工作台" in page.text
+    bench = _get(base + "/gap/workbench")
+    assert bench.status == 200
+    assert "案例本机保存；计算时发送至服务器处理。" in bench.text
+    data = _get(base + "/gap/data")
+    assert data.status == 200
+    assert "不是加密保险库" in data.text
     assert _get(base + "/gap/guide").status == 200
     assert _get(base + "/api/meta").status == 200
 

@@ -638,7 +638,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             proto = "https" if self.https() else "http"
             base = f"{proto}://{host}"
             # 只列匿名访客打开就是 200 的页面。/apply、/app、/admin 会跳到登录，不放进来。
-            urls = ["/", "/login", "/register", "/forgot", "/privacy", "/terms", "/gap", "/gap/guide"]
+            urls = ["/", "/login", "/register", "/forgot", "/privacy", "/terms", "/gap", "/gap/workbench", "/gap/guide", "/gap/data"]
             xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">" + "".join(
                 f"<url><loc>{base}{u}</loc></url>" for u in urls) + "</urlset>"
             return self.send(200, xml.encode("utf-8"), "application/xml; charset=utf-8")
@@ -655,7 +655,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         if path in ("/privacy", "/terms", "/disclaimer"):
             # /disclaimer 是 /terms 的别名（同一份《用户服务与免责说明》），老链接不 404
             return self.page("privacy.html" if path == "/privacy" else "terms.html")
-        if path in ("/gap", "/gap/guide", "/gap.js", "/gap.css") or path.startswith("/api/gap/"):
+        if path in ("/gap", "/gap/workbench", "/gap/guide", "/gap/data", "/gap.js", "/gap.css") or path.startswith("/api/gap/"):
             return self.gap_get(path)
         u = self.user()
         vid = self.visitor()
@@ -1571,8 +1571,12 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         """演示页不登录、不记案例，也不写访问事件。"""
         if path == "/gap":
             return self.page("gap.html")
+        if path == "/gap/workbench":
+            return self.page("gap-workbench.html")
         if path == "/gap/guide":
             return self.page("gap-guide.html")
+        if path == "/gap/data":
+            return self.page("gap-data.html")
         if path == "/gap.js":
             return self.send(200, (WEB / "gap.js").read_bytes(), "text/javascript; charset=utf-8")
         if path == "/gap.css":

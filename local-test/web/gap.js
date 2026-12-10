@@ -135,6 +135,7 @@
       '<button type="button" data-action="clear">清除本机案例</button>',
       '<input id="import-file" type="file" accept="application/json,.json" hidden>',
       "</div>",
+      '<p class="muted save-hint">本机保存不会自动跨设备同步，请导出备份。</p>',
       `<p class="note" id="status-note">${esc(note)}</p>`,
       step === 1 ? familyHtml() : "",
       step === 2 ? analysisHtml() : "",
@@ -509,6 +510,9 @@
     link.download = "hengce-gap-case.json";
     link.click();
     URL.revokeObjectURL(link.href);
+    note = "案例文件已导出。本机保存不会自动跨设备同步，请导出备份。";
+    const status = document.getElementById("status-note");
+    if (status) status.textContent = note;
   }
 
   async function importFile(file) {
@@ -558,7 +562,7 @@
   }
 
   function clearCase() {
-    if (!window.confirm("清除这台浏览器里的案例、确认和修改记录？")) return;
+    if (!window.confirm("清除这台浏览器里的案例、确认和修改记录？本机保存不会自动跨设备同步，清除后只能靠已导出的文件找回。")) return;
     localStorage.removeItem(KEY);
     state = blank();
     view = null;

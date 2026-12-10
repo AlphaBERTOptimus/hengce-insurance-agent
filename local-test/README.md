@@ -6,7 +6,7 @@ Render 注入 `PORT` 时监听 `0.0.0.0:$PORT`，健康检查是 `GET /api/meta`
 
 ## 家庭缺口演示 `/gap`
 
-独立页面，不登录。案例存在浏览器本地；计算和 PDF 由这台进程现算，不写进 sqlite，也不进访问事件。免费实例没有持久磁盘，不要把 `/gap` 的确认记录当成账号权限。规则见仓库 `docs/gap-workbench-rules.md`，操作见 `docs/gap-workbench-guide.md`。既有 `/api/advisor-gap` 不走这套口径。
+介绍页是 `/gap`，工作台是 `/gap/workbench`。不登录。案例存在浏览器本地；计算和 PDF 由这台进程现算，不写进 sqlite，也不进访问事件。免费实例没有持久磁盘，不要把确认记录当成账号权限。本工具不标价，也不写进资料库套餐。规则见仓库 `docs/gap-workbench-rules.md`，操作见 `docs/gap-workbench-guide.md`。既有 `/api/advisor-gap` 不走这套口径。
 
 ## 启动
 ```

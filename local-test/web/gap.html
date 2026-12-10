@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>衡策 · 家庭保险缺口测算</title>
-<meta name="description" content="衡策家庭保险缺口测算演示验证版。仅使用虚构案例进行验证。"/>
+<title>衡策 · 家庭缺口演示</title>
+<meta name="description" content="给保险经纪人用的家庭保障需求分析演示。演示验证版，仅使用虚构案例。本版不标价。"/>
 <meta name="robots" content="noindex"/>
 <link rel="icon" href="/favicon.ico" sizes="32x32"/>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
@@ -12,16 +12,42 @@
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="/"><span class="seal">衡</span><span><b>衡策</b><small>家庭保险缺口测算</small></span></a>
+  <a class="brand" href="/gap"><span class="seal">衡</span><span><b>衡策</b><small>家庭缺口演示</small></span></a>
   <nav>
+    <a href="/gap/workbench">工作台</a>
     <a href="/gap/guide">操作说明</a>
-    <a href="/">返回首页</a>
+    <a href="/gap/data">数据处理说明</a>
   </nav>
 </header>
-<p class="banner">仅使用虚构案例进行验证</p>
-<p class="privacy">案例保存在本机；计算时会发送至服务器处理。本页不需要登录。浏览器里的保存可以被同一浏览器中的脚本读到，不是加密保险库。本机修改记录只用于复盘，不是防篡改审计。</p>
-<main id="app"></main>
-<noscript><p class="privacy">需要启用 JavaScript 才能使用工作台。操作说明仍可在 <a href="/gap/guide">操作说明</a> 阅读。</p></noscript>
-<script src="/gap.js"></script>
+<main class="landing">
+  <p class="banner">演示验证版，仅使用虚构案例</p>
+  <h1>把家庭保障需求访谈，做成一份可核对的分析报告。</h1>
+  <p class="lead">给保险经纪人用。访谈里的家庭资料、假设和计算过程留在同一份底稿里，方便核对、解释，也可以导出给经办人自己留存。结论仍要经纪人审核。本工具不提供产品名单，也不给出购买指令。本版不标价。</p>
+  <div class="cta-row">
+    <a href="/gap/workbench">进入工作台</a>
+    <a class="secondary" href="/gap/guide">先看操作说明</a>
+  </div>
+  <h2>三步</h2>
+  <div class="flow">
+    <article><h3>1. 家庭资料</h3><p>按成员填写收入、负债、支出和已有保障。每个字段标明确认没有、未知、已确认或口述待确认。未知不会当成 0。</p></article>
+    <article><h3>2. 情景分析</h3><p>身故（家庭责任）和重疾按演示假设计算。医疗和意外只做责任核对，不算保额缺口。可以改假设后重算，并对照 3 年和 5 年。</p></article>
+    <article><h3>3. 确认导出</h3><p>报告含摘要、分析和计算附录。经办人确认后才出确认版。输入一改，确认就失效。</p></article>
+  </div>
+  <h2>报告样例</h2>
+  <div class="sample">
+    <p>下面是虚构案例甲在规则 gap-wb-1、保障年数 5 年时的摘要，不是报价，也不是应买保额。</p>
+    <dl>
+      <dt>成员甲身故</dt><dd>精确值 770000.00 元；沟通值 77万元</dd>
+      <dt>成员乙身故</dt><dd>精确值 1070000.00 元；沟通值 107万元</dd>
+      <dt>成员丙身故</dt><dd>不适用</dd>
+      <dt>成员甲重疾</dt><dd>精确值 740000.00 元；沟通值 74万元</dd>
+      <dt>成员乙重疾</dt><dd>精确值 610000.00 元；沟通值 61万元</dd>
+      <dt>成员丙重疾</dt><dd>精确值 300000.00 元；沟通值 30万元</dd>
+    </dl>
+    <p class="muted">各成员身故情景不能相加。完整算式在工作台和 PDF 附录里。</p>
+  </div>
+  <p><a href="/gap/data">查看数据处理说明</a></p>
+</main>
+<footer class="site-foot"><a href="/">资料库站点</a></footer>
 </body>
 </html>
