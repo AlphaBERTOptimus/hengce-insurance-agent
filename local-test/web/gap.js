@@ -241,7 +241,12 @@
       const talk = item.gap_talk_yuan ? `沟通值 ${item.gap_talk_yuan}` : "";
       return `<tr><td>${esc(item.label)}</td><td>${esc(title)}</td><td class="exact">${esc(exact)}</td><td class="exact">${esc(talk)}</td><td>${esc(statusText(item.status))}</td></tr>`;
     }).join("");
-    return `<table><thead><tr><th>成员</th><th>情景</th><th>精确值</th><th>沟通值</th><th>状态</th></tr></thead><tbody>${rows}</tbody></table>`;
+    const cards = members.map((item) => {
+      const exact = item.gap_exact_yuan ? `精确值 ${item.gap_exact_yuan} 元` : item.display;
+      const talk = item.gap_talk_yuan ? `沟通值 ${item.gap_talk_yuan}` : "没有沟通值";
+      return `<article class="result-card"><h3>${esc(item.label)} · ${esc(title)}</h3><p class="exact">${esc(exact)}</p><p class="exact">${esc(talk)}</p><p>${esc(statusText(item.status))}</p></article>`;
+    }).join("");
+    return `<div class="only-wide scroll"><table><thead><tr><th>成员</th><th>情景</th><th>精确值</th><th>沟通值</th><th>状态</th></tr></thead><tbody>${rows}</tbody></table></div><div class="only-narrow cards">${cards}</div>`;
   }
 
   function compareTable(blocks) {
@@ -255,7 +260,17 @@
       }).join("");
       return `<tr><td>${esc(label)}</td>${cells}</tr>`;
     }).join("");
-    return `<table><thead>${head}</thead><tbody>${body}</tbody></table><p class="muted">对照列不是另一份确认。确认只针对案例里保存的保障年数。</p>`;
+    const cards = labels.map((label, index) => {
+      const lines = blocks.map((block) => {
+        const row = block.rows[index];
+        const text = row.gap_exact_yuan
+          ? `精确值 ${row.gap_exact_yuan} 元；沟通值 ${row.gap_talk_yuan}`
+          : row.display;
+        return `<p><b>${block.living_years} 年</b> ${esc(text)}</p>`;
+      }).join("");
+      return `<article class="result-card"><h3>${esc(label)}</h3>${lines}</article>`;
+    }).join("");
+    return `<div class="only-wide scroll"><table><thead>${head}</thead><tbody>${body}</tbody></table></div><div class="only-narrow cards">${cards}</div><p class="muted">对照列不是另一份确认。确认只针对案例里保存的保障年数。</p>`;
   }
 
   function checklistTable(people) {
@@ -291,7 +306,7 @@
       "<h2>确认与导出</h2>",
       box,
       `<p>规则版本 ${esc(view ? view.rule_version : "gap-wb-1")} · 假设版本 ${esc(view ? view.assumption_version : "demo-2026.12-a")}</p>`,
-      `<p class="exact">输入哈希 ${esc(hash)}</p>`,
+      `<p class="exact hash">输入哈希 ${esc(hash)}</p>`,
       '<label class="field"><span>经办人标记（岗位或化名，不要填写客户姓名）</span><input id="operator" maxlength="20" placeholder="例如：岗位甲"></label>',
       '<div class="toolbar">',
       '<button type="button" class="primary" data-action="confirm">确认本次结果</button>',
