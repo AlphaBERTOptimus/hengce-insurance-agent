@@ -4,6 +4,10 @@
 Render 注入 `PORT` 时监听 `0.0.0.0:$PORT`，健康检查是 `GET /api/meta`。
 本机不设 `PORT` 时仍只监听 `127.0.0.1`，端口默认 8765（`HENGCE_PORT` 可改）。
 
+## 家庭缺口演示 `/gap`
+
+独立页面，不登录。案例存在浏览器本地；计算和 PDF 由这台进程现算，不写进 sqlite，也不进访问事件。免费实例没有持久磁盘，不要把 `/gap` 的确认记录当成账号权限。规则见仓库 `docs/gap-workbench-rules.md`，操作见 `docs/gap-workbench-guide.md`。既有 `/api/advisor-gap` 不走这套口径。
+
 ## 启动
 ```
 python3 server.py                       # 本机 http://127.0.0.1:8765
