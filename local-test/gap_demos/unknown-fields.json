@@ -1,0 +1,49 @@
+{
+  "schema": "hengce.gap.case.v1",
+  "title": "虚构案例丙 · 仍有未知",
+  "fictional": true,
+  "household": {
+    "living_expense": {"status": "confirmed", "amount": "10", "unit": "wan"},
+    "living_includes_education": "no",
+    "living_includes_mortgage_payment": "unknown",
+    "mortgage_balance": {"status": "unknown"},
+    "mortgage_payment_monthly": {"status": "unknown"},
+    "other_debt": {"status": "confirmed_absent"},
+    "liquid_assets": {"status": "confirmed", "amount": "8", "unit": "wan"},
+    "liquid_earmarked": {"status": "confirmed_absent"}
+  },
+  "members": [
+    {
+      "id": "m1",
+      "role": "self",
+      "label": "成员甲",
+      "age": 33,
+      "annual_income": {"status": "stated_pending", "amount": "20", "unit": "wan"},
+      "life": {"status": "confirmed", "amount": "10", "unit": "wan", "term_end_age": {"status": "unknown"}},
+      "critical": {"status": "unknown"},
+      "education_annual": {"status": "confirmed_absent"},
+      "medical": {"inpatient": "unknown", "outside_social": "unknown", "deductible_checked": "unknown", "term_12m": "unknown"},
+      "accident": {"death": "unknown", "disability": "unknown", "medical": "unknown", "term_covers": "unknown"}
+    },
+    {
+      "id": "m2",
+      "role": "child",
+      "label": "成员丙",
+      "age": 8,
+      "annual_income": {"status": "confirmed_absent"},
+      "life": {"status": "confirmed_absent"},
+      "critical": {"status": "confirmed_absent"},
+      "education_annual": {"status": "unknown"},
+      "medical": {"inpatient": "confirmed", "outside_social": "unknown", "deductible_checked": "confirmed_absent", "term_12m": "unknown"},
+      "accident": {"death": "confirmed_absent", "disability": "confirmed_absent", "medical": "unknown", "term_covers": "unknown"}
+    }
+  ],
+  "assumptions": {
+    "living_years": 5,
+    "consumption_ratio": "0.30",
+    "education_end_age": 22,
+    "ci_income_years": 3,
+    "ci_treatment_reserve_yuan": "300000",
+    "final_expense_yuan": "0"
+  }
+}

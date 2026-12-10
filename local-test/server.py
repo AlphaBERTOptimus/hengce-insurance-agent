@@ -36,6 +36,14 @@ sys.path.insert(0, str(ROOT))
 
 from hengce_core import catalog as catmod  # noqa: E402
 from hengce_core import gap as gapmod  # noqa: E402
+from hengce_core.gap_workbench.api import (  # noqa: E402
+    calculate_payload as gap_calculate,
+    pdf_payload as gap_pdf,
+    rules_payload as gap_rules,
+    validate_payload as gap_validate,
+)
+from hengce_core.gap_workbench.model import CaseError as GapCaseError  # noqa: E402
+from hengce_core.gap_workbench.pdf import PdfUnavailable  # noqa: E402
 from hengce_core import benefit as benmod  # noqa: E402
 from hengce_core import compare_summary as summod  # noqa: E402
 from hengce_core import market_data as datamod  # noqa: E402
@@ -630,7 +638,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             proto = "https" if self.https() else "http"
             base = f"{proto}://{host}"
             # 只列匿名访客打开就是 200 的页面。/apply、/app、/admin 会跳到登录，不放进来。
-            urls = ["/", "/login", "/register", "/forgot", "/privacy", "/terms"]
+            urls = ["/", "/login", "/register", "/forgot", "/privacy", "/terms", "/gap", "/gap/guide"]
             xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">" + "".join(
                 f"<url><loc>{base}{u}</loc></url>" for u in urls) + "</urlset>"
             return self.send(200, xml.encode("utf-8"), "application/xml; charset=utf-8")
@@ -647,6 +655,8 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         if path in ("/privacy", "/terms", "/disclaimer"):
             # /disclaimer 是 /terms 的别名（同一份《用户服务与免责说明》），老链接不 404
             return self.page("privacy.html" if path == "/privacy" else "terms.html")
+        if path in ("/gap", "/gap/guide", "/gap.js", "/gap.css") or path.startswith("/api/gap/"):
+            return self.gap_get(path)
         u = self.user()
         vid = self.visitor()
         uid = u["id"] if u else None
@@ -729,6 +739,8 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
 
     def do_POST(self):
         path = urlparse(self.path).path.rstrip("/")
+        if path.startswith("/api/gap/"):
+            return self.gap_post(path)
         if "application/json" not in (self.headers.get("Content-Type") or ""):
             return self.json(415, {"ok": False, "message": "只接受 JSON 请求"})
         origin = self.headers.get("Origin")
@@ -1554,6 +1566,79 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
 
     def dashboard(self, u):
         return self.json(200, {"ok": True, **wb.dashboard(db(), u["id"])})
+
+    def gap_get(self, path: str):
+        """演示页不登录、不记案例，也不写访问事件。"""
+        if path == "/gap":
+            return self.page("gap.html")
+        if path == "/gap/guide":
+            return self.page("gap-guide.html")
+        if path == "/gap.js":
+            return self.send(200, (WEB / "gap.js").read_bytes(), "text/javascript; charset=utf-8")
+        if path == "/gap.css":
+            return self.send(200, (WEB / "gap.css").read_bytes(), "text/css; charset=utf-8")
+        if path == "/api/gap/rules":
+            return self.json(200, gap_rules())
+        if path == "/api/gap/demos":
+            demos = []
+            folder = ROOT / "gap_demos"
+            for file in sorted(folder.glob("*.json")):
+                try:
+                    item = json.loads(file.read_text(encoding="utf-8"))
+                    demos.append({"id": file.stem, "title": item.get("title") or file.stem})
+                except (OSError, json.JSONDecodeError):
+                    continue
+            return self.json(200, {"ok": True, "demos": demos})
+        if path.startswith("/api/gap/demos/"):
+            demo_id = path.rsplit("/", 1)[-1]
+            if not re.fullmatch(r"[a-z0-9-]{1,40}", demo_id):
+                return self.json(404, {"ok": False, "message": "没有这个虚构案例。"})
+            file = ROOT / "gap_demos" / f"{demo_id}.json"
+            if not file.is_file():
+                return self.json(404, {"ok": False, "message": "没有这个虚构案例。"})
+            try:
+                case = json.loads(file.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                return self.json(404, {"ok": False, "message": "没有这个虚构案例。"})
+            return self.json(200, {"ok": True, "case": case})
+        return self.json(405, {"ok": False, "message": "这个地址不支持该请求方法。"}, [("Allow", "POST")])
+
+    def gap_post(self, path: str):
+        if "application/json" not in (self.headers.get("Content-Type") or ""):
+            return self.json(415, {"ok": False, "message": "只接受 JSON 请求"})
+        origin = self.headers.get("Origin")
+        if origin and urlparse(origin).netloc != self.headers.get("Host"):
+            return self.json(403, {"ok": False, "message": "来源不允许"})
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            length = -1
+        if length < 0 or length > 262144:
+            return self.json(400, {"ok": False, "message": "提交内容过长。"})
+        try:
+            data = json.loads(self.rfile.read(length) or b"{}")
+        except json.JSONDecodeError:
+            return self.json(400, {"ok": False, "message": "请求格式不正确。"})
+        if not isinstance(data, dict):
+            return self.json(400, {"ok": False, "message": "请提交 JSON 对象。"})
+        try:
+            if path == "/api/gap/validate":
+                return self.json(200, gap_validate(data))
+            if path == "/api/gap/calculate":
+                return self.json(200, gap_calculate(data))
+            if path == "/api/gap/pdf":
+                body, filename, err = gap_pdf(data)
+                if err:
+                    return self.json(409, err)
+                return self.send(200, body, "application/pdf", [("Content-Disposition", f'attachment; filename="{filename}"')])
+            return self.json(404, {"ok": False, "message": "接口不存在"})
+        except GapCaseError as exc:
+            return self.json(400, {"ok": False, "message": "案例没有通过校验。", "errors": exc.errors})
+        except PdfUnavailable:
+            return self.json(400, {"ok": False, "message": "服务器暂时不能生成 PDF。"})
+        except Exception:
+            sys.stderr.write("gap workbench failed\n")
+            return self.json(400, {"ok": False, "message": "这次没有完成。"})
 
     def advisor_gap(self, d):
         try:

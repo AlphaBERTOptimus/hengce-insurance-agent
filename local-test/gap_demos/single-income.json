@@ -1,0 +1,61 @@
+{
+  "schema": "hengce.gap.case.v1",
+  "title": "虚构案例乙 · 单收入保障将到期",
+  "fictional": true,
+  "household": {
+    "living_expense": {"status": "confirmed", "amount": "120000", "unit": "yuan"},
+    "living_includes_education": "no",
+    "living_includes_mortgage_payment": "no",
+    "mortgage_balance": {"status": "confirmed", "amount": "50", "unit": "wan"},
+    "mortgage_payment_monthly": {"status": "confirmed", "amount": "4000", "unit": "yuan"},
+    "other_debt": {"status": "confirmed_absent"},
+    "liquid_assets": {"status": "confirmed", "amount": "5", "unit": "wan"},
+    "liquid_earmarked": {"status": "confirmed_absent"}
+  },
+  "members": [
+    {
+      "id": "m1",
+      "role": "self",
+      "label": "成员甲",
+      "age": 40,
+      "annual_income": {"status": "confirmed", "amount": "25", "unit": "wan"},
+      "life": {"status": "confirmed", "amount": "20", "unit": "wan", "term_end_age": {"status": "confirmed", "value": 43}},
+      "critical": {"status": "confirmed", "amount": "15", "unit": "wan", "term_end_age": {"status": "confirmed", "value": 42}},
+      "education_annual": {"status": "confirmed_absent"},
+      "medical": {"inpatient": "confirmed", "outside_social": "confirmed", "deductible_checked": "confirmed", "term_12m": "confirmed"},
+      "accident": {"death": "confirmed", "disability": "confirmed", "medical": "confirmed", "term_covers": "confirmed"}
+    },
+    {
+      "id": "m2",
+      "role": "spouse",
+      "label": "成员乙",
+      "age": 38,
+      "annual_income": {"status": "confirmed_absent"},
+      "life": {"status": "confirmed_absent"},
+      "critical": {"status": "confirmed_absent"},
+      "education_annual": {"status": "confirmed_absent"},
+      "medical": {"inpatient": "confirmed_absent", "outside_social": "confirmed_absent", "deductible_checked": "confirmed_absent", "term_12m": "confirmed_absent"},
+      "accident": {"death": "confirmed_absent", "disability": "confirmed_absent", "medical": "confirmed_absent", "term_covers": "confirmed_absent"}
+    },
+    {
+      "id": "m3",
+      "role": "child",
+      "label": "成员丙",
+      "age": 10,
+      "annual_income": {"status": "confirmed_absent"},
+      "life": {"status": "confirmed_absent"},
+      "critical": {"status": "confirmed_absent"},
+      "education_annual": {"status": "confirmed", "amount": "15000", "unit": "yuan"},
+      "medical": {"inpatient": "confirmed", "outside_social": "confirmed_absent", "deductible_checked": "confirmed", "term_12m": "confirmed"},
+      "accident": {"death": "confirmed_absent", "disability": "confirmed_absent", "medical": "confirmed_absent", "term_covers": "confirmed_absent"}
+    }
+  ],
+  "assumptions": {
+    "living_years": 5,
+    "consumption_ratio": "0.30",
+    "education_end_age": 22,
+    "ci_income_years": 3,
+    "ci_treatment_reserve_yuan": "300000",
+    "final_expense_yuan": "0"
+  }
+}

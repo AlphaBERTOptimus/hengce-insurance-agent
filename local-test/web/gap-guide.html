@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>衡策 · 家庭缺口测算操作说明</title>
+<meta name="robots" content="noindex"/>
+<link rel="icon" href="/favicon.ico"/>
+<link rel="stylesheet" href="/gap.css"/>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/gap"><span class="seal">衡</span><span><b>衡策</b><small>操作说明</small></span></a>
+  <nav><a href="/gap">返回工作台</a><a href="/">首页</a></nav>
+</header>
+<main class="panel">
+  <h1>家庭保险缺口测算操作说明</h1>
+  <p class="banner">仅使用虚构案例进行验证</p>
+  <article class="card">
+    <p>这是给保险经纪人试算用的演示验证版。请只用虚构数字，不要填写真实姓名、证件、地址或健康情况。</p>
+    <p>本页不需要登录。案例保存在本机；计算时会发送至服务器处理。服务器按确定性规则计算，不调用大模型，也不把案例内容写进业务日志。</p>
+    <p>Render 免费版没有持久磁盘。站点原有的登录和 sqlite 账号库会在重启后丢失，不能当作可靠的付费权限存储。这个演示不使用那套登录。</p>
+    <p>本机修改记录只用于复盘，不是防篡改审计。浏览器里的保存可以被同一浏览器中的脚本读到，不是加密保险库。</p>
+  </article>
+  <article class="card">
+    <h2>三步</h2>
+    <p>1. 家庭资料。可以载入虚构案例甲、乙、丙，也可以自己填。每个金额有四种状态：确认没有、未知、已确认、口述待确认。单位用元或万元。</p>
+    <p>2. 情景分析。演示假设都标了「演示假设」，不是监管标准。可以改家庭支出保障年数后重新计算。页面同时对照 3 年和 5 年。数字来自服务器，浏览器不另行计算。各成员身故情景不能相加。医疗和意外只做责任核对。</p>
+    <p>3. 确认导出。草稿随时可下。确认版要等经办人核对，并填写岗位或化名。之后只要改动输入，确认就失效。</p>
+  </article>
+  <article class="card">
+    <h2>三个虚构案例</h2>
+    <p>案例甲是双收入有孩家庭，房贷本金和月供都填了，月供不计入缺口。</p>
+    <p>案例乙是单收入家庭。身故保障在 5 年情景需要的期限前到期，不计入；改成 3 年时可以计入。</p>
+    <p>案例丙留着未知项。结果应是待核实，未知不会被当成 0。</p>
+  </article>
+  <article class="card">
+    <h2>导入、导出和清除</h2>
+    <p>导出得到案例文件。导入时先校验；失败则原有案例不覆盖。清除只删除这台浏览器里的记录。</p>
+    <p>PDF 包含摘要、分析和计算附录。结论需经纪人审核。本工具不提供产品名单，也不给出购买指令。</p>
+    <p>本版不做支付、订阅、养老、保单识别、团队共享、主管审批和 Word 导出。</p>
+    <p><a href="/gap">返回工作台</a></p>
+  </article>
+</main>
+</body>
+</html>
