@@ -1,0 +1,178 @@
+/* 家庭缺口页的留言和自动回复。不采集案例，不调用外部模型。 */
+(function () {
+  const SEEN = "hengce.gap.message.seen.v1";
+  const QUICK = ["这个演示怎么用？", "案例数据存在哪里？", "怎么试用？", "等待期是什么意思？"];
+
+  function esc(value) {
+    return String(value == null ? "" : value).replace(/[&<>"']/g, (ch) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+    }[ch]));
+  }
+
+  const root = document.createElement("div");
+  root.innerHTML = [
+    '<div class="gap-pop" id="gap-pop" hidden>',
+    '  <div class="gap-pop-card" role="dialog" aria-modal="true" aria-labelledby="gap-pop-title">',
+    '    <h2 id="gap-pop-title" tabindex="-1">给我留言</h2>',
+    '    <p>联系方式只用于回复这条留言和沟通试用合作。如需删除，请用同一邮箱再留一条说明。不要填写客户的真实身份、证件或健康情况。<a href="/gap/data">查看数据处理说明</a></p>',
+    '    <form id="gap-pop-form">',
+    '      <label>称呼（可选）<input name="name" maxlength="20" autocomplete="name"></label>',
+    '      <label>邮箱<input name="email" type="email" maxlength="320" required autocomplete="email"></label>',
+    '      <label>手机或微信（可选）<input name="phone" maxlength="40" autocomplete="off"></label>',
+    '      <label>所在机构类型（可选）<select name="org_type"><option value="">未选择</option><option>保险经纪</option><option>保险代理</option><option>保险公司</option><option>银行</option><option>其他</option></select></label>',
+    '      <label>留言内容<textarea name="body" maxlength="400" required></textarea></label>',
+    '      <label class="gap-consent"><input type="checkbox" name="consent" required> 我知道联系方式只用于回复这条留言和沟通试用合作。</label>',
+    '      <div class="gap-captcha"><img id="gap-captcha-img" alt="" hidden><p id="gap-captcha-status"></p><button type="button" id="gap-captcha-reload">换一张</button><input name="captcha_answer" maxlength="8" autocomplete="off" placeholder="图中的字符" required></div>',
+    '      <p id="gap-pop-note" class="gap-note"></p>',
+    '      <div class="gap-pop-actions"><button type="submit" class="primary">发送留言</button><button type="button" id="gap-pop-close">关闭</button></div>',
+    '    </form>',
+    '  </div>',
+    '</div>',
+    '<button type="button" class="gap-launcher" id="gap-launcher" aria-label="打开自动回复">问</button>',
+    '<section class="gap-chat" id="gap-chat" hidden>',
+    '  <header><b>衡策助手</b><span>自动回复</span><button type="button" id="gap-chat-close" aria-label="关闭自动回复">关闭</button></header>',
+    '  <div class="gap-log" id="gap-log"></div>',
+    '  <div class="gap-quick" id="gap-quick"></div>',
+    '  <form id="gap-ask-form"><input name="question" maxlength="200" placeholder="问怎么用、数据处理或条款概念" required><button type="submit">发送</button></form>',
+    '  <p><button type="button" id="gap-chat-leave">给我留言</button></p>',
+    '  <p class="gap-disclaimer">自动回复，仅供参考，不构成投保建议。请勿输入客户身份或健康信息。</p>',
+    '</section>'
+  ].join("");
+  document.body.appendChild(root);
+  document.body.classList.add("has-gap-contact");
+
+  const pop = document.getElementById("gap-pop");
+  const form = document.getElementById("gap-pop-form");
+  const note = document.getElementById("gap-pop-note");
+  const chat = document.getElementById("gap-chat");
+  const log = document.getElementById("gap-log");
+  let captcha = null;
+
+  function ensureCaptcha() {
+    if (captcha || !window.mountCaptcha) return;
+    captcha = window.mountCaptcha({ img: "gap-captcha-img", status: "gap-captcha-status", button: "gap-captcha-reload" });
+  }
+
+  function openPop() {
+    pop.hidden = false;
+    ensureCaptcha();
+    const card = pop.querySelector(".gap-pop-card");
+    if (card) card.scrollTop = 0;
+    const title = document.getElementById("gap-pop-title");
+    if (title) title.focus({ preventScroll: true });
+  }
+
+  function closePop() {
+    pop.hidden = true;
+  }
+
+  document.getElementById("gap-pop-close").addEventListener("click", closePop);
+  pop.addEventListener("click", (event) => {
+    if (event.target === pop) closePop();
+  });
+  document.getElementById("gap-chat-leave").addEventListener("click", () => {
+    chat.hidden = true;
+    openPop();
+  });
+  const leave = document.getElementById("gap-leave");
+  if (leave) leave.addEventListener("click", openPop);
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    note.textContent = "正在发送…";
+    const data = new FormData(form);
+    const payload = {
+      name: String(data.get("name") || ""),
+      email: String(data.get("email") || ""),
+      phone: String(data.get("phone") || ""),
+      org_type: String(data.get("org_type") || ""),
+      body: String(data.get("body") || ""),
+      consent: data.get("consent") === "on",
+      captcha_id: captcha ? captcha.id() : "",
+      captcha_answer: String(data.get("captcha_answer") || "")
+    };
+    try {
+      const response = await fetch("/api/gap/message", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const body = await response.json();
+      note.textContent = body.message || "这次没有发送成功。";
+      if (response.ok && body.ok) form.reset();
+    } catch (err) {
+      note.textContent = "这次没有发送成功。";
+    }
+    if (captcha) captcha.reload();
+  });
+
+  function addBubble(text, kind) {
+    const item = document.createElement("p");
+    item.className = kind;
+    item.textContent = text;
+    log.appendChild(item);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  async function ask(question) {
+    addBubble(question, "mine");
+    try {
+      const response = await fetch("/api/gap/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ question: question })
+      });
+      const body = await response.json();
+      addBubble(body.answer || body.message || "这次没有答上。", "theirs");
+      (body.passages || []).forEach((passage) => {
+        addBubble("《" + passage.product + "》" + passage.section + "\n" + passage.excerpt, "src");
+      });
+    } catch (err) {
+      addBubble("这次没有答上。可以点「给我留言」。", "theirs");
+    }
+  }
+
+  document.getElementById("gap-launcher").addEventListener("click", () => {
+    chat.hidden = false;
+    document.getElementById("gap-chat-close").focus();
+  });
+  document.getElementById("gap-chat-close").addEventListener("click", () => {
+    chat.hidden = true;
+  });
+  document.getElementById("gap-quick").innerHTML = QUICK.map((item) => '<button type="button">' + esc(item) + "</button>").join("");
+  document.getElementById("gap-quick").addEventListener("click", (event) => {
+    const button = event.target.closest("button");
+    if (button) ask(button.textContent);
+  });
+  document.getElementById("gap-ask-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const input = event.target.elements.question;
+    const question = input.value.trim();
+    if (!question) return;
+    input.value = "";
+    ask(question);
+  });
+
+  function seen() {
+    try { return localStorage.getItem(SEEN) === "1"; } catch (err) { return true; }
+  }
+  function markSeen() {
+    try { localStorage.setItem(SEEN, "1"); } catch (err) { /* 浏览器禁止存储时不再自动弹出 */ }
+  }
+  if (!seen()) {
+    let opened = false;
+    function autoOpen() {
+      if (opened || seen()) return;
+      opened = true;
+      markSeen();
+      openPop();
+    }
+    window.setTimeout(autoOpen, 30000);
+    window.addEventListener("scroll", () => {
+      const height = Math.max(document.documentElement.scrollHeight, 1);
+      const ratio = (window.scrollY + window.innerHeight) / height;
+      if (window.scrollY > 40 && ratio >= 0.5) autoOpen();
+    }, { passive: true });
+  }
+})();
