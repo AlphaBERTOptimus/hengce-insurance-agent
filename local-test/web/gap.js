@@ -283,25 +283,30 @@
       money.forEach(([key, label]) => {
         const field = member[key];
         if (field && (field.status === "unknown" || field.status === "stated_pending")) {
-          lines.push(`${member.label}的${label}：${statusText(field.status)}`);
+          lines.push(`${member.label}的${label}：${fieldLabel(field.status)}`);
         }
       });
       if ((item.linked_scenarios || []).includes("death") && member.life && (member.life.status === "unknown" || member.life.status === "stated_pending")) {
-        lines.push(`${member.label}的身故保障：${statusText(member.life.status)}`);
+        lines.push(`${member.label}的身故保障：${fieldLabel(member.life.status)}`);
       }
       if ((item.linked_scenarios || []).includes("critical") && member.critical && (member.critical.status === "unknown" || member.critical.status === "stated_pending")) {
-        lines.push(`${member.label}的重疾保障：${statusText(member.critical.status)}`);
+        lines.push(`${member.label}的重疾保障：${fieldLabel(member.critical.status)}`);
       }
-      [["medical", "医疗"], ["accident", "意外"]].forEach(([group, label]) => {
+      [["medical", MEDICAL], ["accident", ACCIDENT]].forEach(([group, spec]) => {
         if (!(item.linked_scenarios || []).includes(group) || !member[group]) return;
-        Object.entries(member[group]).forEach(([key, status]) => {
-          if (key === "term_covers") return;
-          if (status === "unknown" || status === "stated_pending") lines.push(`${member.label}的${label}核对：${statusText(status)}`);
+        spec.forEach(([key, label]) => {
+          const status = member[group][key];
+          if (status === "unknown" || status === "stated_pending") lines.push(`${member.label}的${label}：${fieldLabel(status)}`);
         });
       });
     });
     if (!lines.length) return "<p class=\"muted\">这条事项没有挂到未知或口述待确认的资料。</p>";
     return "<ul class=\"pending\">" + lines.map((line) => `<li>${esc(line)}</li>`).join("") + "</ul>";
+  }
+
+  function fieldLabel(status) {
+    const row = STATUSES.find((item) => item[0] === status);
+    return row ? row[1] : status;
   }
 
   function pill(text) {
