@@ -224,7 +224,7 @@ def test_page_copy_is_present_in_the_workbench():
     script = (ROOT / "local-test" / "web" / "gap.js").read_text(encoding="utf-8")
     guide = (ROOT / "docs" / "gap-workbench-guide.md").read_text(encoding="utf-8")
     assert "演示验证版，仅使用虚构案例" in landing
-    assert "进入工作台" in landing
+    assert "体验虚构家庭" in landing
     assert "770000.00" in landing
     assert "演示验证版，仅使用虚构案例。案例本机保存；计算时发送至服务器处理。" in page
     assert "查看数据处理说明" in page
@@ -249,7 +249,7 @@ def test_http_gap_is_public_and_does_not_log_case_content(gap_server):
     page = _get(base + "/gap")
     assert page.status == 200
     assert "演示验证版，仅使用虚构案例" in page.text
-    assert "进入工作台" in page.text
+    assert "体验虚构家庭" in page.text
     bench = _get(base + "/gap/workbench")
     assert bench.status == 200
     assert "案例本机保存；计算时发送至服务器处理。" in bench.text

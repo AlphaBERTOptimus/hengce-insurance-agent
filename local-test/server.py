@@ -1581,6 +1581,12 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             return self.send(200, (WEB / "gap.js").read_bytes(), "text/javascript; charset=utf-8")
         if path == "/gap.css":
             return self.send(200, (WEB / "gap.css").read_bytes(), "text/css; charset=utf-8")
+        if path.startswith("/gap-media/"):
+            name = path.rsplit("/", 1)[-1]
+            file = WEB / "gap-media" / name
+            if re.fullmatch(r"[a-z0-9-]+\.png", name) and file.is_file():
+                return self.send(200, file.read_bytes(), "image/png")
+            return self.error_page(404, "页面不存在", "没有这张图片。")
         if path == "/api/gap/rules":
             return self.json(200, gap_rules())
         if path == "/api/gap/demos":
