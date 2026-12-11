@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="__BRAND_NAME__">
 <rect width="512" height="512" rx="108" fill="#17352c"/>
-<path d="M 132.8 308.0 Q 256.0 327.8 379.2 308.0" fill="none" stroke="#c9a45c" stroke-width="14.3" stroke-linecap="round"/>
-<path d="M 146.0 308.0 A 110.0 110.0 0 0 1 366.0 308.0 Z" fill="#c9a45c"/>
-<line x1="149.2" y1="255.9" x2="125.5" y2="244.3" stroke="#c9a45c" stroke-width="13.2" stroke-linecap="round"/>
-<line x1="182.9" y1="214.4" x2="166.6" y2="193.6" stroke="#c9a45c" stroke-width="13.2" stroke-linecap="round"/>
-<line x1="231.3" y1="191.8" x2="225.8" y2="166.0" stroke="#c9a45c" stroke-width="13.2" stroke-linecap="round"/>
-<line x1="284.7" y1="192.7" x2="291.1" y2="167.1" stroke="#c9a45c" stroke-width="13.2" stroke-linecap="round"/>
-<line x1="332.4" y1="217.0" x2="349.3" y2="196.8" stroke="#c9a45c" stroke-width="13.2" stroke-linecap="round"/>
-<line x1="364.5" y1="259.7" x2="388.6" y2="248.9" stroke="#c9a45c" stroke-width="13.2" stroke-linecap="round"/>
+<path d="M 112.0 310.0 Q 256.0 336.0 400.0 310.0" fill="none" stroke="#c9a45c" stroke-width="18" stroke-linecap="round"/>
+<path d="M 148.0 310.0 A 108.0 108.0 0 0 1 364.0 310.0 Z" fill="#c9a45c"/>
+<line x1="171.7" y1="239.3" x2="81.3" y2="163.4" stroke="#c9a45c" stroke-width="16" stroke-linecap="round"/>
+<line x1="196.1" y1="217.7" x2="131.8" y2="118.8" stroke="#c9a45c" stroke-width="16" stroke-linecap="round"/>
+<line x1="225.7" y1="204.3" x2="193.2" y2="90.8" stroke="#c9a45c" stroke-width="16" stroke-linecap="round"/>
+<line x1="256.0" y1="200.0" x2="256.0" y2="82.0" stroke="#c9a45c" stroke-width="16" stroke-linecap="round"/>
+<line x1="286.3" y1="204.3" x2="318.8" y2="90.8" stroke="#c9a45c" stroke-width="16" stroke-linecap="round"/>
+<line x1="315.9" y1="217.7" x2="380.2" y2="118.8" stroke="#c9a45c" stroke-width="16" stroke-linecap="round"/>
+<line x1="340.3" y1="239.3" x2="430.7" y2="163.4" stroke="#c9a45c" stroke-width="16" stroke-linecap="round"/>
 </svg>
