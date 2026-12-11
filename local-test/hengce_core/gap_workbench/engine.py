@@ -13,6 +13,7 @@ from .model import (
     ROLE_LABELS,
     RULE_NOTES,
     RULE_VERSION,
+    SCENARIO_LABELS,
     STATUS_LABELS,
     fen,
     load_case,
@@ -599,6 +600,7 @@ def _pack(norm: dict[str, Any], evaluated: dict[str, Any], compare: list[dict[st
         "accident": evaluated["accident"],
         "compare": compare,
         "figure_strings": list(dict.fromkeys(figures)),
+        "priorities": norm["priorities"],
     }
 
 
@@ -612,6 +614,16 @@ def _attach_document(result: dict[str, Any]) -> None:
         f"输入哈希：{result['input_hash']}",
         f"本次家庭支出保障年数：{result['death']['horizon_years']}（演示假设）",
     ]
+    summary.append("本次优先讨论事项：")
+    if result.get("priorities"):
+        for index, item in enumerate(result["priorities"], start=1):
+            links = "、".join(SCENARIO_LABELS[key] for key in item["linked_scenarios"]) or "未关联测算"
+            summary.append(
+                f"{index}. {item['title']}｜重要性{item['importance']}｜{item['urgency']}｜{item['status']}｜关联：{links}"
+            )
+            summary.append(f"客户说明（经办人记录）：{item['client_note'] or '未记录'}")
+    else:
+        summary.append("本次没有记录优先事项。")
     summary.append("身故情景（互斥，不能相加）：")
     for item in result["death"]["members"]:
         summary.append(_scenario_line("身故", item))

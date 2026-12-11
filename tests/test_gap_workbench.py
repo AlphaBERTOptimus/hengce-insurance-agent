@@ -216,7 +216,37 @@ def test_dual_income_demo_numbers_and_mutually_exclusive_deaths():
     assert "household_gap" not in result["death"]
 
 
-def test_page_copy_is_present_in_the_workbench():
+def test_priorities_enter_the_hash_without_changing_amounts():
+    case = load_demo("dual-income")
+    bare = copy.deepcopy(case)
+    bare.pop("priorities")
+    with_items = calculate(case)
+    without = calculate(bare)
+    assert with_items["input_snapshot"]["priorities"][0]["title"] == "主要收入中断后维持家庭生活"
+    assert with_items["input_hash"] != without["input_hash"]
+    assert member(with_items, "death", "成员甲")["gap_exact_yuan"] == member(without, "death", "成员甲")["gap_exact_yuan"] == "770000.00"
+    assert member(with_items, "death", "成员乙")["gap_exact_yuan"] == "1070000.00"
+    assert member(with_items, "critical", "成员甲")["gap_exact_yuan"] == "740000.00"
+    changed = copy.deepcopy(case)
+    changed["priorities"][0]["importance"] = "低"
+    moved = calculate(changed)
+    assert moved["input_hash"] != with_items["input_hash"]
+    assert member(moved, "death", "成员甲")["gap_exact_yuan"] == "770000.00"
+    verdict = review_confirmation(changed, {"input_hash": with_items["input_hash"], "operator_label": "岗位甲"}, moved)
+    assert verdict["valid"] is False
+    exported = json.dumps(case, ensure_ascii=False)
+    restored = apply_import({"title": "旧"}, exported)
+    assert restored["ok"] is True
+    assert restored["case"]["priorities"][1]["title"] == "房贷与子女教育责任"
+    assert calculate(restored["case"])["input_hash"] == with_items["input_hash"]
+    single = calculate(load_demo("single-income"))
+    assert member(single, "death", "成员甲")["gap_exact_yuan"] == "1050000.00"
+    assert single["compare"][0]["rows"][0]["gap_exact_yuan"] == "682000.00"
+    unknown = calculate(load_demo("unknown-fields"))
+    assert member(unknown, "death", "成员甲")["status"] == "blocked"
+    assert unknown["priorities"][0]["status"] == "待讨论"
+    assert "本次优先讨论事项" in "\n".join(with_items["document"]["summary"])
+    assert "客户说明（经办人记录）" in "\n".join(with_items["document"]["summary"])
     landing = (ROOT / "local-test" / "web" / "gap.html").read_text(encoding="utf-8")
     page = (ROOT / "local-test" / "web" / "gap-workbench.html").read_text(encoding="utf-8")
     data = (ROOT / "local-test" / "web" / "gap-data.html").read_text(encoding="utf-8")

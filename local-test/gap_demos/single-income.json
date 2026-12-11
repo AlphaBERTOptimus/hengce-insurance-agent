@@ -57,5 +57,31 @@
     "ci_income_years": 3,
     "ci_treatment_reserve_yuan": "300000",
     "final_expense_yuan": "0"
-  }
+  },
+  "priorities": [
+    {
+      "id": "p1",
+      "title": "唯一收入中断后的家庭生活",
+      "client_note": "家里目前只有成员甲有收入。",
+      "type": "目标",
+      "members": ["m1"],
+      "importance": "高",
+      "urgency": "近期",
+      "status": "已讨论",
+      "linked_scenarios": ["death"],
+      "visit_log": [{"date": "2026-12-02", "conclusion": "先看 5 年情景", "change": "记录单收入说明"}]
+    },
+    {
+      "id": "p2",
+      "title": "即将到期的身故保障",
+      "client_note": "想核对保障会不会在需要的期限前结束。",
+      "type": "即将发生的决定",
+      "members": ["m1"],
+      "importance": "高",
+      "urgency": "近期",
+      "status": "跟进中",
+      "linked_scenarios": ["death"],
+      "visit_log": []
+    }
+  ]
 }

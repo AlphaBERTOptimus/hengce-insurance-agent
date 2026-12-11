@@ -57,5 +57,43 @@
     "ci_income_years": 3,
     "ci_treatment_reserve_yuan": "300000",
     "final_expense_yuan": "0"
-  }
+  },
+  "priorities": [
+    {
+      "id": "p1",
+      "title": "主要收入中断后维持家庭生活",
+      "client_note": "成员甲在意收入中断后日常开支还能撑多久。",
+      "type": "目标",
+      "members": ["m1", "m2"],
+      "importance": "高",
+      "urgency": "近期",
+      "status": "已讨论",
+      "linked_scenarios": ["death"],
+      "visit_log": [{"date": "2026-12-01", "conclusion": "先按 5 年支出讨论", "change": "记下成员甲的说明"}]
+    },
+    {
+      "id": "p2",
+      "title": "房贷与子女教育责任",
+      "client_note": "房贷本金和教育支出要分开看，不要算两遍。",
+      "type": "目标",
+      "members": ["m1", "m3"],
+      "importance": "高",
+      "urgency": "一年内",
+      "status": "跟进中",
+      "linked_scenarios": ["death"],
+      "visit_log": []
+    },
+    {
+      "id": "p3",
+      "title": "重疾期间的收入补偿",
+      "client_note": "想先看重疾情景，不讨论具体产品。",
+      "type": "顾虑",
+      "members": ["m1"],
+      "importance": "中",
+      "urgency": "较远",
+      "status": "待讨论",
+      "linked_scenarios": ["critical"],
+      "visit_log": []
+    }
+  ]
 }

@@ -71,6 +71,7 @@ TOP_KEYS = {
     "household",
     "members",
     "assumptions",
+    "priorities",
     "local_log",
     "confirmation",
 }
@@ -100,6 +101,17 @@ MONEY_KEYS = {"status", "amount", "unit"}
 COVER_KEYS = {"status", "amount", "unit", "term_end_age"}
 TERM_KEYS = {"status", "value", "lifelong"}
 ASSUMPTION_KEYS = set(DEFAULT_ASSUMPTIONS)
+PRIORITY_TYPES = ("目标", "顾虑", "即将发生的决定")
+IMPORTANCE = ("高", "中", "低", "未设定")
+URGENCY = ("近期", "一年内", "较远", "未设定")
+PRIORITY_STATUS = ("待讨论", "已讨论", "跟进中", "已完成")
+SCENARIO_LINKS = ("death", "critical", "medical", "accident")
+SCENARIO_LABELS = {
+    "death": "身故（家庭责任）",
+    "critical": "重疾",
+    "medical": "医疗核对",
+    "accident": "意外核对",
+}
 
 
 class CaseError(Exception):
@@ -158,6 +170,7 @@ def load_case(data: Any) -> dict[str, Any]:
     if len(ids) != len(set(ids)):
         raise CaseError(["成员编号重复。"])
     assumptions = _assumptions(data.get("assumptions", {}))
+    priorities = _priorities(data.get("priorities", []), {item["id"] for item in members})
     _check_earmark(household)
     norm = {
         "schema": SCHEMA,
@@ -166,6 +179,7 @@ def load_case(data: Any) -> dict[str, Any]:
         "household": household,
         "members": members,
         "assumptions": assumptions,
+        "priorities": priorities,
     }
     norm["canonical"] = _canonical(norm)
     norm["input_hash"] = hashlib.sha256(
@@ -381,6 +395,83 @@ def _decimal(value: Any, label: str) -> Decimal:
     return amount
 
 
+def _priorities(raw: Any, member_ids: set[str]) -> list[dict[str, Any]]:
+    if raw is None:
+        raw = []
+    if not isinstance(raw, list):
+        raise CaseError(["优先事项必须是列表。"])
+    if len(raw) > 12:
+        raise CaseError(["优先事项最多 12 条。"])
+    seen = set()
+    items = []
+    for index, item in enumerate(raw):
+        where = f"第 {index + 1} 条优先事项"
+        if not isinstance(item, dict):
+            raise CaseError([f"{where}的格式不正确。"])
+        allowed = {"id", "title", "client_note", "type", "members", "importance", "urgency", "status", "linked_scenarios", "visit_log"}
+        unknown = sorted(set(item) - allowed)
+        if unknown:
+            raise CaseError([f"{where}有不能识别的字段。"])
+        pid = item.get("id")
+        if not isinstance(pid, str) or not _member_id(pid) or pid in seen:
+            raise CaseError([f"{where}的编号不正确或重复。"])
+        seen.add(pid)
+        title = item.get("title")
+        if not isinstance(title, str) or not title.strip() or len(title.strip()) > 40 or _controls(title):
+            raise CaseError([f"{where}需要 40 字以内的标题。"])
+        note = item.get("client_note", "")
+        if not isinstance(note, str) or len(note) > 200 or _controls(note):
+            raise CaseError([f"{where}的客户说明过长或格式不正确。"])
+        kind = item.get("type")
+        if kind not in PRIORITY_TYPES:
+            raise CaseError([f"{where}的类型不正确。"])
+        members = item.get("members", [])
+        if not isinstance(members, list) or any(not isinstance(mid, str) or mid not in member_ids for mid in members):
+            raise CaseError([f"{where}关联了不存在的成员。"])
+        importance = item.get("importance", "未设定")
+        urgency = item.get("urgency", "未设定")
+        status = item.get("status", "待讨论")
+        if importance not in IMPORTANCE or urgency not in URGENCY or status not in PRIORITY_STATUS:
+            raise CaseError([f"{where}的重要性、时间或状态不正确。"])
+        links = item.get("linked_scenarios", [])
+        if not isinstance(links, list) or any(link not in SCENARIO_LINKS for link in links):
+            raise CaseError([f"{where}关联的测算不正确。"])
+        visits = _visits(item.get("visit_log", []), where)
+        items.append({
+            "id": pid,
+            "title": title.strip(),
+            "client_note": note.strip(),
+            "type": kind,
+            "members": list(members),
+            "importance": importance,
+            "urgency": urgency,
+            "status": status,
+            "linked_scenarios": list(links),
+            "visit_log": visits,
+        })
+    return items
+
+
+def _visits(raw: Any, where: str) -> list[dict[str, str]]:
+    if not isinstance(raw, list):
+        raise CaseError([f"{where}的复盘记录格式不正确。"])
+    if len(raw) > 20:
+        raise CaseError([f"{where}的复盘记录过多。"])
+    out = []
+    for entry in raw:
+        if not isinstance(entry, dict):
+            raise CaseError([f"{where}的复盘记录格式不正确。"])
+        date = entry.get("date", "")
+        conclusion = entry.get("conclusion", "")
+        change = entry.get("change", "")
+        if not isinstance(date, str) or not isinstance(conclusion, str) or not isinstance(change, str):
+            raise CaseError([f"{where}的复盘记录格式不正确。"])
+        if len(date) > 10 or len(conclusion) > 80 or len(change) > 80 or _controls(date + conclusion + change):
+            raise CaseError([f"{where}的复盘记录过长。"])
+        out.append({"date": date, "conclusion": conclusion, "change": change})
+    return out
+
+
 def _assumptions(raw: Any) -> dict[str, Any]:
     if raw is None:
         raw = {}
@@ -472,4 +563,5 @@ def _canonical(norm: dict[str, Any]) -> dict[str, Any]:
             "ci_treatment_reserve_yuan": yuan_str(assumptions["ci_treatment_reserve_yuan"]),
             "final_expense_yuan": yuan_str(assumptions["final_expense_yuan"]),
         },
+        "priorities": norm["priorities"],
     }
