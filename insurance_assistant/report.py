@@ -73,7 +73,7 @@ def render_report(llm: dict | None = None) -> str:
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>衡策意图评测</title>
+  <title>知全意图评测</title>
   <style>
     :root {{
       --paper: #f4efe6;

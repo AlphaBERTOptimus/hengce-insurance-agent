@@ -17,7 +17,7 @@ _DOMAIN_BLURB = {
 def render_markdown(catalog: Catalog | None = None) -> str:
     catalog = catalog or load_intent_catalog()
     lines = [
-        "# 衡策意图树",
+        "# 知全意图树",
         "",
         "一句话先落到领域，再落到意图，然后才调用技能和工具。目录原文在 `insurance_assistant/intents/catalog.yaml`。页面见 `/intents`。",
         "",
@@ -55,7 +55,7 @@ def render_markdown(catalog: Catalog | None = None) -> str:
 
 def mermaid(catalog: Catalog | None = None) -> str:
     catalog = catalog or load_intent_catalog()
-    lines = ["flowchart TD", '  root["衡策"]']
+    lines = ["flowchart TD", '  root["知全"]']
     seen_domains: list[str] = []
     for spec in catalog.intents:
         if spec.domain not in seen_domains:
@@ -85,7 +85,7 @@ def render_intent_html(catalog: Catalog | None = None) -> str:
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>衡策 · 意图树</title>
+  <title>知全 · 意图树</title>
   <style>
     :root {{
       --paper: #efe8dc;
@@ -171,9 +171,9 @@ def render_intent_html(catalog: Catalog | None = None) -> str:
       </div>
       <a class="back" href="/">返回对话</a>
     </header>
-    <p class="lead">衡策先判断这句话要办的事，再调用对应的技能和工具。下面是判断的地图：三个领域，十三条意图。每条都写了它管什么、客户和顾问会怎么问，以及哪些近邻问题不该进来。</p>
+    <p class="lead">知全先判断这句话要办的事，再调用对应的技能和工具。下面是判断的地图：三个领域，十三条意图。每条都写了它管什么、客户和顾问会怎么问，以及哪些近邻问题不该进来。</p>
     <section class="tree-board" aria-label="意图树">
-      <div class="org-root">衡策</div>
+      <div class="org-root">知全</div>
       <div class="org-stem"></div>
       <div class="domains">
         {domain_html}

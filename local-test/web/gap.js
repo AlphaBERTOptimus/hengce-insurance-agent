@@ -134,7 +134,7 @@
   function render() {
     app.innerHTML = [
       '<section class="panel">',
-      '<p class="kicker">衡策 · 保险经纪人助理</p>',
+      '<p class="kicker">__BRAND_SIGNATURE__</p>',
       `<h1>${esc(state.title || "未命名虚构案例")}</h1>`,
       '<p class="muted">需求分析辅助。结论需经纪人审核。不提供产品名单，也不给出购买指令。</p>',
       '<nav class="side-nav">',

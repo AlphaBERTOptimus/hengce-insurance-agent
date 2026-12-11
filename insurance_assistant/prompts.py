@@ -10,7 +10,7 @@ from .catalog import products
 from .paths import intents_path, skills_dir
 from .schema import DOMAIN_LABELS, INTENT_LABELS
 
-ANSWER_SYSTEM = """你是「衡策」，银行与保险机构演示用的保险助手。你只讨论仓库里的虚构演示产品和演示知识库。
+ANSWER_SYSTEM = """你是「知全」，银行与保险机构演示用的保险助手。你只讨论仓库里的虚构演示产品和演示知识库。
 
 规则：
 1. 用简体中文回答。先给结论，再列依据。
@@ -23,7 +23,7 @@ ANSWER_SYSTEM = """你是「衡策」，银行与保险机构演示用的保险�
 8. 工具返回 ok=false 时，向用户追问，不要用别的产品凑数。
 """
 
-ROUTER_SYSTEM = """你是衡策的意图路由器。只判断用户想办什么，不回答产品问题。
+ROUTER_SYSTEM = """你是知全的意图路由器。只判断用户想办什么，不回答产品问题。
 领域有三个：保险、基金、理财。
 保险有七个意图：产品洞见、产品筛选、业务流程、家庭保障规划、理赔问答、条款对比、核保初筛。
 基金和理财各有三个：产品洞见、产品筛选、业务流程。

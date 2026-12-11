@@ -8,6 +8,7 @@ import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 
+from .brand import brand
 from .model import PAGE_BANNER
 
 FIXED_DATE = datetime(2026, 12, 10, tzinfo=timezone.utc)
@@ -17,7 +18,7 @@ class PdfUnavailable(Exception):
     pass
 
 
-def build_pdf(result: dict, *, confirmed: bool, operator_label: str = "") -> bytes:
+def build_pdf(result: dict, *, confirmed: bool, operator_label: str = "", lang: str = "zh") -> bytes:
     try:
         from fpdf import FPDF
     except ImportError as exc:
@@ -31,45 +32,50 @@ def build_pdf(result: dict, *, confirmed: bool, operator_label: str = "") -> byt
     pdf.alias_nb_pages()
     pdf.confirmed = confirmed
     pdf.operator_label = operator_label
-    _draw = _header_factory(confirmed, operator_label)
+    _draw = _header_factory(confirmed, operator_label, lang)
 
     class _Doc(pdf.__class__):
         pass
 
     # 绑到当前实例，避免改全局 FPDF。
     pdf.header = lambda: _draw(pdf)
-    pdf.footer = lambda: _footer(pdf, confirmed)
+    pdf.footer = lambda: _footer(pdf, confirmed, lang)
     pdf.add_page()
-    _heading(pdf, "摘要")
+    _heading(pdf, "摘要" if lang != "en" else "Summary")
     for line in result["document"]["summary"]:
         _body(pdf, line)
     if confirmed:
-        _body(pdf, f"经办人标记：{operator_label}。确认只表示经办人核对过这次输入和假设，不是防篡改审计，也不能代替经纪人审核。")
+        _body(pdf, f"经办人标记：{operator_label}。确认只表示经办人核对过这次输入和假设，不是防篡改审计，也不能代替经纪人审核。" if lang != "en" else f"Broker mark: {operator_label}. Confirmation means the broker checked this input. It is not a tamper-proof audit.")
     else:
-        _body(pdf, "这是草稿，未经办人确认。")
+        _body(pdf, "这是草稿，未经办人确认。" if lang != "en" else "This is a draft. The broker has not confirmed it.")
     pdf.add_page()
-    _heading(pdf, "分析")
+    _heading(pdf, "分析" if lang != "en" else "Analysis")
     for line in result["document"]["analysis"]:
         _body(pdf, line)
     pdf.add_page()
-    _heading(pdf, "计算附录")
+    _heading(pdf, "计算附录" if lang != "en" else "Workings")
     for line in result["document"]["appendix"]:
         _body(pdf, line, size=9)
     return bytes(pdf.output())
 
 
-def _header_factory(confirmed: bool, operator_label: str):
+def _header_factory(confirmed: bool, operator_label: str, lang: str):
     def draw(pdf) -> None:
+        pack = brand(lang)
         if not confirmed:
             pdf.set_font("hei", size=28)
             pdf.set_text_color(214, 214, 214)
             with pdf.rotation(32, pdf.w / 2, pdf.h / 2):
-                pdf.text(36, pdf.h / 2, "草稿，未经办人确认")
+                pdf.text(36, pdf.h / 2, "草稿，未经办人确认" if lang != "en" else "Draft, not confirmed")
             pdf.set_text_color(20, 20, 20)
+        icon = Path(__file__).resolve().parents[2] / "web" / "brand" / "logo-mark-32.png"
+        if icon.is_file():
+            pdf.image(str(icon), x=10, y=6, h=7)
         pdf.set_font("hei", size=9)
-        pdf.set_y(8)
-        mark = "经办人已确认" if confirmed else "草稿"
-        pdf.cell(0, 6, f"衡策 · 家庭保险缺口测算 · 演示验证版 · {mark} · {PAGE_BANNER}", align="L")
+        pdf.set_xy(18, 8)
+        mark = ("经办人已确认" if confirmed else "草稿") if lang != "en" else ("Confirmed by the broker" if confirmed else "Draft")
+        banner = PAGE_BANNER if lang != "en" else "Demo build. Fictional cases only."
+        pdf.cell(0, 6, f"{pack['signature']} · {pack['product']} · {mark} · {banner}", align="L")
         pdf.ln(8)
         if operator_label and confirmed:
             return
@@ -77,12 +83,15 @@ def _header_factory(confirmed: bool, operator_label: str):
     return draw
 
 
-def _footer(pdf, confirmed: bool) -> None:
+def _footer(pdf, confirmed: bool, lang: str = "zh") -> None:
     pdf.set_y(-12)
     pdf.set_font("hei", size=8)
     pdf.set_text_color(90, 90, 90)
-    mark = "经办人已确认，仍须经纪人审核" if confirmed else "草稿，未经办人确认"
-    pdf.cell(0, 6, f"{mark}    {pdf.page_no()}/{{nb}}", align="C")
+    if lang == "en":
+        mark = "Confirmed by the broker; still needs review" if confirmed else "Draft, not confirmed"
+    else:
+        mark = "经办人已确认，仍须经纪人审核" if confirmed else "草稿，未经办人确认"
+    pdf.cell(0, 6, f"{brand(lang)['signature']}    {mark}    {pdf.page_no()}/{{nb}}", align="C")
     pdf.set_text_color(20, 20, 20)
 
 

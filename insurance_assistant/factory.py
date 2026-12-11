@@ -101,7 +101,7 @@ def build_answer_agent(settings: Settings):
     state = AgentState()
     state.permission_context.mode = PermissionMode.BYPASS
     return Agent(
-        name="衡策",
+        name="知全",
         system_prompt=ANSWER_SYSTEM,
         model=build_model(
             settings,

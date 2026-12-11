@@ -40,7 +40,7 @@ def og() -> Image.Image:
     mark = seal(220)
     img.paste(mark, (104, 205))
     draw.text((500, 150), "保险经纪人助理", font=font(28), fill=GOLD)
-    draw.text((500, 210), "衡策", font=font(92), fill=PINE)
+    draw.text((500, 210), "知全", font=font(92), fill=PINE)
     draw.text((500, 340), "查询公开条款，测算保障缺口", font=font(36), fill=INK)
     draw.text((500, 430), "寿险 / 年金 / 重疾 / 医疗 / 意外", font=font(28), fill=MUTED)
     draw.text((500, 520), "示例与测算仅供参考，不构成投保建议", font=font(24), fill=MUTED)

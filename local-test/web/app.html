@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>工作台 · 衡策专业版</title>
+<title>工作台 · __BRAND_NAME__专业版</title>
 <meta name="robots" content="noindex"/>
 <link rel="icon" href="/favicon.ico" sizes="32x32"/>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
@@ -101,7 +101,7 @@ td.r,th.r{text-align:right}
 }
 </style></head><body>
 <header class="top">
-  <a class="brand" href="/"><span class="seal">衡</span><span><b>衡策 · 工作台</b><small>衡策 · 保险经纪人助理</small></span></a>
+  <a class="brand" href="/"><img class="logo-lockup" style="height:64px;width:auto" src="/brand/logo-horizontal.svg" alt="__BRAND_NAME__"></a>
   <div class="right"><span class="pill" id="plan">…</span><span class="pill gold" id="quota">…</span><span id="who"></span><a class="btn btn-ghost hidden" id="adminlink" href="/admin">运营页</a><a class="btn btn-ghost" id="upg" href="/apply">申请开通专业版</a><button class="btn btn-ghost" id="logout">退出</button></div>
 </header>
 <nav class="tabs"><button id="tab-chat" class="on">条款问答</button><button id="tab-gap">保障缺口测算</button><button id="tab-pro" class="hidden">责任免除 / 给付比例</button><button id="tab-cmp" class="hidden">产品对比</button><button id="tab-ben" class="hidden">利益演示</button><button id="tab-data" class="hidden">数据</button><button id="tab-acq" class="hidden">获客</button></nav>
@@ -113,7 +113,7 @@ td.r,th.r{text-align:right}
     <input id="pfilter" placeholder="筛选产品名 / 保险公司" style="margin-top:10px"/>
     <div class="plist" id="plist"></div></aside>
   <div class="panel chat">
-    <div class="log" id="log"><div class="empty" id="empty"><div class="seal">衡</div><b>问条款，答案附原文出处</b><p style="font-size:13px">在问题里写上产品名称（或在左侧点选），再问保障计划、等待期、责任免除、投保年龄、退保等。</p></div></div>
+    <div class="log" id="log"><div class="empty" id="empty"><div class="seal">__BRAND_SEAL__</div><b>问条款，答案附原文出处</b><p style="font-size:13px">在问题里写上产品名称（或在左侧点选），再问保障计划、等待期、责任免除、投保年龄、退保等。</p></div></div>
     <div class="ask"><textarea id="qbox" maxlength="500" placeholder="例如：中英人寿爱守护C款重大疾病保险的保障计划是什么？"></textarea><button class="btn btn-primary" id="send">提问</button></div>
     <p class="note" id="qcount" style="margin:6px 0 0">0 / 500 字</p>
     <div class="chips" id="chips"></div>
@@ -124,7 +124,7 @@ td.r,th.r{text-align:right}
   <aside class="panel"><b>专业版要点</b> <small id="fcount" style="color:var(--muted)"></small>
     <input id="ffilter" placeholder="筛选产品名 / 保险公司" style="margin-top:10px"/>
     <div class="plist" id="flist"></div></aside>
-  <div class="panel" id="fres"><div class="empty" style="margin:60px auto"><div class="seal">衡</div><b>责任免除、给付比例，按产品逐条列出</b><p style="font-size:13px">从保险公司公开的产品说明书 / 保险条款整理，每条附出处。左侧选一款产品。</p></div></div>
+  <div class="panel" id="fres"><div class="empty" style="margin:60px auto"><div class="seal">__BRAND_SEAL__</div><b>责任免除、给付比例，按产品逐条列出</b><p style="font-size:13px">从保险公司公开的产品说明书 / 保险条款整理，每条附出处。左侧选一款产品。</p></div></div>
 </section>
 
 <section id="v-cmp" class="grid hidden">
@@ -133,7 +133,7 @@ td.r,th.r{text-align:right}
     <div class="plist" id="clist"></div>
     <div id="csel" class="note" style="margin-top:10px"></div>
     <button class="btn btn-primary" id="cgo" style="margin-top:8px;width:100%" disabled>开始对比</button></aside>
-  <div class="panel" id="cres" style="overflow-x:auto"><div class="empty" style="margin:60px auto"><div class="seal">衡</div><b>并排看责任免除、给付比例和利益指标</b><p style="font-size:13px">左侧勾选 2 到 3 款产品，要点来自已入库的条款整理，每列附保险公司和官方出处。利益指标（内部收益率、含金量、现金价值）只在现金价值表能对上已入库说明书时显示，否则标「数据补充中」。对比不计入每天次数。</p></div></div>
+  <div class="panel" id="cres" style="overflow-x:auto"><div class="empty" style="margin:60px auto"><div class="seal">__BRAND_SEAL__</div><b>并排看责任免除、给付比例和利益指标</b><p style="font-size:13px">左侧勾选 2 到 3 款产品，要点来自已入库的条款整理，每列附保险公司和官方出处。利益指标（内部收益率、含金量、现金价值）只在现金价值表能对上已入库说明书时显示，否则标「数据补充中」。对比不计入每天次数。</p></div></div>
 </section>
 
 <section id="v-ben" class="grid hidden">
@@ -204,7 +204,7 @@ td.r,th.r{text-align:right}
     <div style="display:flex;gap:10px;margin-top:12px"><button class="btn btn-primary" id="gcalc">开始测算</button><button class="btn btn-ghost" id="gsample">填入示例</button></div>
     <p class="note">只把计算结果返回给你；网站不保存这里填写的收入、负债等原文，运营统计只记“用过一次测算”和缺口险种。</p>
   </div>
-  <div class="panel" id="gres"><div class="empty" style="margin:60px auto"><div class="seal">衡</div><b>原有单人测算接口</b><p style="font-size:13px">这一页仍调用原来的单人接口，口径与家庭缺口演示不同。家庭缺口演示在 /gap，不计入资料库套餐，本版不标价。这里的结果按接口原样显示。测算仅供参考，不构成投保建议，具体以保险合同和保险公司核保结果为准。</p></div></div>
+  <div class="panel" id="gres"><div class="empty" style="margin:60px auto"><div class="seal">__BRAND_SEAL__</div><b>原有单人测算接口</b><p style="font-size:13px">这一页仍调用原来的单人接口，口径与家庭缺口演示不同。家庭缺口演示在 /gap，不计入资料库套餐，本版不标价。这里的结果按接口原样显示。测算仅供参考，不构成投保建议，具体以保险合同和保险公司核保结果为准。</p></div></div>
 </section>
 
 <footer style="padding:8px 28px 22px;font-size:12px;color:#6b7570"><a href="/privacy">隐私政策</a> · <a href="/terms">服务与免责说明</a></footer>
@@ -383,7 +383,7 @@ function fmtAnswer(t){ return esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').repl
 async function ask(){ const q = $('qbox').value.trim(); if (q.length < 2) return; if (q.length > 500) { banner('问题不能超过 500 字，请缩短后再发送。'); return; } $('empty')?.remove();
   const log = $('log'); log.insertAdjacentHTML('beforeend', '<div class="q">' + esc(q) + '</div>');
   const id = 'a' + Date.now(); const started = Date.now();
-  log.insertAdjacentHTML('beforeend', '<div class="a" id="' + id + '"><span class="seal">衡</span><div class="body"><span class="spin"></span><span class="wait">正在检索条款原文，请稍候…已等待 0 秒</span></div></div>');
+  log.insertAdjacentHTML('beforeend', '<div class="a" id="' + id + '"><span class="seal">__BRAND_SEAL__</span><div class="body"><span class="spin"></span><span class="wait">正在检索条款原文，请稍候…已等待 0 秒</span></div></div>');
   const wait = document.querySelector('#' + id + ' .wait');
   const timer = setInterval(() => { if (wait) wait.textContent = '正在检索条款原文，请稍候…已等待 ' + Math.floor((Date.now() - started) / 1000) + ' 秒'; }, 1000);
   log.scrollTop = log.scrollHeight; $('qbox').value = ''; $('qcount').textContent = '0 / 500 字'; $('send').disabled = true;

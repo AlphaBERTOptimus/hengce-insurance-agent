@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>衡策 · 保险助手</title>
+  <title>知全 · 保险助手</title>
   <link rel="icon" href="./favicon.svg" />
   <link rel="stylesheet" href="./styles.css?v=10" />
 </head>
@@ -22,16 +22,16 @@
         <p class="fx-note" id="fx-note" hidden>示例參考匯率：1 USD = 7.8 HKD</p>
       </div>
       <div class="brand">
-        <span class="seal" aria-hidden="true">衡</span>
+        <span class="seal" aria-hidden="true">知</span>
         <div>
-          <strong>衡策</strong>
+          <strong>知全</strong>
           <em id="brand-sub">保险 · 基金 · 理财</em>
         </div>
       </div>
       <div id="domains" class="domains" role="tablist"></div>
       <p id="status" class="status">正在读取演示库…</p>
       <div class="top-actions">
-        <a class="back-studio" id="back-studio" href="https://alphabertoptimus.github.io/hengce-insurance-agent/"><span aria-hidden="true">←</span> 衡策 · 保险经纪人助理</a>
+        <a class="back-studio" id="back-studio" href="https://alphabertoptimus.github.io/hengce-insurance-agent/"><span aria-hidden="true">←</span> 知全 · 保险经纪人助理</a>
         <a class="text-link" href="https://47231-sbx-8782c904ae7d289eeebebcae5e1118ee.sandbox.westus2-prod.sspark.ai/intents">意图树</a>
         <a class="text-link" href="https://47231-sbx-8782c904ae7d289eeebebcae5e1118ee.sandbox.westus2-prod.sspark.ai/report">评测报告</a>
         <a class="text-link" href="https://47231-sbx-8782c904ae7d289eeebebcae5e1118ee.sandbox.westus2-prod.sspark.ai/api/catalog.csv">样本 CSV</a>
@@ -75,7 +75,7 @@
   </div>
   
 <script>
-  // GitHub Pages 版：把 /api 请求转发到运行中的衡策服务
+  // GitHub Pages 版：把 /api 请求转发到运行中的知全服务
   window.HENGCE_API = "https://47231-sbx-8782c904ae7d289eeebebcae5e1118ee.sandbox.westus2-prod.sspark.ai";
   (function(){ const f = window.fetch.bind(window);
     window.fetch = (u, o) => f(typeof u === "string" && u.startsWith("/api/") ? window.HENGCE_API + u : u, o);

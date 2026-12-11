@@ -48,7 +48,7 @@ class HkPlanPDF(FPDF):
         self.set_font("hei", size=9)
         self.set_y(8)
         unit = "美元" if self.currency == "USD" else "港元"
-        self.cell(0, 6, f"衡策 · 家庭保障規劃底稿    虛構演示    示例費率，非真實報價    {unit}", align="L")
+        self.cell(0, 6, f"知全 · 家庭保障規劃底稿    虛構演示    示例費率，非真實報價    {unit}", align="L")
         self.ln(8)
 
     def footer(self) -> None:

@@ -55,7 +55,7 @@ class DisplayIn(BaseModel):
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or load_settings()
-    app = FastAPI(title="衡策保险助手", version="0.1.0")
+    app = FastAPI(title="知全保险助手", version="0.1.0")
     app.state.service = ChatService(settings)
     app.add_middleware(
         CORSMiddleware,
@@ -84,7 +84,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         base = baseline_metrics()
         llm = _read_llm_report()
         return {
-            "name": "衡策",
+            "name": "知全",
             "llm": settings.llm_enabled,
             "model": settings.model if settings.llm_enabled else None,
             "provider": settings.provider if settings.llm_enabled else None,
@@ -273,7 +273,7 @@ def main() -> None:
     import uvicorn
 
     settings = load_settings()
-    print(f"衡策保险助手: http://127.0.0.1:{settings.port}")
+    print(f"知全保险助手: http://127.0.0.1:{settings.port}")
     if settings.llm_enabled:
         print(f"模型: {settings.provider} / {settings.model}")
     else:

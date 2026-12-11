@@ -1,18 +1,18 @@
 <!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>登录 / 注册 · 衡策</title>
-<meta name="description" content="登录或免费注册衡策。个人演示项目，查询公开条款与产品说明书。示例数字为虚构，不构成投保建议。"/>
+<title>登录 / 注册 · __BRAND_NAME__</title>
+<meta name="description" content="登录或免费注册__BRAND_NAME__。个人演示项目，查询公开条款与产品说明书。示例数字为虚构，不构成投保建议。"/>
 <link rel="canonical" href="__CANONICAL__"/>
-<meta property="og:title" content="登录 / 注册 · 衡策"/>
-<meta property="og:description" content="登录或免费注册衡策。个人演示项目，查询公开条款与产品说明书。"/>
+<meta property="og:title" content="登录 / 注册 · __BRAND_NAME__"/>
+<meta property="og:description" content="登录或免费注册__BRAND_NAME__。个人演示项目，查询公开条款与产品说明书。"/>
 <meta property="og:type" content="website"/>
 <meta property="og:url" content="__CANONICAL__"/>
 <meta property="og:image" content="__ORIGIN__/og.png"/>
 <meta property="og:image:width" content="1200"/>
 <meta property="og:image:height" content="630"/>
-<meta property="og:image:alt" content="衡策 · 保险经纪人助理"/>
+<meta property="og:image:alt" content="__BRAND_SIGNATURE__"/>
 <meta name="twitter:card" content="summary_large_image"/>
-<meta name="twitter:title" content="登录 / 注册 · 衡策"/>
-<meta name="twitter:description" content="登录或免费注册衡策。个人演示项目，查询公开条款与产品说明书。"/>
+<meta name="twitter:title" content="登录 / 注册 · __BRAND_NAME__"/>
+<meta name="twitter:description" content="登录或免费注册__BRAND_NAME__。个人演示项目，查询公开条款与产品说明书。"/>
 <meta name="twitter:image" content="__ORIGIN__/og.png"/>
 <link rel="icon" href="/favicon.ico" sizes="32x32"/>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
@@ -69,7 +69,7 @@ label{font-size:13px;color:var(--ink-2);font-weight:600;display:block;margin:0 0
 h2.continue{font-family:var(--serif);font-size:22px;line-height:1.35;margin:0 0 12px;color:var(--pine)}
 </style></head><body><div class="wrap">
 <aside class="side">
-  <a class="brand" href="/"><span class="seal">衡</span><span><b>衡策 · 保险经纪人助理</b><small>个人演示，示例数字为虚构</small></span></a>
+  <a class="brand" href="/"><img class="logo-lockup" style="height:64px;width:auto" src="/brand/logo-horizontal.svg" alt="__BRAND_NAME__"></a>
   <div><h1>注册即开始<br/><em>7 天免费试用</em></h1>
   <ul><li>每天 30 次查询与问答</li><li>30 款真实在售产品的条款与说明书原文</li><li>每条回答附原文出处段落</li><li>到期不自动扣费，无需绑定支付方式</li></ul></div>
   <p class="foot">内容仅供查询参考，不构成投保建议，以保险合同条款为准。</p>
@@ -124,7 +124,7 @@ function setMode(m){ mode = m; $('t-login').classList.toggle('on', m==='login');
   $('pw').autocomplete = m==='login' ? 'current-password' : 'new-password'; $('pwhint').textContent = m==='reg' ? '密码为 8 到 128 位，会加盐哈希保存，网站不保存明文。' : '';
   $('msg').className='msg'; history.replaceState(null,'', (m==='login'?'/login':'/register') + location.search); }
 $('t-login').onclick = () => setMode('login'); $('t-reg').onclick = () => setMode('reg'); setMode(mode);
-if (dest === '/apply') { $('apply-next').hidden = false; document.title = '登录后继续申请专业版 · 衡策'; }
+if (dest === '/apply') { $('apply-next').hidden = false; document.title = '登录后继续申请专业版 · __BRAND_NAME__'; }
 const cap = mountCaptcha({img:'cap', status:'cap-status', button:'cap-new'});
 fetch('/api/me').then(r=>r.json()).then(me => { if (me.logged_in) location.href = dest; }).catch(() => {});
 $('f').onsubmit = async e => { e.preventDefault(); const m = $('msg');
