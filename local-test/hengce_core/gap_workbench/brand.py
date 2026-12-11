@@ -31,8 +31,10 @@ def demo_video_url() -> str:
 def apply_brand(text: str, lang: str = "zh") -> str:
     """把模板里的品牌占位符换成 brand.json。页面源文件不再写死名称。"""
     pack = brand(lang)
+    logo = str(_raw().get("logo") or "/brand/logo.png")
     return (
-        text.replace("__BRAND_SIGNATURE__", pack["signature"])
+        text.replace("__BRAND_LOGO__", logo)
+        .replace("__BRAND_SIGNATURE__", pack["signature"])
         .replace("__BRAND_ASSISTANT__", pack["assistant"])
         .replace("__BRAND_PRODUCT__", pack["product"])
         .replace("__BRAND_ROLE__", pack["role"])

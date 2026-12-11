@@ -626,7 +626,6 @@ class Handler(BaseHTTPRequestHandler):
 <meta name="robots" content="noindex"/>
 <title>{safe_title} · __BRAND_NAME__</title>
 <link rel="icon" href="/favicon.ico" sizes="32x32"/>
-<link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
 <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
 <style>
 body{{margin:0;background:#f4f1ea;color:#18221e;font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;line-height:1.7}}
@@ -639,7 +638,7 @@ nav{{margin-top:18px}} nav a{{margin-right:16px}}
 h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0 0 10px}}
 .home{{display:inline-block;margin-top:18px;background:#17352c;color:#f1ecdf;border-radius:999px;padding:10px 18px;font-weight:600}}
 </style></head><body>
-<header><a class="brand" href="/"><span class="seal">__BRAND_SEAL__</span><span>__BRAND_SIGNATURE__</span></a>
+<header><a class="brand" href="/"><img src="__BRAND_LOGO__" width="166" height="102" alt="__BRAND_NAME__" style="height:40px;width:auto"></a>
 <nav><a href="/">首页</a><a href="/login">登录</a><a href="/privacy">隐私政策</a><a href="/terms">服务与免责说明</a></nav></header>
 <main><div class="card"><h1>{safe_title}</h1><p>{safe_detail}</p><a class="home" href="/">返回首页</a></div></main></body></html>"""
         self.send(status, apply_brand(body).encode("utf-8"), "text/html; charset=utf-8")
@@ -688,6 +687,19 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             "/gap-locale.js": ("gap-locale.js", "text/javascript; charset=utf-8"),
             "/brand.json": ("brand.json", "application/json; charset=utf-8"),
         }
+        if path.startswith("/media/"):
+            name = path[len("/media/"):]
+            file = WEB / "media" / name
+            if re.fullmatch(r"[A-Za-z0-9._-]+", name) and file.is_file():
+                kind = {
+                    ".jpg": "image/jpeg",
+                    ".jpeg": "image/jpeg",
+                    ".webp": "image/webp",
+                    ".png": "image/png",
+                }.get(file.suffix.lower())
+                if kind:
+                    return self.send(200, file.read_bytes(), kind)
+            return self.error_page(404, "页面不存在", "没有这张图片。")
         if path.startswith("/brand/"):
             name = path[len("/brand/"):]
             file = WEB / "brand" / name

@@ -35,6 +35,8 @@ def test_brand_config_is_zhiquan():
     assert data["en"]["name"] == "Zhiquan"
     assert data["en"]["signature"] == "Zhiquan · Insurance Broker Assistant"
     assert data["zh"]["tagline"] == "Clarity, before coverage."
+    assert data["logo"] == "/brand/logo.png"
+    assert (ROOT / "local-test" / "web" / "brand" / "logo.png").is_file()
     assert (ROOT / "local-test" / "web" / "brand" / "logo-horizontal.svg").is_file()
     assert (ROOT / "local-test" / "web" / "brand" / "logo-mark.svg").is_file()
     assert (ROOT / "local-test" / "web" / "brand" / "favicon.ico").is_file()

@@ -30,6 +30,9 @@
     document.querySelectorAll("[data-i18n]").forEach((el) => {
       el.textContent = t(el.getAttribute("data-i18n"));
     });
+    document.querySelectorAll("[data-i18n-alt]").forEach((el) => {
+      el.setAttribute("alt", t(el.getAttribute("data-i18n-alt")));
+    });
     document.querySelectorAll("[data-set-lang]").forEach((btn) => {
       btn.classList.toggle("on", btn.getAttribute("data-set-lang") === lang);
     });

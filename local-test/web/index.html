@@ -20,7 +20,6 @@
 <meta name="twitter:description" content="个人演示项目。查询公开条款与产品说明书。示例数字为虚构，不构成投保建议。"/>
 <meta name="twitter:image" content="__ORIGIN__/og.png"/>
 <link rel="icon" href="/favicon.ico" sizes="32x32"/>
-<link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
 <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
 <style>
 :root{
@@ -78,7 +77,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 
 /* ---------- Hero ---------- */
 .hero{position:relative;padding:84px 0 110px;overflow:hidden}
-.hero::before{content:"衡";position:absolute;right:-60px;top:-80px;font-family:var(--serif);font-weight:900;font-size:620px;line-height:1;color:rgba(23,53,44,.035);pointer-events:none}
+.hero::before{content:none}
 .hero .wrap{display:grid;grid-template-columns:1.08fr .92fr;gap:64px;align-items:center;position:relative}
 .hero h1{margin:26px 0 0;font-family:var(--serif);font-weight:700;font-size:clamp(40px,4.6vw,66px);line-height:1.22;letter-spacing:.01em;color:var(--pine)}
 .hero h1 em{font-style:normal;position:relative;white-space:nowrap}
@@ -256,6 +255,7 @@ form.book.sent .done-msg{display:block}
 footer{background:var(--side);color:rgba(236,229,212,.6);font-size:12.5px}
 footer .wrap{padding-top:56px;padding-bottom:40px}
 .foot-top{display:flex;justify-content:space-between;align-items:flex-end;gap:40px;padding-bottom:36px;border-bottom:1px solid rgba(236,229,212,.12)}
+.foot-top .logo{background:#f4f1ea;border-radius:10px;padding:4px 8px;display:inline-flex}
 .foot-top .logo b{color:#f1ecdf}
 .foot-top .logo small{color:rgba(236,229,212,.5)}
 .foot-top .big{font-family:var(--latin);font-style:italic;font-size:clamp(36px,4vw,56px);color:rgba(236,229,212,.9);line-height:1}
@@ -336,6 +336,36 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
 .price-card li span{display:block;color:var(--muted);font-weight:400}
 .price-badge{position:absolute;top:12px;right:12px;background:#fff;color:#17352c;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700}
 .price-card a.cta{display:block;text-align:center;border-radius:10px;padding:12px 16px;font-weight:600;margin-top:auto}
+.hero-photo{margin:0}
+.hero-photo img{width:100%;height:auto;border-radius:18px;box-shadow:0 28px 60px rgba(23,53,44,.16);display:block}
+.hero-photo figcaption{margin-top:10px;color:var(--muted);font-size:13px}
+.marquee{overflow:hidden;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:#fffefb;padding:22px 0}
+.marquee p{margin:0 0 8px;text-align:center;color:var(--muted);font-size:13px}
+.marquee-window{overflow:hidden}
+.marquee-track{display:flex;gap:48px;width:max-content;animation:marquee 42s linear infinite}
+.marquee-track span{font-size:18px;color:var(--pine);white-space:nowrap}
+.marquee:hover .marquee-track{animation-play-state:paused}
+@keyframes marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.feature-row{display:grid;grid-template-columns:1fr 1.05fr;gap:56px;align-items:center;padding:28px 0}
+.feature-row.flip{grid-template-columns:1.05fr 1fr}
+.feature-row.flip .feature-copy{order:2}
+.feature-row img{width:100%;height:auto;max-height:460px;object-fit:cover;object-position:top;border-radius:16px;border:1px solid var(--line);background:#fff}
+.feature-row h3{font-family:var(--serif);font-size:clamp(28px,3vw,40px);line-height:1.25;color:var(--pine);margin:8px 0}
+.feature-row p{font-size:17px;line-height:1.75;color:var(--ink-2)}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.steps article{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:28px 24px}
+.steps small{color:var(--brass);font-weight:700;letter-spacing:.08em}
+.steps h3{margin:10px 0 8px;font-family:var(--serif);font-size:26px;color:var(--pine)}
+.tease{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.tease a{display:block;background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px;min-height:140px}
+.tease a b{display:block;font-size:20px;color:var(--pine)}
+.tease a strong{display:block;margin:8px 0;font-size:28px}
+.cta-band{background:var(--pine);color:#f4f1ea;padding:72px 0}
+.cta-band h2{font-family:var(--serif);font-size:clamp(32px,4vw,48px);margin:0 0 12px}
+.cta-band p{max-width:640px;color:rgba(244,241,234,.82)}
+.cta-band .cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}
+.cta-band .btn-ghost{color:#f4f1ea;border-color:rgba(244,241,234,.4)}
+@media (prefers-reduced-motion:reduce){.marquee-track{animation:none;flex-wrap:wrap;width:auto;justify-content:center}}
 .lang-switch{display:flex;gap:6px;justify-content:flex-end;margin-bottom:12px}
 .lang-switch button{min-height:44px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:0 14px}
 .lang-switch button.on{background:#17352c;color:#fff;border-color:#17352c}
@@ -351,6 +381,9 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
   /* Hero 三个按钮改为上下堆叠，等宽居中，避免长文字折行错位 */
   .hero .cta{flex-direction:column;align-items:stretch;gap:12px}
   .hero .cta .btn{justify-content:center}
+  .feature-row,.feature-row.flip{grid-template-columns:1fr}
+  .feature-row.flip .feature-copy{order:0}
+  .steps,.tease{grid-template-columns:1fr}
 }
 </style>
 </head>
@@ -359,7 +392,7 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
 <header class="nav" id="nav">
   <div class="wrap">
     <a class="logo" href="#top">
-      <img class="logo-lockup" style="height:40px;width:auto" src="/brand/logo-horizontal.svg" alt="__BRAND_NAME__">
+      <img class="logo-lockup" style="height:40px;width:auto" src="__BRAND_LOGO__" width="166" height="102" alt="__BRAND_NAME__">
     </a>
     <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="site-nav"><i aria-hidden="true"></i>菜单</button>
     <nav id="site-nav">
@@ -376,43 +409,96 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
 </header>
 
 <main id="top">
-  <!-- HERO -->
-  <section class="hero" data-screen-label="01 Hero">
+  <section class="hero" id="hero" data-screen-label="01 Hero">
     <div class="wrap">
       <div class="reveal">
-        <span class="kicker">保险经纪人助理 · 中国内地</span>
-        <h1>把复杂的保障，<br/>讲成<em>一句清楚的话</em>。</h1>
-        <p class="lede">__BRAND_NAME__是个人演示项目，页面上的示例数字是虚构的。它检索保险公司公开条款和产品说明书，并附上出处。家庭缺口工作台包含在下面的基础版和中级版里。公开演示仍只用虚构案例。查询仅供参考，不构成投保建议，不销售保险。</p>
-        <div class="cta">
-          <a class="btn btn-primary" href="#contact">预约一次家庭保障梳理 <span class="arr">→</span></a>
-          <a class="btn btn-ghost" href="#b2b">机构合作 <span class="arr">→</span></a>
-          <a class="btn btn-ghost js-workbench" href="/app">先和智能助理聊聊</a>
+        <div class="lang-switch" role="group" aria-label="language">
+          <button type="button" data-set-lang="zh">中文</button>
+          <button type="button" data-set-lang="en">EN</button>
         </div>
-        <div class="signature">
-          <span class="name">__BRAND_SIGNATURE__</span>
-          <span class="role"><b>个人演示项目</b>查条款、看出处</span>
+        <span class="kicker" data-i18n="home.kicker">保险经纪人助理</span>
+        <h1 data-i18n="home.title">先看清家庭责任，再谈保障。</h1>
+        <p class="lede" data-i18n="home.sub">公开条款附出处，缺口由固定算式计算。示例数字是虚构的，不构成投保建议。</p>
+        <div class="cta">
+          <a class="btn btn-primary" href="/gap" data-i18n="home.ctaDemo">打开家庭缺口演示</a>
+          <a class="btn btn-ghost" href="#market-kb" data-i18n="home.ctaPrice">查看定价</a>
         </div>
       </div>
+      <figure class="hero-photo reveal">
+        <picture>
+          <source srcset="/media/hero-boardroom.webp" type="image/webp">
+          <img src="/media/hero-boardroom.jpg" width="1600" height="900" alt="会议室里，墙上屏幕显示虚构案例甲的报告样例" data-i18n-alt="home.hero.alt" fetchpriority="high" decoding="async">
+        </picture>
+        <figcaption data-i18n="home.hero.caption">示意图</figcaption>
+      </figure>
+    </div>
+  </section>
 
-      <div class="demo reveal">
-        <div class="demo-card">
-          <div class="demo-head"><span class="live"></span><span>__BRAND_NAME__ · 智能助理</span><span>示例对话</span></div>
-          <div class="demo-body">
-            <div class="msg-user">中意一生容安重大疾病保险的等待期写在哪一节？</div>
-            <div class="msg-ai">
-              <span class="seal">__BRAND_SEAL__</span>
-              <div>
-                <div class="chips"><span class="chip">条款检索</span><span class="chip b">出处</span></div>
-                <p>按公开条款检索对应章节，并附原文出处。这里不计算保额缺口，也不把未知项当成没有。示例为虚构问法。查询仅供参考，不构成投保建议。</p>
-              </div>
-            </div>
-          </div>
+  <section class="marquee" id="insurers" aria-label="insurers">
+    <p><span data-i18n="home.strip.label">已收录保险公司产品</span> · <span data-i18n="home.strip.note">收录其公开条款，不代表合作或背书</span></p>
+    <div class="marquee-window"><div class="marquee-track" id="insurer-track"></div></div>
+  </section>
+
+  <section class="block" id="features">
+    <div class="wrap">
+      <article class="feature-row reveal">
+        <div class="feature-copy">
+          <span class="kicker" data-i18n="home.f1.kicker">工作台</span>
+          <h3 data-i18n="home.f1.title">家庭资料放在一页里</h3>
+          <p data-i18n="home.f1.body">虚构案例甲可以载入工作台。成员、收入、负债和已有保障分开记。未知不会被当成 0。</p>
+          <p><a href="/gap/workbench?demo=dual-income" data-i18n="home.f1.link">打开虚构案例甲</a></p>
         </div>
-        <div class="demo-float">
-          <small>示例说明</small>
-          <p>这是虚构问法。回答应回到公开条款原文，不是投保方案。</p>
-          <div class="tick">✓ 金额由规则计算，不由模型估算</div>
+        <img src="/gap-media/overview.png" width="1280" height="2377" alt="虚构案例甲的家庭资料页" data-i18n-alt="home.f1.alt" loading="lazy" decoding="async">
+      </article>
+      <article class="feature-row flip reveal">
+        <img src="/gap-media/compare.png" width="1066" height="161" alt="虚构案例甲的 3 年与 5 年身故对照" data-i18n-alt="home.f2.alt" loading="lazy" decoding="async">
+        <div class="feature-copy">
+          <span class="kicker" data-i18n="home.f2.kicker">对照</span>
+          <h3 data-i18n="home.f2.title">3 年与 5 年并排</h3>
+          <p data-i18n="home.f2.body">同一份虚构案例里，身故缺口按 3 年和 5 年并排。这是算式对照，不是产品推荐，也不出现购买指令。</p>
         </div>
+      </article>
+      <article class="feature-row reveal">
+        <div class="feature-copy">
+          <span class="kicker" data-i18n="home.f3.kicker">报告</span>
+          <h3 data-i18n="home.f3.title">报告样例用同一套数字</h3>
+          <p data-i18n="home.f3.body">介绍页的报告样例摘自虚构案例甲。摘要写出身故和重疾缺口，并注明可变现资产如何抵扣。会前问题清单还没有单独页面。</p>
+          <p><a href="/gap#report" data-i18n="home.f3.link">查看报告样例</a></p>
+        </div>
+        <img src="/media/report-demo.png" width="1600" height="900" alt="虚构案例甲报告样例的摘要" data-i18n-alt="home.f3.alt" loading="lazy" decoding="async">
+      </article>
+    </div>
+  </section>
+
+  <section class="block" id="how">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div>
+          <span class="kicker" data-i18n="home.how.kicker">怎么用</span>
+          <h2 data-i18n="home.how.title">三步看完一份虚构案例</h2>
+        </div>
+      </div>
+      <div class="steps reveal">
+        <article><small>01</small><h3 data-i18n="home.how.1t">载入案例</h3><p data-i18n="home.how.1d">打开虚构案例，或从空白案例自己填。案例留在这台浏览器里。</p></article>
+        <article><small>02</small><h3 data-i18n="home.how.2t">按算式计算</h3><p data-i18n="home.how.2d">身故和重疾给出缺口。医疗和意外只做责任核对，不算保额。</p></article>
+        <article><small>03</small><h3 data-i18n="home.how.3t">核对后导出</h3><p data-i18n="home.how.3d">经办人确认后才能下载确认版。确认不是防篡改审计，也不能代替经纪人审核。</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="price-tease">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div>
+          <span class="kicker" data-i18n="home.tease.kicker">订阅</span>
+          <h2 data-i18n="home.tease.title">7 天试用，三档标价</h2>
+        </div>
+        <p data-i18n="home.tease.lead">没有自动扣费。完整说明在定价一节。</p>
+      </div>
+      <div class="tease reveal">
+        <a href="#market-kb"><b data-i18n="price.basic.name">基础版</b><strong>¥99</strong><span data-i18n="home.tease.basic">每天 100 次，含家庭缺口工作台</span></a>
+        <a href="#market-kb"><b data-i18n="price.std.name">中级版</b><strong>¥199</strong><span data-i18n="home.tease.std">每天 500 次，含方案对照和中英文报告</span></a>
+        <a href="#contact"><b data-i18n="price.firm.name">高级版</b><strong data-i18n="price.firm.price">联系我们</strong><span data-i18n="home.tease.firm">3 人及以上，14 天试点从 ¥9,800 起</span></a>
       </div>
     </div>
   </section>
@@ -717,10 +803,21 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
   </section>
 </main>
 
+<section class="cta-band" id="cta">
+  <div class="wrap">
+    <h2 data-i18n="home.cta.title">先看一份虚构案例</h2>
+    <p data-i18n="home.cta.body">__BRAND_NAME__是个人演示。示例数字是虚构的。查询仅供参考，不构成投保建议，不销售保险。</p>
+    <div class="cta">
+      <a class="btn btn-primary" href="/gap" data-i18n="home.ctaDemo">打开家庭缺口演示</a>
+      <a class="btn btn-ghost" href="#contact" data-i18n="home.cta.book">留下想核对的条款或数字</a>
+    </div>
+  </div>
+</section>
+
 <footer>
   <div class="wrap">
     <div class="foot-top">
-      <a class="logo" href="#top"><img class="logo-lockup" style="height:40px;width:auto" src="/brand/logo-horizontal-on-dark.svg" alt="__BRAND_NAME__"></a>
+      <a class="logo" href="#top"><img class="logo-lockup" style="height:40px;width:auto" src="__BRAND_LOGO__" width="166" height="102" alt="__BRAND_NAME__"></a>
       <span class="big">Clarity, before coverage.</span>
     </div>
     <div class="foot-bottom">
@@ -816,6 +913,16 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
       if (bookCap) await bookCap.reload();
     }
   });
+</script>
+<script>
+  fetch("/gap-insurers.json").then(function (r) { return r.json(); }).then(function (data) {
+    var track = document.getElementById("insurer-track");
+    var names = (data && data.insurers) || [];
+    if (!track || !names.length) return;
+    function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; }); }
+    var html = names.concat(names).map(function (name) { return "<span>" + esc(name) + "</span>"; }).join("");
+    track.innerHTML = html;
+  }).catch(function () {});
 </script>
 <script src="/gap-locale.js"></script>
 </body>

@@ -68,11 +68,11 @@ def _header_factory(confirmed: bool, operator_label: str, lang: str):
             with pdf.rotation(32, pdf.w / 2, pdf.h / 2):
                 pdf.text(36, pdf.h / 2, "草稿，未经办人确认" if lang != "en" else "Draft, not confirmed")
             pdf.set_text_color(20, 20, 20)
-        icon = Path(__file__).resolve().parents[2] / "web" / "brand" / "logo-mark-32.png"
+        icon = Path(__file__).resolve().parents[2] / "web" / "brand" / "logo.png"
         if icon.is_file():
-            pdf.image(str(icon), x=10, y=6, h=7)
+            pdf.image(str(icon), x=10, y=5, h=8)
         pdf.set_font("hei", size=9)
-        pdf.set_xy(18, 8)
+        pdf.set_xy(26, 8)
         mark = ("经办人已确认" if confirmed else "草稿") if lang != "en" else ("Confirmed by the broker" if confirmed else "Draft")
         banner = PAGE_BANNER if lang != "en" else "Demo build. Fictional cases only."
         pdf.cell(0, 6, f"{pack['signature']} · {pack['product']} · {mark} · {banner}", align="L")
