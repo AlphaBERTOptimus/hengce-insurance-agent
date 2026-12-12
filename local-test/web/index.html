@@ -342,7 +342,11 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
 .marquee p{margin:0 0 8px;text-align:center;color:var(--muted);font-size:13px}
 .marquee-window{overflow:hidden}
 .marquee-track{display:flex;gap:48px;width:max-content;animation:marquee 42s linear infinite}
-.marquee-track span{font-size:18px;color:var(--pine);white-space:nowrap}
+.marquee-track .insurer-name{display:inline-flex;align-items:center;gap:8px;font-size:16px;color:var(--pine);white-space:nowrap;font-weight:500}
+.marquee-track img{height:32px;width:auto;display:block;filter:grayscale(1);opacity:.92}
+.marquee-track .insurer-name:hover img{filter:none;opacity:1}
+.marquee-track img.plate{background:#17352c;border-radius:4px;padding:3px 6px;box-sizing:content-box;filter:none;opacity:1}
+.marquee-legal{margin:10px 0 0;text-align:center;color:var(--muted);font-size:12px;line-height:1.6;padding:0 22px}
 .marquee:hover .marquee-track{animation-play-state:paused}
 @keyframes marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 .feature-row{display:grid;grid-template-columns:1fr 1.05fr;gap:56px;align-items:center;padding:28px 0}
@@ -381,6 +385,8 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
   /* Hero 三个按钮改为上下堆叠，等宽居中，避免长文字折行错位 */
   .hero .cta{flex-direction:column;align-items:stretch;gap:12px}
   .hero .cta .btn{justify-content:center}
+  .marquee-track img{height:24px}
+  .marquee-track .insurer-name{font-size:14px;gap:6px}
   .feature-row,.feature-row.flip{grid-template-columns:1fr}
   .feature-row.flip .feature-copy{order:0}
   .steps,.tease{grid-template-columns:1fr}
@@ -437,6 +443,7 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
   <section class="marquee" id="insurers" aria-label="insurers">
     <p><span data-i18n="home.strip.label">已收录保险公司产品</span> · <span data-i18n="home.strip.note">收录其公开条款，不代表合作或背书</span></p>
     <div class="marquee-window"><div class="marquee-track" id="insurer-track"></div></div>
+    <p class="marquee-legal" data-i18n="home.strip.trademark">商标归各公司所有，仅用于标示所覆盖的公司，不代表合作或背书。</p>
   </section>
 
   <section class="block" id="features">
@@ -920,8 +927,23 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
     var names = (data && data.insurers) || [];
     if (!track || !names.length) return;
     function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; }); }
-    var html = names.concat(names).map(function (name) { return "<span>" + esc(name) + "</span>"; }).join("");
-    track.innerHTML = html;
+    var logos = {
+      "中信保诚人寿保险有限公司": {src: "/insurers/citic-prudential.png", plate: true},
+      "中国人寿保险股份有限公司": {src: "/insurers/china-life.png"},
+      "中国人民人寿保险股份有限公司": {src: "/insurers/picc-life.png"},
+      "中意人寿保险有限公司": {src: "/insurers/generali-china.png"},
+      "中英人寿保险有限公司": {src: "/insurers/aviva-cofco.jpeg"},
+      "同方全球人寿保险有限公司": {src: "/insurers/aegon-thtf.png", plate: true},
+      "太保寿险": {src: "/insurers/cpic-life.jpg"},
+      "富德生命人寿保险股份有限公司": {src: "/insurers/funde-sino-life.png"},
+      "平安人寿保险股份有限公司": {src: "/insurers/pingan-life.png"}
+    };
+    function item(name) {
+      var logo = logos[name];
+      var img = logo ? '<img src="' + esc(logo.src) + '" alt=""' + (logo.plate ? ' class="plate"' : '') + '>' : '';
+      return '<span class="insurer-name">' + img + esc(name) + '</span>';
+    }
+    track.innerHTML = names.concat(names).map(item).join("");
   }).catch(function () {});
 </script>
 <script src="/gap-locale.js"></script>

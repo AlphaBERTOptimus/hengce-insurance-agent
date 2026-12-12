@@ -687,6 +687,20 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             "/gap-locale.js": ("gap-locale.js", "text/javascript; charset=utf-8"),
             "/brand.json": ("brand.json", "application/json; charset=utf-8"),
         }
+        if path.startswith("/insurers/"):
+            name = path[len("/insurers/"):]
+            file = WEB / "insurers" / name
+            if re.fullmatch(r"[A-Za-z0-9._-]+", name) and file.is_file():
+                kind = {
+                    ".svg": "image/svg+xml",
+                    ".png": "image/png",
+                    ".jpg": "image/jpeg",
+                    ".jpeg": "image/jpeg",
+                    ".webp": "image/webp",
+                }.get(file.suffix.lower())
+                if kind:
+                    return self.send(200, file.read_bytes(), kind)
+            return self.error_page(404, "页面不存在", "没有这张图片。")
         if path.startswith("/media/"):
             name = path[len("/media/"):]
             file = WEB / "media" / name
