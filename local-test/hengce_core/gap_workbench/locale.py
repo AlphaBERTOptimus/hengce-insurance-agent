@@ -112,8 +112,8 @@ def _document(result: dict) -> dict:
 def _scenario(kind: str, item: dict) -> str:
     if item.get("gap_exact_yuan"):
         return (
-            f"{item['label']} {kind}: exact {item['gap_exact_yuan']} CNY; "
-            f"talk value {item['gap_talk_yuan']}; status {item['status']}."
+            f"{item['label']} {kind} gap: {item['gap_talk_yuan']} · on the current assumptions · see the detail; "
+            f"status {item['status']}."
         )
     return f"{item['label']} {kind}: {item['display']}; status {item['status']}."
 

@@ -144,10 +144,13 @@
       navButton("confirm", "报告确认"),
       "</nav>",
       '<div class="toolbar">',
+      '<button type="button" class="primary" data-action="next">下一步 / 查看分析</button>',
+      '<button type="button" class="secondary" data-action="export">保存或备份</button>',
+      '<details class="more-menu"><summary>更多</summary><div class="menu">',
       DEMOS.map(([id, label]) => `<button type="button" class="secondary" data-action="demo" data-id="${id}">载入${label}</button>`).join(""),
-      '<button type="button" class="secondary" data-action="export">导出案例文件</button>',
       '<button type="button" class="secondary" data-action="import">导入案例文件</button>',
-      '<button type="button" class="danger" data-action="clear">清除本机案例</button>',
+      '<button type="button" class="secondary" data-action="export">导出案例文件</button>',
+      "</div></details>",
       '<input id="import-file" type="file" accept="application/json,.json" hidden>',
       "</div>",
       '<p class="muted save-hint">本机保存不会自动跨设备同步，请导出备份。</p>',
@@ -156,6 +159,10 @@
       panel === "priorities" ? prioritiesHtml() : "",
       panel === "analysis" ? analysisHtml() : "",
       panel === "confirm" ? confirmHtml() : "",
+      '<details class="fold settings"><summary>本机设置</summary>',
+      "<p class=\"muted\">清除只影响这台浏览器里的案例。已导出的文件还在。</p>",
+      '<button type="button" class="danger" data-action="clear">清除本机案例</button>',
+      "</details>",
       "</section>"
     ].join("");
   }
@@ -413,11 +420,17 @@
   }
 
   function analysisHtml() {
+    if (!view) {
+      return assumptionCard() + '<article class="card"><p>还没有本次输入的计算结果。未知项不会被当成 0。空白案例从家庭资料开始填写。</p></article>';
+    }
+    return resultHtml(view);
+  }
+
+  function assumptionCard() {
     const assumptions = state.assumptions;
     return [
-      '<div class="analysis">',
       '<article class="card" id="assumptions">',
-      "<h2>情景假设</h2>",
+      "<h2>情景参数</h2>",
       '<p><span class="tag">演示假设</span> 这些默认值不是监管标准。公式是常见家庭责任思路的示例，未折现。</p>',
       '<div class="grid">',
       numberField("assumptions.living_years", "家庭支出保障年数", assumptions.living_years),
@@ -428,49 +441,99 @@
       textField("assumptions.final_expense_yuan", "身故一次性费用（元）", assumptions.final_expense_yuan, "0"),
       "</div>",
       '<p><button type="button" class="primary" data-action="calc">按当前资料重新计算</button></p>',
-      "</article>",
-      '<div id="result">',
-      view ? resultHtml(view) : '<article class="card"><p>还没有本次输入的计算结果。未知项不会被当成 0。</p></article>',
-      "</div></div>"
+      "</article>"
     ].join("");
   }
 
   function resultHtml(result) {
     return [
-      '<article class="card">',
-      "<h2>当前问题</h2>",
-      `<p>按家庭支出保障 ${esc(result.death.horizon_years)} 年，查看身故责任和重疾。${esc(result.death.exclusive)}</p>`,
+      '<article class="card" id="result">',
+      "<h2>当前情景</h2>",
+      `<p>按家庭支出保障 ${esc(result.death.horizon_years)} 年。${esc(result.death.exclusive)}</p>`,
+      '<p class="cta-row">',
+      '<button type="button" class="secondary" data-action="panel" data-panel="overview">修改家庭资料</button>',
+      '<button type="button" class="secondary" data-action="assumptions">调整假设</button>',
+      "</p>",
       priorityReport(result),
-      "<h2>情景假设</h2>",
-      assumptionList(result),
-      "<h2>责任构成与已有支持</h2>",
-      supportLines(result),
-      "<h2 id=\"scene-death\">缺口与待核实</h2>",
-      relatedPriorities(result, "death"),
-      scenarioTable("身故", result.death.members),
-      "<h3 id=\"scene-critical\">重疾</h3>",
-      relatedPriorities(result, "critical"),
-      scenarioTable("重疾", result.critical.members),
-      "<h3>保障年数对照</h3>",
-      compareTable(result.compare),
+      '<div class="cards">',
+      result.death.members.map((item) => talkCard(item, "家庭责任")).join(""),
+      result.critical.members.map((item) => talkCard(item, "重疾")).join(""),
+      "</div>",
+      "<h2>待核实事项</h2>",
       result.pending.length ? "<ul class='pending'>" + result.pending.map((item) => `<li>${esc(item.message)}</li>`).join("") + "</ul>" : "<p>没有待核实项。</p>",
+      "<h2>责任、已有支持与缺口</h2>",
+      composition(result),
+      '<div id="scene-compare"><h3>比较情景</h3>',
+      compareTalk(result.compare),
+      "</div>",
+      "</article>",
+      assumptionCard(),
+      '<article class="card">',
+      '<details class="fold" id="calc-detail"><summary>查看明细</summary>',
+      "<h3>精确值</h3>",
+      scenarioTable("家庭责任", result.death.members),
+      scenarioTable("重疾", result.critical.members),
+      compareTable(result.compare),
+      supportLines(result),
+      assumptionList(result),
       `<h3 id="scene-medical">医疗核对</h3><p>${esc(result.medical.note)}</p>`,
-      relatedPriorities(result, "medical"),
       checklistTable(result.medical.members),
       `<h3 id="scene-accident">意外核对</h3><p>${esc(result.accident.note)}</p>`,
-      relatedPriorities(result, "accident"),
       checklistTable(result.accident.members),
-      "<h2>依据</h2>",
-      "<details class='fold'><summary>计算附录</summary>",
+      "<h3>计算附录</h3>",
       appendix(result),
-      "</details>",
-      "<details class='fold'><summary>规则版本、假设版本和输入哈希</summary>",
       `<p>规则版本 ${esc(result.rule_version)}</p>`,
       `<p>假设版本 ${esc(result.assumption_version)}</p>`,
       `<p class="exact hash">输入哈希 ${esc(result.input_hash)}</p>`,
       "</details>",
       "</article>"
     ].join("");
+  }
+
+  function talkCard(item, kind) {
+    if (!item.gap_talk_yuan) {
+      return `<article class="result-card"><h3>${esc(item.label)} · ${esc(kind)}</h3><p>${esc(item.display || statusText(item.status))}</p></article>`;
+    }
+    return `<article class="result-card"><h3>${esc(item.label)}${esc(kind)}缺口：${esc(item.gap_talk_yuan)}</h3><p>按当前假设计算 · <button type="button" class="secondary" data-action="detail">查看明细</button></p><p>${esc(statusText(item.status))}</p></article>`;
+  }
+
+  function talkLabel(exact) {
+    const n = Number(exact);
+    if (!Number.isFinite(n)) return "";
+    return Math.round(n / 10000) + "万元";
+  }
+
+  function composition(result) {
+    const blocks = result.death.members.filter((item) => item.gap_exact_yuan).map((item) => barBlock(item, "家庭责任"))
+      .concat(result.critical.members.filter((item) => item.gap_exact_yuan).map((item) => barBlock(item, "重疾")));
+    return blocks.join("") || "<p>这一次没有可画出的构成。</p>";
+  }
+
+  function barBlock(item, kind) {
+    const need = Number(item.need_exact_yuan);
+    const support = Number(item.offset_exact_yuan);
+    const gap = Number(item.gap_exact_yuan);
+    const scale = Math.max(need, support, gap, 1);
+    const width = (n) => Math.max(2, Math.round(n / scale / 0.01));
+    return `<div class="comp"><h3>${esc(item.label)} · ${esc(kind)}</h3>
+      <p class="bar"><i class="need" style="width:${width(need)}%"></i><span>家庭责任 ${esc(talkLabel(item.need_exact_yuan))}</span></p>
+      <p class="bar"><i class="support" style="width:${width(support)}%"></i><span>已有支持 ${esc(talkLabel(item.offset_exact_yuan))}</span></p>
+      <p class="bar"><i class="gap" style="width:${width(gap)}%"></i><span>情景缺口 ${esc(item.gap_talk_yuan)}</span></p>
+    </div>`;
+  }
+
+  function compareTalk(blocks) {
+    const head = "<tr><th>成员</th>" + blocks.map((block) => `<th>${block.living_years} 年</th>`).join("") + "</tr>";
+    const labels = blocks[0].rows.map((row) => row.label);
+    const body = labels.map((label, index) => {
+      const cells = blocks.map((block) => {
+        const row = block.rows[index];
+        const text = row.gap_talk_yuan || row.display;
+        return `<td>${esc(text)}</td>`;
+      }).join("");
+      return `<tr><td>${esc(label)}</td>${cells}</tr>`;
+    }).join("");
+    return `<div class="scroll"><table><thead>${head}</thead><tbody>${body}</tbody></table></div><p class="muted">对照列使用沟通值。精确到分的数字在明细里。</p>`;
   }
 
   function assumptionList(result) {
@@ -747,6 +810,18 @@
       item.visit_log.push({ date: new Date().toISOString().slice(0, 10), conclusion: "已记录本次结论", change: "经办人补充复盘" });
       dirty("复盘记录", true);
       render();
+    } else if (action === "next") {
+      panel = "analysis";
+      calculate();
+    } else if (action === "detail") {
+      const node = document.getElementById("calc-detail");
+      if (node) {
+        node.open = true;
+        node.scrollIntoView({ block: "start" });
+      }
+    } else if (action === "assumptions") {
+      const node = document.getElementById("assumptions");
+      if (node) node.scrollIntoView({ block: "start" });
     } else if (action === "demo") {
       loadDemo(button.dataset.id);
     } else if (action === "export") {
@@ -786,9 +861,10 @@
       state.local_log = [{ at: new Date().toISOString(), reason: "载入虚构案例" }];
       state.confirmation = null;
       view = null;
-      note = "已载入虚构案例。请到情景分析里计算。";
+      panel = "analysis";
       persist();
-      render();
+      await calculate();
+      return;
     } catch (err) {
       note = "虚构案例没有载入，当前案例未改动。";
       render();
@@ -994,6 +1070,7 @@
     return /^\d+$/.test(part) ? Number(part) : part;
   }
 
+  if (location.hash === "#scene-compare") sceneAnchor = "scene-compare";
   const query = new URLSearchParams(location.search);
   const demoId = query.get("demo");
   const asked = query.get("panel");
@@ -1001,11 +1078,7 @@
   else if (query.get("step") === "2") panel = "analysis";
   else if (query.get("step") === "3") panel = "confirm";
   if (demoId === "dual-income" || demoId === "single-income" || demoId === "unknown-fields") {
-    const nextPanel = panel;
-    loadDemo(demoId).then(() => {
-      panel = nextPanel;
-      render();
-    });
+    loadDemo(demoId);
   }
 
   function esc(value) {
