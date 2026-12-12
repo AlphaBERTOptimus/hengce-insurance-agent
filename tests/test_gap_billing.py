@@ -123,6 +123,7 @@ def test_report_credit_rules(gap_server):
     code, body = anon.call("/api/gap/calculate", {"case": demo})
     assert code == 200
     assert member(body["result"], "death", "成员甲")["gap_exact_yuan"] == "770000.00"
+    assert "product_refs" not in body["result"]
     real = json.loads(json.dumps(demo))
     real["fictional"] = False
     real["title"] = "客户甲"
@@ -132,6 +133,19 @@ def test_report_credit_rules(gap_server):
     user = Session(base)
     assert user.call("/api/register", _stamp(base, {
         "email": "buyer@hengce-demo.org", "password": "Buyer-pass-123", "consent": True}))[0] == 200
+    refused_pick = user.call("/api/gap/product-pick", {
+        "member_id": "m1", "kind": "death", "mode": "manual",
+        "product_name": "本机构示例定期寿", "insurer": "示例人寿", "category": "寿险",
+        "note": "本机构常用来讨论定期寿。",
+    })
+    assert refused_pick[0] == 403
+    assert refused_pick[1]["error"] == "pro_required"
+    logged, seen = user.call("/api/gap/calculate", {"case": demo})
+    assert logged == 200
+    assert seen["result"]["input_hash"] == body["result"]["input_hash"]
+    names = [card["product_name"] for block in seen["result"]["product_refs"] for card in block["products"]]
+    assert "中意守护挚爱3.0定期寿险（互联网专属）" in names
+    assert "中英人寿爱守护C款重大疾病保险" in names
     payload, result = _confirm(base, demo, user)
     code, denied = user.call("/api/gap/pdf", payload)
     assert code == 402 and denied["error"] == "report_required"
@@ -168,6 +182,26 @@ def test_report_credit_rules(gap_server):
     assert user.call("/api/gap/pdf", pro_payload)[0] == 200
     assert user.call("/api/me")[1]["report_credits"] == 0
     assert user.call("/api/me")[1]["plan"] == "pro"
+    before = user.call("/api/gap/calculate", {"case": pro_case})[1]["result"]["input_hash"]
+    swapped = user.call("/api/gap/product-pick", {
+        "member_id": "m1", "kind": "death", "mode": "manual",
+        "product_name": "本机构示例定期寿", "insurer": "示例人寿", "category": "寿险",
+        "note": "本机构常用来讨论定期寿。",
+    })
+    assert swapped[0] == 200
+    after = user.call("/api/gap/calculate", {"case": pro_case})
+    assert after[0] == 200
+    assert after[1]["result"]["input_hash"] == before
+    assert any(card.get("source") == "org" and card["product_name"] == "本机构示例定期寿"
+               for block in after[1]["result"]["product_refs"] for card in block["products"])
+    code, marked = user.call("/api/gap/pdf", pro_payload)
+    assert code == 200 and marked[:4] == b"%PDF"
+    from io import BytesIO
+    from pypdf import PdfReader
+    marked_text = "\n".join((page.extract_text() or "") for page in PdfReader(BytesIO(marked)).pages)
+    assert "机构自选" in marked_text
+    assert "本机构示例定期寿" in marked_text
+    assert user.call("/api/me")[1]["report_credits"] == 0
     bad = dict(payload)
     bad["brand"] = {"firm": "示例经纪", "logo": "data:image/png;base64,not-a-png"}
     # 这份输入已经付过，坏标志应被忽略。

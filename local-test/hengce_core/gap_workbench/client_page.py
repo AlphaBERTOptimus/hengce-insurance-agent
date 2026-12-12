@@ -50,7 +50,7 @@ _COPY = {
         "checked": "已核对",
         "unknown": "有未知项，不当作 0",
         "oral": "有口述待确认",
-        "disclaimer": "需求分析辅助，不构成投保建议，不推荐具体产品。结论须经纪人审核。",
+        "disclaimer": "需求分析辅助，不构成投保建议。结论须经纪人审核。本页不列产品。",
         "rule": "规则版本",
         "assumption": "假设版本",
         "hash": "输入哈希",
@@ -154,8 +154,7 @@ def _header(pdf, result, copy, branding, issued, case_date, place_logo) -> float
     logo_w = 0.0
     pack = branding or {}
     if pack.get("logo") or pack.get("firm"):
-        if pack.get("logo"):
-            logo_w = place_logo(pdf, pack, x=12, y=8, fallback=False)
+        logo_w = place_logo(pdf, pack if pack.get("logo") else None, x=12, y=8, fallback=True)
         pdf.set_text_color(*PINE)
         pdf.set_font("hei", size=11)
         pdf.set_xy(12 + logo_w, 8)
@@ -284,7 +283,17 @@ def _scenario_block(pdf, item, kind, copy, lang, x, y, width, layout) -> None:
     pdf.set_text_color(*PINE)
     pdf.set_font("hei", size=layout["bar_size"])
     pdf.set_xy(x, y)
-    pdf.cell(width, 4.2, kind)
+    badge = _coverage_badge(item)
+    if lang == "en":
+        badge = {
+            "已覆盖": "Covered",
+            "部分覆盖": "Partial",
+            "有缺口": "Gap",
+            "不适用": "N/A",
+            "待核对": "Check",
+        }.get(badge, badge)
+    pdf.cell(width * 0.34, 4.2, kind)
+    _badge(pdf, x + width * 0.36, y + 0.4, badge)
     if not item.get("gap_exact_yuan") or not item.get("need_exact_yuan") or item.get("offset_exact_yuan") is None:
         phrase = copy["na"] if item.get("status") == "not_applicable" else copy["blocked"]
         pdf.set_text_color(*CLAY)
@@ -408,6 +417,47 @@ def _disclaimer(pdf, result, copy, fictional: bool) -> None:
         pdf.set_x(12)
         mark = "仅使用虚构案例进行验证" if copy is _COPY["zh"] else "Fictional cases only."
         pdf.multi_cell(pdf.w - 24, 3.6, mark, align="L")
+
+
+def _coverage_badge(item: dict) -> str:
+    if item.get("status") == "not_applicable":
+        return "不适用"
+    if not item.get("gap_exact_yuan"):
+        return "待核对"
+    gap = Decimal(str(item["gap_exact_yuan"]))
+    offset = Decimal(str(item.get("offset_exact_yuan") or "0"))
+    if gap == 0:
+        return "已覆盖"
+    if offset > 0:
+        return "部分覆盖"
+    return "有缺口"
+
+
+def _badge(pdf, x: float, y: float, label: str) -> None:
+    colors = {
+        "已覆盖": (31, 107, 69),
+        "部分覆盖": (201, 164, 92),
+        "有缺口": (140, 70, 51),
+        "不适用": (107, 117, 112),
+        "待核对": (141, 106, 50),
+    }
+    fill = colors.get(label, MUTED)
+    size = 3.2
+    pdf.set_fill_color(*fill)
+    pdf.set_draw_color(*PINE)
+    pdf.set_line_width(0.15)
+    pdf.polygon([
+        (x + size / 2, y),
+        (x + size, y + size * 0.28),
+        (x + size, y + size * 0.58),
+        (x + size / 2, y + size),
+        (x, y + size * 0.58),
+        (x, y + size * 0.28),
+    ], style="DF")
+    pdf.set_text_color(*fill)
+    pdf.set_font("hei", size=7)
+    pdf.set_xy(x + size + 1, y)
+    pdf.cell(18, 3.4, label, align="L")
 
 
 def _compare_cell(row, lang: str) -> str:

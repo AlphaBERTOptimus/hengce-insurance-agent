@@ -29,6 +29,8 @@
 
   let state = load() || blank();
   let creditsText = "登录后可查看报告额度。";
+  let sessionPlan = "";
+  let aiMarks = [];
   let brandPack = readBrand();
   let view = null;
   let panel = "overview";
@@ -89,10 +91,11 @@
     }
   });
   fetch("/api/me").then((r) => r.json()).then((me) => {
+    sessionPlan = me.logged_in && me.plan === "pro" ? "pro" : "";
     creditsText = me.logged_in
       ? ("报告额度：" + (me.report_credits || 0) + " 份" + (me.plan === "pro" ? "。专业版导出 PDF 不限份数。" : "。"))
       : "未登录。真实客户案例和导出 PDF 需要登录。";
-    if (panel === "confirm") render();
+    render();
   }).catch(() => {});
 
   render();
@@ -202,7 +205,8 @@
       '<section class="panel">',
       '<p class="kicker">__BRAND_SIGNATURE__</p>',
       `<h1>${esc(state.title || "未命名虚构案例")}</h1>`,
-      '<p class="muted">需求分析辅助。结论需经纪人审核。不提供产品名单，也不给出购买指令。</p>',
+      nlBox(),
+      '<p class="muted">需求分析辅助。结论需经纪人审核。登录后可看产品库匹配参考，不构成投保建议，最终方案由持牌经纪人判断。</p>',
       '<nav class="side-nav">',
       navButton("overview", "家庭总览"),
       navButton("priorities", "优先事项"),
@@ -614,10 +618,50 @@
   }
 
   function talkCard(item, kind) {
-    if (!item.gap_talk_yuan) {
-      return `<article class="result-card"><h3>${esc(item.label)} · ${esc(kind)}</h3><p>${esc(item.display || statusText(item.status))}</p></article>`;
-    }
-    return `<article class="result-card"><h3>${esc(item.label)}${esc(kind)}缺口：${esc(item.gap_talk_yuan)}</h3><p>按当前假设计算 · <button type="button" class="secondary" data-action="detail">查看明细</button></p><p>${esc(statusText(item.status))}</p></article>`;
+    const body = !item.gap_talk_yuan
+      ? `<article class="result-card"><h3>${esc(item.label)} · ${esc(kind)}</h3><p>${esc(item.display || statusText(item.status))}</p></article>`
+      : `<article class="result-card"><h3>${esc(item.label)}${esc(kind)}缺口：${esc(item.gap_talk_yuan)}</h3><p>按当前假设计算 · <button type="button" class="secondary" data-action="detail">查看明细</button></p><p>${esc(statusText(item.status))}</p></article>`;
+    return body + productRefs(item, kind);
+  }
+
+  function productRefs(item, kind) {
+    const refs = (view && view.product_refs) || [];
+    const key = kind === "重疾" ? "critical" : "death";
+    const block = refs.find((row) => row.member_id === item.member_id && row.kind === key);
+    if (!block || !block.products || !block.products.length) return "";
+    const cards = block.products.map((card) => [
+      '<article class="ref-card">',
+      card.source === "org" ? '<p class="ref-mark">机构自选</p>' : "",
+      `<h4>${esc(card.product_name)}</h4>`,
+      `<p>${esc(card.insurer)} · ${esc(card.category)}</p>`,
+      `<p>投保年龄 ${esc(card.issue_age || "未录入")}</p>`,
+      `<p>保障期 ${esc(card.cover_term || "未录入")}</p>`,
+      `<p>等待期 ${esc(card.waiting || "未录入")} · 最高保额 ${esc(card.sum_cap || "未录入")}</p>`,
+      `<p>${esc(card.why)}</p>`,
+      card.source_label ? `<p class="muted">${esc(card.source_label)}</p>` : "",
+      "</article>"
+    ].join(""));
+    return `<div class="ref-block"><p class="ref-note">${esc(block.notice)}</p><div class="ref-grid">${cards.join("")}</div>${swapBox(item, key)}</div>`;
+  }
+
+  function swapBox(item, kind) {
+    if (!view || !view.product_refs) return "";
+    if (!view.can_swap_products) return view.swap_hint ? `<p class="ref-note">${esc(view.swap_hint)}</p>` : "";
+    const options = ((view.catalog_choices || {})[kind] || []).map((row) =>
+      `<option value="${esc(row.product_id)}">${esc(row.product_name)}</option>`).join("");
+    return [
+      `<div class="ref-swap" data-member="${esc(item.member_id)}" data-kind="${esc(kind)}">`,
+      '<label class="field"><span>换成机构自己的参考</span>',
+      `<select data-swap="1"><option value="">恢复自动匹配</option>${options}<option value="manual">手动填写</option></select></label>`,
+      '<div data-manual hidden>',
+      '<label class="field"><span>产品名</span><input data-pick="product_name" maxlength="80"></label>',
+      '<label class="field"><span>保险公司</span><input data-pick="insurer" maxlength="80"></label>',
+      '<label class="field"><span>险种</span><input data-pick="category" maxlength="80"></label>',
+      '<label class="field"><span>一句说明</span><input data-pick="note" maxlength="80"></label>',
+      "</div>",
+      '<button type="button" class="secondary" data-action="save-pick">保存这一处</button>',
+      "</div>"
+    ].join("");
   }
 
   function talkLabel(exact) {
@@ -777,9 +821,28 @@
     ].join("");
   }
 
+  function nlBox() {
+    const privacy = "专业版使用一句话生成时，输入文字会发送至第三方大模型服务（DeepSeek）用于识别字段；手动填表不会发送。请不要写姓名、身份证号、手机号，只用称呼。";
+    if (sessionPlan !== "pro") {
+      return '<p class="nl-box">一句话生成需专业版。</p>';
+    }
+    return [
+      '<div class="nl-box">',
+      '<label for="nl-text">一句话生成报告</label>',
+      '<textarea id="nl-text" maxlength="500" placeholder="例如：我35岁年收30万，老婶33岁，孩子5岁，房贷90万"></textarea>',
+      `<p class="muted">${privacy}</p>`,
+      '<button type="button" class="secondary" data-action="nl-fill">识别并填入</button>',
+      "</div>"
+    ].join("");
+  }
+
+  function aiPill(path) {
+    return aiMarks.indexOf(path) >= 0 ? '<i class="ai-pill">AI 识别，请核对</i>' : "";
+  }
+
   function moneyField(path, label, field) {
     const hidden = field.status === "unknown" || field.status === "confirmed_absent";
-    return `<div class="field"><span>${esc(label)} ${statusPill(field.status)}</span>
+    return `<div class="field${aiMarks.indexOf(path) >= 0 ? " ai-field" : ""}"><span>${esc(label)} ${statusPill(field.status)} ${aiPill(path)}</span>
       <select class="status ${statusClass(field.status)}" data-bind="${path}.status" data-label="${esc(label)}">${options(STATUSES, field.status)}</select>
       <div class="more"${hidden ? " hidden" : ""}>
         <input data-bind="${path}.amount" data-label="${esc(label)}" inputmode="decimal" value="${esc(field.amount || "")}">
@@ -842,6 +905,12 @@
 
   function onField(event) {
     const el = event.target;
+    if (el.dataset.swap) {
+      const box = el.closest(".ref-swap");
+      const manual = box ? box.querySelector("[data-manual]") : null;
+      if (manual) manual.hidden = el.value !== "manual";
+      return;
+    }
     if (el.dataset.priority != null) {
       writePriority(el);
       dirty(el.dataset.part === "client_note" ? "客户说明" : "优先事项", event.type === "change");
@@ -859,6 +928,7 @@
       return;
     }
     if (!el.dataset.bind) return;
+    aiMarks = aiMarks.filter((path) => path !== el.dataset.bind && path.indexOf(el.dataset.bind + ".") !== 0);
     setPath(state, el.dataset.bind, cast(el));
     if (el.dataset.bind.endsWith(".status")) ensureUnit(el.dataset.bind.replace(/\.status$/, ""));
     dirty(el.dataset.label || "一项输入", event.type === "change");
@@ -980,6 +1050,10 @@
       confirmCase();
     } else if (action === "export-pdf") {
       downloadPdf();
+    } else if (action === "save-pick") {
+      savePick(button);
+    } else if (action === "nl-fill") {
+      fillFromSentence();
     } else if (action === "clear-brand") {
       brandPack.logo = "";
       saveBrand();
@@ -1145,6 +1219,69 @@
     note = "已在本机记下确认。可以导出 PDF。修改任何输入都会使确认失效。";
     persist();
     render();
+  }
+
+  async function fillFromSentence() {
+    const box = document.getElementById("nl-text");
+    const text = box ? box.value.trim() : "";
+    if (!text) {
+      note = "请写一句描述。";
+      render();
+      return;
+    }
+    try {
+      const response = await fetch("/api/gap/nl", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: text, fictional: state.fictional !== false })
+      });
+      const data = await response.json();
+      if (!response.ok || !data.ok) {
+        note = data.message || "这次没有识别成表格。";
+        render();
+        return;
+      }
+      state = data.case;
+      view = null;
+      aiMarks = data.highlights || [];
+      panel = "overview";
+      note = "AI 识别，请核对。核对后再计算。";
+      persist();
+      render();
+    } catch (err) {
+      note = "这次没有识别成表格。";
+      render();
+    }
+  }
+
+  async function savePick(button) {
+    const box = button.closest(".ref-swap");
+    if (!box) return;
+    const select = box.querySelector("[data-swap]");
+    const chosen = select ? select.value : "";
+    const body = { member_id: box.dataset.member, kind: box.dataset.kind, mode: chosen === "" ? "clear" : (chosen === "manual" ? "manual" : "catalog") };
+    if (body.mode === "catalog") body.product_id = chosen;
+    if (body.mode === "manual") {
+      box.querySelectorAll("[data-pick]").forEach((input) => { body[input.dataset.pick] = input.value; });
+    }
+    try {
+      const response = await fetch("/api/gap/product-pick", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+      const data = await response.json();
+      if (!response.ok || !data.ok) {
+        note = data.message || "没有保存。";
+        render();
+        return;
+      }
+      note = body.mode === "clear" ? "已恢复自动匹配。" : "已换成机构自选。";
+      await calculate();
+    } catch (err) {
+      note = "没有保存。";
+      render();
+    }
   }
 
   async function downloadPdf() {

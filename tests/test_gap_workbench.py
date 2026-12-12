@@ -215,15 +215,18 @@ def _assert_client_page(result, raw: bytes) -> None:
     from pypdf import PdfReader
 
     reader = PdfReader(BytesIO(raw))
-    assert len(reader.pages) >= 2
-    page1 = reader.pages[0].extract_text() or ""
-    later = "\n".join((page.extract_text() or "") for page in reader.pages[1:])
+    assert len(reader.pages) >= 3
+    cover = reader.pages[0].extract_text() or ""
+    page1 = reader.pages[1].extract_text() or ""
+    later = "\n".join((page.extract_text() or "") for page in reader.pages[2:])
+    assert "家庭保障缺口测算报告" in cover
+    assert "测算明细（供经纪人核对）" not in cover
     assert "测算明细（供经纪人核对）" not in page1
     assert "测算明细（供经纪人核对）" in later
     assert "不能相加" in page1
     assert "责任核对" in page1
     assert "不列金额" in page1
-    assert "需求分析辅助，不构成投保建议，不推荐具体产品。结论须经纪人审核。" in page1
+    assert "需求分析辅助，不构成投保建议。结论须经纪人审核。本页不列产品。" in page1
     assert result["rule_version"] in page1
     assert result["assumption_version"] in page1
     assert result["input_hash"][:8] in page1
@@ -244,7 +247,7 @@ def test_client_page_matches_engine_figures():
     assert dual["compare"][0]["rows"][0]["gap_talk_yuan"] == "77万元"
     assert dual["compare"][1]["rows"][0]["gap_talk_yuan"] == "77万元"
     raw = build_pdf(dual, confirmed=True, operator_label="岗位甲", branding={"firm": "示例经纪"}, fictional=True)
-    page1 = _pdf_text_page(raw, 0)
+    page1 = _pdf_text_page(raw, 1)
     later = _pdf_text_page(raw, None)
     for label in ("122万", "45万", "77万", "107万", "74万", "61万", "30万", "不适用"):
         assert label in page1
@@ -266,11 +269,27 @@ def test_client_page_matches_engine_figures():
     assert "schema" not in later
     assert "hengce.gap" not in later
     assert "confirmed" not in later
+    cover = _pdf_text_page(raw, 0)
+    assert "家庭保障缺口测算报告" in cover
+    assert "中意守护挚爱" not in cover
+    assert "中意守护挚爱" not in page1
+    assert "中意守护挚爱3.0定期寿险（互联网专属）" in later
+    assert "同方全球「臻爱2026」（A款）互联网定期寿险" in later
+    assert "中英人寿爱守护C款重大疾病保险" in later
+    assert "中英人寿爱相伴（典藏版）重大疾病保险" in later
+    assert "产品库匹配参考，不构成投保建议，最终方案由持牌经纪人判断。" in later
+    bare = calculate(load_demo("dual-income"))
+    saved = bare["input_hash"]
+    from hengce_core.gap_workbench.products import attach_products
+    attach_products(bare)
+    assert bare["input_hash"] == saved
+    assert member(bare, "death", "成员甲")["gap_exact_yuan"] == "770000.00"
+    assert "product_refs" not in calculate(load_demo("dual-income"))
     single = calculate(load_demo("single-income"))
     assert member(single, "death", "成员甲")["gap_exact_yuan"] == "1050000.00"
     assert single["compare"][0]["rows"][0]["gap_exact_yuan"] == "682000.00"
     single_pdf = build_pdf(single, confirmed=True, operator_label="岗位甲", fictional=True)
-    single_page = _pdf_text_page(single_pdf, 0)
+    single_page = _pdf_text_page(single_pdf, 1)
     single_all = _pdf_text_page(single_pdf, None)
     assert "105万" in single_page
     assert "68万" in single_page
@@ -278,13 +297,13 @@ def test_client_page_matches_engine_figures():
     assert "682000.00" in single_all
     unknown = calculate(load_demo("unknown-fields"))
     assert member(unknown, "death", "成员甲")["gap_exact_yuan"] is None
-    unknown_page = _pdf_text_page(build_pdf(unknown, confirmed=True, operator_label="岗位甲", fictional=True), 0)
+    unknown_page = _pdf_text_page(build_pdf(unknown, confirmed=True, operator_label="岗位甲", fictional=True), 1)
     assert "待核实，不当作 0" in unknown_page
     assert "缺口 0万" not in unknown_page
     english = calculate(load_demo("dual-income"), "en")
     english_page = _pdf_text_page(
         build_pdf(english, confirmed=True, operator_label="post", lang="en", fictional=True),
-        0,
+        1,
     )
     assert "Need" in english_page
     assert "1,220,000.00" in english_page
@@ -370,7 +389,9 @@ def test_priorities_enter_the_hash_without_changing_amounts():
     assert "案例保存在本机，计算时发送至服务器处理" in page
     assert "导出 PDF 需登录" in page
     assert "查看数据处理说明" in page
-    assert "一份报告 = 一个导出的 PDF" in (ROOT / "local-test" / "web" / "library.html").read_text(encoding="utf-8")
+    library = (ROOT / "local-test" / "web" / "library.html").read_text(encoding="utf-8")
+    assert "一份报告 = 一个导出的 PDF" in library
+    assert "可替换为本机构推荐产品" in library
     assert "报告首页为一页客户版" in (ROOT / "local-test" / "web" / "library.html").read_text(encoding="utf-8")
     assert "报告首页为一页客户版" in page
     assert "一份报告 = 一个导出的 PDF" in (ROOT / "local-test" / "web" / "terms.html").read_text(encoding="utf-8")

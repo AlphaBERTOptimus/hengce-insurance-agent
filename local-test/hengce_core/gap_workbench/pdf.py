@@ -10,8 +10,9 @@ from zoneinfo import ZoneInfo
 from pathlib import Path
 
 from .brand import brand
-from .client_page import draw_client_page
+from .client_page import _coverage_badge, draw_client_page
 from .model import PAGE_BANNER
+from .products import NOTICE, apply_picks, match_refs
 
 FIXED_DATE = datetime(2026, 12, 10, tzinfo=timezone.utc)
 
@@ -37,7 +38,7 @@ class PdfUnavailable(Exception):
 
 
 def build_pdf(result: dict, *, confirmed: bool, operator_label: str = "", lang: str = "zh",
-              branding: dict | None = None, fictional: bool = True) -> bytes:
+              branding: dict | None = None, fictional: bool = True, product_picks: list | None = None) -> bytes:
     try:
         from fpdf import FPDF
     except ImportError as exc:
@@ -60,6 +61,10 @@ def build_pdf(result: dict, *, confirmed: bool, operator_label: str = "", lang: 
     pdf.header = lambda: _draw(pdf)
     pdf.footer = lambda: _footer(pdf, confirmed, lang, branding)
     show_fictional = fictional if result.get("fictional") is not False else False
+    pdf.add_page()
+    pdf.set_auto_page_break(False)
+    _cover(pdf, result, branding, operator_label, show_fictional, _issued_day())
+    pdf.set_auto_page_break(True, margin=18)
     pdf.add_page()
     pdf.set_auto_page_break(False)
     draw_client_page(
@@ -90,6 +95,9 @@ def build_pdf(result: dict, *, confirmed: bool, operator_label: str = "", lang: 
     pdf.add_page()
     _heading(pdf, "计算附录" if lang != "en" else "Workings")
     _write_appendix(pdf, result["document"]["appendix"])
+    _product_section(pdf, result, lang, product_picks)
+    pdf.add_page()
+    _signature_page(pdf, lang)
     return bytes(pdf.output())
 
 
@@ -102,7 +110,7 @@ def _header_factory(confirmed: bool, operator_label: str, lang: str, branding: d
             with pdf.rotation(32, pdf.w / 2, pdf.h / 2):
                 pdf.text(36, pdf.h / 2, "草稿，未经办人确认" if lang != "en" else "Draft, not confirmed")
             pdf.set_text_color(20, 20, 20)
-        if pdf.page_no() == 1:
+        if pdf.page_no() <= 2:
             return
         logo_w = _place_logo(pdf, branding)
         pdf.set_font("hei", size=9)
@@ -146,7 +154,7 @@ def _place_logo(pdf, branding: dict | None, x: float = 10, y: float = 5, fallbac
         return 0
     icon = Path(__file__).resolve().parents[2] / "web" / "brand" / "logo.png"
     if icon.is_file():
-        pdf.image(str(icon), x=10, y=5, h=8)
+        pdf.image(str(icon), x=x, y=y, h=8)
         return 16
     return 0
 
@@ -173,7 +181,7 @@ def _footer(pdf, confirmed: bool, lang: str = "zh", branding: dict | None = None
     pdf.set_y(-12)
     pdf.set_font("hei", size=8)
     pdf.set_text_color(90, 90, 90)
-    if pdf.page_no() == 1:
+    if pdf.page_no() <= 2:
         pdf.cell(0, 6, f"{pdf.page_no()}/{{nb}}", align="C")
         pdf.set_text_color(20, 20, 20)
         return
@@ -184,6 +192,253 @@ def _footer(pdf, confirmed: bool, lang: str = "zh", branding: dict | None = None
     name = (branding or {}).get("firm") or brand(lang)["signature"]
     pdf.cell(0, 6, f"{name}    {mark}    {pdf.page_no()}/{{nb}}", align="C")
     pdf.set_text_color(20, 20, 20)
+
+
+def _cover(pdf, result: dict, branding: dict | None, operator: str, fictional: bool, issued: str) -> None:
+    pdf.set_fill_color(244, 241, 234)
+    pdf.rect(0, 0, pdf.w, pdf.h, style="F")
+    pdf.set_draw_color(201, 164, 92)
+    pdf.set_line_width(0.4)
+    pdf.rect(14, 14, pdf.w - 28, pdf.h - 28, style="D")
+    logo = Path(__file__).resolve().parents[2] / "web" / "brand" / "logo.png"
+    if logo.is_file():
+        pdf.image(str(logo), x=(pdf.w - 42) / 2, y=36, h=22)
+    pdf.set_text_color(23, 53, 44)
+    pdf.set_font("hei", size=22)
+    pdf.set_xy(24, 68)
+    pdf.multi_cell(pdf.w - 48, 12, "家庭保障缺口测算报告", align="C")
+    pdf.set_font("hei", size=14)
+    pdf.set_x(24)
+    pdf.multi_cell(pdf.w - 48, 8, str(result.get("title") or ""), align="C")
+    pdf.ln(8)
+    pdf.set_draw_color(23, 53, 44)
+    pdf.line(40, pdf.get_y(), pdf.w - 40, pdf.get_y())
+    pdf.ln(8)
+    firm = (branding or {}).get("firm") or "未填写"
+    broker = operator or "未填写"
+    rows = [
+        ("报告编号", str(result.get("input_hash") or "")[:12]),
+        ("出具日期", issued),
+        ("经纪机构", firm),
+        ("经纪人", broker),
+    ]
+    pdf.set_font("hei", size=12)
+    for label, value in rows:
+        pdf.set_x(46)
+        pdf.set_text_color(107, 117, 112)
+        pdf.cell(32, 9, label, align="L")
+        pdf.set_text_color(23, 53, 44)
+        pdf.cell(90, 9, value, align="L")
+        pdf.ln(8)
+    _cover_status(pdf, result)
+    pdf.set_y(pdf.h - 48)
+    pdf.set_font("hei", size=9)
+    pdf.set_text_color(23, 53, 44)
+    pdf.set_x(24)
+    pdf.multi_cell(pdf.w - 48, 5, "需求分析辅助，不构成投保建议。最终方案由持牌经纪人判断。", align="C")
+    if fictional:
+        pdf.set_x(24)
+        pdf.multi_cell(pdf.w - 48, 5, "仅使用虚构案例进行验证", align="C")
+
+
+def _product_section(pdf, result: dict, lang: str, product_picks: list | None = None) -> None:
+    refs = apply_picks(match_refs(result), product_picks)
+    pdf.add_page()
+    title = "产品库匹配参考" if lang != "en" else "Catalog match reference"
+    _heading(pdf, title)
+    _body(pdf, NOTICE if lang != "en" else "Catalog matches are not advice to buy. A licensed broker decides.")
+    if not refs:
+        _body(pdf, "这一次没有可匹配的缺口。" if lang != "en" else "No gap to match.")
+        return
+    gap = 4
+    width = (pdf.epw - gap) / 2
+    for block in refs:
+        kind = "身故" if block["kind"] == "death" else "重疾"
+        heading = f"{block['label']} · {kind}"
+        layouts = [_card_layout(pdf, card, width) for card in (block["products"] or [])[:2]]
+        height = max((item["height"] for item in layouts), default=0)
+        heading_h = 8
+        if pdf.get_y() + heading_h + height + 4 > pdf.h - 18:
+            pdf.add_page()
+        pdf.ln(2)
+        pdf.set_x(pdf.l_margin)
+        pdf.set_font("hei", size=12)
+        pdf.set_text_color(23, 53, 44)
+        pdf.multi_cell(pdf.epw, 6, heading, align="L")
+        _product_pair(pdf, layouts, width, gap, height)
+
+
+def _product_pair(pdf, layouts: list[dict], width: float, gap: float, height: float) -> None:
+    if not layouts:
+        return
+    y = pdf.get_y() + 1
+    for index, layout in enumerate(layouts):
+        x = pdf.l_margin + index * (width + gap)
+        pdf.set_draw_color(23, 53, 44)
+        pdf.set_line_width(0.3)
+        pdf.set_fill_color(255, 254, 251)
+        pdf.rect(x, y, width, height, style="DF")
+        pdf.set_fill_color(201, 164, 92)
+        pdf.rect(x, y, width, 1.2, style="F")
+        cursor = y + 3
+        for size, color, line_h, lines in layout["rows"]:
+            pdf.set_font("hei", size=size)
+            pdf.set_text_color(*color)
+            for line in lines:
+                pdf.set_xy(x + 2, cursor)
+                pdf.cell(width - 4, line_h, line, align="L")
+                cursor += line_h
+    pdf.set_y(y + height + 3)
+
+
+def _card_layout(pdf, card: dict, width: float) -> dict:
+    inner = width - 4
+    mark = "机构自选 · " if card.get("source") == "org" else ""
+    pdf.set_font("hei", size=9)
+    name = _wrap_width(pdf, f"{mark}{card.get('product_name') or ''}", inner)
+    pdf.set_font("hei", size=8)
+    fields = [
+        card.get("insurer") or "",
+        f"投保年龄 {card.get('issue_age') or '未录入'}",
+        f"保障期 {card.get('cover_term') or '未录入'}",
+        f"等待期 {card.get('waiting') or '未录入'}",
+        f"最高保额 {card.get('sum_cap') or '未录入'}",
+        card.get("why") or "",
+    ]
+    rows = [(9, (23, 53, 44), 4.6, name)]
+    ink = (24, 34, 30)
+    for text in fields:
+        rows.append((8, ink, 4.2, _wrap_width(pdf, text, inner)))
+    pdf.set_font("hei", size=8)
+    rows.append((8, (107, 117, 112), 4.0, _wrap_width(pdf, card.get("source_label") or "", inner)))
+    height = 6 + sum(line_h * max(1, len(lines)) for _size, _color, line_h, lines in rows)
+    return {"height": height, "rows": rows}
+
+
+def _wrap_width(pdf, text: str, width: float) -> list[str]:
+    text = " ".join(str(text or "").split())
+    if not text:
+        return [""]
+    lines = []
+    current = ""
+    for ch in text:
+        trial = current + ch
+        if current and pdf.get_string_width(trial) > width:
+            lines.append(current)
+            current = ch
+        else:
+            current = trial
+    if current:
+        lines.append(current)
+    return lines
+
+
+def _cover_status(pdf, result: dict) -> None:
+    deaths = {item["member_id"]: item for item in result["death"]["members"]}
+    criticals = {item["member_id"]: item for item in result["critical"]["members"]}
+    medical = {item["member_id"]: item for item in result["medical"]["members"]}
+    accident = {item["member_id"]: item for item in result["accident"]["members"]}
+    order = list(result["death"]["members"])
+    death_gaps = 0
+    rows = []
+    for member in order:
+        badges = [
+            ("身故", _coverage_badge(deaths[member["member_id"]])),
+            ("重疾", _coverage_badge(criticals.get(member["member_id"], {}))),
+            ("医疗", _list_badge(medical.get(member["member_id"]))),
+            ("意外", _list_badge(accident.get(member["member_id"]))),
+        ]
+        if badges[0][1] in ("有缺口", "部分覆盖"):
+            death_gaps += 1
+        rows.append((member.get("label") or "", badges))
+    y = pdf.get_y()
+    pdf.set_font("hei", size=13)
+    pdf.set_text_color(23, 53, 44)
+    pdf.set_xy(28, y)
+    pdf.cell(0, 8, "全家保障状态", align="L")
+    pdf.set_font("hei", size=10)
+    pdf.set_xy(28, y + 8)
+    pdf.cell(0, 6, f"{len(rows)} 位成员中 {death_gaps} 位有身故缺口。医疗和意外只显示核对状态。", align="L")
+    cursor = y + 18
+    for label, badges in rows:
+        pdf.set_xy(28, cursor)
+        pdf.set_font("hei", size=11)
+        pdf.set_text_color(23, 53, 44)
+        pdf.cell(28, 8, label, align="L")
+        x = 58
+        for name, badge in badges:
+            _mini_shield(pdf, x, cursor + 1.5, badge)
+            pdf.set_xy(x + 5, cursor)
+            pdf.set_font("hei", size=8)
+            pdf.set_text_color(24, 34, 30)
+            pdf.cell(28, 8, f"{name} {badge}", align="L")
+            x += 34
+        cursor += 10
+    pdf.set_y(cursor + 2)
+
+
+def _list_badge(person: dict | None) -> str:
+    items = (person or {}).get("items") or []
+    statuses = [item.get("status") for item in items]
+    if not statuses or any(status in ("unknown", "stated_pending") for status in statuses):
+        return "待核对"
+    if all(status == "confirmed" for status in statuses):
+        return "已覆盖"
+    if any(status == "confirmed" for status in statuses):
+        return "部分覆盖"
+    return "待核对"
+
+
+def _mini_shield(pdf, x: float, y: float, label: str) -> None:
+    colors = {
+        "已覆盖": (31, 107, 69),
+        "部分覆盖": (201, 164, 92),
+        "有缺口": (140, 70, 51),
+        "不适用": (107, 117, 112),
+        "待核对": (141, 106, 50),
+    }
+    fill = colors.get(label, (107, 117, 112))
+    size = 4.2
+    pdf.set_fill_color(*fill)
+    pdf.set_draw_color(23, 53, 44)
+    pdf.set_line_width(0.15)
+    pdf.polygon([
+        (x + size / 2, y),
+        (x + size, y + size * 0.28),
+        (x + size, y + size * 0.58),
+        (x + size / 2, y + size),
+        (x, y + size * 0.58),
+        (x, y + size * 0.28),
+    ], style="DF")
+
+
+def _signature_page(pdf, lang: str) -> None:
+    _heading(pdf, "签署" if lang != "en" else "Signatures")
+    _body(pdf, "下面两栏留空，由持牌经纪人和客户当面手写。本页不是电子签章，也不代表监管认证。" if lang != "en" else "Leave these blank for handwritten signatures. This page is not an electronic seal and not a regulatory mark.")
+    pdf.ln(6)
+    _sign_box(pdf, "经纪人签名" if lang != "en" else "Broker signature", "日期" if lang != "en" else "Date")
+    pdf.ln(10)
+    _sign_box(pdf, "客户确认" if lang != "en" else "Client confirmation", "日期" if lang != "en" else "Date")
+
+
+def _sign_box(pdf, title: str, date_label: str) -> None:
+    x = pdf.l_margin
+    y = pdf.get_y()
+    w = pdf.epw
+    h = 42
+    pdf.set_draw_color(23, 53, 44)
+    pdf.set_line_width(0.3)
+    pdf.rect(x, y, w, h, style="D")
+    pdf.set_xy(x + 4, y + 4)
+    pdf.set_font("hei", size=12)
+    pdf.set_text_color(23, 53, 44)
+    pdf.cell(w - 8, 7, title, align="L")
+    pdf.set_xy(x + 4, y + 22)
+    pdf.set_font("hei", size=10)
+    pdf.set_text_color(24, 34, 30)
+    pdf.cell(w * 0.55, 8, "______________________________", align="L")
+    pdf.cell(w * 0.35, 8, f"{date_label} __________", align="L")
+    pdf.set_y(y + h)
 
 
 def _heading(pdf, text: str) -> None:

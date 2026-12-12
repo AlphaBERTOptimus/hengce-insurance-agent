@@ -98,7 +98,8 @@ def pdf_payload(data: Any) -> tuple[bytes | None, str, dict[str, Any] | None]:
     verdict = review_confirmation(case, data.get("confirmation"), result)
     if not verdict["valid"]:
         return None, "", {"ok": False, "message": "确认与当前输入不一致，或仍有待核实项，未生成 PDF。", "confirmation": {"valid": False, "reason": verdict["reason"]}}
-    return build_pdf(result, confirmed=True, operator_label=verdict["operator_label"], lang=lang, branding=branding, fictional=fictional), CONFIRMED_NAME, None
+    picks = data.get("product_picks") if isinstance(data.get("product_picks"), list) else None
+    return build_pdf(result, confirmed=True, operator_label=verdict["operator_label"], lang=lang, branding=branding, fictional=fictional, product_picks=picks), CONFIRMED_NAME, None
 
 
 def rules_payload() -> dict[str, Any]:
