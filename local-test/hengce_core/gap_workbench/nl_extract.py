@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import urllib.request
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 
-from .model import SCHEMA, STATUSES, load_case
+from .model import SCHEMA, STATUSES, family_title, load_case
 
 NL_LIMIT = 500
 _MONEY = (
@@ -95,12 +96,14 @@ def sanitize_extraction(raw: Any, *, fictional: bool) -> tuple[dict[str, Any], l
     household = {key: {"status": "unknown"} for key in _MONEY}
     household["living_includes_education"] = "unknown"
     household["living_includes_mortgage_payment"] = "unknown"
-    source_house = raw.get("household") if isinstance(raw.get("household"), dict) else {}
+    source_house = _household_source(raw)
     for key in _MONEY:
-        taken = _money(source_house.get(key))
+        taken, note = _money(source_house.get(key))
         if taken:
             household[key] = taken
             highlights.append(f"household.{key}")
+            if note:
+                highlights.append(note)
     for key in _TRI:
         taken_tri = _tri(source_house.get(key))
         if taken_tri:
@@ -137,27 +140,34 @@ def sanitize_extraction(raw: Any, *, fictional: bool) -> tuple[dict[str, Any], l
 def _member(raw: Any, index: int, highlights: list[str]) -> dict[str, Any] | None:
     if not isinstance(raw, dict):
         return None
-    role = raw.get("role")
-    if role not in _ROLES:
-        return None
     label = raw.get("label")
     if not isinstance(label, str):
         return None
     label = label.strip()
     if not label or len(label) > 16 or any(ord(ch) < 32 for ch in label) or _looks_like_id(label):
         return None
-    age = _whole(raw.get("age"), 0, 100)
-    if age is None:
+    role = _role(raw.get("role"), label)
+    if role is None:
         return None
+    if raw.get("age") in (None, ""):
+        age = None
+    else:
+        age = _whole(raw.get("age"), 0, 100)
+        if age is None:
+            return None
     prefix = f"members.{index}"
-    income = _money(raw.get("annual_income")) or {"status": "unknown"}
+    income, income_note = _money(_member_amount(raw, "annual_income"))
+    income = income or {"status": "unknown"}
     if income.get("status") != "unknown":
         highlights.append(f"{prefix}.annual_income")
-    education = _money(raw.get("education_annual")) or {"status": "unknown"}
+        if income_note:
+            highlights.append(income_note)
+    education, _education_note = _money(raw.get("education_annual"))
+    education = education or {"status": "unknown"}
     if education.get("status") != "unknown":
         highlights.append(f"{prefix}.education_annual")
-    life = _cover(raw.get("life"))
-    critical = _cover(raw.get("critical"))
+    life = _cover(_member_amount(raw, "life"))
+    critical = _cover(_member_amount(raw, "critical"))
     if life.get("status") != "unknown":
         highlights.append(f"{prefix}.life")
     if critical.get("status") != "unknown":
@@ -183,7 +193,7 @@ def _empty_member(member_id: str, role: str, label: str) -> dict[str, Any]:
         "id": member_id,
         "role": role,
         "label": label,
-        "age": 35,
+        "age": None,
         "annual_income": {"status": "unknown"},
         "life": {"status": "unknown"},
         "critical": {"status": "unknown"},
@@ -193,28 +203,51 @@ def _empty_member(member_id: str, role: str, label: str) -> dict[str, Any]:
     }
 
 
-def _money(raw: Any) -> dict[str, Any] | None:
+def _money(raw: Any) -> tuple[dict[str, Any] | None, str | None]:
+    if isinstance(raw, str):
+        if _is_absent(raw):
+            return {"status": "confirmed_absent"}, None
+        matched = re.fullmatch(r"\s*(\d+(?:\.\d+)?)\s*(万|万元|元)?\s*", raw)
+        if matched:
+            raw = {"amount": matched.group(1), "unit": "yuan" if matched.group(2) == "元" else "wan"}
+        else:
+            raw = None
+    if isinstance(raw, (int, Decimal)) and not isinstance(raw, bool):
+        raw = {"amount": raw, "unit": "wan"}
     if not isinstance(raw, dict):
-        return None
-    status = raw.get("status")
-    if status not in STATUSES or status == "unknown":
-        return None
-    if status == "confirmed_absent":
-        return {"status": "confirmed_absent"}
-    unit = raw.get("unit")
-    if unit not in ("yuan", "wan"):
-        return None
+        return None, None
+    status = _status(raw.get("status"))
+    if status == "unknown":
+        return None, None
+    if status == "confirmed_absent" or _is_absent(raw.get("amount")) or _is_absent(raw.get("value")):
+        return {"status": "confirmed_absent"}, None
+    unit = _unit(raw.get("unit") or raw.get("单位"))
     amount = _decimal(raw.get("amount"))
+    if amount is None:
+        amount = _decimal(raw.get("value") if "value" in raw else raw.get("金额"))
     if amount is None or amount < 0 or amount > Decimal("100000000"):
-        return None
-    text = format(amount, "f")
-    if "." in text:
-        text = text.rstrip("0").rstrip(".")
-    return {"status": status, "amount": text, "unit": unit}
+        return None, None
+    if unit is None:
+        unit = "wan"
+    period = raw.get("period") or raw.get("周期")
+    note = None
+    if period in ("month", "月", "monthly"):
+        shown = _amount_text(amount)
+        amount = amount * 12
+        note = f"月收入 {shown}{'万' if unit == 'wan' else '元'}按 12 个月换算为年收入 {_amount_text(amount)}{'万' if unit == 'wan' else '元'}。"
+    if amount > Decimal("100000000"):
+        return None, None
+    return {"status": status or "confirmed", "amount": _amount_text(amount), "unit": unit}, note
 
 
 def _cover(raw: Any) -> dict[str, Any]:
-    money = _money(raw)
+    if isinstance(raw, str) and (_is_absent(raw) or raw.strip() in ("不清楚", "未知")):
+        return {"status": "confirmed_absent"} if _is_absent(raw) else {"status": "unknown"}
+    if isinstance(raw, (int, Decimal)) and not isinstance(raw, bool):
+        raw = {"amount": raw, "unit": "wan"}
+    if isinstance(raw, str):
+        raw = {"amount": raw, "unit": "wan"}
+    money, _note = _money(raw if isinstance(raw, dict) else None)
     if not money:
         return {"status": "unknown"}
     if money["status"] == "confirmed_absent":
@@ -225,7 +258,8 @@ def _cover(raw: Any) -> dict[str, Any]:
         return money
     age = _whole(term.get("value"), 0, 110) if isinstance(term, dict) else None
     if age is None:
-        return {"status": "unknown"}
+        money["term_end_age"] = {"status": "unknown"}
+        return money
     money["term_end_age"] = {"status": "confirmed", "value": age}
     return money
 
@@ -271,13 +305,103 @@ def _decimal(value: Any) -> Decimal | None:
 
 
 def _title(value: Any, members: list[dict[str, Any]]) -> str:
+    made = family_title(members)
+    if made != "未命名家庭案例":
+        return made
     if isinstance(value, str):
         text = value.strip()
-        if text and len(text) <= 40 and not any(ord(ch) < 32 for ch in text) and not _looks_like_id(text):
+        if text and not text.startswith("口述") and len(text) <= 40 and not any(ord(ch) < 32 for ch in text) and not _looks_like_id(text):
             return text
-    names = "、".join(item["label"] for item in members[:3])
-    text = f"口述 {names}"
-    return text[:40]
+    return "未命名家庭案例"
+
+
+def _household_source(raw: dict[str, Any]) -> dict[str, Any]:
+    house = dict(raw.get("household")) if isinstance(raw.get("household"), dict) else {}
+    aliases = {
+        "房贷": "mortgage_balance",
+        "房贷余额": "mortgage_balance",
+        "房贷本金": "mortgage_balance",
+        "mortgage": "mortgage_balance",
+        "月供": "mortgage_payment_monthly",
+    }
+    for key in _MONEY:
+        if key not in house and key in raw:
+            house[key] = raw[key]
+    for src, dest in aliases.items():
+        if dest not in house and src in house:
+            house[dest] = house[src]
+        if dest not in house and src in raw:
+            house[dest] = raw[src]
+    return house
+
+
+def _member_amount(raw: dict[str, Any], key: str) -> Any:
+    if key == "annual_income":
+        for alt in ("月薪", "月收入", "monthly_income"):
+            if alt in raw and raw.get("annual_income") is None:
+                value = raw[alt]
+                if isinstance(value, dict):
+                    value = dict(value)
+                    value.setdefault("period", "month")
+                    return value
+                return {"amount": value, "unit": "wan", "period": "month"}
+        for alt in ("年收入", "收入"):
+            if alt in raw and "annual_income" not in raw:
+                return raw[alt]
+    if key == "life":
+        return raw.get("life", raw.get("寿险", raw.get("身故保额")))
+    if key == "critical":
+        return raw.get("critical", raw.get("重疾", raw.get("重疾险")))
+    return raw.get(key)
+
+
+def _role(role: Any, label: str) -> str | None:
+    if role in _ROLES:
+        return role
+    text = f"{role or ''}{label}"
+    if any(word in text for word in ("太太", "老婆", "妻子", "配偶", "夫人")):
+        return "spouse"
+    if any(word in text for word in ("孩子", "儿子", "女儿", "子女")):
+        return "child"
+    if any(word in text for word in ("本人", "自己", "老公", "丈夫", "先生", "妈妈", "爸爸")):
+        return "self"
+    return None
+
+
+def _status(value: Any) -> str | None:
+    if value in ("unknown", "不清楚", "未知", None, ""):
+        return "unknown" if value not in (None, "") else None
+    if value in ("confirmed_absent", "none", "absent", "没有", "无"):
+        return "confirmed_absent"
+    if value in ("confirmed", "已确认"):
+        return "confirmed"
+    if value in ("stated_pending", "口述待确认"):
+        return "stated_pending"
+    if value in STATUSES:
+        return value
+    return None
+
+
+def _unit(value: Any) -> str | None:
+    if value in ("wan", "万", "万元"):
+        return "wan"
+    if value in ("yuan", "元"):
+        return "yuan"
+    return None
+
+
+def _is_absent(value: Any) -> bool:
+    if not isinstance(value, str):
+        return False
+    text = value.strip()
+    return text in ("没有", "无", "没买", "没有房贷", "无房贷", "未投保", "没有买") or text.startswith("没有")
+
+
+def _amount_text(amount: Decimal) -> str:
+    text = format(amount, "f")
+    if "." in text:
+        text = text.rstrip("0").rstrip(".")
+    return text
 
 
 def _looks_like_id(text: str) -> bool:
@@ -286,13 +410,20 @@ def _looks_like_id(text: str) -> bool:
 
 
 _SYSTEM = (
-    "你只把保险经纪人的一句话拆成 JSON 字段，不要计算缺口，不要推荐产品，不要写结论。"
-    "没提到的金额不要输出。提到没有、无、没买，status 用 confirmed_absent。"
-    "提到了具体数字，status 用 confirmed，unit 用 wan 或 yuan。"
-    "角色只能是 self、spouse、child、other。称呼用口述里的叫法，不要编真实姓名。"
-    "household 可含 living_expense、mortgage_balance、mortgage_payment_monthly、other_debt、liquid_assets、liquid_earmarked，"
-    "以及 living_includes_education、living_includes_mortgage_payment（yes 或 no）。"
-    "members 每项含 role、label、age、annual_income、education_annual、life、critical、medical、accident。"
-    "life 和 critical 在有保额时要带 term_end_age。medical 的键是 inpatient、outside_social、deductible_checked、term_12m。"
-    "accident 的键是 death、disability、medical、term_covers。核对项的值只能是 confirmed、confirmed_absent、unknown、stated_pending。"
+    "你只把保险经纪人的一句话拆成下面这种 JSON，不要计算缺口，不要推荐产品，不要写结论。"
+    "没提到的字段不要输出。说没有、无、没买，status 用 confirmed_absent，不要填 0。"
+    "说不清楚，status 用 unknown，不要填 0。说了数字，status 用 confirmed。"
+    "金额的 unit 只能是 wan 或 yuan。月薪、月收入要加 period 为 month，amount 仍写月金额，不要自己乘 12。"
+    "没有说保到多少岁时，不要编 term_end_age。没有说年龄时，不要编 age。"
+    "role 只能是 self、spouse、child、other。称呼用口述里的叫法。"
+    "示例："
+    '{"household":{"mortgage_balance":{"status":"confirmed","amount":"120","unit":"wan"}},'
+    '"members":['
+    '{"role":"self","label":"先生","age":35,"annual_income":{"status":"confirmed","amount":"30","unit":"wan"}},'
+    '{"role":"spouse","label":"太太","annual_income":{"status":"confirmed","amount":"15","unit":"wan"}},'
+    '{"role":"child","label":"孩子","age":8}'
+    ']}'
+    "没有房贷时 mortgage_balance 的 status 是 confirmed_absent。"
+    "月薪示例：annual_income 为 {\"status\":\"confirmed\",\"amount\":\"2\",\"unit\":\"wan\",\"period\":\"month\"}。"
+    "有保额但没说期限：life 为 {\"status\":\"confirmed\",\"amount\":\"100\",\"unit\":\"wan\"}。"
 )

@@ -160,6 +160,28 @@ def _sample():
     }
 
 
+def test_import_keeps_family_amounts_and_uses_a_sentence_title():
+    clean, err = answers_from_client({
+        "title": "阿强家",
+        "household": {"mortgage_balance": {"status": "confirmed", "amount": "120", "unit": "wan"}},
+        "members": [
+            {"role": "self", "label": "先生", "age": 35, "annual_income": {"status": "confirmed", "amount": "30", "unit": "wan"}},
+            {"role": "spouse", "label": "太太", "age": 33, "annual_income": {"status": "confirmed", "amount": "15", "unit": "wan"}},
+            {"role": "child", "label": "孩子", "age": 8, "annual_income": {"status": "unknown", "amount": "0"}},
+        ],
+    })
+    assert err is None
+    built = case_from_answers(clean, {})
+    assert built["ok"] is True
+    assert built["case"]["title"] == "35岁男士一家三口保障测算"
+    assert built["case"]["household"]["mortgage_balance"]["amount"] == "120"
+    assert built["case"]["members"][1]["annual_income"]["amount"] == "15"
+    assert built["case"]["members"][2]["annual_income"]["status"] == "confirmed_absent"
+    assert "amount" not in built["case"]["members"][2]["annual_income"]
+    loaded = load_case(built["case"])
+    assert loaded["members"][0]["annual_income"]["yuan"] == Decimal("300000.00")
+
+
 def test_sheet_permission_expiry_and_delete_on_import(know_server):
     base, db_path = know_server
     anon = Session(base)

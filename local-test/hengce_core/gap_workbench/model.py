@@ -261,7 +261,7 @@ def _member(raw: Any, index: int) -> dict[str, Any]:
     label = raw["label"]
     if not isinstance(label, str) or not label.strip() or len(label.strip()) > 16 or _controls(label):
         raise CaseError([f"{where}请填写 16 字以内的称呼，不要使用真实姓名。"])
-    age = _whole(raw["age"], f"{where}的年龄", 0, 100)
+    age = _optional_age(raw.get("age"), f"{where}的年龄")
     return {
         "id": member_id,
         "role": role,
@@ -367,6 +367,16 @@ def _tri(value: Any, label: str) -> str:
     if value not in TRI:
         raise CaseError([f"{label}请选择未知、是或否。"])
     return value
+
+
+def _optional_age(value: Any, label: str) -> int | None:
+    if value is None or value == "":
+        return None
+    if isinstance(value, dict):
+        if value.get("status") == "unknown" or "value" not in value:
+            return None
+        value = value.get("value")
+    return _whole(value, label, 0, 100)
 
 
 def _whole(value: Any, label: str, low: int, high: int) -> int:
@@ -502,6 +512,47 @@ def _assumptions(raw: Any) -> dict[str, Any]:
         "final_expense_yuan": final_expense,
         "used_defaults": sorted(ASSUMPTION_KEYS - set(raw)),
     }
+
+
+def family_title(members: list[dict[str, Any]]) -> str:
+    """用年龄和家庭结构写成一句标题。信息不够时用未命名家庭案例。"""
+    if not members:
+        return "未命名家庭案例"
+    self_member = next((item for item in members if item.get("role") == "self"), members[0])
+    age = self_member.get("age")
+    age_text = f"{age}岁" if isinstance(age, int) else ""
+    has_spouse = any(item.get("role") == "spouse" for item in members)
+    children = [item for item in members if item.get("role") == "child" or (isinstance(item.get("age"), int) and item.get("age") < 18 and item.get("role") not in ("self", "spouse"))]
+    who = _title_person(self_member)
+    child_count = len(children)
+    if has_spouse and child_count == 1 and age_text and who:
+        return f"{age_text}{who}一家三口保障测算"
+    if has_spouse and child_count == 2 and age_text:
+        return f"{age_text}夫妻与两个孩子的家庭保障测算"
+    if has_spouse and child_count > 2 and age_text:
+        return f"{age_text}夫妻与{child_count}个孩子的家庭保障测算"
+    if has_spouse and child_count == 1 and age_text:
+        return f"{age_text}夫妻与一个孩子的家庭保障测算"
+    if has_spouse and child_count == 0 and age_text:
+        return f"{age_text}夫妻的家庭保障测算"
+    if not has_spouse and child_count == 1 and age_text:
+        kid = "女儿" if "女" in str(children[0].get("label") or "") else "孩子"
+        person = who or "家人"
+        return f"{age_text}{person}与{kid}的家庭保障测算"
+    if age_text and who and child_count == 0 and not has_spouse:
+        return f"{age_text}{who}的家庭保障测算"
+    if age_text:
+        return f"{age_text}家庭保障测算"
+    return "未命名家庭案例"
+
+
+def _title_person(member: dict[str, Any]) -> str:
+    label = str(member.get("label") or "")
+    if any(word in label for word in ("女", "太太", "老婆", "妈", "妻")):
+        return "女士"
+    if any(word in label for word in ("男", "先生", "老公", "丈夫")):
+        return "男士"
+    return ""
 
 
 def _canonical(norm: dict[str, Any]) -> dict[str, Any]:

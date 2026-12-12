@@ -84,7 +84,10 @@ def evaluate(norm: dict[str, Any]) -> dict[str, Any]:
 
 
 def _is_child(member: dict[str, Any]) -> bool:
-    return member["role"] == "child" or member["age"] < 18
+    if member["role"] == "child":
+        return True
+    age = member.get("age")
+    return isinstance(age, int) and age < 18
 
 
 def _money_value(bag: Bag, field: dict[str, Any], path: str, label: str) -> Decimal | None:
@@ -188,8 +191,11 @@ def _education(norm: dict[str, Any], bag: Bag) -> tuple[Decimal | None, list[dic
         return Decimal("0"), []
     blocked_before = bag.blocked
     for child in children:
-        years = max(0, end_age - child["age"])
         path = f"members.{child['id']}.education_annual"
+        if child.get("age") is None:
+            bag.unknown(path, f"{child['label']}的年龄未知，不能把教育年数当成 0。")
+            continue
+        years = max(0, end_age - child["age"])
         if years == 0:
             bag.note(f"{child['label']}已满演示教育年龄，教育支出不计入。")
             if child["education_annual"]["status"] == "unknown":
@@ -232,6 +238,9 @@ def _cover_amount(bag: Bag, cover: dict[str, Any], path: str, label: str, age: i
     if term["lifelong"]:
         bag.note(f"{label}已确认不设止期年龄，计入 {yuan_str(cover['yuan'])} 元。")
         return cover["yuan"]
+    if age is None:
+        bag.unknown(path, f"{label}的投保年龄未知，不能判断期限是否覆盖，也不能当成 0。")
+        return None
     need_until = age + horizon
     if term["end_age"] >= need_until:
         bag.note(f"{label}止期年龄 {term['end_age']}，情景需要覆盖到 {need_until} 岁，计入 {yuan_str(cover['yuan'])} 元。")

@@ -105,7 +105,7 @@
   function blank() {
     const created = {
       schema: "hengce.gap.case.v1",
-      title: "未命名虚构案例",
+      title: "未命名家庭案例",
       fictional: true,
       household: {
         living_expense: { status: "unknown" },
@@ -206,7 +206,7 @@
     app.innerHTML = [
       '<section class="panel">',
       '<p class="kicker">__BRAND_SIGNATURE__</p>',
-      `<h1>${esc(state.title || "未命名虚构案例")}</h1>`,
+      `<h1>${esc(state.title || "未命名家庭案例")}</h1>`,
       sampleBanner(),
       nlBox(),
       knowBox(),
@@ -218,7 +218,7 @@
       navButton("confirm", "报告确认"),
       "</nav>",
       '<div class="toolbar">',
-      '<button type="button" class="primary" data-action="next">下一步 / 查看分析</button>',
+      '<button type="button" class="primary" data-action="next">查看分析</button>',
       '<button type="button" class="secondary" data-action="export">保存或备份</button>',
       '<details class="more-menu"><summary>更多</summary><div class="menu">',
       DEMOS.map(([id, label]) => `<button type="button" class="secondary" data-action="demo" data-id="${id}">载入${label}</button>`).join(""),
