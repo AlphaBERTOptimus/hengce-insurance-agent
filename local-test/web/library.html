@@ -4,7 +4,7 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>条款资料库 · __BRAND_NAME__</title>
-<meta name="description" content="家庭测算报告版 ¥39/份，专业版 ¥69/月。在线支付尚未开通，付款后由管理员手动开通。Pro 版计划中。"/>
+<meta name="description" content="报告版 ¥39/份，专业版 ¥249/月（签约 12 个月），机构版按人数报价。在线支付尚未开通，付款后由管理员手动开通。"/>
 <link rel="icon" href="/favicon.ico" sizes="32x32"/>
 <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
 <link rel="canonical" href="__CANONICAL__"/>
@@ -29,47 +29,69 @@
   <div class="wrap">
     <p class="kicker">条款资料库</p>
     <h1>公开条款，附上出处</h1>
-    <p>在线支付尚未开通，不会自动扣款。付款后由管理员手动开通。虚构案例演示免登录、免费。真实客户案例只用称呼。</p>
+    <p>在线支付尚未开通，不会自动扣款。付款后由管理员手动开通。一份报告 = 一个导出的 PDF。报告首页为一页客户版。专业版登录后可替换为本机构推荐产品。虚构案例演示免登录、免费。真实客户案例只用称呼。</p>
+    <div id="pricing">
     <div class="price-grid">
-      <article class="price-card">
-        <header>家庭测算报告版</header>
+      <article class="price-card tone-teal">
+        <header>
+          <p class="tier">报告版</p>
+          <p class="amt">¥39 <span>/份</span></p>
+          <p class="pitch">把一次面谈，变成客户看得懂的一页报告。</p>
+        </header>
         <div class="body">
-          <p class="amt">¥39<span>/份</span></p>
+          <p class="include">包含</p>
           <ul>
-            <li>真实案例录入。一份报告 = 一个导出的 PDF。报告首页为一页客户版。</li>
-            <li>身故和重疾缺口，以及 3 年 / 5 年对比。</li>
-            <li>未知和待确认项单独列出，不当成 0，也不导出 PDF。</li>
-            <li>导出的 PDF 可换公司名称和标志。同一输入重复下载不重复扣。</li>
+            <li><span class="tick">✓</span> <strong>一页看清缺口</strong>：身故、重疾缺口和 3 年 / 5 年对比</li>
+            <li><span class="tick">✓</span> <strong>没说清的不乱算</strong>：不当成 0，核实后才能导出</li>
+            <li><span class="tick">✓</span> <strong>报告挂你的名字</strong>：PDF 换成你的公司名称和标志</li>
+            <li><span class="tick">✓</span> <strong>同一份不重复收费</strong></li>
           </ul>
-          <p>购买请在本页留下联系方式，由管理员加额度。</p>
-          <a class="btn btn-ghost" href="#contact">联系购买</a>
+          <a class="btn btn-primary" href="#contact">联系购买</a>
         </div>
       </article>
-      <article class="price-card alt">
-        <header>专业版</header>
+      <article class="price-card tone-blue">
+        <header>
+          <p class="tier">专业版</p>
+          <p class="amt">¥249 <span>/月</span></p>
+          <p class="fine">按月付款 · 签约 12 个月</p>
+          <p class="pitch">说一句话，就出报告。</p>
+        </header>
         <div class="body">
-          <p class="amt">¥69<span>/月</span></p>
+          <p class="include">包含报告版全部，另加</p>
           <ul>
-            <li>包含报告版，导出 PDF 不限份数。</li>
-            <li>了解客户：客户问卷和同类客户模板。</li>
-            <li>可替换为本机构推荐产品。</li>
-            <li>一句话生成报告。</li>
-            <li>30 款在售产品条款问答，每天 500 次，附官方原文链接。</li>
-            <li>责任免除、给付比例要点，以及 2 到 3 款并排对比。没有提取到的地方会如实标注。</li>
+            <li><span class="tick">✓</span> <strong>一句话出报告</strong>：说清客户情况，核对后一键出报告</li>
+            <li><span class="tick">✓</span> <strong>先了解客户</strong>：问卷二维码发到客户微信，填完一键导入</li>
+            <li><span class="tick">✓</span> <strong>条款随手查</strong>：30 款在售产品，每天 500 次，附原文链接</li>
+            <li><span class="tick">✓</span> <strong>对比讲得清</strong>：责任免除、给付比例，2 到 3 款并排</li>
+            <li><span class="tick">✓</span> <strong>用你自己的产品</strong>：参考卡换成机构自选产品</li>
+            <li><span class="tick">✓</span> <strong>报告和问卷都挂你的牌子</strong></li>
           </ul>
-          <p>提交申请需要先登录。登录或注册后会回到这个申请。</p>
           <a class="btn btn-primary" id="pro-btn" href="/apply?plan=pro">申请开通</a>
         </div>
       </article>
-      <article class="price-card">
-        <header>Pro 版</header>
+      <article class="price-card tone-clay">
+        <header>
+          <p class="tier">机构版</p>
+          <p class="amt">按人数报价</p>
+          <p class="fine">3 人起</p>
+          <p class="pitch">团队每个人，交出同一套专业体验。</p>
+        </header>
         <div class="body">
-          <p class="amt">计划中</p>
-          <p>这一档还没有开放。</p>
+          <p class="include">包含专业版全部，另加</p>
+          <ul>
+            <li><span class="tick">✓</span> <strong>全员统一品牌</strong>：报告和问卷页都用机构 logo</li>
+            <li><span class="tick">✓</span> <strong>机构账号管理</strong>：管理员邀请、停用成员，统一分配名额</li>
+            <li><span class="tick">✓</span> <strong>团队使用看板</strong>：看每人用了多少，不看客户内容</li>
+            <li><span class="tick">✓</span> <strong>专人陪跑</strong>：上门演示、一对一培训、优先响应</li>
+            <li><span class="tick">✓</span> <strong>先试 14 天</strong>：含演示、培训和贴牌配置</li>
+            <li><span class="tick">✓</span> <strong>人多更划算</strong>：按人数阶梯报价</li>
+          </ul>
+          <a class="btn btn-primary" href="#contact">预约机构演示</a>
         </div>
       </article>
     </div>
-    <p>问答和测算结果是需求分析辅助，不构成投保建议，也不推荐产品。不承诺收益。</p>
+    <p class="price-note">问答和测算结果是需求分析辅助，不构成投保建议，也不推荐产品，不承诺收益。</p>
+    </div>
     <h2>从这几句开始</h2>
     <div class="q-list">
       <a class="js-workbench" data-q="中英人寿爱守护C款重大疾病保险的保障计划是什么？" href="/app?q=%E4%B8%AD%E8%8B%B1%E4%BA%BA%E5%AF%BF%E7%88%B1%E5%AE%88%E6%8A%A4C%E6%AC%BE%E9%87%8D%E5%A4%A7%E7%96%BE%E7%97%85%E4%BF%9D%E9%99%A9%E7%9A%84%E4%BF%9D%E9%9A%9C%E8%AE%A1%E5%88%92%E6%98%AF%E4%BB%80%E4%B9%88%EF%BC%9F">中英人寿爱守护C款重大疾病保险的保障计划是什么？</a>

@@ -14,7 +14,8 @@ python3 server.py                       # 本机 http://127.0.0.1:8765
 PORT=8000 python3 server.py             # 与容器一致：http://0.0.0.0:8000
 python3 tools/set_plan.py --email 某账号 --plan pro --months 1   # 还没接支付，先用命令开通专业版
 ```
-环境变量：`PORT`（有则监听 0.0.0.0）、`HENGCE_HOST`、`HENGCE_PORT`（仅本机）、`HENGCE_CATALOG`、`HENGCE_DB`、`DATABASE_URL`、`HENGCE_SECRET`、`HENGCE_LLM=off`、`HENGCE_ADMIN_EMAILS`、`ZHIPU_API_KEY`（或 `OPENAI_API_KEY`）。
+环境变量：`PORT`（有则监听 0.0.0.0）、`HENGCE_HOST`、`HENGCE_PORT`（仅本机）、`HENGCE_CATALOG`、`HENGCE_DB`、`DATABASE_URL`、`HENGCE_SECRET`、`HENGCE_LLM=off`、`HENGCE_ADMIN_EMAILS`、`HENGCE_PRO_EMAILS`、`ZHIPU_API_KEY`（或 `OPENAI_API_KEY`）。
+`HENGCE_PRO_EMAILS` 是逗号分隔的邮箱，忽略大小写和空格。名单里的邮箱在注册或登录后自动成为专业版。不设置时，注册和登录不会因此开通专业版。
 用户库默认在 `data/hengce.db`，本地配置在 `config.local.ini`，这两项不进仓库。知识库 `kb/`（含 `catalog.db`）在这个私密仓库里，线上问答要用。
 
 ## 数据放在哪

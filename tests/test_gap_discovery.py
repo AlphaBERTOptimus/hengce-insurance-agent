@@ -30,6 +30,41 @@ from tests.test_gap_billing import Session, _stamp  # noqa: E402
 from tests.test_gap_workbench import load_demo, member  # noqa: E402
 
 
+def test_blank_amount_stays_unknown_and_prefill_is_confirmed():
+    clean, err = answers_from_client({
+        "title": "客户甲家",
+        "members": [{
+            "role": "self",
+            "label": "客户甲",
+            "age": 45,
+            "annual_income": {"status": "confirmed", "amount": "5.4", "unit": "wan"},
+            "life": {"status": "unknown"},
+            "critical": {"status": "unknown"},
+        }],
+        "household": {
+            "living_expense": {"status": "confirmed", "amount": "3.5", "unit": "wan"},
+            "education_annual": {"status": "confirmed", "amount": "0.4", "unit": "wan"},
+            "mortgage_balance": {"status": "unknown"},
+            "mortgage_payment_monthly": {"status": "unknown"},
+            "other_debt": {"status": "unknown"},
+        },
+    })
+    assert err is None
+    built = case_from_answers(clean, {})
+    assert built["ok"] is True
+    loaded = load_case(built["case"])
+    income = loaded["members"][0]["annual_income"]
+    assert income["status"] == "confirmed"
+    assert income["yuan"] == Decimal("54000.00")
+    assert loaded["members"][0]["life"]["status"] == "unknown"
+    assert loaded["members"][0]["life"]["yuan"] is None
+    assert loaded["household"]["living_expense"]["yuan"] == Decimal("35000.00")
+    mortgage = loaded["household"]["mortgage_balance"]
+    assert mortgage["status"] == "unknown"
+    assert mortgage["yuan"] is None
+    assert mortgage.get("amount") in (None, "")
+
+
 def test_unknown_is_not_zero_and_templates_are_labelled():
     created = datetime(2026, 12, 12, 9, 0, 0)
     assert expiry(created) - created == timedelta(days=7)
@@ -287,6 +322,8 @@ def test_qr_png_draws_the_link_and_not_a_client_name():
     assert "可把二维码图片或链接发到客户微信，客户在微信里填写提交。" in script
     assert "等待客户填写" in script and "已提交，待导入" in script
     assert 'inputmode="decimal"' in page
+    assert "54188" in page and "stats.gov.cn/sj/zxfb/202501/t20250117_1958325.html" in page
+    assert "不清楚" not in page
     assert "localStorage" not in page and "document.cookie" not in page
     assert "width=device-width" in html
 
@@ -389,8 +426,9 @@ def test_questionnaire_opens_in_wechat_browser(know_server):
             page.wait_for_selector("#q-form")
             assert "MicroMessenger" in page.evaluate("() => navigator.userAgent")
             assert page.locator("input[inputmode=decimal]").count() >= 1
-            assert page.locator("[data-age-box]").is_hidden()
-            assert page.locator("[data-amount]").first.is_hidden()
+            assert page.locator("[data-key=age]").input_value() == "45"
+            assert page.locator("text=不清楚").count() == 0
+            assert "金额已按全国平均水平预填" in page.content()
             submit = page.locator("button.primary")
             box = submit.bounding_box()
             assert box["height"] >= 44

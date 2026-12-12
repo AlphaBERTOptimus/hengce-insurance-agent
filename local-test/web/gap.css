@@ -312,7 +312,8 @@ body:has(#gap-chat:not([hidden])) .gap-launcher { display: none; }
 .know-box h2 { margin: 0 0 8px; color: #17352c; font-size: 22px; }
 .know-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .know-list { list-style: none; padding: 0; margin: 8px 0; }
-.know-list li { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.know-list li { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 10px 0; border-top: 1px solid var(--line); overflow-wrap: break-word; word-break: normal; }
+.know-list .sheet-line { margin: 0; max-width: 100%; }
 .know-link code { display: block; margin-top: 4px; word-break: break-all; }
 .know-qr { display: grid; justify-items: center; gap: 10px; margin: 12px 0; text-align: center; }
 .know-qr img { width: min(280px, 100%); height: auto; background: #fff; border-radius: 12px; }
@@ -327,6 +328,7 @@ body:has(#gap-chat:not([hidden])) .gap-launcher { display: none; }
   width: 100%; min-height: 48px; font-size: 16px; touch-action: manipulation;
 }
 .q-page .field input, .q-page .field select { border: 1px solid #e3e6ea; border-radius: 12px; padding: 8px 12px; background: #fff; }
+.q-page input::placeholder { color: #8a938e; }
 .q-page .primary, .q-page .secondary { min-height: 48px; font-size: 16px; }
 .nav { background: rgba(244, 241, 234, .94); }
 .nav .wrap { display: flex; align-items: center; gap: 18px; min-height: 72px; max-width: 1160px; margin: 0 auto; padding: 0 22px; }
@@ -338,3 +340,14 @@ body:has(#gap-chat:not([hidden])) .gap-launcher { display: none; }
 .nav .btn { margin-left: 8px; white-space: nowrap; }
 .hero-photo { margin: 0; }
 .hero-photo .scene { width: 100%; height: auto; display: block; border-radius: 16px; }
+.q-brand { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; }
+.q-brand img { height: 40px; width: auto; }
+.q-brand p { margin: 0; font-weight: 650; color: #17352c; }
+.q-credit { text-align: center; color: #6b7570; font-size: 13px; margin: 0 16px 28px; }
+@media (max-width: 800px) {
+  .know-qr .know-actions { width: 100%; box-sizing: border-box; padding-right: 76px; }
+  .know-qr .know-actions .secondary { width: 100%; }
+  .know-list li { padding-right: 0; }
+  .know-list .secondary { width: calc(100% - 72px); max-width: 320px; }
+  #app { padding-bottom: 88px; }
+}
