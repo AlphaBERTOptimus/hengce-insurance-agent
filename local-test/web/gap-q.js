@@ -36,7 +36,7 @@
 
   function draw() {
     app.insertAdjacentHTML("beforeend", [
-      '<form id="q-form">',
+      '<form id="q-form" autocomplete="off">',
       '<label class="field"><span>家庭称呼</span><input name="title" maxlength="16" placeholder="例如：客户甲家"></label>',
       '<div id="q-members"></div>',
       '<p><button type="button" class="secondary" id="q-add">添加一位家人</button></p>',
@@ -75,7 +75,7 @@
       `<label class="field"><span>称呼</span><input data-key="label" maxlength="16" placeholder="例如：客户甲"></label>`,
       `<label class="field"><span>是谁</span><select data-key="role">${ROLES.map(([value, label]) => `<option value="${value}"${value === role ? " selected" : ""}>${label}</option>`).join("")}</select></label>`,
       '<label class="field"><span>年龄</span><select data-key="age-status"><option value="unknown">不清楚</option><option value="confirmed">已填写</option></select></label>',
-      '<label class="field" data-age-box hidden><span>岁数</span><input data-key="age" inputmode="numeric" maxlength="3"></label>',
+      '<label class="field" data-age-box hidden><span>岁数</span><input data-key="age" inputmode="decimal" maxlength="3"></label>',
       moneyInner("annual_income", "一年收入"),
       moneyInner("life", "已有身故保障"),
       moneyInner("critical", "已有重疾保障"),

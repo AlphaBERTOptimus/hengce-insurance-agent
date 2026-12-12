@@ -14,6 +14,8 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "local-test"))
 
+from decimal import Decimal
+
 from hengce_core.gap_workbench.engine import calculate  # noqa: E402
 from hengce_core.gap_workbench.model import load_case  # noqa: E402
 from hengce_core.gap_workbench.nl_extract import sanitize_extraction  # noqa: E402
@@ -113,6 +115,64 @@ def nl_server(tmp_path_factory):
     finally:
         proc.terminate()
         proc.wait(5)
+
+
+def test_live_sentence_shapes_and_loose_model_json():
+    sentence_a = {
+        "household": {"mortgage_balance": {"amount": 120, "unit": "万"}},
+        "members": [
+            {"role": "self", "label": "先生", "age": 35, "annual_income": {"amount": "30", "unit": "wan"}},
+            {"role": "太太", "label": "太太", "annual_income": 15},
+            {"role": "child", "label": "孩子", "age": 8},
+        ],
+    }
+    case_a, marks_a = sanitize_extraction(sentence_a, fictional=True)
+    assert [item["label"] for item in case_a["members"]] == ["先生", "太太", "孩子"]
+    assert case_a["members"][1]["age"] is None
+    assert case_a["members"][0]["annual_income"] == {"status": "confirmed", "amount": "30", "unit": "wan"}
+    assert case_a["members"][1]["annual_income"]["amount"] == "15"
+    assert case_a["household"]["mortgage_balance"]["amount"] == "120"
+    assert case_a["title"] == "35岁男士一家三口保障测算"
+    assert marks_a
+
+    sentence_b = {
+        "房贷": "80万",
+        "members": [
+            {"role": "self", "label": "老公", "age": 40, "年收入": {"status": "confirmed", "amount": 50, "unit": "万元"}, "life": 100},
+            {"role": "spouse", "label": "老婆", "age": 40, "annual_income": {"value": 20, "单位": "万"}, "critical": "不清楚"},
+            {"role": "child", "label": "孩子甲", "age": 10},
+            {"role": "child", "label": "孩子乙", "age": 6},
+        ],
+    }
+    case_b, _marks_b = sanitize_extraction(sentence_b, fictional=True)
+    assert [item["age"] for item in case_b["members"]] == [40, 40, 10, 6]
+    assert case_b["members"][0]["annual_income"]["amount"] == "50"
+    assert case_b["members"][0]["life"]["amount"] == "100"
+    assert case_b["members"][0]["life"]["term_end_age"]["status"] == "unknown"
+    assert case_b["members"][1]["annual_income"]["amount"] == "20"
+    assert case_b["members"][1]["critical"]["status"] == "unknown"
+    assert case_b["household"]["mortgage_balance"]["amount"] == "80"
+    assert case_b["title"] == "40岁夫妻与两个孩子的家庭保障测算"
+
+    sentence_c = {
+        "household": {"mortgage_balance": "没有房贷"},
+        "members": [
+            {"role": "self", "label": "妈妈", "age": 38, "月薪": {"amount": "2", "unit": "wan", "period": "month"}, "critical": {"status": "confirmed", "amount": "50", "unit": "wan"}},
+            {"role": "child", "label": "女儿", "age": 12},
+        ],
+    }
+    case_c, marks_c = sanitize_extraction(sentence_c, fictional=True)
+    assert case_c["members"][0]["annual_income"] == {"status": "confirmed", "amount": "24", "unit": "wan"}
+    assert any("12 个月" in item for item in marks_c)
+    assert case_c["household"]["mortgage_balance"] == {"status": "confirmed_absent"}
+    assert case_c["members"][0]["critical"]["amount"] == "50"
+    assert case_c["members"][0]["critical"]["term_end_age"]["status"] == "unknown"
+    assert case_c["title"] == "38岁女士与女儿的家庭保障测算"
+    loaded = load_case(case_c)
+    assert loaded["members"][0]["annual_income"]["yuan"] == Decimal("240000.00")
+    assert loaded["household"]["mortgage_balance"]["yuan"] is None
+    assert loaded["household"]["mortgage_balance"]["status"] == "confirmed_absent"
+    assert member(calculate(load_demo("dual-income")), "death", "成员甲")["gap_exact_yuan"] == "770000.00"
 
 
 def test_nl_permissions_mock_and_limit(nl_server):

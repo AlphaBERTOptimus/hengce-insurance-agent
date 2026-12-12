@@ -39,7 +39,8 @@
   let mobilePane = "summary";
   let sceneAnchor = "";
   let note = "";
-  let know = { sheets: [], review: null, reviewToken: "", picker: false, link: "", stencils: [] };
+  let know = { sheets: [], review: null, reviewToken: "", picker: false, link: "", qrToken: "", stencils: [] };
+  let knowTimer = 0;
 
   const app = document.getElementById("app");
   app.addEventListener("input", onField);
@@ -96,8 +97,10 @@
     creditsText = me.logged_in
       ? ("报告额度：" + (me.report_credits || 0) + " 份" + (me.plan === "pro" ? "。专业版导出 PDF 不限份数。" : "。"))
       : "未登录。真实客户案例和导出 PDF 需要登录。";
-    if (sessionPlan === "pro") loadSheets();
-    else render();
+    if (sessionPlan === "pro") {
+      loadSheets();
+      if (!knowTimer) knowTimer = window.setInterval(() => refreshSheets(false), 15000);
+    } else render();
   }).catch(() => {});
 
   render();
@@ -105,7 +108,7 @@
   function blank() {
     const created = {
       schema: "hengce.gap.case.v1",
-      title: "未命名虚构案例",
+      title: "未命名家庭案例",
       fictional: true,
       household: {
         living_expense: { status: "unknown" },
@@ -206,7 +209,7 @@
     app.innerHTML = [
       '<section class="panel">',
       '<p class="kicker">__BRAND_SIGNATURE__</p>',
-      `<h1>${esc(state.title || "未命名虚构案例")}</h1>`,
+      `<h1>${esc(state.title || "未命名家庭案例")}</h1>`,
       sampleBanner(),
       nlBox(),
       knowBox(),
@@ -218,7 +221,7 @@
       navButton("confirm", "报告确认"),
       "</nav>",
       '<div class="toolbar">',
-      '<button type="button" class="primary" data-action="next">下一步 / 查看分析</button>',
+      '<button type="button" class="primary" data-action="next">查看分析</button>',
       '<button type="button" class="secondary" data-action="export">保存或备份</button>',
       '<details class="more-menu"><summary>更多</summary><div class="menu">',
       DEMOS.map(([id, label]) => `<button type="button" class="secondary" data-action="demo" data-id="${id}">载入${label}</button>`).join(""),
@@ -1064,6 +1067,14 @@
       render();
     } else if (action === "sheet-new") {
       createSheet();
+    } else if (action === "sheet-refresh") {
+      refreshSheets(true);
+    } else if (action === "sheet-qr") {
+      showQr(button.dataset.token, button.dataset.path);
+    } else if (action === "qr-save") {
+      saveQr();
+    } else if (action === "copy-link") {
+      copyLink();
     } else if (action === "sheet-review") {
       openReview(button.dataset.token);
     } else if (action === "sheet-import") {
@@ -1084,21 +1095,15 @@
     if (sessionPlan !== "pro") {
       return '<section class="know-box" id="know-client"><h2>了解客户</h2><p>了解客户需专业版。</p></section>';
     }
-    const link = know.link ? `<p class="know-link">问卷链接（请自行发给客户，本站不代发）：<code>${esc(know.link)}</code></p>` : "";
-    const rows = (know.sheets || []).map((sheet) => {
-      const stateText = sheet.submitted ? ("已提交 " + (sheet.label || "未留称呼")) : "等待客户填写";
-      const button = sheet.submitted
-        ? `<button type="button" class="secondary" data-action="sheet-review" data-token="${esc(sheet.token)}">核对并导入</button>`
-        : "";
-      return `<li><span>${esc(stateText)}</span>${button}</li>`;
-    }).join("");
+    const rows = sheetItems();
     return [
       '<section class="know-box" id="know-client">',
       "<h2>了解客户</h2>",
       '<p class="muted">客户问卷由你自己发给客户，本站不代发。答案暂时存在服务器，导入后立即删除，最长 7 天。工作台里的案例仍保存在这台浏览器。</p>',
       '<p class="know-actions"><button type="button" class="secondary" data-action="sheet-new">生成客户问卷链接</button>',
+      '<button type="button" class="secondary" data-action="sheet-refresh">刷新状态</button>',
       '<button type="button" class="secondary" data-action="stencil-open">同类客户模板</button></p>',
-      link,
+      qrPanel(),
       rows ? `<ul class="know-list">${rows}</ul>` : '<p class="muted">还没有问卷链接。</p>',
       know.review ? reviewHtml() : "",
       know.picker ? pickerHtml() : "",
@@ -1110,7 +1115,7 @@
     const lines = (know.review.review || []).map((line) =>
       `<li>${esc(line.who)} · ${esc(line.field)}：${esc(line.value)}</li>`).join("");
     const ages = (know.review.needs_age || []).map((item) =>
-      `<label class="field"><span>${esc(item.label)}的年龄</span><input data-age="${esc(String(item.index))}" inputmode="numeric" maxlength="3" placeholder="请填写，不会预填 0"></label>`).join("");
+      `<label class="field"><span>${esc(item.label)}的年龄</span><input data-age="${esc(String(item.index))}" inputmode="decimal" maxlength="3" placeholder="请填写，不会预填 0"></label>`).join("");
     return [
       '<article class="ref-card" id="know-review">',
       "<h3>核对客户问卷</h3>",
@@ -1133,13 +1138,104 @@
     return `<div class="ref-grid" id="stencil-picker">${cards.join("")}</div>`;
   }
 
+  function sheetItems() {
+    return (know.sheets || []).map((sheet) => {
+      const stateText = sheet.status || (sheet.submitted ? "已提交，待导入" : "等待客户填写");
+      const button = sheet.submitted
+        ? `<button type="button" class="secondary" data-action="sheet-review" data-token="${esc(sheet.token)}">核对并导入</button>`
+        : `<button type="button" class="secondary" data-action="sheet-qr" data-token="${esc(sheet.token)}" data-path="${esc(sheet.path || "")}">二维码</button>`;
+      return `<li><span>${esc(stateText)}</span>${button}</li>`;
+    }).join("");
+  }
+
+  function qrPanel() {
+    if (!know.link || !know.qrToken) return "";
+    const src = "/api/gap/discoveries/" + encodeURIComponent(know.qrToken) + "/qr";
+    return [
+      '<div class="know-qr" id="know-qr">',
+      `<img alt="问卷二维码" src="${esc(src)}">`,
+      "<p class=\"know-hint\">可把二维码图片或链接发到客户微信，客户在微信里填写提交。</p>",
+      '<p class="know-actions">',
+      '<button type="button" class="secondary" data-action="qr-save">保存二维码图片</button>',
+      '<button type="button" class="secondary" data-action="copy-link">复制链接</button>',
+      "</p>",
+      `<p class="know-link">问卷链接<code>${esc(know.link)}</code></p>`,
+      "</div>"
+    ].join("");
+  }
+
+  function showQr(token, path) {
+    if (!token || !path) return;
+    know.qrToken = token;
+    know.link = location.origin + path;
+    know.picker = false;
+    render();
+    const node = document.getElementById("know-qr");
+    if (node) node.scrollIntoView({ block: "nearest" });
+  }
+
   async function loadSheets() {
+    await refreshSheets(true);
+  }
+
+  async function refreshSheets(redraw) {
+    let next = null;
     try {
       const response = await fetch("/api/gap/discoveries");
       const data = await response.json();
-      if (response.ok && data.ok) know.sheets = data.sheets || [];
+      if (response.ok && data.ok) next = data.sheets || [];
     } catch (err) {
-      know.sheets = [];
+      if (redraw) {
+        know.sheets = [];
+        render();
+      }
+      return;
+    }
+    if (next === null) {
+      if (redraw) {
+        know.sheets = [];
+        render();
+      }
+      return;
+    }
+    const changed = JSON.stringify(next) !== JSON.stringify(know.sheets);
+    if (!changed && !redraw) return;
+    const focused = document.activeElement && document.activeElement.closest && document.activeElement.closest("input, textarea, select");
+    if (!redraw && (know.review || focused)) return;
+    know.sheets = next;
+    const list = document.querySelector("#know-client .know-list");
+    if (!redraw && list) {
+      list.innerHTML = sheetItems();
+      return;
+    }
+    render();
+  }
+
+  async function saveQr() {
+    if (!know.qrToken) return;
+    const response = await fetch("/api/gap/discoveries/" + encodeURIComponent(know.qrToken) + "/qr?download=1");
+    if (!response.ok) {
+      note = "二维码没有保存。";
+      render();
+      return;
+    }
+    const blob = await response.blob();
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = "zhiquan-questionnaire-qr.png";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(link.href), 1500);
+  }
+
+  async function copyLink() {
+    if (!know.link) return;
+    try {
+      await navigator.clipboard.writeText(know.link);
+      note = "链接已复制。";
+    } catch (err) {
+      note = "请选中下面的链接复制。";
     }
     render();
   }
@@ -1156,7 +1252,8 @@
       render();
       return;
     }
-    know.link = data.path || "";
+    know.qrToken = (data.path || "").split("/").pop();
+    know.link = data.path ? (location.origin + data.path) : "";
     know.picker = false;
     await loadSheets();
     note = "链接已生成。请自行发给客户，本站不代发。";

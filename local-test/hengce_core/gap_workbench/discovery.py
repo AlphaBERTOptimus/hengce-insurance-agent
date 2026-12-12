@@ -11,12 +11,14 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
-from .model import DEFAULT_ASSUMPTIONS, MEDICAL_ITEMS, ACCIDENT_ITEMS, load_case
+from .model import DEFAULT_ASSUMPTIONS, MEDICAL_ITEMS, ACCIDENT_ITEMS, family_title, load_case
 
 KEEP_DAYS = 7
 TOKEN_RE = re.compile(r"^[A-Za-z0-9_-]{32,64}$")
 PRIVACY = "填写的内容会暂时保存在服务器上，经纪人导入后立即删除，最长保留 7 天。这些内容只用于这位经纪人的保障缺口分析。"
 PRO_HINT = "了解客户需专业版。"
+STATUS_WAITING = "等待客户填写"
+STATUS_SUBMITTED = "已提交，待导入"
 STATUSES = ("confirmed_absent", "unknown", "confirmed", "stated_pending")
 CHECK_MAP = {
     "yes": "confirmed",
@@ -159,10 +161,9 @@ def case_from_answers(clean: dict[str, Any], ages: dict | None = None) -> dict[s
     house["living_includes_education"] = "unknown" if education.get("status") == "unknown" else "no"
     if needs_age or not members:
         return {"ok": False, "case": None, "review": review, "needs_age": needs_age}
-    title = clean["title"]
-    if not title.startswith("问卷"):
-        title = f"问卷 {title}"
-    title = title[:40]
+    title = family_title(members)
+    if title == "未命名家庭案例":
+        title = (clean.get("title") or "未命名家庭案例")[:40]
     priorities = []
     for index, goal in enumerate(clean.get("goals") or []):
         priorities.append({

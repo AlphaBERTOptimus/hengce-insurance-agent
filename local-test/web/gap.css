@@ -110,6 +110,8 @@ fieldset.field { align-items: flex-start; }
 fieldset.field label { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 8px; margin: 6px 0; width: auto; }
 fieldset.field input[type="radio"] { width: 16px; height: 16px; min-height: 16px; flex: 0 0 16px; padding: 0; margin: 0; }
 .toolbar { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; }
+.toolbar > .primary, .toolbar > .secondary, .toolbar > .more-menu { flex: 0 0 auto; width: auto; }
+.toolbar button, .toolbar summary { white-space: nowrap; width: auto; }
 .toolbar > .more-menu { flex: 0 0 auto; }
 .side-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }
 .side-nav button.on, .mobile-panes button.on { background: var(--pine); color: #fff; border-color: var(--pine); }
@@ -305,16 +307,34 @@ body:has(#gap-chat:not([hidden])) .gap-launcher { display: none; }
   .gap-pop-actions button, .gap-chat form button, .gap-quick button, #gap-chat-leave, #gap-pop-close { width: 100%; min-height: 48px; }
 }
 .know-box { margin: 12px 0 20px; padding: 14px 16px; border: 1px solid #c9a45c; border-radius: 12px; background: #fffefb; }
+.know-box .primary, .know-box .secondary { min-height: 44px; }
 .know-box .primary { background: #17352c; color: #fff; border-color: #17352c; }
 .know-box h2 { margin: 0 0 8px; color: #17352c; font-size: 22px; }
 .know-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .know-list { list-style: none; padding: 0; margin: 8px 0; }
 .know-list li { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
 .know-link code { display: block; margin-top: 4px; word-break: break-all; }
+.know-qr { display: grid; justify-items: center; gap: 10px; margin: 12px 0; text-align: center; }
+.know-qr img { width: min(280px, 100%); height: auto; background: #fff; border-radius: 12px; }
+.know-hint { margin: 0; color: #17352c; }
 .q-body { background: #f4f1ea; }
 .q-page { max-width: 640px; margin: 0 auto; padding: 20px 16px 48px; }
 .q-page h1 { color: #17352c; margin: 8px 0 12px; }
 .q-member, .q-money { border: 1px solid #e3e6ea; border-radius: 12px; margin: 12px 0; padding: 8px 12px 12px; background: #fff; }
+.q-page [hidden] { display: none !important; }
 .q-page .field { display: grid; gap: 4px; margin: 8px 0; }
-.q-page .field input, .q-page .field select { width: 100%; min-height: 44px; border: 1px solid #e3e6ea; border-radius: 12px; padding: 8px 12px; background: #fff; }
-.q-page .primary, .q-page .secondary { min-height: 48px; }
+.q-page .field input, .q-page .field select, .q-page button {
+  width: 100%; min-height: 48px; font-size: 16px; touch-action: manipulation;
+}
+.q-page .field input, .q-page .field select { border: 1px solid #e3e6ea; border-radius: 12px; padding: 8px 12px; background: #fff; }
+.q-page .primary, .q-page .secondary { min-height: 48px; font-size: 16px; }
+.nav { background: rgba(244, 241, 234, .94); }
+.nav .wrap { display: flex; align-items: center; gap: 18px; min-height: 72px; max-width: 1160px; margin: 0 auto; padding: 0 22px; }
+.nav .logo img { height: 40px; width: auto; display: block; }
+@media (min-width: 801px) {
+  .nav nav { display: flex; gap: 18px; margin-left: auto; }
+}
+.nav nav a { color: #24312c; text-decoration: none; font-size: 15px; white-space: nowrap; }
+.nav .btn { margin-left: 8px; white-space: nowrap; }
+.hero-photo { margin: 0; }
+.hero-photo .scene { width: 100%; height: auto; display: block; border-radius: 16px; }
