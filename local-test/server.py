@@ -50,6 +50,7 @@ from hengce_core import market_data as datamod  # noqa: E402
 from hengce_core import workbench as wb  # noqa: E402
 from hengce_core import captcha as capmod  # noqa: E402
 from hengce_core import mailer as mailmod  # noqa: E402
+from hengce_core import gap_contact as gapmsg  # noqa: E402
 from hengce_core import store as storemod  # noqa: E402
 from hengce_core.citations import review_citations  # noqa: E402
 from hengce_core.rag import KnowledgeIndex, asked_fields, question_type  # noqa: E402
@@ -74,10 +75,13 @@ SIGNUP_WINDOW = 24 * 3600
 SIGNUP_MAX = 5
 BOOK_WINDOW = 3600
 BOOK_MAX = 10
+GAP_ASK_WINDOW = 86400
 CAPTCHA_WINDOW = 10 * 60
 FORGOT_WINDOW = 15 * 60
 REGISTER_ATTEMPT_WINDOW = 3600
 _book_hits: dict[str, list[float]] = {}
+_gap_ask_ip: dict[str, list[float]] = {}
+_gap_ask_vid: dict[str, list[float]] = {}
 _rate_hits: dict[str, list[float]] = {}
 CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
        "img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'self'; "
@@ -242,6 +246,9 @@ CREATE TABLE IF NOT EXISTS password_resets(
 CREATE TABLE IF NOT EXISTS bookings(
   id INTEGER PRIMARY KEY, created_at TEXT NOT NULL, name TEXT NOT NULL, contact TEXT NOT NULL,
   topics TEXT NOT NULL, note TEXT NOT NULL, visitor TEXT);
+CREATE TABLE IF NOT EXISTS gap_messages(
+  id INTEGER PRIMARY KEY, created_at TEXT NOT NULL, name TEXT NOT NULL, email TEXT NOT NULL,
+  phone TEXT NOT NULL, body TEXT NOT NULL, org_type TEXT NOT NULL, visitor TEXT, ip TEXT);
 CREATE TABLE IF NOT EXISTS signup_log(
   id INTEGER PRIMARY KEY, ip TEXT NOT NULL, visitor TEXT NOT NULL, ts TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS email_verifications(
@@ -429,6 +436,28 @@ def book_limited(ip: str) -> bool:
 def book_mark(ip: str) -> None:
     with _login_guard:
         _book_hits.setdefault(ip, []).append(time.monotonic())
+
+
+def gap_ask_block(ip: str, visitor: str) -> str | None:
+    """匿名问答的日限额和会话限额。不写入登录用户的 usage 表。"""
+    nowt = time.monotonic()
+    with _login_guard:
+        ips = [t for t in _gap_ask_ip.get(ip, []) if nowt - t < GAP_ASK_WINDOW]
+        vids = [t for t in _gap_ask_vid.get(visitor, []) if nowt - t < GAP_ASK_WINDOW]
+        _gap_ask_ip[ip] = ips
+        _gap_ask_vid[visitor] = vids
+        if len(ips) >= gapmsg.ASK_DAY_MAX:
+            return "day"
+        if len(vids) >= gapmsg.ASK_SESSION_MAX:
+            return "session"
+    return None
+
+
+def gap_ask_mark(ip: str, visitor: str) -> None:
+    with _login_guard:
+        nowt = time.monotonic()
+        _gap_ask_ip.setdefault(ip, []).append(nowt)
+        _gap_ask_vid.setdefault(visitor, []).append(nowt)
 
 
 def booking_fingerprint(name: str, contact: str, topics: list[str], note: str) -> str:
@@ -655,7 +684,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         if path in ("/privacy", "/terms", "/disclaimer"):
             # /disclaimer 是 /terms 的别名（同一份《用户服务与免责说明》），老链接不 404
             return self.page("privacy.html" if path == "/privacy" else "terms.html")
-        if path in ("/gap", "/gap/workbench", "/gap/guide", "/gap/data", "/gap.js", "/gap.css") or path.startswith("/gap-media/") or path.startswith("/api/gap/"):
+        if path in ("/gap", "/gap/workbench", "/gap/guide", "/gap/data", "/gap.js", "/gap.css", "/gap-contact.js") or path.startswith("/gap-media/") or path.startswith("/api/gap/"):
             return self.gap_get(path)
         u = self.user()
         vid = self.visitor()
@@ -720,6 +749,11 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             if not adm:
                 return
             return self.json(200, admin_inbox())
+        if path == "/api/admin/gap-messages":
+            adm = self.require_admin()
+            if not adm:
+                return
+            return self.json(200, {"ok": True, "messages": gap_message_rows()})
         self.error_page(404, "页面不存在", "这个地址没有对应的页面。可以回到首页，或登录后使用工作台。")
 
     def method_not_allowed(self):
@@ -757,7 +791,8 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
                   "/api/track": self.track, "/api/chat": self.chat, "/api/advisor-gap": self.advisor_gap,
                   "/api/book": self.book, "/api/pro-apply": self.pro_apply, "/api/forgot": self.forgot,
                   "/api/reset": self.reset_password, "/api/admin/pro-apply": self.admin_pro_apply,
-                  "/api/admin/reset-link": self.admin_reset_link, "/api/trial-notice": self.dismiss_trial_notice}
+                  "/api/admin/reset-link": self.admin_reset_link, "/api/admin/gap-message-delete": self.admin_gap_delete,
+                  "/api/trial-notice": self.dismiss_trial_notice}
         if path in PRO_POST:
             pu = self.pro_user()
             if not pu:
@@ -1055,6 +1090,105 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
                          (now().isoformat(timespec="seconds"), name, contact, "、".join(topics), note, self.visitor(), ip))
         event(self.visitor(), None, "funnel", "提交预约")
         return self.json(200, {"ok": True, "message": "预约已提交。我们会尽快联系你。"})
+
+    def gap_message(self, d):
+        if not self.require_captcha(d):
+            return
+        fields, problem = gapmsg.validate_message(d, email_problem)
+        if problem:
+            return self.json(400, {"ok": False, "message": problem})
+        ip = self.client_ip()
+        if book_limited(ip):
+            return self.json(429, {"ok": False, "message": "这个网络一小时内的提交次数已用完，请稍后再试。"})
+        book_mark(ip)
+        key = gapmsg.message_fingerprint(fields["email"], fields["phone"], fields["body"])
+        since = (now() - timedelta(hours=24)).isoformat(timespec="seconds")
+        recent = db().execute("SELECT email, phone, body FROM gap_messages WHERE created_at>=?", (since,)).fetchall()
+        for old in recent:
+            if gapmsg.message_fingerprint(old["email"], old["phone"], old["body"]) == key:
+                return self.json(200, {"ok": True, "duplicate": True, "message": "已经收到这条留言。"})
+        with _write_lock:
+            db().execute(
+                "INSERT INTO gap_messages(created_at,name,email,phone,body,org_type,visitor,ip) VALUES(?,?,?,?,?,?,?,?)",
+                (now().isoformat(timespec="seconds"), fields["name"], fields["email"], fields["phone"],
+                 fields["body"], fields["org_type"], self.visitor(), ip))
+        event(self.visitor(), None, "funnel", "家庭缺口留言")
+        self._notify_gap_message(fields)
+        return self.json(200, {"ok": True, "message": "留言已收到。联系方式只用于回复这条留言和沟通试用合作。"})
+
+    def _notify_gap_message(self, fields: dict) -> None:
+        mailer = mailmod.configured_mailer()
+        if mailer is None or not CFG["admins"]:
+            return
+        text = "\n".join((
+            "衡策收到一条家庭缺口页留言。",
+            "称呼：" + (fields["name"] or "未填"),
+            "邮箱：" + fields["email"],
+            "手机或微信：" + (fields["phone"] or "未填"),
+            "机构类型：" + (fields["org_type"] or "未填"),
+            "留言：",
+            fields["body"],
+            "免费实例重新部署后，服务器上的记录可能丢失。",
+        ))
+        for addr in sorted(CFG["admins"]):
+            mailer.send(addr, "衡策收到一条留言", text)
+
+    def gap_ask(self, d):
+        raw = d.get("question", "")
+        if not isinstance(raw, str):
+            raw = "" if raw is None else str(raw)
+        question = raw.strip()
+        if len(question) < 2:
+            return self.json(400, {"ok": False, "message": "请输入问题。"})
+        if len(question) > gapmsg.ASK_MAX:
+            return self.json(400, {"ok": False, "message": "问题请缩短后再发送。"})
+        ip = self.client_ip()
+        visitor = self.visitor()
+        if gap_ask_block(ip, visitor):
+            return self.json(429, {"ok": False, "error": "limit", "leave_message": True, "mode": "limit",
+                                    "message": gapmsg.LIMIT_TEXT,
+                                    "disclaimer": "自动回复，仅供参考，不构成投保建议。请勿输入客户身份或健康信息。"})
+        gap_ask_mark(ip, visitor)
+        routed = gapmsg.prepare_ask(question)
+        passages = []
+        answer = routed["answer"]
+        mode = routed["mode"]
+        if routed["search"]:
+            allowed = self.allowed(None)
+            found = CAT.index.search(question, top_k=2, allowed=allowed)
+            hits = found.get("hits") or []
+            if found.get("clarify"):
+                hits = []
+            for index, (score, passage) in enumerate(hits, 1):
+                meta = CAT.by_name.get(passage.product, {})
+                url = meta.get("manual_url") if passage.doctype == "产品说明书" else meta.get("clause_url")
+                passages.append({"n": index, "product": passage.product, "doctype": passage.doctype,
+                                 "section": passage.section, "excerpt": passage.excerpt(280), "url": url or ""})
+            if passages:
+                prefix = answer + "\n\n" if answer else ""
+                answer = prefix + "以下是检索到的原文段落（未调用模型）："
+                mode = "excerpt"
+            elif mode == "search":
+                answer = gapmsg.NONE_TEXT
+                mode = "none"
+        event(visitor, None, "feature", "缺口页自动回复", mode)
+        return self.json(200, {"ok": True, "mode": mode, "answer": answer, "passages": passages,
+                               "leave_message": True,
+                               "disclaimer": "自动回复，仅供参考，不构成投保建议。请勿输入客户身份或健康信息。"})
+
+    def admin_gap_delete(self, d):
+        adm = self.require_admin()
+        if not adm:
+            return
+        try:
+            mid = int(d.get("id"))
+        except (TypeError, ValueError):
+            return self.json(400, {"ok": False, "message": "没有这条留言。"})
+        with _write_lock:
+            cur = db().execute("DELETE FROM gap_messages WHERE id=?", (mid,))
+        if cur.rowcount != 1:
+            return self.json(404, {"ok": False, "message": "没有这条留言。"})
+        return self.json(200, {"ok": True, "message": "已删除。"})
 
     def pro_apply(self, d):
         u = self.user()
@@ -1579,6 +1713,8 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             return self.page("gap-data.html")
         if path == "/gap.js":
             return self.send(200, (WEB / "gap.js").read_bytes(), "text/javascript; charset=utf-8")
+        if path == "/gap-contact.js":
+            return self.send(200, (WEB / "gap-contact.js").read_bytes(), "text/javascript; charset=utf-8")
         if path == "/gap.css":
             return self.send(200, (WEB / "gap.css").read_bytes(), "text/css; charset=utf-8")
         if path.startswith("/gap-media/"):
@@ -1641,6 +1777,10 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
                 if err:
                     return self.json(409, err)
                 return self.send(200, body, "application/pdf", [("Content-Disposition", f'attachment; filename="{filename}"')])
+            if path == "/api/gap/message":
+                return self.gap_message(data)
+            if path == "/api/gap/ask":
+                return self.gap_ask(data)
             return self.json(404, {"ok": False, "message": "接口不存在"})
         except GapCaseError as exc:
             return self.json(400, {"ok": False, "message": "案例没有通过校验。", "errors": exc.errors})
@@ -1745,6 +1885,14 @@ table{{width:100%;border-collapse:collapse;font-size:14px}}th,td{{border-bottom:
 def mask(email: str) -> str:
     local, _, dom = email.partition("@")
     return (local[:2] + "***@" + dom) if local else email
+
+
+def gap_message_rows() -> list[dict]:
+    rows = db().execute(
+        "SELECT id, created_at, name, email, phone, body, org_type FROM gap_messages ORDER BY id DESC LIMIT 100"
+    ).fetchall()
+    return [{"id": row["id"], "created": row["created_at"], "name": row["name"], "email": row["email"],
+             "phone": row["phone"], "body": row["body"], "org_type": row["org_type"]} for row in rows]
 
 
 def admin_inbox() -> dict:

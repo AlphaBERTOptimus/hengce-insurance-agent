@@ -105,6 +105,9 @@ td{border-bottom:1px solid var(--line);padding:9px 8px;color:var(--ink-2)}
     <pre id="reset-out" class="note" style="display:none;white-space:pre-wrap"></pre>
     <h2 style="margin-top:14px">预约</h2>
     <div id="books"><div class="empty">加载中…</div></div>
+    <h2 style="margin-top:14px">家庭缺口页留言</h2>
+    <p class="note">留言存在这台服务器的 SQLite。免费实例没有持久磁盘，重新部署后可能丢失。这里可以查看和删除。</p>
+    <div id="gap-messages"><div class="empty">加载中…</div></div>
   </div>
   <p class="note">权限：这个页面在 /admin，只有配置为管理员的邮箱登录后才能打开，网站导航里没有入口；普通用户访问会看到 403。</p>
 </div>
@@ -142,6 +145,7 @@ async function loadInbox(){
     return '<p>' + esc(a.email) + ' · ' + label + ' · ' + esc(a.created) + btn + '</p>';
   }).join('') : '<div class="empty">没有待处理的找回申请。</div>';
   $('books').innerHTML = d.bookings.length ? '<table><thead><tr><th>时间</th><th>称呼</th><th>联系方式</th><th>问题</th><th>备注</th></tr></thead><tbody>' + d.bookings.map(b => '<tr><td>'+esc(b.created)+'</td><td>'+esc(b.name)+'</td><td>'+esc(b.contact)+'</td><td>'+esc(b.topics)+'</td><td>'+esc(b.note)+'</td></tr>').join('') + '</tbody></table>' : '<div class="empty">还没有预约。</div>';
+  await loadGapMessages();
   $('apps').querySelectorAll('[data-ok]').forEach(b => b.onclick = async () => { const d = await postAdmin('/api/admin/pro-apply', {id:+b.dataset.ok, action:'approve'}); alert(d.message||''); loadInbox(); load('7d'); });
   $('apps').querySelectorAll('[data-no]').forEach(b => b.onclick = async () => { const d = await postAdmin('/api/admin/pro-apply', {id:+b.dataset.no, action:'reject'}); alert(d.message||''); loadInbox(); });
   $('resets').querySelectorAll('[data-reset]').forEach(b => b.onclick = async () => {
@@ -151,6 +155,15 @@ async function loadInbox(){
     box.textContent = d.ok ? (d.message + '\n' + location.origin + d.reset_path) : (d.message || '没有生成。');
     if (d.ok) loadInbox();
   });
+}
+async function loadGapMessages(){
+  const r = await fetch('/api/admin/gap-messages');
+  if (r.status === 401 || r.status === 403) return;
+  const d = await r.json();
+  const box = $('gap-messages');
+  if (!box) return;
+  box.innerHTML = d.messages && d.messages.length ? d.messages.map(m => '<article><p>' + esc(m.created) + ' · ' + esc(m.name || '未填称呼') + ' · ' + esc(m.email) + (m.phone ? ' · ' + esc(m.phone) : '') + (m.org_type ? ' · ' + esc(m.org_type) : '') + '</p><p>' + esc(m.body) + '</p><p><button type="button" data-gap-del="' + m.id + '">删除</button></p></article>').join('') : '<div class="empty">还没有家庭缺口页留言。</div>';
+  box.querySelectorAll('[data-gap-del]').forEach(b => b.onclick = async () => { await postAdmin('/api/admin/gap-message-delete', {id:+b.dataset.gapDel}); loadGapMessages(); });
 }
 fetch('/api/me').then(r=>r.json()).then(me => { if (me.email) $('who').textContent = '管理员：' + me.email; });
 load('7d');

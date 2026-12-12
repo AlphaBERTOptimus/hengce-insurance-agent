@@ -190,6 +190,29 @@ th, td { border-bottom: 1px solid var(--line); text-align: left; padding: 8px 6p
 .soon { color: var(--amber); font-size: 13px; font-weight: 650; }
 .report-block p, .report-block li { font-size: 16px; }
 .limits { display: grid; gap: 12px; }
+.leave-row { margin: 28px 0 8px; }
+.has-gap-contact { padding-bottom: 96px; }
+.gap-pop { position: fixed; inset: 0; z-index: 80; background: rgba(24, 34, 30, 0.45); display: grid; place-items: center; padding: 16px; }
+.gap-pop[hidden], .gap-chat[hidden] { display: none; }
+.gap-pop-card, .gap-chat { background: var(--card); color: var(--ink); border-radius: var(--r-card); }
+.gap-pop-card { width: min(440px, 100%); max-height: calc(100vh - 32px); overflow: auto; padding: 20px; border: 1px solid var(--line); }
+.gap-pop-card h2 { margin: 0 0 8px; }
+.gap-pop-card label, .gap-chat form { display: grid; gap: 6px; margin: 10px 0; }
+.gap-pop-card input, .gap-pop-card select, .gap-pop-card textarea, .gap-chat input { min-height: 44px; border: 1px solid var(--line); border-radius: var(--r-control); padding: 8px 12px; font: inherit; }
+.gap-pop-card textarea { min-height: 96px; }
+.gap-consent { display: flex; gap: 8px; align-items: flex-start; }
+.gap-captcha img { max-width: 100%; }
+.gap-pop-actions, .gap-quick { display: flex; flex-wrap: wrap; gap: 8px; }
+.gap-note, .gap-disclaimer { color: var(--muted); font-size: 13px; }
+.gap-launcher { position: fixed; right: 20px; bottom: 20px; z-index: 60; width: 56px; height: 56px; border: 0; border-radius: 50%; background: var(--pine); color: #fff; font-size: 18px; }
+body:has(#gap-chat:not([hidden])) .gap-launcher { display: none; }
+.gap-chat { position: fixed; right: 20px; bottom: 88px; z-index: 70; width: min(380px, calc(100vw - 24px)); max-height: min(560px, calc(100vh - 120px)); display: flex; flex-direction: column; border: 1px solid var(--line); padding: 12px; }
+.gap-chat header { display: flex; align-items: center; gap: 8px; }
+.gap-chat header span { color: var(--muted); font-size: 13px; }
+.gap-chat header button { margin-left: auto; min-height: 44px; }
+.gap-log { overflow: auto; display: grid; gap: 8px; margin: 8px 0; min-height: 120px; }
+.gap-log .mine { justify-self: end; background: var(--green-bg); border-radius: var(--r-card); padding: 8px 10px; }
+.gap-log .theirs, .gap-log .src { background: #f7f8f8; border-radius: var(--r-card); padding: 8px 10px; white-space: pre-wrap; }
 
 @media (max-width: 800px) {
   .grid { grid-template-columns: 1fr; }
@@ -222,4 +245,7 @@ th, td { border-bottom: 1px solid var(--line); text-align: left; padding: 8px 6p
   .pane { display: none; }
   .pane.on { display: block; }
   .appendix { overflow-x: auto; }
+  .gap-chat { inset: 0; width: auto; max-height: none; bottom: 0; right: 0; border-radius: 0; }
+  .gap-launcher { right: 12px; bottom: 12px; }
+  .gap-pop-actions button, .gap-chat form button, .gap-quick button, #gap-chat-leave, #gap-pop-close { width: 100%; min-height: 48px; }
 }

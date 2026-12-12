@@ -274,6 +274,158 @@ def test_priorities_enter_the_hash_without_changing_amounts():
     assert "不是防篡改审计" in guide
 
 
+def test_gap_messages_and_anonymous_chat(gap_server):
+    import urllib.error
+    import urllib.request
+
+    sys.path.insert(0, str(ROOT / "local-test"))
+    from hengce_core.captcha import recognize
+
+    base, err_path = gap_server
+
+    def captcha_fields():
+        meta = json.loads(_get(base + "/api/captcha").text)
+        image = _get(base + meta["image"]).raw
+        return {"captcha_id": meta["id"], "captcha_answer": recognize(image)}
+
+    def post(path, payload, cookie=""):
+        data = json.dumps(payload).encode("utf-8")
+        headers = {"Content-Type": "application/json"}
+        if cookie:
+            headers["Cookie"] = cookie
+        request = urllib.request.Request(base + path, data=data, headers=headers)
+        try:
+            with urllib.request.urlopen(request, timeout=20) as response:
+                return _Response(response.status, dict(response.headers), response.read())
+        except urllib.error.HTTPError as exc:
+            return _Response(exc.code, dict(exc.headers), exc.read())
+
+    missing = post("/api/gap/message", {"email": "a@hengce-demo.org", "body": "你好", "consent": True})
+    assert missing.status == 400
+    assert "人机校验" in missing.text
+
+    bad = post("/api/gap/message", {"body": "只有留言", "consent": True, **captcha_fields()})
+    assert bad.status == 400
+    assert "邮箱" in json.loads(bad.text)["message"]
+    assert "只有留言" not in err_path.read_text(encoding="utf-8", errors="replace")
+
+    token = "函件编号GAPMSG88421"
+    payload = {"name": "岗位甲", "email": "post@hengce-demo.org", "phone": "wx-demo",
+               "org_type": "保险经纪", "body": "想了解试用合作。" + token, "consent": True}
+    first = post("/api/gap/message", {**payload, **captcha_fields()})
+    assert first.status == 200, first.text
+    assert json.loads(first.text)["ok"] is True
+    again = post("/api/gap/message", {**payload, **captcha_fields()})
+    assert json.loads(again.text)["duplicate"] is True
+    logs = err_path.read_text(encoding="utf-8", errors="replace")
+    assert token not in logs
+
+    for index in range(8):
+        extra = post("/api/gap/message", {
+            "email": f"n{index}@hengce-demo.org", "body": f"另一条留言{index}", "consent": True, **captcha_fields(),
+        })
+        assert extra.status == 200, extra.text
+    limited = post("/api/gap/message", {
+        "email": "late@hengce-demo.org", "body": "超过次数", "consent": True, **captcha_fields(),
+    })
+    assert limited.status == 429
+
+    anon = _post(base + "/api/chat", {"question": "等待期是什么意思？"})
+    assert anon.status == 401
+
+    declined = post("/api/gap/ask", {"question": "推荐一款重疾险"}, "hc_vid=aaaaaaaaaaaaaaaaaaaaaaaa")
+    body = json.loads(declined.text)
+    assert declined.status == 200
+    assert body["mode"] == "decline"
+    assert body["leave_message"] is True
+    assert "给我留言" in body["answer"]
+    assert "建议购买" not in body["answer"]
+    assert "推荐一款重疾险" not in err_path.read_text(encoding="utf-8", errors="replace")
+
+    for _ in range(5):
+        step = post("/api/gap/ask", {"question": "这个演示怎么用？"}, "hc_vid=aaaaaaaaaaaaaaaaaaaaaaaa")
+        assert step.status == 200
+    capped = post("/api/gap/ask", {"question": "这个演示怎么用？"}, "hc_vid=aaaaaaaaaaaaaaaaaaaaaaaa")
+    assert capped.status == 429
+    assert "给我留言" in json.loads(capped.text)["message"]
+
+    for index in range(4):
+        vid = f"{index:024x}"
+        ok = post("/api/gap/ask", {"question": "案例数据存在哪里？"}, f"hc_vid={vid}")
+        assert ok.status == 200, ok.text
+    day = post("/api/gap/ask", {"question": "案例数据存在哪里？"}, "hc_vid=bbbbbbbbbbbbbbbbbbbbbbbb")
+    assert day.status == 429
+
+    class _NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, req, fp, code, msg, headers, newurl):
+            raise urllib.error.HTTPError(req.full_url, code, msg, headers, fp)
+
+    opener = urllib.request.build_opener(_NoRedirect)
+    try:
+        opener.open(base + "/admin", timeout=10)
+        raise AssertionError("admin should redirect")
+    except urllib.error.HTTPError as exc:
+        assert exc.code in (302, 303)
+        assert "/login" in (exc.headers.get("Location") or "")
+
+    guest = _get_cookie(base + "/api/admin/gap-messages", "")
+    assert guest.status == 401
+    assert post("/api/admin/gap-message-delete", {"id": 1}).status == 401
+
+    def session_for(email):
+        import http.cookiejar
+        jar = http.cookiejar.CookieJar()
+        opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
+
+        def opener_post(path, payload):
+            request = urllib.request.Request(
+                base + path,
+                data=json.dumps(payload).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+            )
+            try:
+                with opener.open(request, timeout=20) as response:
+                    return response.status, response.read().decode("utf-8")
+            except urllib.error.HTTPError as exc:
+                return exc.code, exc.read().decode("utf-8")
+
+        status, text = opener_post("/api/register", {
+            "email": email, "password": "test-pass-1", "consent": True, **captcha_fields(),
+        })
+        assert status == 200, text
+        status, text = opener_post("/api/login", {"email": email, "password": "test-pass-1", **captcha_fields()})
+        assert status == 200, text
+        return "; ".join(f"{item.name}={item.value}" for item in jar)
+
+    stranger = session_for("gap-guest@hengce-demo.org")
+    forbidden = _get_cookie(base + "/api/admin/gap-messages", stranger)
+    assert forbidden.status == 403
+    admin = session_for("gap-admin@hengce-demo.org")
+    page = _get_cookie(base + "/admin", admin)
+    assert page.status == 200
+    assert "家庭缺口页留言" in page.text
+    listed = json.loads(_get_cookie(base + "/api/admin/gap-messages", admin).text)
+    assert any(token in item["body"] for item in listed["messages"])
+    target = next(item["id"] for item in listed["messages"] if token in item["body"])
+    removed = post("/api/admin/gap-message-delete", {"id": target}, admin)
+    assert removed.status == 200, removed.text
+    after = json.loads(_get_cookie(base + "/api/admin/gap-messages", admin).text)
+    assert all(token not in item["body"] for item in after["messages"])
+    assert token not in err_path.read_text(encoding="utf-8", errors="replace")
+
+
+def _get_cookie(url, cookie):
+    import urllib.error
+    import urllib.request
+
+    request = urllib.request.Request(url, headers={"Cookie": cookie} if cookie else {})
+    try:
+        with urllib.request.urlopen(request, timeout=10) as response:
+            return _Response(response.status, dict(response.headers), response.read())
+    except urllib.error.HTTPError as exc:
+        return _Response(exc.code, dict(exc.headers), exc.read())
+
+
 def test_http_gap_is_public_and_does_not_log_case_content(gap_server):
     base, err_path = gap_server
     page = _get(base + "/gap")
@@ -329,7 +481,12 @@ def gap_server(tmp_path_factory):
     sock.close()
     err_path = tmp / "server.err"
     env = dict(os.environ)
-    env.update({"HENGCE_DB": str(tmp / "u.db"), "HENGCE_PORT": str(port), "HENGCE_LLM": "off"})
+    env.update({
+        "HENGCE_DB": str(tmp / "u.db"),
+        "HENGCE_PORT": str(port),
+        "HENGCE_LLM": "off",
+        "HENGCE_ADMIN_EMAILS": "gap-admin@hengce-demo.org",
+    })
     env.pop("PORT", None)
     env.pop("ZHIPU_API_KEY", None)
     env.pop("OPENAI_API_KEY", None)

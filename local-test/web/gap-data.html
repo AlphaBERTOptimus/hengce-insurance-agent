@@ -38,8 +38,17 @@
     <h2>和资料库账号的关系</h2>
     <p>这个演示不需要登录，也不把案例写进账号库。资料库的免费试用和专业版套餐不包含本工具，本版不标价。</p>
   </article>
+  <article class="sample">
+    <h2>留言</h2>
+    <p>称呼、邮箱、手机或微信、机构类型和留言正文会存到服务器的 SQLite，供管理员查看和删除。联系方式只用于回复这条留言和沟通试用合作。留言正文不写入业务日志、网址或错误输出。</p>
+    <p>若站点配置了发信，会另发一封通知到管理员邮箱；没有配置就只保存在服务器上，页面不会因此报错。免费实例没有持久磁盘，重新部署后留言可能丢失。</p>
+    <p>请不要在留言里写客户的真实身份、证件或健康情况。如需删除，可以用同一邮箱再留一条说明，由管理员在后台删除。</p>
+  </article>
   <p><a href="/gap/workbench">返回工作台</a></p>
+  <p class="leave-row"><button type="button" class="secondary" id="gap-leave">给我留言</button></p>
 </main>
 <footer class="site-foot"><a href="/">资料库站点</a></footer>
+<script src="/captcha.js"></script>
+<script src="/gap-contact.js"></script>
 </body>
 </html>
