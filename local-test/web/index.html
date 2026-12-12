@@ -60,6 +60,7 @@
           <div><b>已有支持</b><span class="amt" data-slot="support">—</span></div>
           <div><b>情景缺口</b><span class="amt" data-slot="gap">—</span></div>
         </div>
+        <div class="bars" id="hero-bars"></div>
         <p class="kicker" id="hero-note"></p>
         <div class="cta">
           <a class="btn btn-primary" href="/gap/workbench?demo=dual-income#calc-detail">查看计算依据</a>
@@ -194,7 +195,9 @@ function paintCase(result) {
   document.getElementById("hero-note").textContent = "成员甲身故情景 · " + item.gap_talk_yuan + " · 按当前假设计算";
   var scale = Math.max(Number(need), Number(support), Number(gap), 1);
   var over = Number(support) > Number(need) ? bar("超出", "over", String(Number(support) - Number(need)), scale) : "";
-  document.getElementById("read-bars").innerHTML = bar("需求", "need", need, scale) + bar("已有支持", "support", support, scale) + bar("缺口", "gap", gap, scale) + over;
+  var bars = bar("需求", "need", need, scale) + bar("已有支持", "support", support, scale) + bar("缺口", "gap", gap, scale) + over;
+  document.getElementById("hero-bars").innerHTML = bars;
+  document.getElementById("read-bars").innerHTML = bars;
   document.getElementById("read-steps").innerHTML = [
     ["需求构成", yuanTalk(need)],
     ["可计支持", yuanTalk(support)],

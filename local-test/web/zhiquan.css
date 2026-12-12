@@ -93,7 +93,11 @@ button.nav-toggle { display: none; }
 .board .cols, .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .board .cols div, .steps article { background: var(--paper); border-radius: 12px; padding: 12px; }
 .board .cols b, .steps b { display: block; margin-bottom: 6px; }
-.board .amt { display: block; white-space: nowrap; }
+.board .amt { display: block; white-space: nowrap; font-size: 22px; }
+.mini-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 8px 0 14px; }
+.mini-row article { background: var(--paper); border-radius: 12px; padding: 10px; }
+.mini-row h3 { font-size: 16px; margin: 0 0 4px; }
+.mini-row p { margin: 0; font-size: 14px; color: var(--ink-2); }
 
 .questions { display: grid; gap: 12px; }
 .q-card { display: block; text-decoration: none; color: inherit; }
@@ -153,7 +157,7 @@ footer.site .links a { white-space: nowrap; color: var(--ink-2); text-decoration
   .nav nav { display: none; position: absolute; left: 0; right: 0; top: 72px; background: var(--paper); border-bottom: 1px solid var(--line); padding: 8px 22px 16px; flex-direction: column; }
   .nav.open nav { display: flex; }
   .nav .btn { margin-left: 8px; }
-  .hero-grid, .two, .board .cols, .steps, .limits, .price-grid, .row2 { grid-template-columns: 1fr; }
+  .hero-grid, .two, .board .cols, .steps, .limits, .price-grid, .row2, .mini-row { grid-template-columns: 1fr; }
   .screen { padding: 48px 0; }
   .marquee-track img { height: 24px; }
 }

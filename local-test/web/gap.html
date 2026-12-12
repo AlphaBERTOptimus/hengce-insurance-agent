@@ -36,16 +36,18 @@
         <a class="secondary" href="#report">查看报告样例</a>
       </div>
     </div>
-    <div>
-      <button type="button" class="shot-btn" data-shot="/gap-media/family-result.png" data-alt="虚构案例甲的家庭总览和情景结果">
-        <img class="shot hero-shot" src="/gap-media/family-result.png" alt="虚构案例甲的家庭总览和情景结果"/>
-      </button>
-      <article class="mobile-key result-card">
-        <h3>成员甲家庭责任缺口：77万元</h3>
-        <p>按当前假设计算 · 虚构案例甲</p>
-        <p><button type="button" class="secondary" id="show-full">查看完整界面</button></p>
-      </article>
-    </div>
+    <figure class="board" id="gap-hero">
+      <p class="kicker">虚构案例甲 · 正在按规则计算</p>
+      <div class="mini-row" id="gap-members"></div>
+      <p>成员甲身故 · 当前情景</p>
+      <div class="cols">
+        <div><b>需求</b><span class="amt" id="gap-need">—</span></div>
+        <div><b>已有支持</b><span class="amt" id="gap-support">—</span></div>
+        <div><b>缺口</b><span class="amt" id="gap-gap">—</span></div>
+      </div>
+      <div class="bars" id="gap-bars"></div>
+      <p class="kicker">各成员身故情景不能相加。</p>
+    </figure>
   </section>
 
   <section>
@@ -147,14 +149,38 @@ document.querySelectorAll("[data-open]").forEach((button) => {
     node.scrollIntoView({ block: "start" });
   });
 });
-const showFull = document.getElementById("show-full");
-if (showFull) showFull.addEventListener("click", () => {
-  const dialog = document.getElementById("shot-dialog");
-  const img = document.getElementById("shot-full");
-  img.src = "/gap-media/family-result.png";
-  img.alt = "虚构案例甲的家庭总览和情景结果";
-  dialog.showModal();
-});
+</script>
+<script>
+(function () {
+  var labels = {confirmed: "已确认", confirmed_absent: "确认没有", unknown: "未知", stated_pending: "口述待确认"};
+  function talk(exact) {
+    var n = Number(exact);
+    return isFinite(n) ? Math.round(n / 10000) + "万元" : "—";
+  }
+  function field(status) { return labels[status] || "未填"; }
+  function bar(label, cls, exact, scale) {
+    var width = Math.max(2, Math.round(Number(exact) / scale / 0.01));
+    return '<div class="bar-row"><span>' + label + '</span><i class="' + cls + '" style="width:' + width + '%"></i><b class="amt">' + talk(exact) + '</b></div>';
+  }
+  fetch("/api/gap/demos/dual-income").then(function (r) { return r.json(); }).then(function (demo) {
+    var people = (demo.case.members || []).map(function (member) {
+      return "<article><h3>" + member.label + "</h3><p>收入 " + field(member.annual_income && member.annual_income.status) + "</p><p>教育 " + field(member.education_annual && member.education_annual.status) + "</p><p>身故保障 " + field(member.life && member.life.status) + "</p></article>";
+    }).join("");
+    document.getElementById("gap-members").innerHTML = people;
+    return fetch("/api/gap/calculate", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({case: demo.case})});
+  }).then(function (r) { return r.json(); }).then(function (data) {
+    var item = data.result.death.members.filter(function (row) { return row.label === "成员甲"; })[0];
+    document.getElementById("gap-need").textContent = talk(item.need_exact_yuan);
+    document.getElementById("gap-support").textContent = talk(item.offset_exact_yuan);
+    document.getElementById("gap-gap").textContent = item.gap_talk_yuan;
+    var scale = Math.max(Number(item.need_exact_yuan), Number(item.offset_exact_yuan), 1);
+    var over = Number(item.offset_exact_yuan) > Number(item.need_exact_yuan)
+      ? bar("超出", "over", String(Number(item.offset_exact_yuan) - Number(item.need_exact_yuan)), scale) : "";
+    document.getElementById("gap-bars").innerHTML = bar("需求", "need", item.need_exact_yuan, scale) + bar("已有支持", "support", item.offset_exact_yuan, scale) + bar("缺口", "gap", item.gap_exact_yuan, scale) + over;
+  }).catch(function () {
+    document.querySelector("#gap-hero .kicker").textContent = "这次没有算出结果。请打开工作台重试。";
+  });
+})();
 </script>
 <script src="/captcha.js"></script>
 <script src="/gap-contact.js"></script>
