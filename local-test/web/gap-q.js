@@ -1,12 +1,15 @@
 (function () {
   const token = (location.pathname.split("/").pop() || "");
   const app = document.getElementById("q-app");
-  const STATUSES = [
-    ["unknown", "不清楚"],
-    ["confirmed", "已填写"],
-    ["confirmed_absent", "没有"],
-    ["stated_pending", "口述，还没核对"]
-  ];
+  // 国家统计局《2024年居民收入和消费支出情况》，2025-01-17。
+  // https://www.stats.gov.cn/sj/zxfb/202501/t20250117_1958325.html
+  // 城镇居民人均可支配收入 54188 元，换算 5.4 万元（保留一位小数）。
+  const INCOME_WAN = "5.4";
+  // 同页：城镇居民人均消费支出 34557 元，换算 3.5 万元。这是人均，不是一户合计。
+  const LIVING_WAN = "3.5";
+  // 同页表 2：城镇居民人均教育文化娱乐消费支出 3928 元，换算 0.4 万元。
+  // 官方口径含文化娱乐，不是单独的学费。
+  const EDUCATION_WAN = "0.4";
   const ROLES = [["self", "本人"], ["spouse", "配偶"], ["child", "子女"], ["other", "其他同住成年人"]];
   const CHECKS = [
     ["inpatient", "住院医疗"],
@@ -41,14 +44,15 @@
       '<div id="q-members"></div>',
       '<p><button type="button" class="secondary" id="q-add">添加一位家人</button></p>',
       "<h2>家庭收支和负债</h2>",
-      moneyBlock("living_expense", "一年日常开支"),
-      moneyBlock("education_annual", "每年教育支出"),
-      moneyBlock("mortgage_balance", "房贷还剩多少本金"),
-      moneyBlock("mortgage_payment_monthly", "每月房贷", "yuan"),
-      moneyBlock("other_debt", "其他欠款"),
+      moneyBlock("living_expense", "一年日常开支", { value: LIVING_WAN }),
+      moneyBlock("education_annual", "每年教育支出", { value: EDUCATION_WAN }),
+      moneyBlock("mortgage_balance", "房贷还剩多少本金", { placeholder: "例如 80" }),
+      moneyBlock("mortgage_payment_monthly", "每月房贷", { placeholder: "例如 0.5" }),
+      moneyBlock("other_debt", "其他欠款", { placeholder: "例如 5" }),
       "<h2>想先弄清的事</h2>",
       '<label class="field"><span>目标或顾虑</span><input name="goal" maxlength="40" placeholder="例如：孩子上学"></label>',
-      '<p class="muted">请只用称呼。不要填写真实姓名、身份证号或手机号。不清楚就选不清楚，不会被当成 0。</p>',
+      '<p class="muted">请只用称呼。不要填写真实姓名、身份证号或手机号。</p>',
+      '<p class="muted">金额已按全国平均水平预填，请改成你家的实际情况；不确定的可以留空。</p>',
       '<button type="submit" class="primary">提交给经纪人</button>',
       "</form>"
     ].join(""));
@@ -56,12 +60,6 @@
     addMember("self");
     document.getElementById("q-add").addEventListener("click", () => addMember("child"));
     document.getElementById("q-form").addEventListener("submit", submit);
-    document.getElementById("q-form").addEventListener("change", (event) => {
-      const select = event.target;
-      if (!select || select.dataset.money == null) return;
-      const amount = select.parentElement.querySelector("[data-amount]");
-      if (amount) amount.hidden = select.value !== "confirmed" && select.value !== "stated_pending";
-    });
   }
 
   function addMember(role) {
@@ -74,22 +72,17 @@
       `<legend>第 ${index + 1} 位</legend>`,
       `<label class="field"><span>称呼</span><input data-key="label" maxlength="16" placeholder="例如：客户甲"></label>`,
       `<label class="field"><span>是谁</span><select data-key="role">${ROLES.map(([value, label]) => `<option value="${value}"${value === role ? " selected" : ""}>${label}</option>`).join("")}</select></label>`,
-      '<label class="field"><span>年龄</span><select data-key="age-status"><option value="unknown">不清楚</option><option value="confirmed">已填写</option></select></label>',
-      '<label class="field" data-age-box hidden><span>岁数</span><input data-key="age" inputmode="decimal" maxlength="3"></label>',
-      moneyInner("annual_income", "一年收入"),
-      moneyInner("life", "已有身故保障"),
-      moneyInner("critical", "已有重疾保障"),
+      '<label class="field"><span>年龄</span><input data-key="age" inputmode="numeric" maxlength="3" value="45"></label>',
+      moneyInner("annual_income", "一年收入", { value: INCOME_WAN }),
+      moneyInner("life", "已有身故保障", { placeholder: "例如 50" }),
+      moneyInner("critical", "已有重疾保障", { placeholder: "例如 30" }),
       "<p>医疗只选有或没有，不填金额。</p>",
       checks("medical", CHECKS),
       "<p>意外只选有或没有，不填金额。</p>",
       checks("accident", ACCIDENTS)
     ].join("");
     box.appendChild(node);
-    node.querySelector("[data-key=age-status]").addEventListener("change", (event) => {
-      node.querySelector("[data-age-box]").hidden = event.target.value !== "confirmed";
-    });
-    const roleSelect = node.querySelector("[data-key=role]");
-    roleSelect.addEventListener("change", () => syncIncome(node));
+    node.querySelector("[data-key=role]").addEventListener("change", () => syncIncome(node));
     syncIncome(node);
   }
 
@@ -98,41 +91,39 @@
     if (income) income.hidden = node.querySelector("[data-key=role]").value === "child";
   }
 
-  function moneyBlock(name, label, unit) {
-    return `<fieldset class="q-money" data-house="${name}" data-unit="${unit || "wan"}"><legend>${label}</legend>${statusSelect()}${amountInput()}</fieldset>`;
+  function moneyBlock(name, label, opts) {
+    return `<fieldset class="q-money" data-house="${name}">${moneyFields(label, opts)}</fieldset>`;
   }
 
-  function moneyInner(name, label) {
-    return `<fieldset class="q-money" data-money-name="${name}"><legend>${label}</legend>${statusSelect()}${amountInput()}</fieldset>`;
+  function moneyInner(name, label, opts) {
+    return `<fieldset class="q-money" data-money-name="${name}">${moneyFields(label, opts)}</fieldset>`;
   }
 
-  function statusSelect() {
-    return `<label class="field"><span>状态</span><select data-money="1">${STATUSES.map(([value, label]) => `<option value="${value}">${label}</option>`).join("")}</select></label>`;
-  }
-
-  function amountInput() {
-    return '<label class="field" data-amount hidden><span>金额</span><input inputmode="decimal" maxlength="12" placeholder="数字"></label>';
+  function moneyFields(label, opts) {
+    const value = opts.value ? ` value="${opts.value}"` : "";
+    const placeholder = opts.placeholder ? ` placeholder="${opts.placeholder}"` : "";
+    return `<legend>${label}</legend><label class="field"><span>金额（万元）</span><input inputmode="decimal" maxlength="12"${value}${placeholder}></label>`;
   }
 
   function checks(group, items) {
-    return items.map(([key, label]) => `<label class="field"><span>${label}</span><select data-check="${group}.${key}"><option value="unknown">不清楚</option><option value="yes">有</option><option value="no">没有</option><option value="pending">口述，还没核对</option></select></label>`).join("");
+    return items.map(([key, label]) => `<label class="field"><span>${label}</span><select data-check="${group}.${key}"><option value="unknown">请选择</option><option value="yes">有</option><option value="no">没有</option></select></label>`).join("");
   }
 
   async function submit(event) {
     event.preventDefault();
     const form = event.target;
     const members = Array.from(document.querySelectorAll(".q-member")).map((node) => {
-      const ageStatus = node.querySelector("[data-key=age-status]").value;
+      const ageText = node.querySelector("[data-key=age]").value.trim();
       const member = {
         role: node.querySelector("[data-key=role]").value,
         label: node.querySelector("[data-key=label]").value,
-        age: ageStatus === "confirmed" ? { status: "confirmed", value: node.querySelector("[data-key=age]").value } : { status: "unknown" },
+        age: ageText ? { status: "confirmed", value: ageText } : { status: "unknown" },
         medical: {},
         accident: {}
       };
       node.querySelectorAll("[data-money-name]").forEach((box) => {
         if (member.role === "child" && box.dataset.moneyName === "annual_income") return;
-        member[box.dataset.moneyName] = readMoney(box, "wan");
+        member[box.dataset.moneyName] = readMoney(box);
       });
       node.querySelectorAll("[data-check]").forEach((select) => {
         const [group, key] = select.dataset.check.split(".");
@@ -142,7 +133,7 @@
     });
     const household = {};
     document.querySelectorAll("[data-house]").forEach((box) => {
-      household[box.dataset.house] = readMoney(box, box.dataset.unit || "wan");
+      household[box.dataset.house] = readMoney(box);
     });
     const payload = {
       title: form.elements.title.value.trim(),
@@ -167,11 +158,9 @@
     }
   }
 
-  function readMoney(box, unit) {
-    const status = box.querySelector("[data-money]").value;
-    if (status !== "confirmed" && status !== "stated_pending") return { status: status };
-    const amount = box.querySelector("[data-amount] input").value.trim();
+  function readMoney(box) {
+    const amount = box.querySelector("input").value.trim();
     if (!amount) return { status: "unknown" };
-    return { status: status, amount: amount, unit: unit };
+    return { status: "confirmed", amount: amount, unit: "wan" };
   }
 })();

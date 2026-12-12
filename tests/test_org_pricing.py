@@ -107,7 +107,7 @@ def test_org_access_and_listed_pro(tmp_path):
         assert admin_a.call("/api/register", _stamp(base, {
             "email": ORG_A, "password": "Broker-pass-123", "consent": True}))[0] == 200
         assert admin_a.call("/api/me")[1]["plan"] != "pro"
-        created = listed.call("/api/admin/org-create", {"name": "示例经纪有限公司", "seat_limit": 2, "email": ORG_A})
+        created = listed.call("/api/admin/org-create", {"name": "知全经纪有限公司", "seat_limit": 2, "email": ORG_A})
         assert created[0] == 200, created[1]
         org_a = created[1]["org"]["id"]
         assert admin_a.call("/api/me")[1]["plan"] == "pro"
@@ -155,12 +155,12 @@ def test_org_access_and_listed_pro(tmp_path):
         denied = member.call("/api/gap/discoveries", {})
         assert denied[0] == 403
 
-        marked = admin_a.call("/api/org/profile", {"name": "示例经纪有限公司", "logo": _tiny_png()})
+        marked = admin_a.call("/api/org/profile", {"name": "知全经纪有限公司", "logo": _tiny_png()})
         assert marked[0] == 200, marked[1]
         sheet = admin_a.call("/api/gap/discoveries", {})
         assert sheet[0] == 200
         page = urlrequest.urlopen(base + sheet[1]["path"], timeout=10).read().decode()
-        assert "示例经纪有限公司" in page
+        assert "知全经纪有限公司" in page
         assert "由知全提供" in page
         assert '<p class="kicker">' not in page
         assert "阿强" not in page

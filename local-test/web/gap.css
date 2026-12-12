@@ -328,6 +328,7 @@ body:has(#gap-chat:not([hidden])) .gap-launcher { display: none; }
   width: 100%; min-height: 48px; font-size: 16px; touch-action: manipulation;
 }
 .q-page .field input, .q-page .field select { border: 1px solid #e3e6ea; border-radius: 12px; padding: 8px 12px; background: #fff; }
+.q-page input::placeholder { color: #8a938e; }
 .q-page .primary, .q-page .secondary { min-height: 48px; font-size: 16px; }
 .nav { background: rgba(244, 241, 234, .94); }
 .nav .wrap { display: flex; align-items: center; gap: 18px; min-height: 72px; max-width: 1160px; margin: 0 auto; padding: 0 22px; }
