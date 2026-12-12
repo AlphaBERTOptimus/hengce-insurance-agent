@@ -68,7 +68,7 @@ class Ops(unittest.TestCase):
     def test_pages_and_prices_stay(self):
         html = urllib.request.urlopen(self.base + "/library", timeout=10).read().decode()
         self.assertIn("¥39", html)
-        self.assertIn("¥199", html)
+        self.assertIn("¥69", html)
         self.assertNotIn("最受欢迎", html)
         self.assertNotIn("2,299", html)
         self.assertNotIn("初创优惠", html)

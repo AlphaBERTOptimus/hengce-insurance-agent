@@ -39,6 +39,7 @@
   let mobilePane = "summary";
   let sceneAnchor = "";
   let note = "";
+  let know = { sheets: [], review: null, reviewToken: "", picker: false, link: "", stencils: [] };
 
   const app = document.getElementById("app");
   app.addEventListener("input", onField);
@@ -95,7 +96,8 @@
     creditsText = me.logged_in
       ? ("报告额度：" + (me.report_credits || 0) + " 份" + (me.plan === "pro" ? "。专业版导出 PDF 不限份数。" : "。"))
       : "未登录。真实客户案例和导出 PDF 需要登录。";
-    render();
+    if (sessionPlan === "pro") loadSheets();
+    else render();
   }).catch(() => {});
 
   render();
@@ -205,7 +207,9 @@
       '<section class="panel">',
       '<p class="kicker">__BRAND_SIGNATURE__</p>',
       `<h1>${esc(state.title || "未命名虚构案例")}</h1>`,
+      sampleBanner(),
       nlBox(),
+      knowBox(),
       '<p class="muted">需求分析辅助。结论需经纪人审核。登录后可看产品库匹配参考，不构成投保建议，最终方案由持牌经纪人判断。</p>',
       '<nav class="side-nav">',
       navButton("overview", "家庭总览"),
@@ -1058,7 +1062,187 @@
       brandPack.logo = "";
       saveBrand();
       render();
+    } else if (action === "sheet-new") {
+      createSheet();
+    } else if (action === "sheet-review") {
+      openReview(button.dataset.token);
+    } else if (action === "sheet-import") {
+      importSheet();
+    } else if (action === "stencil-open") {
+      openStencils();
+    } else if (action === "stencil-apply") {
+      applyStencil(button.dataset.id);
     }
+  }
+
+  function sampleBanner() {
+    if (!String(state.title || "").startsWith("示例假设")) return "";
+    return '<p class="demo-note">这是示例假设，供修改后讨论。不是某位真实客户的资料。</p>';
+  }
+
+  function knowBox() {
+    if (sessionPlan !== "pro") {
+      return '<section class="know-box" id="know-client"><h2>了解客户</h2><p>了解客户需专业版。</p></section>';
+    }
+    const link = know.link ? `<p class="know-link">问卷链接（请自行发给客户，本站不代发）：<code>${esc(know.link)}</code></p>` : "";
+    const rows = (know.sheets || []).map((sheet) => {
+      const stateText = sheet.submitted ? ("已提交 " + (sheet.label || "未留称呼")) : "等待客户填写";
+      const button = sheet.submitted
+        ? `<button type="button" class="secondary" data-action="sheet-review" data-token="${esc(sheet.token)}">核对并导入</button>`
+        : "";
+      return `<li><span>${esc(stateText)}</span>${button}</li>`;
+    }).join("");
+    return [
+      '<section class="know-box" id="know-client">',
+      "<h2>了解客户</h2>",
+      '<p class="muted">客户问卷由你自己发给客户，本站不代发。答案暂时存在服务器，导入后立即删除，最长 7 天。工作台里的案例仍保存在这台浏览器。</p>',
+      '<p class="know-actions"><button type="button" class="secondary" data-action="sheet-new">生成客户问卷链接</button>',
+      '<button type="button" class="secondary" data-action="stencil-open">同类客户模板</button></p>',
+      link,
+      rows ? `<ul class="know-list">${rows}</ul>` : '<p class="muted">还没有问卷链接。</p>',
+      know.review ? reviewHtml() : "",
+      know.picker ? pickerHtml() : "",
+      "</section>"
+    ].join("");
+  }
+
+  function reviewHtml() {
+    const lines = (know.review.review || []).map((line) =>
+      `<li>${esc(line.who)} · ${esc(line.field)}：${esc(line.value)}</li>`).join("");
+    const ages = (know.review.needs_age || []).map((item) =>
+      `<label class="field"><span>${esc(item.label)}的年龄</span><input data-age="${esc(String(item.index))}" inputmode="numeric" maxlength="3" placeholder="请填写，不会预填 0"></label>`).join("");
+    return [
+      '<article class="ref-card" id="know-review">',
+      "<h3>核对客户问卷</h3>",
+      "<p>请核对后再写入工作台。不清楚的项不会被当成 0。写入后，服务器上的问卷会立即删除。</p>",
+      ages,
+      '<p><button type="button" class="primary" data-action="sheet-import">写入工作台</button></p>',
+      `<ul class="know-list">${lines}</ul>`,
+      "</article>"
+    ].join("");
+  }
+
+  function pickerHtml() {
+    const cards = (know.stencils || []).map((item) => [
+      '<article class="ref-card">',
+      `<h3>${esc(item.title)}</h3>`,
+      `<p>${esc(item.blurb)}</p>`,
+      `<button type="button" class="secondary" data-action="stencil-apply" data-id="${esc(item.id)}">载入这份示例</button>`,
+      "</article>"
+    ].join(""));
+    return `<div class="ref-grid" id="stencil-picker">${cards.join("")}</div>`;
+  }
+
+  async function loadSheets() {
+    try {
+      const response = await fetch("/api/gap/discoveries");
+      const data = await response.json();
+      if (response.ok && data.ok) know.sheets = data.sheets || [];
+    } catch (err) {
+      know.sheets = [];
+    }
+    render();
+  }
+
+  async function createSheet() {
+    const response = await fetch("/api/gap/discoveries", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}"
+    });
+    const data = await response.json();
+    if (!response.ok || !data.ok) {
+      note = data.message || "问卷链接没有生成。";
+      render();
+      return;
+    }
+    know.link = data.path || "";
+    know.picker = false;
+    await loadSheets();
+    note = "链接已生成。请自行发给客户，本站不代发。";
+    render();
+  }
+
+  async function openReview(token) {
+    const response = await fetch("/api/gap/discoveries/" + encodeURIComponent(token));
+    const data = await response.json();
+    if (!response.ok || !data.ok) {
+      note = data.message || "没有可导入的问卷。";
+      render();
+      return;
+    }
+    know.review = data;
+    know.reviewToken = token;
+    know.picker = false;
+    render();
+    const node = document.getElementById("know-review");
+    if (node) node.scrollIntoView({ block: "start" });
+  }
+
+  async function importSheet() {
+    const ages = {};
+    document.querySelectorAll("[data-age]").forEach((input) => {
+      if (String(input.value || "").trim()) ages[input.dataset.age] = String(input.value).trim();
+    });
+    const response = await fetch("/api/gap/discoveries/" + encodeURIComponent(know.reviewToken) + "/import", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ages: ages })
+    });
+    const data = await response.json();
+    if (!response.ok || !data.ok) {
+      if (data.review) know.review = data;
+      note = data.message || "还没有写入工作台。";
+      render();
+      return;
+    }
+    state = data.case;
+    state.local_log = [{ at: new Date().toISOString(), reason: "导入客户问卷" }];
+    state.confirmation = null;
+    view = null;
+    panel = "overview";
+    aiMarks = [];
+    know.review = null;
+    know.reviewToken = "";
+    persist();
+    note = data.message || "已导入。请核对后再计算。";
+    await loadSheets();
+  }
+
+  async function openStencils() {
+    const response = await fetch("/api/gap/stencils");
+    const data = await response.json();
+    if (!response.ok || !data.ok) {
+      note = data.message || "模板没有打开。";
+      render();
+      return;
+    }
+    know.stencils = data.stencils || [];
+    know.picker = true;
+    know.review = null;
+    render();
+    const node = document.getElementById("stencil-picker");
+    if (node) node.scrollIntoView({ block: "start" });
+  }
+
+  async function applyStencil(id) {
+    const response = await fetch("/api/gap/stencils/" + encodeURIComponent(id));
+    const data = await response.json();
+    if (!response.ok || !data.ok || !data.case) {
+      note = data.message || "模板没有载入，当前案例未改动。";
+      render();
+      return;
+    }
+    state = data.case;
+    state.local_log = [{ at: new Date().toISOString(), reason: "载入示例假设" }];
+    state.confirmation = null;
+    view = null;
+    panel = "overview";
+    aiMarks = [];
+    know.picker = false;
+    persist();
+    note = data.note || "已载入示例假设。请修改后再计算。";
+    render();
   }
 
   document.addEventListener("change", (event) => {

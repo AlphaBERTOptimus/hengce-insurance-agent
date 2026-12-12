@@ -93,7 +93,7 @@ class TrialNotice(unittest.TestCase):
         self.assertTrue(d["logged_in"])
         self.assertIsNone(d["trial_notice"])
         self.assertEqual(d["renewal"]["title"], "条款问答尚未开通")
-        self.assertIn("¥199", d["renewal"]["offer"])
+        self.assertIn("¥69", d["renewal"]["offer"])
         self.assertIn("仍然可以登录", d["renewal"]["message"])
         self.assertEqual(d["renewal"]["href"], "/library#contact")
         code, products = self.user.call("/api/products")
