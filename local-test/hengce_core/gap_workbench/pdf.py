@@ -89,8 +89,7 @@ def build_pdf(result: dict, *, confirmed: bool, operator_label: str = "", lang: 
         _body(pdf, line)
     pdf.add_page()
     _heading(pdf, "计算附录" if lang != "en" else "Workings")
-    for line in result["document"]["appendix"]:
-        _body(pdf, line, size=9)
+    _write_appendix(pdf, result["document"]["appendix"])
     return bytes(pdf.output())
 
 
@@ -189,15 +188,77 @@ def _footer(pdf, confirmed: bool, lang: str = "zh", branding: dict | None = None
 
 def _heading(pdf, text: str) -> None:
     pdf.set_font("hei", size=16)
+    pdf.set_text_color(23, 53, 44)
     pdf.set_x(pdf.l_margin)
-    pdf.multi_cell(pdf.epw, 9, text)
+    pdf.multi_cell(pdf.epw, 9, text, align="L")
     pdf.ln(1)
+    pdf.set_text_color(20, 20, 20)
 
 
 def _body(pdf, text: str, size: int = 10) -> None:
     pdf.set_font("hei", size=size)
+    pdf.set_text_color(24, 34, 30)
     pdf.set_x(pdf.l_margin)
-    pdf.multi_cell(pdf.epw, 5.5, text)
+    pdf.multi_cell(pdf.epw, 5.5, text, align="L")
+
+
+def _write_appendix(pdf, lines: list[str]) -> None:
+    in_snapshot = False
+    for line in lines:
+        if line in ("输入快照", "Input record"):
+            in_snapshot = True
+            _snapshot_title(pdf, line)
+            continue
+        if in_snapshot:
+            pair = _snapshot_pair(line)
+            if pair:
+                _snapshot_row(pdf, pair[0], pair[1])
+            else:
+                _snapshot_title(pdf, line)
+        else:
+            _body(pdf, line, size=9)
+
+
+def _snapshot_pair(line: str) -> tuple[str, str] | None:
+    for sep in ("：", ": "):
+        if sep not in line:
+            continue
+        label, value = line.split(sep, 1)
+        label, value = label.strip(), value.strip()
+        if label and value and len(label) <= 42:
+            return label, value
+    return None
+
+
+def _snapshot_title(pdf, text: str) -> None:
+    pdf.ln(1.2)
+    pdf.set_font("hei", size=11)
+    pdf.set_text_color(23, 53, 44)
+    pdf.set_x(pdf.l_margin)
+    pdf.multi_cell(pdf.epw, 6, text, align="L")
+
+
+def _snapshot_row(pdf, label: str, value: str) -> None:
+    label_w = 62
+    value_w = pdf.epw - label_w
+    line_h = 5.2
+    pdf.set_font("hei", size=9)
+    pdf.set_text_color(24, 34, 30)
+    label_lines = pdf.multi_cell(label_w, line_h, label, align="L", dry_run=True, output="LINES")
+    value_lines = pdf.multi_cell(value_w, line_h, value, align="L", dry_run=True, output="LINES")
+    block_h = line_h * max(1, len(label_lines), len(value_lines))
+    if pdf.get_y() + block_h > pdf.h - 18:
+        pdf.add_page()
+    y = pdf.get_y()
+    x = pdf.l_margin
+    pdf.set_xy(x, y)
+    pdf.multi_cell(label_w, line_h, label, align="L")
+    pdf.set_xy(x + label_w, y)
+    pdf.multi_cell(value_w, line_h, value, align="L")
+    pdf.set_draw_color(229, 223, 211)
+    pdf.set_line_width(0.2)
+    pdf.line(x, y + block_h, x + pdf.epw, y + block_h)
+    pdf.set_y(y + block_h)
 
 
 def _use_font(pdf) -> None:

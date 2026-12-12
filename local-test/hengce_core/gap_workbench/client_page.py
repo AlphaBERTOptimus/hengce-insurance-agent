@@ -247,7 +247,7 @@ def _note(pdf, result, copy, x, y, width, layout) -> float:
     pdf.set_font("hei", size=max(8, layout["title_size"] - 3))
     pdf.set_xy(x, y)
     exclusive = str(result["death"].get("exclusive") or "")
-    pdf.multi_cell(width, 4, f"{exclusive}{copy['also']}")
+    pdf.multi_cell(width, 4, f"{exclusive}{copy['also']}", align="L")
     return pdf.get_y()
 
 
@@ -371,7 +371,7 @@ def _checks(pdf, result, copy, x, y, width, layout) -> float:
     for key in ("medical", "accident"):
         block = result[key]
         pdf.set_xy(x, y)
-        pdf.multi_cell(width, 3.6, f"{copy[key]}：{_check_phrase(block, copy)}。{copy['no_amount']}。")
+        pdf.multi_cell(width, 3.6, f"{copy[key]}：{_check_phrase(block, copy)}。{copy['no_amount']}。", align="L")
         y = pdf.get_y()
     return y
 
@@ -393,7 +393,7 @@ def _disclaimer(pdf, result, copy, fictional: bool) -> None:
     pdf.set_text_color(*PINE)
     pdf.set_font("hei", size=8)
     pdf.set_xy(12, pdf.h - 28)
-    pdf.multi_cell(pdf.w - 24, 3.8, copy["disclaimer"])
+    pdf.multi_cell(pdf.w - 24, 3.8, copy["disclaimer"], align="L")
     pdf.set_text_color(*MUTED)
     pdf.set_font("hei", size=7)
     pdf.set_x(12)
@@ -402,11 +402,12 @@ def _disclaimer(pdf, result, copy, fictional: bool) -> None:
         pdf.w - 24,
         3.6,
         f"{copy['rule']} {result.get('rule_version')} · {copy['assumption']} {result.get('assumption_version')} · {copy['hash']} {short}",
+        align="L",
     )
     if fictional:
         pdf.set_x(12)
         mark = "仅使用虚构案例进行验证" if copy is _COPY["zh"] else "Fictional cases only."
-        pdf.multi_cell(pdf.w - 24, 3.6, mark)
+        pdf.multi_cell(pdf.w - 24, 3.6, mark, align="L")
 
 
 def _compare_cell(row, lang: str) -> str:
