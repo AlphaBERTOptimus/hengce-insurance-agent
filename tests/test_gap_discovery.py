@@ -251,3 +251,151 @@ def test_sheet_permission_expiry_and_delete_on_import(know_server):
     stored = sqlite3.connect(db_path).execute(
         "SELECT answers FROM client_sheets WHERE token=?", (fresh_token,)).fetchone()
     assert stored[0] is None
+
+
+def test_qr_png_draws_the_link_and_not_a_client_name():
+    from io import BytesIO
+
+    from PIL import Image
+
+    from hengce_core.gap_workbench.qr_card import CAPTION, FILENAME, qr_matrix, questionnaire_qr_png
+
+    url = "https://example.test/gap/q/abc"
+    matrix = qr_matrix(url, mask=0)
+    assert "".join(str(bit) for bit in matrix[0]).startswith("1111111")
+    assert qr_matrix(url, mask=0) == matrix
+    assert qr_matrix(url + "x", mask=0) != matrix
+    png = questionnaire_qr_png(url)
+    assert png.startswith(b"\x89PNG")
+    assert "阿强".encode() not in png
+    assert b"13800138000" not in png
+    image = Image.open(BytesIO(png)).convert("RGB")
+    assert image.height > image.width
+    module, quiet = 8, 4
+    side = (len(matrix) + quiet * 2) * module
+    x0 = (image.width - side) // 2
+    y0 = 24 + 72 + 16
+    for row, col in ((0, 0), (0, len(matrix) - 1), (8, 14)):
+        pixel = image.getpixel((x0 + (col + quiet) * module + module // 2, y0 + (row + quiet) * module + module // 2))
+        assert (pixel[0] < 128) is bool(matrix[row][col])
+    assert CAPTION == "微信扫码填写家庭问卷"
+    assert FILENAME == "zhiquan-questionnaire-qr.png"
+    script = (ROOT / "local-test" / "web" / "gap.js").read_text(encoding="utf-8")
+    page = (ROOT / "local-test" / "web" / "gap-q.js").read_text(encoding="utf-8")
+    html = (ROOT / "local-test" / "web" / "gap-q.html").read_text(encoding="utf-8")
+    assert "保存二维码图片" in script and "复制链接" in script
+    assert "可把二维码图片或链接发到客户微信，客户在微信里填写提交。" in script
+    assert "等待客户填写" in script and "已提交，待导入" in script
+    assert 'inputmode="decimal"' in page
+    assert "localStorage" not in page and "document.cookie" not in page
+    assert "width=device-width" in html
+
+
+def _logged_in(session) -> bool:
+    return any(cookie.name == "hc_sess" and cookie.value for cookie in session.jar)
+
+
+def _admin(base):
+    email = "know-admin@hengce-demo.org"
+    admin = Session(base)
+    code, _body = admin.call("/api/register", _stamp(base, {
+        "email": email, "password": "Admin-pass-123", "consent": True}))
+    if code == 200 and _logged_in(admin):
+        return admin
+    admin = Session(base)
+    code, body = admin.call("/api/login", _stamp(base, {"email": email, "password": "Admin-pass-123"}))
+    assert code == 200 and _logged_in(admin), body
+    return admin
+
+
+def _pro_named(base, tag):
+    user = Session(base)
+    email = f"{tag}-broker@hengce-demo.org"
+    assert user.call("/api/register", _stamp(base, {
+        "email": email, "password": "Broker-pass-123", "consent": True}))[0] == 200
+    assert user.call("/api/pro-apply", {"plan": "pro", "period": "month"})[0] == 200
+    admin = _admin(base)
+    inbox = admin.call("/api/admin/inbox")[1]
+    own = [item for item in inbox["applications"] if item.get("email") == email]
+    assert own, inbox
+    assert admin.call("/api/admin/pro-apply", {"id": own[0]["id"], "action": "approve"})[0] == 200
+    return user
+
+
+def _broker(base):
+    email = "know-broker@hengce-demo.org"
+    user = Session(base)
+    code, body = user.call("/api/login", _stamp(base, {"email": email, "password": "Broker-pass-123"}))
+    if code == 200 and _logged_in(user):
+        return user
+    assert code in (200, 401), body
+    return _pro(base)
+
+
+def test_qr_endpoint_and_sheet_status(know_server):
+    from hengce_core.gap_workbench.discovery import STATUS_SUBMITTED, STATUS_WAITING
+    from hengce_core.gap_workbench.qr_card import FILENAME, questionnaire_qr_png
+
+    base, _db = know_server
+    anon = Session(base)
+    assert anon.call("/api/gap/discoveries/abcdefghijklmnopqrstuvwxyz0123456789/qr")[0] == 401
+    broker = _broker(base)
+    other = _pro_named(base, "other")
+    created = broker.call("/api/gap/discoveries", {})
+    assert created[0] == 200
+    token = created[1]["path"].rsplit("/", 1)[-1]
+    listed = broker.call("/api/gap/discoveries")
+    assert listed[0] == 200
+    mine = [item for item in listed[1]["sheets"] if item["token"] == token][0]
+    assert mine["status"] == STATUS_WAITING
+    assert mine["submitted"] is False
+    req = urlrequest.Request(base + "/api/gap/discoveries/" + token + "/qr?download=1")
+    with broker.opener.open(req, timeout=20) as response:
+        png = response.read()
+        disposition = response.headers.get("Content-Disposition", "")
+        assert response.headers.get("Content-Type") == "image/png"
+    assert png.startswith(b"\x89PNG")
+    assert png == questionnaire_qr_png(base + "/gap/q/" + token)
+    assert f'filename="{FILENAME}"' in disposition
+    assert token not in disposition
+    assert "阿强" not in disposition
+    assert other.call("/api/gap/discoveries/" + token + "/qr")[0] == 404
+    submitted = anon.call("/api/gap/q/" + token, _sample())
+    assert submitted[0] == 200
+    again = broker.call("/api/gap/discoveries")
+    mine = [item for item in again[1]["sheets"] if item["token"] == token][0]
+    assert mine["status"] == STATUS_SUBMITTED
+    assert "核对" not in mine["status"]
+
+
+def test_questionnaire_opens_in_wechat_browser(know_server):
+    pytest.importorskip("playwright.sync_api")
+    from playwright.sync_api import sync_playwright
+
+    base, _db = know_server
+    broker = _broker(base)
+    created = broker.call("/api/gap/discoveries", {})
+    assert created[0] == 200
+    url = base + created[1]["path"]
+    agent = (
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 "
+        "(KHTML, like Gecko) Mobile/15E148 MicroMessenger/8.0.49(0x1800312a) NetType/WIFI Language/zh_CN"
+    )
+    with sync_playwright() as play:
+        browser = play.chromium.launch()
+        try:
+            page = browser.new_page(viewport={"width": 390, "height": 844}, user_agent=agent)
+            page.goto(url, wait_until="networkidle")
+            page.wait_for_selector("#q-form")
+            assert "MicroMessenger" in page.evaluate("() => navigator.userAgent")
+            assert page.locator("input[inputmode=decimal]").count() >= 1
+            assert page.locator("[data-age-box]").is_hidden()
+            assert page.locator("[data-amount]").first.is_hidden()
+            submit = page.locator("button.primary")
+            box = submit.bounding_box()
+            assert box["height"] >= 44
+            assert box["width"] >= 300
+            assert "请先登录" not in page.content()
+            assert "不需要登录" in page.locator("#q-status").inner_text()
+        finally:
+            browser.close()

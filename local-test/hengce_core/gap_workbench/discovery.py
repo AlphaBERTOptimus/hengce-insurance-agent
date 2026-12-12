@@ -17,6 +17,8 @@ KEEP_DAYS = 7
 TOKEN_RE = re.compile(r"^[A-Za-z0-9_-]{32,64}$")
 PRIVACY = "填写的内容会暂时保存在服务器上，经纪人导入后立即删除，最长保留 7 天。这些内容只用于这位经纪人的保障缺口分析。"
 PRO_HINT = "了解客户需专业版。"
+STATUS_WAITING = "等待客户填写"
+STATUS_SUBMITTED = "已提交，待导入"
 STATUSES = ("confirmed_absent", "unknown", "confirmed", "stated_pending")
 CHECK_MAP = {
     "yes": "confirmed",

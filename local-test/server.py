@@ -2129,13 +2129,17 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         return self.json(200, {"ok": True, "case": case, "note": "这是示例假设，供修改后讨论。不是某位真实客户的资料。"})
 
     def gap_discovery_get(self, path: str):
-        from hengce_core.gap_workbench.discovery import PRIVACY, PRO_HINT, accept_token, case_from_answers
+        from hengce_core.gap_workbench.discovery import (
+            PRIVACY, PRO_HINT, STATUS_SUBMITTED, STATUS_WAITING, accept_token, case_from_answers,
+        )
         user = self.user()
         if not user:
             return self.json(401, {"ok": False, "error": "login_required", "message": "请先登录。"})
         if not self._pro_active(user):
             return self.json(403, {"ok": False, "error": "pro_required", "message": PRO_HINT})
         self._purge_sheets()
+        if path.endswith("/qr"):
+            return self.gap_sheet_qr(path)
         if path == "/api/gap/discoveries":
             rows = db().execute(
                 "SELECT token, created_at, expires_at, submitted_at, answers FROM client_sheets WHERE user_id=? ORDER BY created_at DESC",
@@ -2155,6 +2159,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
                     "created_at": row["created_at"],
                     "expires_at": row["expires_at"],
                     "submitted": bool(row["submitted_at"]),
+                    "status": STATUS_SUBMITTED if row["submitted_at"] else STATUS_WAITING,
                     "label": label if isinstance(label, str) else "",
                 })
             return self.json(200, {"ok": True, "sheets": sheets, "privacy": PRIVACY})
@@ -2233,6 +2238,28 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         with _write_lock:
             db().execute("DELETE FROM client_sheets WHERE token=? AND user_id=?", (token, user["id"]))
         return self.json(200, {"ok": True, "case": built["case"], "message": "已导入。服务器上的问卷已删除。请核对后再计算。"})
+
+    def gap_sheet_qr(self, path: str):
+        from hengce_core.gap_workbench.discovery import PRO_HINT, accept_token
+        from hengce_core.gap_workbench.qr_card import FILENAME, questionnaire_qr_png
+        user = self.user()
+        if not user:
+            return self.json(401, {"ok": False, "error": "login_required", "message": "请先登录。"})
+        if not self._pro_active(user):
+            return self.json(403, {"ok": False, "error": "pro_required", "message": PRO_HINT})
+        token = path[len("/api/gap/discoveries/"):-len("/qr")].strip("/")
+        if not accept_token(token):
+            return self.json(404, {"ok": False, "message": "链接不存在或已失效。"})
+        row = db().execute(
+            "SELECT 1 FROM client_sheets WHERE token=? AND user_id=?",
+            (token, user["id"]),
+        ).fetchone()
+        if not row:
+            return self.json(404, {"ok": False, "message": "链接不存在或已失效。"})
+        png = questionnaire_qr_png(self.origin() + "/gap/q/" + token)
+        download = (parse_qs(urlparse(self.path).query).get("download") or [""])[0] == "1"
+        disposition = "attachment" if download else "inline"
+        return self.send(200, png, "image/png", [("Content-Disposition", f'{disposition}; filename="{FILENAME}"')])
 
     def gap_sheet_submit(self, path: str, data: dict):
         from hengce_core.gap_workbench.discovery import PRIVACY, accept_token, answers_from_client
