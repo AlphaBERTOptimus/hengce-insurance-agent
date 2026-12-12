@@ -10,7 +10,7 @@ Render 免费版没有持久磁盘。站点原有的登录和 sqlite 账号库�
 
 ## 打开方式
 
-浏览器进入 `/gap`。首页页脚也有「家庭缺口演示」。规则说明在 `/gap/guide`，口径原文在仓库的 `docs/gap-workbench-rules.md`。
+介绍页是 `/gap`。工作台在 `/gap/workbench`。首页页脚也有「家庭缺口演示」。规则说明在 `/gap/guide`，口径原文在仓库的 `docs/gap-workbench-rules.md`。原来打开 `/gap` 的链接会先看到介绍页，再进入工作台。浏览器里的案例仍用原来的本地键名。
 
 工作台分三步：
 

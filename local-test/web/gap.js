@@ -121,7 +121,8 @@
   function render() {
     app.innerHTML = [
       '<section class="panel">',
-      "<h1>家庭保险缺口测算工作台</h1>",
+      '<p class="kicker">衡策 · 保险经纪人助理</p>',
+      `<h1>${esc(state.title || "未命名虚构案例")}</h1>`,
       '<p class="muted">需求分析辅助。结论需经纪人审核。不提供产品名单，也不给出购买指令。</p>',
       '<div class="steps">',
       stepButton(1, "1 家庭资料"),
@@ -129,12 +130,13 @@
       stepButton(3, "3 确认导出"),
       "</div>",
       '<div class="toolbar">',
-      DEMOS.map(([id, label]) => `<button type="button" data-action="demo" data-id="${id}">载入${label}</button>`).join(""),
-      '<button type="button" data-action="export">导出案例文件</button>',
-      '<button type="button" data-action="import">导入案例文件</button>',
-      '<button type="button" data-action="clear">清除本机案例</button>',
+      DEMOS.map(([id, label]) => `<button type="button" class="secondary" data-action="demo" data-id="${id}">载入${label}</button>`).join(""),
+      '<button type="button" class="secondary" data-action="export">导出案例文件</button>',
+      '<button type="button" class="secondary" data-action="import">导入案例文件</button>',
+      '<button type="button" class="danger" data-action="clear">清除本机案例</button>',
       '<input id="import-file" type="file" accept="application/json,.json" hidden>',
       "</div>",
+      '<p class="muted save-hint">本机保存不会自动跨设备同步，请导出备份。</p>',
       `<p class="note" id="status-note">${esc(note)}</p>`,
       step === 1 ? familyHtml() : "",
       step === 2 ? analysisHtml() : "",
@@ -154,14 +156,16 @@
       '<div class="grid">',
       textField("title", "案例标题", state.title, "虚构案例，不要填写真实姓名"),
       moneyField("household.living_expense", "家庭年日常支出", state.household.living_expense),
+      moneyField("household.mortgage_balance", "房贷本金", state.household.mortgage_balance),
+      moneyField("household.liquid_assets", "可用于身故情景的可变现资产", state.household.liquid_assets),
+      "</div>",
+      "<details class='fold'><summary>支出是否含教育或月供、月供和其他负债</summary><div class='grid'>",
       triField("household.living_includes_education", "日常支出是否已包含教育", state.household.living_includes_education),
       triField("household.living_includes_mortgage_payment", "日常支出是否已包含房贷月供", state.household.living_includes_mortgage_payment),
-      moneyField("household.mortgage_balance", "房贷本金", state.household.mortgage_balance),
       moneyField("household.mortgage_payment_monthly", "房贷月供", state.household.mortgage_payment_monthly),
       moneyField("household.other_debt", "其他负债本金", state.household.other_debt),
-      moneyField("household.liquid_assets", "可用于身故情景的可变现资产", state.household.liquid_assets),
       moneyField("household.liquid_earmarked", "其中已指定用于教育的金额", state.household.liquid_earmarked),
-      "</div></article>",
+      "</div></details></article>",
       state.members.map((member, index) => memberHtml(member, index)).join(""),
       '<p><button type="button" class="primary" data-action="add">添加成员</button></p>'
     ].join("");
@@ -178,14 +182,18 @@
       textField(`members.${index}.label`, "称呼", member.label, "成员甲，不要填写真实姓名"),
       `<label class="field"><span>年龄</span><input data-bind="members.${index}.age" data-label="年龄" inputmode="numeric" value="${esc(member.age)}"></label>`,
       moneyField(`members.${index}.annual_income`, "年收入", member.annual_income),
+      "</div>",
+      "<details class='fold'><summary>已有身故、重疾和教育支出</summary><div class='grid'>",
       coverField(index, "life", "身故保障", member.life),
       coverField(index, "critical", "重疾保障", member.critical),
       moneyField(`members.${index}.education_annual`, "每年教育支出", member.education_annual),
-      "</div>",
+      "</div></details>",
+      "<details class='fold'><summary>医疗与意外责任核对</summary>",
       "<h3>医疗责任核对</h3>",
       checkGrid(index, "medical", MEDICAL, member.medical),
       "<h3>意外责任核对</h3>",
       checkGrid(index, "accident", ACCIDENT, member.accident),
+      "</details>",
       '<p class="muted">医疗和意外只记录核对状态，本页不计算这两类的保额缺口。</p>',
       "</article>"
     ].join("");
@@ -194,8 +202,9 @@
   function analysisHtml() {
     const assumptions = state.assumptions;
     return [
-      '<article class="card">',
-      "<h2>演示假设</h2>",
+      '<div class="analysis">',
+      '<article class="card" id="assumptions">',
+      "<h2>情景假设</h2>",
       '<p><span class="tag">演示假设</span> 这些默认值不是监管标准。公式是常见家庭责任思路的示例，未折现。</p>',
       '<div class="grid">',
       numberField("assumptions.living_years", "家庭支出保障年数", assumptions.living_years),
@@ -209,30 +218,56 @@
       "</article>",
       '<div id="result">',
       view ? resultHtml(view) : '<article class="card"><p>还没有本次输入的计算结果。未知项不会被当成 0。</p></article>',
-      "</div>"
+      "</div></div>"
     ].join("");
   }
 
   function resultHtml(result) {
     return [
       '<article class="card">',
-      "<h2>情景结果</h2>",
-      `<p class="muted">规则 ${esc(result.rule_version)} · 假设 ${esc(result.assumption_version)} · 输入哈希 ${esc(result.input_hash)}</p>`,
-      `<p>${esc(result.death.exclusive)}</p>`,
+      "<h2>当前问题</h2>",
+      `<p>按家庭支出保障 ${esc(result.death.horizon_years)} 年，查看身故责任和重疾。${esc(result.death.exclusive)}</p>`,
+      "<h2>情景假设</h2>",
+      assumptionList(result),
+      "<h2>责任构成与已有支持</h2>",
+      supportLines(result),
+      "<h2>缺口与待核实</h2>",
       scenarioTable("身故", result.death.members),
       scenarioTable("重疾", result.critical.members),
       "<h3>保障年数对照</h3>",
       compareTable(result.compare),
-      "<h3>待核实</h3>",
       result.pending.length ? "<ul class='pending'>" + result.pending.map((item) => `<li>${esc(item.message)}</li>`).join("") + "</ul>" : "<p>没有待核实项。</p>",
       `<p>${esc(result.medical.note)}</p>`,
       checklistTable(result.medical.members),
       `<p>${esc(result.accident.note)}</p>`,
       checklistTable(result.accident.members),
-      "<h3>计算附录</h3>",
+      "<h2>依据</h2>",
+      "<details class='fold'><summary>计算附录</summary>",
       appendix(result),
+      "</details>",
+      "<details class='fold'><summary>规则版本、假设版本和输入哈希</summary>",
+      `<p>规则版本 ${esc(result.rule_version)}</p>`,
+      `<p>假设版本 ${esc(result.assumption_version)}</p>`,
+      `<p class="exact hash">输入哈希 ${esc(result.input_hash)}</p>`,
+      "</details>",
       "</article>"
     ].join("");
+  }
+
+  function assumptionList(result) {
+    return "<ul>" + Object.values(result.assumptions).map((item) =>
+      `<li>${esc(item.label)}：<span class="exact">${esc(item.value)}</span> <i class="pill">${esc(item.tag)}</i></li>`
+    ).join("") + "</ul>";
+  }
+
+  function supportLines(result) {
+    const lines = [];
+    result.death.members.concat(result.critical.members).forEach((item) => {
+      item.lines.forEach((line) => {
+        lines.push(`<li>${esc(item.label)} · ${esc(line.label)} · 精确值 ${esc(line.exact_yuan)} 元</li>`);
+      });
+    });
+    return lines.length ? `<ul>${lines.join("")}</ul>` : "<p>这一次没有可列出的分项。</p>";
   }
 
   function scenarioTable(title, members) {
@@ -305,8 +340,11 @@
       '<article class="card">',
       "<h2>确认与导出</h2>",
       box,
-      `<p>规则版本 ${esc(view ? view.rule_version : "gap-wb-1")} · 假设版本 ${esc(view ? view.assumption_version : "demo-2026.12-a")}</p>`,
+      "<details class='fold'><summary>规则版本、假设版本和输入哈希</summary>",
+      `<p>规则版本 ${esc(view ? view.rule_version : "gap-wb-1")}</p>`,
+      `<p>假设版本 ${esc(view ? view.assumption_version : "demo-2026.12-a")}</p>`,
       `<p class="exact hash">输入哈希 ${esc(hash)}</p>`,
+      "</details>",
       '<label class="field"><span>经办人标记（岗位或化名，不要填写客户姓名）</span><input id="operator" maxlength="20" placeholder="例如：岗位甲"></label>',
       '<div class="toolbar">',
       '<button type="button" class="primary" data-action="confirm">确认本次结果</button>',
@@ -322,37 +360,42 @@
 
   function moneyField(path, label, field) {
     const hidden = field.status === "unknown" || field.status === "confirmed_absent";
-    return `<label class="field"><span>${esc(label)}</span><span class="money">
-      <select data-bind="${path}.status" data-label="${esc(label)}">${options(STATUSES, field.status)}</select>
-      <input data-bind="${path}.amount" data-label="${esc(label)}" inputmode="decimal" value="${esc(field.amount || "")}" ${hidden ? "disabled" : ""}>
-      <select data-bind="${path}.unit" data-label="${esc(label)}" ${hidden ? "disabled" : ""}>
-        <option value="yuan"${field.unit === "wan" ? "" : " selected"}>元</option>
-        <option value="wan"${field.unit === "wan" ? " selected" : ""}>万元</option>
-      </select>
-    </span></label>`;
+    return `<div class="field"><span>${esc(label)} ${statusPill(field.status)}</span>
+      <select class="status ${statusClass(field.status)}" data-bind="${path}.status" data-label="${esc(label)}">${options(STATUSES, field.status)}</select>
+      <div class="more"${hidden ? " hidden" : ""}>
+        <input data-bind="${path}.amount" data-label="${esc(label)}" inputmode="decimal" value="${esc(field.amount || "")}">
+        <select data-bind="${path}.unit" data-label="${esc(label)}">
+          <option value="yuan"${field.unit === "wan" ? "" : " selected"}>元</option>
+          <option value="wan"${field.unit === "wan" ? " selected" : ""}>万元</option>
+        </select>
+      </div>
+    </div>`;
   }
 
   function coverField(index, key, label, field) {
     const hidden = field.status === "unknown" || field.status === "confirmed_absent";
     const mode = termMode(field.term_end_age);
     const endAge = field.term_end_age && field.term_end_age.value != null ? field.term_end_age.value : "";
-    return `<div class="field wide"><span>${esc(label)}</span><span class="money">
-      <select data-bind="members.${index}.${key}.status" data-label="${esc(label)}">${options(STATUSES, field.status)}</select>
-      <input data-bind="members.${index}.${key}.amount" data-label="${esc(label)}" inputmode="decimal" value="${esc(field.amount || "")}" ${hidden ? "disabled" : ""}>
-      <select data-bind="members.${index}.${key}.unit" data-label="${esc(label)}" ${hidden ? "disabled" : ""}>
-        <option value="yuan"${field.unit === "wan" ? "" : " selected"}>元</option>
-        <option value="wan"${field.unit === "wan" ? " selected" : ""}>万元</option>
-      </select>
-      <select data-term="members.${index}.${key}" data-label="${esc(label)}期限" ${hidden ? "disabled" : ""}>
-        ${options([["unknown", "期限未知"], ["confirmed", "已确认止期年龄"], ["stated_pending", "口述待确认止期"], ["lifelong", "已确认不设止期"]], mode)}
-      </select>
-      <input data-term-age="members.${index}.${key}" data-label="${esc(label)}止期" inputmode="numeric" value="${esc(endAge)}" ${hidden || mode === "unknown" || mode === "lifelong" ? "disabled" : ""}>
-    </span></div>`;
+    const termHidden = hidden || mode === "unknown" || mode === "lifelong";
+    return `<div class="field wide"><span>${esc(label)} ${statusPill(field.status)}</span>
+      <select class="status ${statusClass(field.status)}" data-bind="members.${index}.${key}.status" data-label="${esc(label)}">${options(STATUSES, field.status)}</select>
+      <div class="more"${hidden ? " hidden" : ""}>
+        <input data-bind="members.${index}.${key}.amount" data-label="${esc(label)}" inputmode="decimal" value="${esc(field.amount || "")}">
+        <select data-bind="members.${index}.${key}.unit" data-label="${esc(label)}">
+          <option value="yuan"${field.unit === "wan" ? "" : " selected"}>元</option>
+          <option value="wan"${field.unit === "wan" ? " selected" : ""}>万元</option>
+        </select>
+        <select data-term="members.${index}.${key}" data-label="${esc(label)}期限">
+          ${options([["unknown", "期限未知"], ["confirmed", "已确认止期年龄"], ["stated_pending", "口述待确认止期"], ["lifelong", "已确认不设止期"]], mode)}
+        </select>
+        <input data-term-age="members.${index}.${key}" data-label="${esc(label)}止期" inputmode="numeric" value="${esc(endAge)}" ${termHidden ? "hidden" : ""}>
+      </div>
+    </div>`;
   }
 
   function checkGrid(index, group, items, values) {
     return '<div class="grid">' + items.map(([key, label]) => {
-      return `<label class="field"><span>${esc(label)}</span><select data-bind="members.${index}.${group}.${key}" data-label="${esc(label)}">${options(STATUSES, values[key])}</select></label>`;
+      return `<label class="field"><span>${esc(label)} ${statusPill(values[key])}</span><select class="status ${statusClass(values[key])}" data-bind="members.${index}.${group}.${key}" data-label="${esc(label)}">${options(STATUSES, values[key])}</select></label>`;
     }).join("") + "</div>";
   }
 
@@ -509,6 +552,9 @@
     link.download = "hengce-gap-case.json";
     link.click();
     URL.revokeObjectURL(link.href);
+    note = "案例文件已导出。本机保存不会自动跨设备同步，请导出备份。";
+    const status = document.getElementById("status-note");
+    if (status) status.textContent = note;
   }
 
   async function importFile(file) {
@@ -558,7 +604,7 @@
   }
 
   function clearCase() {
-    if (!window.confirm("清除这台浏览器里的案例、确认和修改记录？")) return;
+    if (!window.confirm("清除这台浏览器里的案例、确认和修改记录？本机保存不会自动跨设备同步，清除后只能靠已导出的文件找回。")) return;
     localStorage.removeItem(KEY);
     state = blank();
     view = null;
@@ -657,6 +703,15 @@
     }
   }
 
+  function statusClass(status) {
+    return "st-" + (status || "unknown");
+  }
+
+  function statusPill(status) {
+    const label = (STATUSES.find((item) => item[0] === status) || ["", status])[1];
+    return `<i class="pill ${statusClass(status)}">${esc(label)}</i>`;
+  }
+
   function statusText(status) {
     return { complete: "已算出", provisional: "暂定", blocked: "待核实", not_applicable: "不适用" }[status] || status;
   }
@@ -683,6 +738,16 @@
 
   function keyOf(part) {
     return /^\d+$/.test(part) ? Number(part) : part;
+  }
+
+  const query = new URLSearchParams(location.search);
+  const demoId = query.get("demo");
+  if (demoId === "dual-income" || demoId === "single-income" || demoId === "unknown-fields") {
+    const wanted = Number(query.get("step") || "1");
+    loadDemo(demoId).then(() => {
+      if (wanted >= 1 && wanted <= 3) step = wanted;
+      render();
+    });
   }
 
   function esc(value) {

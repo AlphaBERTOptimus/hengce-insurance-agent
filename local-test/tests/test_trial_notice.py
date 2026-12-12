@@ -129,24 +129,11 @@ class TrialNotice(unittest.TestCase):
         log = (self.tmp / "server.log").read_text(encoding="utf-8", errors="replace")
         self.assertNotIn("Traceback", log)
 
-    def test_value_example_is_labeled(self):
+    def test_efficiency_table_is_removed(self):
         html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
-        section = html.split('id="value-example"', 1)[1].split("</section>", 1)[0]
-        self.assertIn("示例 · 估算", section)
-        self.assertIn("系统出结果耗时约 1.6 秒（不含人的操作）", section)
-        self.assertIn("每个字段约 15 秒", section)
-        self.assertIn("每个操作约 3 秒", section)
-        self.assertIn("每分钟 300 字", section)
-        self.assertIn("24 分钟", section)
-        self.assertIn("10 分钟", section)
-        self.assertIn("2,798", section)
-        self.assertIn("51 分钟", section)
-        self.assertIn("每句结论都点开核对一次", section)
-        self.assertNotIn("摘要", section)
-        self.assertNotIn("实测", section)
-        self.assertNotIn("1.61", section)
-        self.assertNotIn("2 小时 45", section)
-        self.assertNotIn("客户说", section)
+        self.assertNotIn('id="value-example"', html)
+        for gone in ("示例 · 估算", "系统出结果耗时约 1.6 秒", "每个字段约 15 秒", "24 分钟", "51 分钟", "医疗应备 = 200", "意外应备 = 年收入 × 10"):
+            self.assertNotIn(gone, html)
         for bad in ("Yvonne", "Flora", "黄湘影", *(part.strip() for part in os.environ.get("HENGCE_BANNED_TERMS", "").split(",") if part.strip())):
             self.assertNotIn(bad, html)
 

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>衡策 · 家庭保险缺口测算</title>
-<meta name="description" content="衡策家庭保险缺口测算演示验证版。仅使用虚构案例进行验证。"/>
+<title>衡策 · 家庭缺口演示</title>
+<meta name="description" content="先看清家庭责任，再讨论保障缺口。演示验证版，仅使用虚构案例。本版不标价。"/>
 <meta name="robots" content="noindex"/>
 <link rel="icon" href="/favicon.ico" sizes="32x32"/>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
@@ -12,16 +12,92 @@
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="/"><span class="seal">衡</span><span><b>衡策</b><small>家庭保险缺口测算</small></span></a>
+  <a class="brand" href="/gap"><span class="seal">衡</span><span><b>衡策</b><small>保险经纪人助理</small></span></a>
   <nav>
+    <a href="/gap/workbench">工作台</a>
     <a href="/gap/guide">操作说明</a>
-    <a href="/">返回首页</a>
+    <a href="/gap/data">数据处理说明</a>
   </nav>
 </header>
-<p class="banner">仅使用虚构案例进行验证</p>
-<p class="privacy">案例保存在本机；计算时会发送至服务器处理。本页不需要登录。浏览器里的保存可以被同一浏览器中的脚本读到，不是加密保险库。本机修改记录只用于复盘，不是防篡改审计。</p>
-<main id="app"></main>
-<noscript><p class="privacy">需要启用 JavaScript 才能使用工作台。操作说明仍可在 <a href="/gap/guide">操作说明</a> 阅读。</p></noscript>
-<script src="/gap.js"></script>
+<main class="intro">
+  <section class="hero-grid">
+    <div>
+      <p class="kicker">演示验证版，仅使用虚构案例</p>
+      <h1>先看清家庭责任，再讨论保障缺口。</h1>
+      <p class="sub">将家庭资料、已有保障和情景假设整理在一起。查看依据、调整参数，生成经办人确认的分析报告。</p>
+      <div class="cta-row">
+        <a class="primary" href="/gap/workbench?demo=dual-income">体验虚构家庭</a>
+        <a class="secondary" href="#report">查看报告样例</a>
+      </div>
+    </div>
+    <img class="shot" src="/gap-media/analysis.png" alt="虚构案例甲在工作台情景分析页的真实画面，含身故缺口 770000.00 元和 1070000.00 元"/>
+  </section>
+
+  <section>
+    <h2>从客户关心的问题开始</h2>
+    <div class="goal-grid">
+      <article class="goal"><h3>主要收入中断，家庭生活怎么办？</h3><p>先看有收入成员身故后，日常支出还要准备多少年，以及配偶收入能不能抵上。</p></article>
+      <article class="goal"><h3>房贷和子女教育责任怎样安排？</h3><p>房贷只计本金。教育支出只在没有写进日常支出时单列，避免同一笔钱算两次。</p></article>
+      <article class="goal"><h3>已有保障中，还有哪些信息没有核实？</h3><p>未知和口述待确认会留在待核实里。未知不会当成 0，也不能直接出确认版。</p></article>
+    </div>
+  </section>
+
+  <section>
+    <h2>工作是怎么展开的</h2>
+    <div class="part-grid">
+      <article class="part">
+        <h3>1. 建立家庭总览</h3>
+        <p>成员、责任、收入和已有保障。金额和单位只在状态需要数字时展开。</p>
+        <img class="shot" src="/gap-media/overview.png" alt="虚构案例甲的家庭资料页，成员甲、成员乙和成员丙"/>
+      </article>
+      <article class="part">
+        <p class="soon">即将上线</p>
+        <h3>2. 选择讨论目标</h3>
+        <p>单独挑选「这次优先分析哪一个问题」还没有做好，所以这里没有对应的操作界面。这一版能改的是已经存在的情景假设，例如家庭支出保障年数。</p>
+        <p><a href="/gap/workbench?demo=dual-income&amp;step=2">到工作台调整情景假设</a></p>
+      </article>
+      <article class="part">
+        <h3>3. 比较不同情景</h3>
+        <p>修改假设后重新计算，对照 3 年和 5 年，并看到哪一项保障计入、哪一项因期限未计入。</p>
+        <img class="shot" src="/gap-media/compare.png" alt="虚构案例甲的 3 年与 5 年身故对照表"/>
+      </article>
+      <article class="part">
+        <h3>4. 确认与导出</h3>
+        <p>输出摘要、待核实项和计算附录。经办人确认后才下载确认版。</p>
+        <img class="shot" src="/gap-media/export.png" alt="虚构案例甲的确认与导出页"/>
+      </article>
+    </div>
+  </section>
+
+  <section id="report">
+    <h2>报告样例</h2>
+    <p>以下文字摘自虚构案例甲、规则 gap-wb-1、保障年数 5 年的计算结果，与工作台和 PDF 使用同一套数字。</p>
+    <article class="report-block">
+      <h3>摘要</h3>
+      <p>成员甲身故：精确值 770000.00 元；沟通值 77万元。</p>
+      <p>成员乙身故：精确值 1070000.00 元；沟通值 107万元。</p>
+      <p>成员丙身故：不适用。</p>
+      <p>成员甲重疾：精确值 740000.00 元；沟通值 74万元。成员乙重疾：精确值 610000.00 元；沟通值 61万元。成员丙重疾：精确值 300000.00 元；沟通值 30万元。</p>
+    </article>
+    <article class="report-block">
+      <h3>情景分析</h3>
+      <p>各成员身故情景互斥，不能相加。成员甲、成员乙的已确认年收入已经覆盖扣除本人消费后的日常支出，所以 3 年和 5 年的日常支出准备都是 0.00 元。房贷本金 900000.00 元和教育支出仍计入。成员甲已有身故保障 300000.00 元覆盖到情景期限，可以抵扣；可变现资产 150000.00 元也可以抵扣。</p>
+    </article>
+    <article class="report-block">
+      <h3>计算依据</h3>
+      <p>成员甲 · 房贷本金 · 精确值 900000.00 元。成员甲 · 教育支出合计 · 精确值 320000.00 元。成员甲 · 可计入的身故保障 · 精确值 300000.00 元。成员甲 · 可计入的可变现资产 · 精确值 150000.00 元。缺口 = 1220000.00 − 450000.00 = 770000.00 元。</p>
+      <p class="muted">沟通值只把最终缺口四舍五入到万元。分项按分保留。这不是监管标准。</p>
+    </article>
+  </section>
+
+  <section class="limits">
+    <h2>使用边界</h2>
+    <p>演示验证版，仅使用虚构案例。医疗和意外只做责任核对，不算保额缺口。本版不标价，也不计入资料库套餐。</p>
+    <p>案例本机保存；计算时发送至服务器处理。本地保存可以被同一浏览器里的脚本读到，不是加密保险库。修改记录只用于复盘，不是防篡改审计。<a href="/gap/data">查看数据处理说明</a></p>
+    <p>给保险经纪人核对家庭责任和重疾情景。结论需经纪人审核。不提供产品名单，也不给出购买指令。</p>
+    <div class="cta-row"><a class="primary" href="/gap/workbench?demo=dual-income">体验虚构家庭</a></div>
+  </section>
+</main>
+<footer class="site-foot"><a href="/">资料库站点</a></footer>
 </body>
 </html>
