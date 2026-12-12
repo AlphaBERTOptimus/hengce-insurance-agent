@@ -66,7 +66,7 @@ PLANS = {
     "basic": {"label": "基础版（已停售）", "daily": 0},
     "pro": {"label": "专业版", "daily": 500},
 }
-PLAN_OFFER = "专业版 ¥199/月；家庭测算报告版 ¥39/份。在线支付尚未开通，不会自动扣款，付款后由管理员手动开通。"
+PLAN_OFFER = "专业版 ¥69/月；家庭测算报告版 ¥39/份。在线支付尚未开通，不会自动扣款，付款后由管理员手动开通。"
 CONTACT_PATH = "/library#contact"
 CONTACT_LABEL = "回复邮件或联系我们开通"
 SESSION_DAYS = 14
@@ -276,6 +276,10 @@ CREATE TABLE IF NOT EXISTS product_picks(
   product_name TEXT NOT NULL DEFAULT '', insurer TEXT NOT NULL DEFAULT '',
   category TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '',
   PRIMARY KEY (user_id, member_id, kind));
+CREATE TABLE IF NOT EXISTS client_sheets(
+  token TEXT PRIMARY KEY, user_id INTEGER NOT NULL, created_at TEXT NOT NULL, expires_at TEXT NOT NULL,
+  submitted_at TEXT, answers TEXT);
+CREATE INDEX IF NOT EXISTS client_sheets_user ON client_sheets(user_id);
 """ + wb.SCHEMA
 
 
@@ -541,7 +545,10 @@ class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.0"
 
     def log_message(self, fmt, *args):
-        sys.stderr.write("%s %s\n" % (self.log_date_time_string(), fmt % args))
+        text = fmt % args
+        text = re.sub(r"/gap/q/[A-Za-z0-9_-]+", "/gap/q/[token]", text)
+        text = re.sub(r"/api/gap/(?:q|discoveries)/[A-Za-z0-9_-]+", "/api/gap/questionnaire", text)
+        sys.stderr.write("%s %s\n" % (self.log_date_time_string(), text))
 
     def send_response(self, code, message=None):
         self.log_request(code)
@@ -779,7 +786,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         if path in ("/privacy", "/terms", "/disclaimer"):
             # /disclaimer 是 /terms 的别名（同一份《用户服务与免责说明》），老链接不 404
             return self.page("privacy.html" if path == "/privacy" else "terms.html")
-        if path in ("/gap", "/gap/workbench", "/gap/guide", "/gap/data", "/gap/questions", "/gap.js", "/gap-store.js", "/gap.css", "/gap-contact.js", "/gap-insurers.json") or path.startswith("/gap-i18n/") or path.startswith("/gap-media/") or path.startswith("/api/gap/"):
+        if path in ("/gap", "/gap/workbench", "/gap/guide", "/gap/data", "/gap/questions", "/gap.js", "/gap-store.js", "/gap-q.js", "/gap.css", "/gap-contact.js", "/gap-insurers.json") or path.startswith("/gap/q/") or path.startswith("/gap-i18n/") or path.startswith("/gap-media/") or path.startswith("/api/gap/"):
             return self.gap_get(path)
         u = self.user()
         vid = self.visitor()
@@ -1902,6 +1909,16 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             except (OSError, json.JSONDecodeError):
                 return self.json(404, {"ok": False, "message": "没有这个虚构案例。"})
             return self.json(200, {"ok": True, "case": case})
+        if path == "/gap-q.js":
+            return self.send(200, (WEB / "gap-q.js").read_bytes(), "text/javascript; charset=utf-8")
+        if path.startswith("/gap/q/"):
+            return self.gap_sheet_page(path)
+        if path == "/api/gap/stencils" or path.startswith("/api/gap/stencils/"):
+            return self.gap_stencils(path)
+        if path == "/api/gap/discoveries" or path.startswith("/api/gap/discoveries/"):
+            return self.gap_discovery_get(path)
+        if path.startswith("/api/gap/q/"):
+            return self.gap_sheet_status(path)
         return self.json(405, {"ok": False, "message": "这个地址不支持该请求方法。"}, [("Allow", "POST")])
 
     def _gap_case(self, data: dict) -> dict:
@@ -2067,6 +2084,188 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
                 return self.json(402, {"ok": False, "error": "report_required", "message": PLAN_OFFER, "offer": PLAN_OFFER})
         return self.send(200, body, "application/pdf", [("Content-Disposition", f'attachment; filename="{filename}"')])
 
+    def _purge_sheets(self) -> None:
+        db().execute("DELETE FROM client_sheets WHERE expires_at < ?", (now().isoformat(timespec="seconds"),))
+
+    def gap_sheet_page(self, path: str):
+        from hengce_core.gap_workbench.discovery import accept_token
+        token = path[len("/gap/q/"):]
+        if not accept_token(token):
+            return self.error_page(404, "链接已失效", "这份问卷链接不存在或已失效。")
+        self._purge_sheets()
+        row = db().execute("SELECT 1 FROM client_sheets WHERE token=?", (token,)).fetchone()
+        if not row:
+            return self.error_page(404, "链接已失效", "这份问卷链接不存在或已失效。")
+        return self.page("gap-q.html")
+
+    def gap_sheet_status(self, path: str):
+        from hengce_core.gap_workbench.discovery import PRIVACY, accept_token
+        token = path[len("/api/gap/q/"):]
+        if not accept_token(token):
+            return self.json(404, {"ok": False, "message": "链接已失效。"})
+        self._purge_sheets()
+        row = db().execute("SELECT submitted_at FROM client_sheets WHERE token=?", (token,)).fetchone()
+        if not row:
+            return self.json(404, {"ok": False, "message": "链接已失效。"})
+        if row["submitted_at"]:
+            return self.json(200, {"ok": False, "submitted": True, "message": "这份问卷已经提交。", "privacy": PRIVACY})
+        return self.json(200, {"ok": True, "open": True, "privacy": PRIVACY})
+
+    def gap_stencils(self, path: str):
+        from hengce_core.gap_workbench.discovery import PRO_HINT, stencil_case, stencil_catalog
+        user = self.user()
+        if not user:
+            return self.json(401, {"ok": False, "error": "login_required", "message": "请先登录。"})
+        if not self._pro_active(user):
+            return self.json(403, {"ok": False, "error": "pro_required", "message": PRO_HINT})
+        if path == "/api/gap/stencils":
+            return self.json(200, {"ok": True, "stencils": stencil_catalog()})
+        stencil_id = path[len("/api/gap/stencils/"):]
+        if not re.fullmatch(r"[a-z-]{1,40}", stencil_id):
+            return self.json(404, {"ok": False, "message": "没有这份模板。"})
+        case = stencil_case(stencil_id)
+        if not case:
+            return self.json(404, {"ok": False, "message": "没有这份模板。"})
+        return self.json(200, {"ok": True, "case": case, "note": "这是示例假设，供修改后讨论。不是某位真实客户的资料。"})
+
+    def gap_discovery_get(self, path: str):
+        from hengce_core.gap_workbench.discovery import PRIVACY, PRO_HINT, accept_token, case_from_answers
+        user = self.user()
+        if not user:
+            return self.json(401, {"ok": False, "error": "login_required", "message": "请先登录。"})
+        if not self._pro_active(user):
+            return self.json(403, {"ok": False, "error": "pro_required", "message": PRO_HINT})
+        self._purge_sheets()
+        if path == "/api/gap/discoveries":
+            rows = db().execute(
+                "SELECT token, created_at, expires_at, submitted_at, answers FROM client_sheets WHERE user_id=? ORDER BY created_at DESC",
+                (user["id"],),
+            ).fetchall()
+            sheets = []
+            for row in rows:
+                label = ""
+                if row["answers"]:
+                    try:
+                        label = json.loads(row["answers"]).get("title") or ""
+                    except json.JSONDecodeError:
+                        label = ""
+                sheets.append({
+                    "token": row["token"],
+                    "path": "/gap/q/" + row["token"],
+                    "created_at": row["created_at"],
+                    "expires_at": row["expires_at"],
+                    "submitted": bool(row["submitted_at"]),
+                    "label": label if isinstance(label, str) else "",
+                })
+            return self.json(200, {"ok": True, "sheets": sheets, "privacy": PRIVACY})
+        token = path[len("/api/gap/discoveries/"):]
+        if not accept_token(token):
+            return self.json(404, {"ok": False, "message": "链接不存在或已失效。"})
+        row = db().execute(
+            "SELECT answers, submitted_at FROM client_sheets WHERE token=? AND user_id=?",
+            (token, user["id"]),
+        ).fetchone()
+        if not row or not row["answers"]:
+            return self.json(404, {"ok": False, "message": "还没有可导入的问卷。"})
+        try:
+            clean = json.loads(row["answers"])
+        except json.JSONDecodeError:
+            return self.json(400, {"ok": False, "message": "这次没有读出问卷。"})
+        built = case_from_answers(clean, {})
+        return self.json(200, {
+            "ok": True,
+            "review": built["review"],
+            "needs_age": built["needs_age"],
+            "ready": built["ok"],
+            "privacy": PRIVACY,
+        })
+
+    def gap_know_post(self, path: str, data: dict):
+        if path.startswith("/api/gap/q/"):
+            return self.gap_sheet_submit(path, data)
+        return self.gap_discovery_post(path, data)
+
+    def gap_discovery_post(self, path: str, data: dict):
+        from hengce_core.gap_workbench.discovery import PRO_HINT, accept_token, case_from_answers
+        user = self.user()
+        if not user:
+            return self.json(401, {"ok": False, "error": "login_required", "message": "请先登录。"})
+        if not self._pro_active(user):
+            return self.json(403, {"ok": False, "error": "pro_required", "message": PRO_HINT})
+        self._purge_sheets()
+        if path == "/api/gap/discoveries":
+            if rate_limited("qcreate:" + str(user["id"]), 20, 3600):
+                return self.json(429, {"ok": False, "message": "问卷链接创建太频繁，请稍后再试。"})
+            open_count = db().execute("SELECT COUNT(*) FROM client_sheets WHERE user_id=?", (user["id"],)).fetchone()[0]
+            if int(open_count) >= 20:
+                return self.json(400, {"ok": False, "message": "未导入的问卷太多，请先处理或等它们过期。"})
+            from hengce_core.gap_workbench.discovery import expiry, new_token
+            token = new_token()
+            created = now()
+            with _write_lock:
+                db().execute(
+                    "INSERT INTO client_sheets(token, user_id, created_at, expires_at) VALUES(?,?,?,?)",
+                    (token, user["id"], created.isoformat(timespec="seconds"), expiry(created).isoformat(timespec="seconds")),
+                )
+            return self.json(200, {"ok": True, "path": "/gap/q/" + token, "expires_at": expiry(created).isoformat(timespec="seconds")})
+        suffix = path[len("/api/gap/discoveries/"):]
+        token, _, action = suffix.partition("/")
+        if action != "import" or not accept_token(token):
+            return self.json(404, {"ok": False, "message": "链接不存在或已失效。"})
+        row = db().execute(
+            "SELECT answers FROM client_sheets WHERE token=? AND user_id=?",
+            (token, user["id"]),
+        ).fetchone()
+        if not row or not row["answers"]:
+            return self.json(404, {"ok": False, "message": "还没有可导入的问卷。"})
+        try:
+            clean = json.loads(row["answers"])
+        except json.JSONDecodeError:
+            return self.json(400, {"ok": False, "message": "这次没有读出问卷。"})
+        built = case_from_answers(clean, data.get("ages") if isinstance(data.get("ages"), dict) else {})
+        if not built["ok"]:
+            return self.json(409, {
+                "ok": False,
+                "message": "还有成员的年龄不清楚。请填写后再导入，系统不会把它当成 0。",
+                "needs_age": built["needs_age"],
+                "review": built["review"],
+            })
+        with _write_lock:
+            db().execute("DELETE FROM client_sheets WHERE token=? AND user_id=?", (token, user["id"]))
+        return self.json(200, {"ok": True, "case": built["case"], "message": "已导入。服务器上的问卷已删除。请核对后再计算。"})
+
+    def gap_sheet_submit(self, path: str, data: dict):
+        from hengce_core.gap_workbench.discovery import PRIVACY, accept_token, answers_from_client
+        token = path[len("/api/gap/q/"):]
+        if not accept_token(token):
+            return self.json(404, {"ok": False, "message": "链接已失效。"})
+        if rate_limited("qsubmit:" + self.client_ip(), 8, 3600):
+            return self.json(429, {"ok": False, "message": "提交太频繁，请稍后再试。"})
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            length = 0
+        if length > 32768:
+            return self.json(400, {"ok": False, "message": "问卷过长。"})
+        self._purge_sheets()
+        row = db().execute("SELECT submitted_at FROM client_sheets WHERE token=?", (token,)).fetchone()
+        if not row:
+            return self.json(404, {"ok": False, "message": "链接已失效。"})
+        if row["submitted_at"]:
+            return self.json(409, {"ok": False, "message": "这份问卷已经提交。"})
+        clean, err = answers_from_client(data)
+        if err:
+            return self.json(400, {"ok": False, "message": err})
+        with _write_lock:
+            current = db().execute("SELECT submitted_at FROM client_sheets WHERE token=?", (token,)).fetchone()
+            if not current or current["submitted_at"]:
+                return self.json(409, {"ok": False, "message": "这份问卷已经提交。"})
+            db().execute(
+                "UPDATE client_sheets SET submitted_at=?, answers=? WHERE token=?",
+                (now().isoformat(timespec="seconds"), json.dumps(clean, ensure_ascii=False), token),
+            )
+        return self.json(200, {"ok": True, "message": "已提交。经纪人导入后会从服务器删除。", "privacy": PRIVACY})
+
     def gap_post(self, path: str):
         if "application/json" not in (self.headers.get("Content-Type") or ""):
             return self.json(415, {"ok": False, "message": "只接受 JSON 请求"})
@@ -2086,6 +2285,8 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         if not isinstance(data, dict):
             return self.json(400, {"ok": False, "message": "请提交 JSON 对象。"})
         try:
+            if path.startswith("/api/gap/q/") or path == "/api/gap/discoveries" or path.startswith("/api/gap/discoveries/"):
+                return self.gap_know_post(path, data)
             if self._real_case_needs_login(data):
                 return
             if path == "/api/gap/validate":

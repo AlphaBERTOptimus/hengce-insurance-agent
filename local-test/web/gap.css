@@ -304,3 +304,17 @@ body:has(#gap-chat:not([hidden])) .gap-launcher { display: none; }
   .gap-launcher { right: 12px; bottom: 12px; }
   .gap-pop-actions button, .gap-chat form button, .gap-quick button, #gap-chat-leave, #gap-pop-close { width: 100%; min-height: 48px; }
 }
+.know-box { margin: 12px 0 20px; padding: 14px 16px; border: 1px solid #c9a45c; border-radius: 12px; background: #fffefb; }
+.know-box .primary { background: #17352c; color: #fff; border-color: #17352c; }
+.know-box h2 { margin: 0 0 8px; color: #17352c; font-size: 22px; }
+.know-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.know-list { list-style: none; padding: 0; margin: 8px 0; }
+.know-list li { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.know-link code { display: block; margin-top: 4px; word-break: break-all; }
+.q-body { background: #f4f1ea; }
+.q-page { max-width: 640px; margin: 0 auto; padding: 20px 16px 48px; }
+.q-page h1 { color: #17352c; margin: 8px 0 12px; }
+.q-member, .q-money { border: 1px solid #e3e6ea; border-radius: 12px; margin: 12px 0; padding: 8px 12px 12px; background: #fff; }
+.q-page .field { display: grid; gap: 4px; margin: 8px 0; }
+.q-page .field input, .q-page .field select { width: 100%; min-height: 44px; border: 1px solid #e3e6ea; border-radius: 12px; padding: 8px 12px; background: #fff; }
+.q-page .primary, .q-page .secondary { min-height: 48px; }
