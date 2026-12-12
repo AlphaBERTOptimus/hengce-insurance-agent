@@ -66,7 +66,7 @@ class Ops(unittest.TestCase):
         cls.proc.terminate(); cls.proc.wait(5)
 
     def test_pages_and_prices_stay(self):
-        html = urllib.request.urlopen(self.base + "/", timeout=10).read().decode()
+        html = urllib.request.urlopen(self.base + "/library", timeout=10).read().decode()
         self.assertIn("申请内测", html)
         self.assertIn("¥99", html)
         self.assertIn("¥199", html)
@@ -81,6 +81,9 @@ class Ops(unittest.TestCase):
         login = urllib.request.urlopen(self.base + "/login", timeout=10).read().decode()
         self.assertIn('href="/forgot"', login)
         self.assertIn('id="book-cap"', html)
+        home = urllib.request.urlopen(self.base + "/", timeout=10).read().decode()
+        self.assertIn("体验虚构家庭", home)
+        self.assertIn("目前仅开放虚构案例", home)
         self.assertIn("captcha_answer", html)
         forgot = urllib.request.urlopen(self.base + "/forgot", timeout=10).read().decode()
         self.assertIn("暂未开通邮件找回", forgot)

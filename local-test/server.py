@@ -674,7 +674,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             proto = "https" if self.https() else "http"
             base = f"{proto}://{host}"
             # 只列匿名访客打开就是 200 的页面。/apply、/app、/admin 会跳到登录，不放进来。
-            urls = ["/", "/privacy", "/terms", "/gap", "/gap/workbench", "/gap/guide", "/gap/data", "/institutions"]
+            urls = ["/", "/privacy", "/terms", "/gap", "/gap/workbench", "/gap/guide", "/gap/data", "/institutions", "/library"]
             xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">" + "".join(
                 f"<url><loc>{base}{u}</loc></url>" for u in urls) + "</urlset>"
             return self.send(200, xml.encode("utf-8"), "application/xml; charset=utf-8")
@@ -686,6 +686,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             "/captcha.js": ("captcha.js", "text/javascript; charset=utf-8"),
             "/gap-locale.js": ("gap-locale.js", "text/javascript; charset=utf-8"),
             "/brand.json": ("brand.json", "application/json; charset=utf-8"),
+            "/zhiquan.css": ("zhiquan.css", "text/css; charset=utf-8"),
         }
         if path.startswith("/insurers/"):
             name = path[len("/insurers/"):]
@@ -760,6 +761,8 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             return self.page("reset.html")
         if path == "/institutions":
             return self.page("institutions.html")
+        if path == "/library":
+            return self.page("library.html")
         if path == "/apply":
             if not u:
                 plan = (parse_qs(urlparse(self.path).query).get("plan") or [""])[0]

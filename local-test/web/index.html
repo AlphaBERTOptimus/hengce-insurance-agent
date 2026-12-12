@@ -1,13 +1,12 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<script>document.documentElement.classList.add('js')</script>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>__BRAND_SIGNATURE__</title>
-<meta name="description" content="__BRAND_NAME__是个人演示项目，示例数字为虚构。查询保险公司公开条款与产品说明书。仅供查询参考，不构成投保建议，不销售保险。"/>
+<meta name="description" content="把家庭责任、已有保障和情景缺口放进一张分析。目前仅开放虚构案例。不构成投保建议，不承诺收益，不销售保险。"/>
 <meta property="og:title" content="__BRAND_SIGNATURE__"/>
-<meta property="og:description" content="个人演示项目。查询公开条款与产品说明书。示例数字为虚构，不构成投保建议，不销售保险。"/>
+<meta property="og:description" content="面向保险经纪人的需求分析辅助。目前仅开放虚构案例。不构成投保建议，不销售保险。"/>
 <meta property="og:type" content="website"/>
 <link rel="canonical" href="__CANONICAL__"/>
 <meta property="og:url" content="__CANONICAL__"/>
@@ -17,926 +16,276 @@
 <meta property="og:image:alt" content="__BRAND_SIGNATURE__"/>
 <meta name="twitter:card" content="summary_large_image"/>
 <meta name="twitter:title" content="__BRAND_SIGNATURE__"/>
-<meta name="twitter:description" content="个人演示项目。查询公开条款与产品说明书。示例数字为虚构，不构成投保建议。"/>
+<meta name="twitter:description" content="目前仅开放虚构案例。不构成投保建议，不承诺收益。"/>
 <meta name="twitter:image" content="__ORIGIN__/og.png"/>
 <link rel="icon" href="/favicon.ico" sizes="32x32"/>
 <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
-<style>
-:root{
-  --side:#10261f; --pine:#17352c; --pine-2:#2b6b59; --pine-soft:#e6efea;
-  --gold:#c9a45c; --gold-2:#b38e48; --brass:#8d6a32; --brass-soft:#f4ecdc;
-  --clay:#8c4633; --clay-soft:#f6e9e3; --blue:#294564; --blue-soft:#e7edf4;
-  --paper:#f4f1ea; --paper-2:#faf8f3; --card:#fffefb;
-  --ink:#18221e; --ink-2:#39443f; --muted:#6b7570; --faint:#a0a7a2;
-  --line:#e5dfd3; --line-2:#d5ccbb;
-  --serif:"Songti SC","STSong","SimSun",serif;
-  --latin:Georgia,"Times New Roman","Songti SC",serif;
-  --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Source Han Sans SC",sans-serif;
-  --mono:ui-monospace,"SF Mono","Cascadia Mono",Consolas,monospace;
-  --wrap:1200px;
-}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.7;-webkit-font-smoothing:antialiased}
-a{color:inherit;text-decoration:none}
-button,input,select,textarea{font:inherit;color:inherit}
-.wrap{max-width:var(--wrap);margin:0 auto;padding:0 40px}
-.kicker{display:inline-flex;align-items:center;gap:12px;font-size:12px;font-weight:600;letter-spacing:.28em;color:var(--brass)}
-.kicker::before{content:"";width:28px;height:1px;background:currentColor}
-.num{font-family:var(--latin);font-style:italic;font-weight:500}
-.seal{width:38px;height:38px;flex:none;display:grid;place-items:center;border-radius:3px;background:var(--pine);color:var(--gold);box-shadow:inset 0 0 0 2px var(--pine),inset 0 0 0 3px var(--gold);font-family:var(--serif);font-weight:700;font-size:18px}
-.btn{display:inline-flex;align-items:center;gap:10px;height:50px;padding:0 26px;border-radius:999px;font-size:15px;font-weight:500;letter-spacing:.06em;border:1px solid transparent;cursor:pointer;transition:transform .2s,background .2s,border-color .2s,color .2s}
-.btn:hover{transform:translateY(-1px)}
-.btn-primary{background:var(--pine);color:#f1ecdf}
-.btn-primary:hover{background:#0e241d}
-.btn-primary .arr{color:var(--gold)}
-.btn-ghost{border-color:var(--line-2);color:var(--ink)}
-.btn-ghost:hover{border-color:var(--pine);color:var(--pine)}
-/* 内容始终可见。滚动只加 .in，不把区块藏起来；减少动态时也不位移。 */
-.js .reveal{opacity:1;transform:none}
-@media (prefers-reduced-motion:reduce){.js .reveal{transition:none;transform:none}}
-
-/* ---------- Nav ---------- */
-.nav{position:sticky;top:0;z-index:50;background:rgba(244,241,234,.86);backdrop-filter:blur(12px);border-bottom:1px solid transparent;transition:border-color .3s}
-.nav.scrolled{border-color:var(--line)}
-.nav .wrap{display:flex;align-items:center;height:76px;gap:40px}
-.logo{display:flex;align-items:center;gap:12px}
-.logo-lockup{height:40px;width:auto;display:block}
-.logo-mark{width:36px;height:36px;display:block}
-.logo b{display:block;font-family:var(--latin);font-size:21px;font-weight:600;letter-spacing:.02em;line-height:1.1}
-.logo small{display:block;font-size:11px;letter-spacing:.24em;color:var(--muted)}
-.nav nav{display:flex;gap:30px;margin-left:auto}
-.nav nav a{font-size:14px;color:var(--ink-2);position:relative;padding:6px 0}
-.nav nav a::after{content:"";position:absolute;left:0;right:100%;bottom:0;height:1px;background:var(--pine);transition:right .25s}
-.nav nav a:hover{color:var(--pine)}
-.nav nav a:hover::after{right:0}
-.nav .btn{height:42px;padding:0 20px;font-size:14px}
-.nav-toggle{display:none;align-items:center;gap:8px;height:36px;padding:0 12px;border:1px solid var(--line-2);background:transparent;border-radius:999px;white-space:nowrap;cursor:pointer;font-size:13px}
-.nav-toggle i{display:block;width:14px;height:1.5px;background:var(--ink);box-shadow:0 4px 0 var(--ink),0 -4px 0 var(--ink)}
-
-/* ---------- Hero ---------- */
-.hero{position:relative;padding:84px 0 110px;overflow:hidden}
-.hero::before{content:none}
-.hero .wrap{display:grid;grid-template-columns:1.08fr .92fr;gap:64px;align-items:center;position:relative}
-.hero h1{margin:26px 0 0;font-family:var(--serif);font-weight:700;font-size:clamp(40px,4.6vw,66px);line-height:1.22;letter-spacing:.01em;color:var(--pine)}
-.hero h1 em{font-style:normal;position:relative;white-space:nowrap}
-.hero h1 em::after{content:"";position:absolute;left:-2px;right:-2px;bottom:.08em;height:.28em;background:rgba(201,164,92,.32);z-index:-1}
-.hero .lede{margin:28px 0 0;max-width:520px;font-size:17px;line-height:1.9;color:var(--ink-2)}
-.hero .cta{display:flex;gap:12px;margin-top:40px;flex-wrap:wrap}
-.signature{display:flex;align-items:center;gap:16px;margin-top:56px;padding-top:28px;border-top:1px solid var(--line);max-width:520px}
-.signature .name{font-family:var(--serif);font-style:normal;font-weight:700;font-size:clamp(22px,2.6vw,32px);color:var(--pine);line-height:1.35}
-.signature .role{font-size:14px;color:var(--ink-2);line-height:1.6}
-.signature .role b{display:block;color:var(--ink);font-weight:600;font-size:14px}
-
-/* hero demo card */
-.demo{position:relative}
-.demo-card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:0 2px 4px rgba(24,34,30,.04),0 40px 80px -36px rgba(24,34,30,.35);overflow:hidden}
-.demo-head{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line);background:var(--paper-2);font-size:12.5px;color:var(--muted)}
-.demo-head .live{width:7px;height:7px;border-radius:50%;background:#3fae84;box-shadow:0 0 0 3px rgba(63,174,132,.16)}
-.demo-head span:last-child{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--faint)}
-.demo-body{padding:22px 22px 24px;display:flex;flex-direction:column;gap:16px;min-height:430px}
-.msg-user{align-self:flex-end;max-width:86%;background:var(--pine);color:#f1ecdf;padding:12px 16px;border-radius:16px 16px 4px 16px;font-size:13.5px;line-height:1.7}
-.msg-ai{display:grid;grid-template-columns:28px 1fr;gap:12px}
-.msg-ai .seal{width:28px;height:28px;font-size:13px}
-.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
-.chip{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600;letter-spacing:.04em;background:var(--pine-soft);color:var(--pine)}
-.chip::before{content:"";width:5px;height:5px;border-radius:1px;background:currentColor}
-.chip.b{background:var(--brass-soft);color:#6b5021}
-.chip.c{background:var(--blue-soft);color:var(--blue)}
-.msg-ai p{margin:0;font-size:13.5px;line-height:1.75;color:var(--ink-2)}
-.gap-table{margin-top:12px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
-.gap-row{display:grid;grid-template-columns:68px 1fr 78px;gap:10px;align-items:center;padding:9px 12px;font-size:12.5px;border-bottom:1px solid var(--line)}
-.gap-row:last-child{border-bottom:0}
-.gap-row .track{height:6px;border-radius:99px;background:var(--line);overflow:hidden;position:relative}
-.gap-row .track i{position:absolute;inset:0 auto 0 0;background:var(--pine-2);border-radius:99px;width:0;transition:width 1.2s cubic-bezier(.2,.7,.2,1)}
-.gap-row .track s{position:absolute;inset:0 auto 0 0;background:repeating-linear-gradient(135deg,rgba(140,70,51,.55) 0 3px,transparent 3px 6px);border-radius:99px;width:0;transition:width 1.2s cubic-bezier(.2,.7,.2,1) .3s}
-.gap-row b{font-family:var(--mono);font-weight:500;font-size:11.5px;text-align:right;white-space:nowrap}
-.gap-note{margin:8px 0 0;font-size:11.5px;line-height:1.55;color:var(--muted)}
-.demo-note{margin:0 0 14px;padding:10px 12px;border-radius:10px;background:var(--brass-soft);border:1px solid var(--line);color:var(--ink-2);font-size:12.5px;line-height:1.65}
-.gap-legend{display:flex;gap:16px;margin-top:10px;font-size:11px;color:var(--muted)}
-.gap-legend span{display:inline-flex;align-items:center;gap:6px}
-.gap-legend i{width:10px;height:6px;border-radius:2px;background:var(--pine-2)}
-.gap-legend i.s{background:repeating-linear-gradient(135deg,rgba(140,70,51,.6) 0 2px,transparent 2px 4px)}
-.demo-float{position:absolute;left:-46px;bottom:56px;width:220px;background:var(--side);color:#ece5d4;border-radius:14px;padding:16px 18px;box-shadow:0 30px 60px -24px rgba(16,38,31,.6)}
-.demo-float small{display:block;font-size:10.5px;letter-spacing:.22em;color:var(--gold)}
-.demo-float p{margin:6px 0 0;font-size:12.5px;line-height:1.7;color:rgba(236,229,212,.8)}
-.demo-float .tick{display:flex;align-items:center;gap:8px;margin-top:10px;font-family:var(--mono);font-size:11px;color:#8fd3b6}
-
-/* ---------- Strip ---------- */
-.strip{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--paper-2)}
-.strip .wrap{display:grid;grid-template-columns:repeat(4,1fr)}
-.strip div{padding:26px 0 26px 28px;border-left:1px solid var(--line);font-size:13px;color:var(--muted)}
-.strip div:first-child{border-left:0;padding-left:0}
-.strip b{display:block;font-family:var(--serif);font-size:17px;font-weight:600;color:var(--ink);margin-bottom:2px}
-
-/* ---------- Section head ---------- */
-section.block{padding:130px 0}
-.sec-head{display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:end;margin-bottom:64px}
-.sec-head h2{margin:18px 0 0;font-family:var(--serif);font-size:clamp(32px,3.2vw,46px);font-weight:700;line-height:1.3;color:var(--pine)}
-.sec-head p{margin:0;color:var(--ink-2);font-size:16px;line-height:1.9;max-width:460px;justify-self:end}
-
-/* ---------- Services ---------- */
-.services{display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:24px;overflow:hidden}
-.svc{background:var(--card);padding:40px 40px 36px;display:grid;grid-template-rows:auto auto 1fr;gap:0;position:relative;transition:background .3s}
-.svc:hover{background:#fffdf7}
-.svc-top{display:flex;align-items:baseline;justify-content:space-between}
-.svc-top .num{font-size:44px;color:var(--gold-2);line-height:1}
-.svc-top .tag{font-size:11.5px;letter-spacing:.2em;color:var(--muted)}
-.svc h3{margin:22px 0 10px;font-family:var(--serif);font-size:24px;font-weight:600;color:var(--ink)}
-.svc > p{margin:0 0 28px;color:var(--muted);font-size:14.5px;line-height:1.85;max-width:440px}
-.viz{align-self:end;background:var(--paper-2);border:1px solid var(--line);border-radius:14px;padding:18px 18px;min-height:150px}
-/* viz: methods */
-.viz-methods{display:grid;grid-template-columns:repeat(3,1fr) 1.1fr;gap:10px;align-items:end;height:118px}
-.viz-methods .col{display:flex;flex-direction:column;justify-content:flex-end;gap:8px;height:100%;text-align:center}
-.viz-methods .bar{border-radius:6px 6px 2px 2px;background:var(--line-2)}
-.viz-methods .col.f .bar{background:var(--pine)}
-.viz-methods small{font-size:11px;color:var(--muted);white-space:nowrap}
-.viz-methods .col.f small{color:var(--pine);font-weight:600}
-/* viz: compare */
-.viz-compare{width:100%;border-collapse:collapse;font-size:12px}
-.viz-compare th,.viz-compare td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left}
-.viz-compare thead th{font-family:var(--serif);font-weight:600;color:var(--ink);font-size:12.5px}
-.viz-compare tbody th{color:var(--muted);font-weight:400}
-.viz-compare tr:last-child>*{border-bottom:0}
-.viz-compare .d{background:var(--brass-soft);color:#6b5021;font-weight:600}
-/* viz: underwriting */
-.viz-uw{display:flex;flex-direction:column;gap:10px}
-.uw-line{display:grid;grid-template-columns:130px 1fr;gap:12px;align-items:center;font-size:12.5px}
-.uw-line > span{color:var(--ink-2)}
-.uw-badges{display:flex;gap:4px;flex-wrap:wrap}
-.uw-badges i{font-style:normal;font-size:11px;padding:2px 8px;border-radius:4px;border:1px solid var(--line);color:var(--faint)}
-.uw-badges i.on{background:var(--pine);border-color:var(--pine);color:#f1ecdf}
-/* viz: claims */
-.viz-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:0;counter-reset:s;position:relative;padding-top:4px}
-.viz-steps::before{content:"";position:absolute;left:12%;right:12%;top:17px;height:1px;background:var(--line-2)}
-.viz-steps div{counter-increment:s;text-align:center;font-size:12px;color:var(--ink-2);position:relative}
-.viz-steps div::before{content:counter(s);display:grid;place-items:center;width:28px;height:28px;margin:0 auto 10px;border-radius:50%;background:var(--card);border:1px solid var(--line-2);font-family:var(--mono);font-size:11px;color:var(--muted)}
-.viz-steps div.on::before{background:var(--pine);border-color:var(--pine);color:var(--gold)}
-.viz-steps small{display:block;color:var(--faint);font-size:11px;margin-top:2px}
-.viz-note{margin-top:16px;padding:9px 12px;border-radius:8px;background:var(--clay-soft);color:#6d3a28;font-size:12px}
-
-/* ---------- Method (dark) ---------- */
-.method{background:var(--side);color:#ece5d4;position:relative;overflow:hidden}
-.method::before{content:"";position:absolute;inset:0;background:radial-gradient(60% 50% at 85% 0%,rgba(201,164,92,.12),transparent 70%);pointer-events:none}
-.method .kicker{color:var(--gold)}
-.method .sec-head h2{color:#f1ecdf}
-.method .sec-head p{color:rgba(236,229,212,.7)}
-.flow{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid rgba(236,229,212,.14);position:relative}
-.flow-step{padding:36px 28px 8px 0;position:relative}
-.flow-step + .flow-step{padding-left:28px;border-left:1px solid rgba(236,229,212,.1)}
-.flow-step::before{content:"";position:absolute;top:-4px;left:0;width:7px;height:7px;border-radius:50%;background:var(--gold)}
-.flow-step + .flow-step::before{left:-4px}
-.flow-step .num{font-size:56px;line-height:1;color:rgba(201,164,92,.85)}
-.flow-step h3{margin:18px 0 4px;font-family:var(--serif);font-size:21px;font-weight:600;color:#f1ecdf}
-.flow-step .who{font-family:var(--mono);font-size:11px;letter-spacing:.06em;color:#8fd3b6}
-.flow-step.human .who{color:var(--gold)}
-.flow-step p{margin:14px 0 0;font-size:14px;line-height:1.85;color:rgba(236,229,212,.66)}
-.method-quote{margin:80px 0 0;display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:start;padding-top:48px;border-top:1px solid rgba(236,229,212,.14)}
-.method-quote .q{font-family:var(--latin);font-size:96px;line-height:.7;color:var(--gold)}
-.method-quote blockquote{margin:0;font-family:var(--serif);font-size:clamp(22px,2.2vw,30px);line-height:1.6;font-weight:500;color:#f1ecdf;max-width:880px}
-.method-quote cite{display:block;margin-top:18px;font-style:normal;font-size:13px;letter-spacing:.14em;color:rgba(236,229,212,.55)}
-
-/* ---------- Principles ---------- */
-.principles{border-top:1px solid var(--line)}
-.pr{display:grid;grid-template-columns:120px 1fr 1.1fr;gap:40px;padding:40px 0;border-bottom:1px solid var(--line);align-items:baseline;transition:padding .3s}
-.pr .num{font-size:30px;color:var(--gold-2)}
-.pr h3{margin:0;font-family:var(--serif);font-size:26px;font-weight:600;color:var(--pine)}
-.pr p{margin:0;color:var(--ink-2);font-size:15px;line-height:1.9}
-.pr:hover{padding-left:12px}
-
-/* ---------- Try ---------- */
-.try{padding:0 0 130px}
-.try-card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:28px;padding:64px;display:grid;grid-template-columns:1fr 1.1fr;gap:56px;align-items:center;overflow:hidden}
-.try-card::after{content:"";position:absolute;right:-120px;bottom:-120px;width:360px;height:360px;border-radius:50%;border:1px solid var(--line);box-shadow:0 0 0 40px rgba(244,241,234,.6),0 0 0 41px var(--line)}
-.try-card h2{margin:18px 0 16px;font-family:var(--serif);font-size:clamp(28px,2.8vw,40px);font-weight:700;line-height:1.35;color:var(--pine)}
-.try-card > div > p{margin:0 0 32px;color:var(--ink-2);line-height:1.9}
-.qs{display:flex;flex-direction:column;gap:10px;position:relative;z-index:1}
-.q-item{display:flex;align-items:center;gap:16px;padding:16px 20px;border:1px solid var(--line);border-radius:14px;background:var(--paper-2);font-size:14.5px;color:var(--ink-2);transition:all .2s}
-.q-item .chip{flex:none}
-.q-item .go{margin-left:auto;color:var(--faint);transition:transform .2s,color .2s}
-.q-item:hover{border-color:var(--pine);background:var(--card);color:var(--ink)}
-.q-item:hover .go{color:var(--pine);transform:translateX(4px)}
-
-/* ---------- Contact ---------- */
-.contact{background:var(--paper-2);border-top:1px solid var(--line)}
-.contact .wrap{display:grid;grid-template-columns:.9fr 1.1fr;gap:80px;padding-top:120px;padding-bottom:120px}
-.contact h2{margin:18px 0 18px;font-family:var(--serif);font-size:clamp(32px,3.2vw,46px);font-weight:700;line-height:1.3;color:var(--pine)}
-.contact .intro{color:var(--ink-2);line-height:1.9;max-width:420px}
-.expect{margin:40px 0 0;padding:0;list-style:none;border-top:1px solid var(--line)}
-.expect li{display:grid;grid-template-columns:72px 1fr;gap:12px;padding:16px 0;border-bottom:1px solid var(--line);font-size:14px;color:var(--ink-2)}
-.expect li span{font-family:var(--mono);font-size:11.5px;color:var(--brass);padding-top:3px}
-form.book{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:40px;box-shadow:0 30px 60px -40px rgba(24,34,30,.3)}
-.field{margin-bottom:22px}
-.field label{display:block;font-size:12.5px;font-weight:600;letter-spacing:.08em;color:var(--ink-2);margin-bottom:10px}
-.field input,.field textarea{width:100%;border:0;border-bottom:1px solid var(--line-2);background:transparent;padding:10px 0;font-size:15px;outline:none;transition:border-color .2s}
-.field input:focus,.field textarea:focus{border-color:var(--pine)}
-.field textarea{resize:none;min-height:70px}
-.capline{display:flex;align-items:center;gap:10px;margin-bottom:8px}
-.capline img{height:52px;max-width:70%;border:1px solid var(--line-2);border-radius:8px;background:#fff}
-.capline button{height:36px;border:1px solid var(--line-2);background:#fff;border-radius:999px;padding:0 12px;white-space:nowrap;cursor:pointer}
-.cap-status{display:flex;align-items:center;min-height:52px;max-width:220px;padding:6px 8px;border:1px dashed var(--line);border-radius:8px;background:#fff;color:var(--muted);font-size:12.5px;line-height:1.45}
-.cap-status[hidden],.capline img[hidden]{display:none}
-.row2{display:grid;grid-template-columns:1fr 1fr;gap:24px}
-.pills{display:flex;flex-wrap:wrap;gap:8px;position:relative}
-.pills input{position:absolute;width:1px;height:1px;margin:0;opacity:0;pointer-events:none;overflow:hidden}
-.pills label{margin:0;padding:8px 16px;border:1px solid var(--line-2);border-radius:999px;font-size:13.5px;font-weight:400;letter-spacing:0;color:var(--ink-2);cursor:pointer;transition:all .15s}
-.pills input:checked + label{background:var(--pine);border-color:var(--pine);color:#f1ecdf}
-.form-foot{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-top:30px}
-.form-foot small{color:var(--faint);font-size:12px;line-height:1.6;max-width:280px}
-.done-msg{display:none;text-align:center;padding:60px 20px}
-.done-msg .seal{width:56px;height:56px;font-size:26px;margin:0 auto 22px}
-.done-msg h3{margin:0 0 10px;font-family:var(--serif);font-size:24px;color:var(--pine)}
-.done-msg p{margin:0;color:var(--muted)}
-form.book.sent .form-inner{display:none}
-form.book.sent .done-msg{display:block}
-
-/* ---------- Footer ---------- */
-footer{background:var(--side);color:rgba(236,229,212,.6);font-size:12.5px}
-footer .wrap{padding-top:56px;padding-bottom:40px}
-.foot-top{display:flex;justify-content:space-between;align-items:flex-end;gap:40px;padding-bottom:36px;border-bottom:1px solid rgba(236,229,212,.12)}
-.foot-top .logo{background:#f4f1ea;border-radius:10px;padding:4px 8px;display:inline-flex}
-.foot-top .logo b{color:#f1ecdf}
-.foot-top .logo small{color:rgba(236,229,212,.5)}
-.foot-top .big{font-family:var(--latin);font-style:italic;font-size:clamp(36px,4vw,56px);color:rgba(236,229,212,.9);line-height:1}
-.foot-bottom{display:grid;grid-template-columns:1.6fr 1fr;gap:40px;padding-top:28px;line-height:1.9}
-.foot-bottom p{margin:0}
-.foot-bottom .links{display:flex;gap:24px;justify-content:flex-end}
-.foot-bottom .links a:hover{color:var(--gold)}
-.todo{color:var(--gold);border-bottom:1px dashed rgba(201,164,92,.5)}
-
-/* ---------- Responsive ---------- */
-@media (max-width:1080px){
-  .hero .wrap,.sec-head,.try-card,.contact .wrap{grid-template-columns:1fr}
-  .sec-head p{justify-self:start}
-  .demo-float{left:auto;right:16px;bottom:-30px}
-  .flow{grid-template-columns:1fr 1fr}
-  .flow-step:nth-child(3){padding-left:0;border-left:0}
-  .flow-step:nth-child(3)::before{left:0}
-  .pr{grid-template-columns:80px 1fr}
-  .pr p{grid-column:2}
-}
-@media (max-width:760px){
-  .wrap{padding:0 22px}
-  .nav .wrap{height:auto;min-height:64px;gap:8px;flex-wrap:wrap;align-items:center;padding-top:10px;padding-bottom:10px}
-  .nav .logo small,.foot-top .logo small{display:block;letter-spacing:.04em;font-size:11px}
-  .nav-toggle{display:inline-flex;margin-left:auto}
-  .authbox{flex:0 0 auto;flex-wrap:nowrap}
-  .nav .authbox .btn{white-space:nowrap;flex:0 0 auto;height:36px;padding:0 12px;margin-left:0;letter-spacing:0;font-size:13px}
-  .nav nav{display:none;order:5;flex:1 0 100%;flex-direction:column;margin:6px 0 0;gap:0}
-  .nav.open nav{display:flex}
-  .nav nav a{padding:12px 0;border-top:1px solid var(--line)}
-  .hero{padding:48px 0 90px}
-  .hero-board .cols{grid-template-columns:1fr}
-  .services{grid-template-columns:1fr}
-  .svc{padding:30px 24px}
-  .strip .wrap{grid-template-columns:1fr}
-  .strip div{border-left:0;padding-left:0;overflow-wrap:anywhere}
-  .kicker{letter-spacing:.08em}
-  .viz-methods{grid-template-columns:1fr 1fr;height:auto}
-  .viz-methods small{white-space:normal}
-  .hero,.method,.try-card{overflow:hidden}
-  .flow{grid-template-columns:1fr}
-  .flow-step,.flow-step+.flow-step{padding-left:0;border-left:0}
-  .flow-step+.flow-step::before{left:0}
-  section.block{padding:90px 0}
-  .try-card,form.book{padding:30px 22px}
-  .row2{grid-template-columns:1fr}
-  .foot-top,.foot-bottom{display:block}
-  .foot-bottom .links{justify-content:flex-start;margin-top:16px;flex-wrap:wrap}
-  /* 大号底纹「衡」在窄屏上盖住标题和正文，手机上去掉。桌面仍保留。 */
-  .hero::before{display:none}
-  .signature{max-width:100%;min-width:0;flex-wrap:wrap}
-  .signature .name{display:inline-block;padding-right:.08em}
-  .foot-top .big{display:block;max-width:100%;overflow-wrap:anywhere}
-  .q-item{min-width:0;align-items:flex-start}
-  .form-foot{flex-wrap:wrap}
-}
-
-/* fix: 顾问复核卡不再遮挡缺口表 */
-.demo .demo-float{position:static;width:min(360px,100%);margin:16px 0 0 auto}
-.authbox{display:flex;gap:10px}
-.time-scroll{overflow-x:auto;max-width:100%;min-width:0;-webkit-overflow-scrolling:touch}
-.timeboard{width:max-content;min-width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:16px}
-.timeboard th,.timeboard td{padding:14px 16px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;white-space:nowrap}
-.timeboard tr:last-child td{white-space:normal}
-.timeboard th{font-size:13px;color:var(--muted);font-weight:600;background:var(--paper-2)}
-.timeboard td:first-child{font-weight:600;color:var(--pine)}
-.timeboard tr:last-child td{border-bottom:0;background:var(--brass-soft);font-weight:700}
-.time-note{margin:18px 0 0;color:var(--ink-2);font-size:14px;line-height:1.85}
-.time-note b{color:var(--ink)}
-.price-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:stretch}
-.price-card{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;position:relative}
-.price-card header{padding:16px 18px;color:#fff}
-.price-card header b{display:block;font-size:18px}
-.price-card .body{padding:18px;display:flex;flex-direction:column;gap:10px;flex:1}
-.price-card .amt{font-size:32px;font-weight:700;margin:0}
-.price-card .amt span{font-size:14px;font-weight:500}
-.price-card ul{list-style:none;padding:0;margin:0;display:grid;gap:12px}
-.price-card li{display:grid;grid-template-columns:18px 1fr;gap:8px;font-size:14px}
-.price-card li span{display:block;color:var(--muted);font-weight:400}
-.price-badge{position:absolute;top:12px;right:12px;background:#fff;color:#17352c;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700}
-.price-card a.cta{display:block;text-align:center;border-radius:10px;padding:12px 16px;font-weight:600;margin-top:auto}
-.hero-board{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 28px 60px rgba(23,53,44,.08)}
-.hero-board .members{margin:0 0 14px;color:var(--muted)}
-.hero-board .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.hero-board .cols div{background:var(--paper);border-radius:12px;padding:12px}
-.hero-board .cols b{display:block;color:var(--pine);margin-bottom:6px}
-.hero-board .cols span{display:block;font-size:14px}
-.hero-board .note{font-size:13px;color:var(--muted)}
-.hero-board .cta{margin-top:8px}
-.hero-photo{margin:0;max-width:880px}
-.hero-photo img{width:100%;height:auto;border-radius:18px;box-shadow:0 28px 60px rgba(23,53,44,.16);display:block}
-.hero-photo figcaption{margin-top:10px;color:var(--muted);font-size:13px}
-.marquee{overflow:hidden;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:#fffefb;padding:22px 0}
-.marquee p{margin:0 0 8px;text-align:center;color:var(--muted);font-size:13px}
-.marquee-window{overflow:hidden}
-.marquee-track{display:flex;gap:48px;width:max-content;animation:marquee 42s linear infinite}
-.marquee-track .insurer-name{display:inline-flex;align-items:center;gap:8px;font-size:16px;color:var(--pine);white-space:nowrap;font-weight:500}
-.marquee-track img{height:32px;width:auto;display:block;filter:grayscale(1);opacity:.92}
-.marquee-track .insurer-name:hover img{filter:none;opacity:1}
-.marquee-track img.plate{background:#17352c;border-radius:4px;padding:3px 6px;box-sizing:content-box;filter:none;opacity:1}
-.marquee-legal{margin:10px 0 0;text-align:center;color:var(--muted);font-size:12px;line-height:1.6;padding:0 22px}
-.marquee:hover .marquee-track{animation-play-state:paused}
-@keyframes marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
-.feature-row{display:grid;grid-template-columns:1fr 1.05fr;gap:56px;align-items:center;padding:28px 0}
-.feature-row.flip{grid-template-columns:1.05fr 1fr}
-.feature-row.flip .feature-copy{order:2}
-.feature-row img{width:100%;height:auto;max-height:460px;object-fit:cover;object-position:top;border-radius:16px;border:1px solid var(--line);background:#fff}
-.feature-row h3{font-family:var(--serif);font-size:clamp(28px,3vw,40px);line-height:1.25;color:var(--pine);margin:8px 0}
-.feature-row p{font-size:17px;line-height:1.75;color:var(--ink-2)}
-.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
-.steps article{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:28px 24px}
-.steps small{color:var(--brass);font-weight:700;letter-spacing:.08em}
-.steps h3{margin:10px 0 8px;font-family:var(--serif);font-size:26px;color:var(--pine)}
-.tease{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
-.tease a{display:block;background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px;min-height:140px}
-.tease a b{display:block;font-size:20px;color:var(--pine)}
-.tease a strong{display:block;margin:8px 0;font-size:28px}
-.cta-band{background:var(--pine);color:#f4f1ea;padding:72px 0}
-.cta-band h2{font-family:var(--serif);font-size:clamp(32px,4vw,48px);margin:0 0 12px}
-.cta-band p{max-width:640px;color:rgba(244,241,234,.82)}
-.cta-band .cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}
-.cta-band .btn-primary{background:#c9a45c;color:#17352c}
-.cta-band .btn-ghost{color:#f4f1ea;border-color:rgba(244,241,234,.55);background:transparent}
-@media (prefers-reduced-motion:reduce){.marquee-track{animation:none;flex-wrap:wrap;width:auto;justify-content:center}}
-.lang-switch{display:flex;gap:6px;justify-content:flex-end;margin-bottom:12px}
-.lang-switch button{min-height:44px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:0 14px}
-.lang-switch button.on{background:#17352c;color:#fff;border-color:#17352c}
-#services,#method,#principles,#market-kb,#contact{scroll-margin-top:96px}
-#market-kb .reveal{min-width:0}
-#market-kb .reveal > div{min-width:0;max-width:100%}
-@media (max-width:760px){
-  .price-cards{grid-template-columns:1fr}
-  /* 手机端：顶栏按钮加大到 44px 触控热区，避免误触 */
-  .nav-toggle{height:44px;padding:0 16px}
-  .nav .authbox .btn{height:44px;padding:0 16px;font-size:14px}
-  .authbox{gap:12px}
-  .hero h1 em{white-space:normal}
-  /* Hero 三个按钮改为上下堆叠，等宽居中，避免长文字折行错位 */
-  .hero .cta{flex-direction:column;align-items:stretch;gap:12px}
-  .hero .cta .btn{justify-content:center}
-  .marquee-track img{height:24px}
-  .marquee-track .insurer-name{font-size:14px;gap:6px}
-  .feature-row,.feature-row.flip{grid-template-columns:1fr}
-  .feature-row.flip .feature-copy{order:0}
-  .steps,.tease{grid-template-columns:1fr}
-}
-</style>
+<link rel="stylesheet" href="/zhiquan.css"/>
 </head>
 <body>
-
 <header class="nav" id="nav">
   <div class="wrap">
-    <a class="logo" href="#top">
-      <img class="logo-lockup" style="height:40px;width:auto" src="__BRAND_LOGO__" width="166" height="102" alt="__BRAND_NAME__">
-    </a>
-    <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="site-nav"><i aria-hidden="true"></i>菜单</button>
+    <a class="logo" href="/"><img src="__BRAND_LOGO__" width="166" height="102" alt="__BRAND_NAME__"></a>
+    <button type="button" class="btn btn-ghost nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="site-nav">菜单</button>
     <nav id="site-nav">
-      <a href="#services">服务</a>
-      <a href="#method">工作方式</a>
-      <a href="#services">能查什么</a>
-      <a href="#principles">执业原则</a>
-      <a href="/institutions">机构试点</a>
-      <a href="#market-kb">定价</a>
-      <a href="#contact">预约咨询</a>
+      <a href="/">家庭分析</a>
+      <a href="/library">条款资料库</a>
+      <a href="/gap#report">样例报告</a>
+      <a href="/gap/guide">方法与数据</a>
+      <a href="/institutions">机构</a>
     </nav>
-    <span class="authbox" id="authbox"><a class="btn btn-ghost" href="/login">登录</a><a class="btn btn-primary" href="/register">免费注册 <span class="arr">→</span></a></span>
+    <a class="btn btn-primary" href="/gap/workbench?demo=dual-income">体验示例</a>
   </div>
 </header>
 
 <main id="top">
-  <section class="hero" id="hero" data-screen-label="01 Hero">
-    <div class="wrap">
-      <div class="reveal">
-        <div class="lang-switch" role="group" aria-label="language">
-          <button type="button" data-set-lang="zh">中文</button>
-          <button type="button" data-set-lang="en">EN</button>
-        </div>
-        <span class="kicker" data-i18n="home.kicker">保险经纪人助理</span>
-        <h1 data-i18n="home.title">面向保险经纪人的家庭保障分析与报告工作台</h1>
-        <p class="lede" data-i18n="home.sub">家庭缺口工作台是虚构案例公开体验，暂未开放正式付费使用。条款查询是另外一项功能。</p>
+  <section class="screen" id="story">
+    <div class="wrap hero-grid">
+      <div>
+        <p class="kicker">家庭分析</p>
+        <h1>把家庭责任、已有保障和情景缺口，放进一张看得懂的分析。</h1>
+        <p>面向保险经纪人的需求分析辅助工具。调整假设、核对依据，再形成报告。</p>
+        <p class="note-pill">目前仅开放虚构案例</p>
         <div class="cta">
-          <a class="btn btn-primary" href="/gap" data-i18n="home.ctaDemo">打开家庭缺口演示</a>
-          <a class="btn btn-ghost" href="#market-kb" data-i18n="home.ctaPrice">查看定价</a>
+          <a class="btn btn-primary" href="/gap/workbench?demo=dual-income">体验虚构家庭</a>
+          <a class="btn btn-ghost" href="/gap#report">查看报告样例</a>
+          <a class="btn btn-ghost" href="/gap/workbench?demo=single-income">体验虚构案例乙</a>
         </div>
       </div>
-      <figure class="hero-board reveal">
-        <p class="kicker">虚构案例甲</p>
-        <p class="members">成员甲 · 成员乙 · 成员丙</p>
+      <figure class="board" id="hero-board">
+        <p class="kicker">虚构案例甲 · 正在按规则计算</p>
+        <p>成员甲 · 成员乙 · 成员丙</p>
         <div class="cols">
-          <div><b>家庭责任</b><span>成员甲 122万元</span><span>成员乙 122万元</span></div>
-          <div><b>已有支持</b><span>成员甲 45万元</span><span>成员乙 15万元</span></div>
-          <div><b>情景缺口</b><span>成员甲 77万元</span><span>成员乙 107万元</span></div>
+          <div><b>家庭责任</b><span class="amt" data-slot="need">—</span></div>
+          <div><b>已有支持</b><span class="amt" data-slot="support">—</span></div>
+          <div><b>情景缺口</b><span class="amt" data-slot="gap">—</span></div>
         </div>
-        <p class="note">身故情景，按当前假设计算。重疾缺口：成员甲 74万元，成员乙 61万元，成员丙 30万元。</p>
+        <div class="bars" id="hero-bars"></div>
+        <p class="kicker" id="hero-note"></p>
         <div class="cta">
-          <a class="btn btn-primary" href="/gap/workbench?demo=dual-income">查看计算依据</a>
-          <a class="btn btn-ghost" href="/gap/workbench?demo=dual-income#scene-compare">比较情景</a>
+          <a class="btn btn-primary" href="/gap/workbench?demo=dual-income#calc-detail">查看计算依据</a>
+          <a class="btn btn-ghost" href="#change">比较情景</a>
         </div>
       </figure>
     </div>
   </section>
 
   <section class="marquee" id="insurers" aria-label="insurers">
-    <p><span data-i18n="home.strip.label">已收录保险公司产品</span> · <span data-i18n="home.strip.note">收录其公开条款，不代表合作或背书</span></p>
+    <p><span>已收录保险公司产品</span> · <span>收录其公开条款，不代表合作或背书</span></p>
     <div class="marquee-window"><div class="marquee-track" id="insurer-track"></div></div>
-    <p class="marquee-legal" data-i18n="home.strip.trademark">商标归各公司所有，仅用于标示所覆盖的公司，不代表合作或背书。</p>
+    <p class="marquee-legal">商标归各公司所有，仅用于标示所覆盖的公司，不代表合作或背书。</p>
   </section>
 
-  <section class="block" id="features">
+  <section class="screen" id="questions">
     <div class="wrap">
-      <article class="feature-row reveal">
-        <div class="feature-copy">
-          <span class="kicker" data-i18n="home.f1.kicker">工作台</span>
-          <h3 data-i18n="home.f1.title">家庭资料放在一页里</h3>
-          <p data-i18n="home.f1.body">虚构案例甲可以载入工作台。成员、收入、负债和已有保障分开记。未知不会被当成 0。</p>
-          <p><a href="/gap/workbench?demo=dual-income" data-i18n="home.f1.link">打开虚构案例甲</a></p>
+      <h2>从客户问题开始</h2>
+      <div class="questions">
+        <a class="q-card" href="/gap/workbench?demo=dual-income#scene-death"><span>问题 01</span><h3>主要收入来源中断，家庭生活怎么继续？</h3><p>打开虚构案例甲的身故情景。</p></a>
+        <a class="q-card" href="/gap/workbench?demo=dual-income#calc-detail"><span>问题 02</span><h3>房贷与教育责任如何分别计入？</h3><p>打开同一案例的计算明细，看房贷本金和教育支出各算一次。</p></a>
+        <a class="q-card" href="/gap/workbench?demo=unknown-fields#scene-pending"><span>问题 03</span><h3>哪些已有保障还没有核实？</h3><p>打开虚构案例丙，未知项留在待核实里，不会被当成 0。</p></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen" id="read">
+    <div class="wrap two">
+      <div>
+        <h2>看懂一张分析</h2>
+        <p>下面是虚构案例甲、成员甲身故这一个情景。需求、已有支持和缺口来自同一次计算，不把成员乙的身故缺口加进来。</p>
+        <div class="steps" id="read-steps"></div>
+      </div>
+      <div class="board">
+        <h3>成员甲 · 身故情景</h3>
+        <div class="bars" id="read-bars"><p>正在计算…</p></div>
+        <p><a href="/gap/workbench?demo=dual-income#calc-detail">打开这一份的计算依据</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen" id="change">
+    <div class="wrap two">
+      <div>
+        <h2>修改一个假设，看见变化</h2>
+        <p>虚构案例甲里，两位有收入的成员已经覆盖扣除本人消费后的日常支出，所以把保障年数从 5 年改成 3 年，日常支出准备仍是 0，缺口不变。这里改的是虚构案例乙：只有一份收入，年数会改变缺口。</p>
+        <div class="switch" role="group" aria-label="保障年数">
+          <button type="button" class="btn on" data-years="5">5 年</button>
+          <button type="button" class="btn" data-years="3">3 年</button>
         </div>
-        <img src="/gap-media/overview.png" width="1280" height="2377" alt="虚构案例甲的家庭资料页" data-i18n-alt="home.f1.alt" loading="lazy" decoding="async">
+        <p class="amt" id="change-out">正在计算…</p>
+        <p id="change-why"></p>
+        <p><a href="/gap/workbench?demo=single-income">在工作台里继续调整案例乙</a></p>
+      </div>
+      <div class="board">
+        <h3>为什么不用案例甲演示变化</h3>
+        <p id="case-a-flat">正在核对案例甲的 3 年与 5 年…</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen" id="report-preview">
+    <div class="wrap">
+      <h2>报告是工作台的延续</h2>
+      <article class="report-card" id="home-report">
+        <p>正在整理同一次计算的摘要…</p>
       </article>
-      <article class="feature-row flip reveal">
-        <img src="/gap-media/compare.png" width="1066" height="161" alt="虚构案例甲的 3 年与 5 年身故对照" data-i18n-alt="home.f2.alt" loading="lazy" decoding="async">
-        <div class="feature-copy">
-          <span class="kicker" data-i18n="home.f2.kicker">对照</span>
-          <h3 data-i18n="home.f2.title">3 年与 5 年并排</h3>
-          <p data-i18n="home.f2.body">同一份虚构案例里，身故缺口按 3 年和 5 年并排。这是算式对照，不是产品推荐，也不出现购买指令。</p>
-        </div>
-      </article>
-      <article class="feature-row reveal">
-        <div class="feature-copy">
-          <span class="kicker" data-i18n="home.f3.kicker">报告</span>
-          <h3 data-i18n="home.f3.title">报告样例用同一套数字</h3>
-          <p data-i18n="home.f3.body">介绍页的报告样例摘自虚构案例甲。摘要写出身故和重疾缺口，并注明可变现资产如何抵扣。</p>
-          <p><a href="/gap#report" data-i18n="home.f3.link">查看报告样例</a></p>
-        </div>
-        <img src="/media/report-demo.png" width="1600" height="900" alt="虚构案例甲报告样例的摘要" data-i18n-alt="home.f3.alt" loading="lazy" decoding="async">
-      </article>
-    </div>
-  </section>
-
-  <section class="block" id="how">
-    <div class="wrap">
-      <div class="sec-head reveal">
-        <div>
-          <span class="kicker" data-i18n="home.how.kicker">怎么用</span>
-          <h2 data-i18n="home.how.title">三步看完一份虚构案例</h2>
-        </div>
-      </div>
-      <div class="steps reveal">
-        <article><small>01</small><h3 data-i18n="home.how.1t">载入案例</h3><p data-i18n="home.how.1d">打开虚构案例，或从空白案例自己填。案例留在这台浏览器里。</p></article>
-        <article><small>02</small><h3 data-i18n="home.how.2t">按算式计算</h3><p data-i18n="home.how.2d">身故和重疾给出缺口。医疗和意外只做责任核对，不算保额。</p></article>
-        <article><small>03</small><h3 data-i18n="home.how.3t">核对后导出</h3><p data-i18n="home.how.3d">经办人确认后才能下载确认版。确认不是防篡改审计，也不能代替经纪人审核。</p></article>
+      <div class="cta">
+        <a class="btn btn-primary" href="/gap#report">查看报告样例</a>
+        <a class="btn btn-ghost" href="/gap/workbench?demo=dual-income">回到这份案例</a>
       </div>
     </div>
   </section>
 
-  <section class="block" id="boardroom">
+  <section class="screen" id="limits">
     <div class="wrap">
-      <figure class="hero-photo reveal">
-        <picture>
-          <source srcset="/media/hero-boardroom.webp" type="image/webp">
-          <img src="/media/hero-boardroom.jpg" width="1600" height="900" alt="会议室里，墙上屏幕显示虚构案例甲的报告样例" data-i18n-alt="home.hero.alt" loading="lazy" decoding="async">
-        </picture>
-        <figcaption data-i18n="home.hero.caption">示意图</figcaption>
-      </figure>
-    </div>
-  </section>
-
-  <section class="block" id="price-tease">
-    <div class="wrap">
-      <div class="sec-head reveal">
-        <div>
-          <span class="kicker" data-i18n="home.tease.kicker">订阅</span>
-          <h2 data-i18n="home.tease.title">条款资料库内测，两档标价</h2>
-        </div>
-        <p data-i18n="home.tease.lead">没有自动扣费。完整说明在定价一节。</p>
+      <h2>透明边界</h2>
+      <div class="limits">
+        <article class="limit"><h3>只用虚构案例</h3><p>目前仅开放虚构案例。页面不提供产品名单，也不给出购买指令。不承诺收益。</p></article>
+        <article class="limit"><h3>数据放在哪里</h3><p>案例保存在本机；计算时会发送至服务器处理。日志、网址和统计不记录案例正文。</p></article>
+        <article class="limit"><h3>规则</h3><p>规则版本 gap-wb-1，假设版本 demo-2026.12-a。身故与重疾计算缺口。医疗和意外只做清单。未知不当成 0。</p></article>
+        <article class="limit"><h3>还没开放的</h3><p>在线支付、会前问题清单的单独页面，标为计划中。条款资料库内测在<a href="/library">单独一页</a>。机构试点见<a href="/institutions">查看机构试点</a>。</p></article>
       </div>
-      <div class="tease reveal">
-        <a href="#market-kb"><b data-i18n="price.basic.name">基础版</b><strong>¥99</strong><span data-i18n="home.tease.basic">30 款产品，每天 100 次问答</span></a>
-        <a href="#market-kb"><b data-i18n="price.std.name">中级版</b><strong>¥199</strong><span data-i18n="home.tease.std">全市场产品目录，每天 500 次问答</span></a>
-        <a href="/institutions"><b>机构试点</b><strong>另页</strong><span>团队试点不在个人内测档位里</span></a>
+      <div class="cta">
+        <a class="btn btn-primary" href="/gap/workbench?demo=dual-income">再体验一次虚构家庭</a>
+        <a class="btn btn-ghost" href="/library">条款资料库</a>
       </div>
-    </div>
-  </section>
-
-  <div class="strip">
-    <div class="wrap">
-      <div><b>先列还缺的数字</b>信息不全时先说明要补哪些输入</div>
-      <div><b>数字有出处</b>条款与费率可追溯到原文</div>
-      <div><b>只展示算式</b>页面不替你决定买或不买</div>
-      <div><b>不讨论退保</b>页面不比较退旧保单、换新保单</div>
-    </div>
-  </div>
-
-  <!-- SERVICES -->
-  <section class="block" id="services" data-screen-label="02 Services">
-    <div class="wrap">
-      <div class="sec-head reveal">
-        <div>
-          <span class="kicker">条款查询</span>
-          <h2>公开条款，<br/>附上出处</h2>
-        </div>
-        <p>这些是查询和测算：把公开材料和填入的数字摊开。工具负责检索和计算，页面不给出买或不买的结论。</p>
-      </div>
-
-      <div class="services reveal">
-        <article class="svc">
-          <div class="svc-top"><span class="num">01</span><span class="tag">FAMILY GAP</span></div>
-          <h3>家庭缺口演示</h3>
-          <p>虚构案例公开体验，暂未开放正式付费使用。医疗和意外只做责任核对。不在条款资料库的内测档位里。</p>
-          <p><a href="/gap">打开家庭缺口演示</a></p>
-        </article>
-
-        <article class="svc">
-          <div class="svc-top"><span class="num">02</span><span class="tag">CLAUSE COMPARE</span></div>
-          <h3>条款横向对比</h3>
-          <p>把几款候选产品的等待期、赔付次数、豁免和免责逐条并排，只把真正不同的地方标出来，不用自己翻几十页条款。</p>
-          <div class="viz">
-            <table class="viz-compare">
-              <thead><tr><th></th><th>产品 A</th><th>产品 B</th><th>产品 C</th></tr></thead>
-              <tbody>
-                <tr><th>等待期</th><td>90 天</td><td class="d">180 天</td><td>90 天</td></tr>
-                <tr><th>重疾赔付</th><td>1 次</td><td class="d">多次</td><td>1 次</td></tr>
-                <tr><th>投保人豁免</th><td>含</td><td>含</td><td class="d">可选</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </article>
-
-        <article class="svc">
-          <div class="svc-top"><span class="num">03</span><span class="tag">UNDERWRITING</span></div>
-          <h3>健康告知常见问题</h3>
-          <p>把健康告知里常见的体检描述列出来，方便对照条款怎么问。页面不判断能不能承保，也不比较新旧保单该不该换。</p>
-          <div class="viz viz-uw">
-            <div class="uw-line"><span>甲状腺检查</span><span class="uw-badges"><i>告知问法示例</i></span></div>
-            <div class="uw-line"><span>乳腺结节记录</span><span class="uw-badges"><i>告知问法示例</i></span></div>
-            <div class="uw-line"><span>脂肪肝描述</span><span class="uw-badges"><i>告知问法示例</i></span></div>
-          </div>
-        </article>
-
-        <article class="svc">
-          <div class="svc-top"><span class="num">04</span><span class="tag">CLAIMS</span></div>
-          <h3>理赔材料清单</h3>
-          <p>按住院、重疾确诊、意外、身故整理公开材料里常见的材料名称和时限。等待期、既往症和免赔额这些条款用语会一并标出。页面不判断能否获赔。</p>
-          <div class="viz">
-            <div class="viz-steps">
-              <div class="on">报案<small>及时</small></div>
-              <div class="on">备齐材料<small>按清单</small></div>
-              <div>提交审核<small>保司处理</small></div>
-              <div>结案赔付<small>到账</small></div>
-            </div>
-            <div class="viz-note">需重点核对等待期、告知义务与责任免除。</div>
-          </div>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <!-- METHOD -->
-  <section class="block method" id="method" data-screen-label="03 Method">
-    <div class="wrap">
-      <div class="sec-head reveal">
-        <div>
-          <span class="kicker">工作方式</span>
-          <h2>助理负责查，<br/>也负责算。</h2>
-        </div>
-        <p>__BRAND_NAME__是个人演示。它把问题拆开、把公开材料找齐、把数字按规则算出来。页面不给投保建议。</p>
-      </div>
-      <div class="flow reveal">
-        <div class="flow-step">
-          <span class="num">01</span>
-          <h3>听懂问题</h3>
-          <span class="who">智能助理 · 意图识别</span>
-          <p>一句话里可能同时问了保障范围和投保流程说明。助理会拆开处理；说不清的，先列出还缺的条件。</p>
-        </div>
-        <div class="flow-step">
-          <span class="num">02</span>
-          <h3>查证资料</h3>
-          <span class="who">智能助理 · 产品库与条款检索</span>
-          <p>按条款里写明的年龄、等待期、豁免条件检索原文，不凭空列举产品。</p>
-        </div>
-        <div class="flow-step">
-          <span class="num">03</span>
-          <h3>规则计算</h3>
-          <span class="who">规则引擎 · 不经模型估算</span>
-          <p>缺口由固定算式计算，同样的输入永远得到同样的结果。</p>
-        </div>
-        <div class="flow-step human">
-          <span class="num">04</span>
-          <h3>自己核对</h3>
-          <span class="who">对照原文</span>
-          <p>算式和出处留在页面上，由你自己对照保险合同。</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- PRINCIPLES -->
-  <section class="block" id="principles" data-screen-label="04 Principles">
-    <div class="wrap">
-      <div class="sec-head reveal">
-        <div>
-          <span class="kicker">使用边界</span>
-          <h2>有些话，<br/>不会说。</h2>
-        </div>
-        <p>这些边界写在查询规则里，回答也不会越过。</p>
-      </div>
-      <div class="principles reveal">
-        <div class="pr"><span class="num">i.</span><h3>不承诺收益</h3><p>年金和储蓄类产品只讲保证部分；演示利益不是承诺，每次都会说明。</p></div>
-        <div class="pr"><span class="num">ii.</span><h3>不讨论退保</h3><p>页面不比较退保或替换保单。退保与否以保险合同和你自己的决定为准。</p></div>
-        <div class="pr"><span class="num">iii.</span><h3>不替你隐瞒</h3><p>健康告知必须如实填写。可以帮你理解每一问，但不会教你怎么「绕过去」。</p></div>
-        <div class="pr"><span class="num">iv.</span><h3>不代为挑选</h3><p>信息不够时先列出还缺的条件，不点名某一款产品。</p></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- TRY -->
-  <section class="try" data-screen-label="05 Try">
-    <div class="wrap">
-      <div class="try-card reveal">
-        <div>
-          <span class="kicker">体验智能助理</span>
-          <h2>不确定从哪里问起？<br/>从这几句开始。</h2>
-          <p>免费注册登录后即可使用：资料来自 30 款产品的保险公司公开条款与产品说明书，每条回答附原文出处段落。</p>
-          <a class="btn btn-primary js-workbench" href="/app">打开智能助理 <span class="arr">→</span></a>
-        </div>
-        <div class="qs">
-          <a class="q-item js-workbench" data-q="中英人寿爱守护C款重大疾病保险的保障计划是什么？" href="/app?q=%E4%B8%AD%E8%8B%B1%E4%BA%BA%E5%AF%BF%E7%88%B1%E5%AE%88%E6%8A%A4C%E6%AC%BE%E9%87%8D%E5%A4%A7%E7%96%BE%E7%97%85%E4%BF%9D%E9%99%A9%E7%9A%84%E4%BF%9D%E9%9A%9C%E8%AE%A1%E5%88%92%E6%98%AF%E4%BB%80%E4%B9%88%EF%BC%9F"><span class="chip">保障计划</span>中英人寿爱守护C款重大疾病保险的保障计划是什么？<span class="go">→</span></a>
-          <a class="q-item js-workbench" data-q="中意一生容安重大疾病保险的等待期是多久？" href="/app?q=%E4%B8%AD%E6%84%8F%E4%B8%80%E7%94%9F%E5%AE%B9%E5%AE%89%E9%87%8D%E5%A4%A7%E7%96%BE%E7%97%85%E4%BF%9D%E9%99%A9%E7%9A%84%E7%AD%89%E5%BE%85%E6%9C%9F%E6%98%AF%E5%A4%9A%E4%B9%85%EF%BC%9F"><span class="chip b">等待期</span>中意一生容安重大疾病保险的等待期是多久？<span class="go">→</span></a>
-          <a class="q-item js-workbench" data-q="中信保诚「爱满分」两全保险哪些情况不赔？" href="/app?q=%E4%B8%AD%E4%BF%A1%E4%BF%9D%E8%AF%9A%E3%80%8C%E7%88%B1%E6%BB%A1%E5%88%86%E3%80%8D%E4%B8%A4%E5%85%A8%E4%BF%9D%E9%99%A9%E5%93%AA%E4%BA%9B%E6%83%85%E5%86%B5%E4%B8%8D%E8%B5%94%EF%BC%9F"><span class="chip c">责任免除</span>中信保诚「爱满分」两全保险哪些情况不赔？<span class="go">→</span></a>
-          <a class="q-item" href="/gap"><span class="chip b">家庭缺口</span>虚构案例公开体验，暂未开放正式付费使用<span class="go">→</span></a>
-          <a class="q-item js-workbench" data-q="同方全球「臻满e」2026互联网年金保险退保能拿回多少？" href="/app?q=%E5%90%8C%E6%96%B9%E5%85%A8%E7%90%83%E3%80%8C%E8%87%BB%E6%BB%A1e%E3%80%8D2026%E4%BA%92%E8%81%94%E7%BD%91%E5%B9%B4%E9%87%91%E4%BF%9D%E9%99%A9%E9%80%80%E4%BF%9D%E8%83%BD%E6%8B%BF%E5%9B%9E%E5%A4%9A%E5%B0%91%EF%BC%9F"><span class="chip c">退保</span>同方全球「臻满e」2026互联网年金保险退保能拿回多少？<span class="go">→</span></a>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- CONTACT -->
-
-  <section class="block" id="market-kb" data-screen-label="05C Market Library">
-    <div class="wrap">
-      <div class="lang-switch" role="group" aria-label="language">
-        <button type="button" data-set-lang="zh">中文</button>
-        <button type="button" data-set-lang="en">EN</button>
-      </div>
-      <div class="sec-head reveal">
-        <div>
-          <span class="kicker" data-i18n="price.kicker">订阅</span>
-          <h2 data-i18n="price.title">先试用 7 天，再选择档位</h2>
-        </div>
-        <p data-i18n="price.lead">按月标价。没有年付，也没有折扣。在线支付尚未开通，提交申请后由管理员确认，不会自动扣款。</p>
-      </div>
-      <div class="price-cards reveal">
-        <article class="price-card">
-          <header style="background:#17352c"><b data-i18n="price.basic.name">基础版</b></header>
-          <div class="body">
-            <p class="amt">¥99<span data-i18n="price.per">/月</span></p>
-            <p data-i18n="price.trial">7 天免费试用，到期不自动扣费，无需绑定支付方式</p>
-            <ul>
-              <li><span>✓</span><div><b data-i18n="price.basic.f1t">30 款真实在售产品</b><span data-i18n="price.basic.f1d">条款与说明书问答，每天 100 次，附官方原文链接</span></div></li>
-              <li><span>✓</span><div><b data-i18n="price.basic.f2t">问答附官方原文</b><span data-i18n="price.basic.f2d">按已入库条款和说明书回答，并给出处</span></div></li>
-            </ul>
-            <p class="fine">提交申请需要先登录。登录或注册后会回到这个档位。</p>
-            <a class="cta" href="/apply?plan=basic" style="border:1px solid #17352c;color:#17352c" data-i18n="price.basic.cta">申请内测</a>
-          </div>
-        </article>
-        <article class="price-card" style="border-color:#c9a45c">
-          <header style="background:#c9a45c;color:#17352c"><b data-i18n="price.std.name">中级版</b></header>
-          <div class="body">
-            <p class="amt">¥199<span data-i18n="price.per">/月</span></p>
-            <p data-i18n="price.trial">7 天免费试用，到期不自动扣费，无需绑定支付方式</p>
-            <ul>
-              <li><span>✓</span><div><b data-i18n="price.std.f1t">在基础版之上</b><span data-i18n="price.std.f1d">同样是条款与说明书问答，范围更宽</span></div></li>
-              <li><span>✓</span><div><b data-i18n="price.std.f2t">全市场产品目录</b><span data-i18n="price.std.f2d">分批收录，持续扩充。每天 500 次查询与问答</span></div></li>
-            </ul>
-            <p class="fine">提交申请需要先登录。登录或注册后会回到这个档位。</p>
-            <a class="cta" id="pro-btn" href="/apply?plan=pro" style="background:#17352c;color:#fff" data-i18n="price.std.cta">申请内测</a>
-          </div>
-        </article>
-        <article class="price-card">
-          <header style="background:#8d6a32"><b>机构试点</b></header>
-          <div class="body">
-            <p class="amt">另页说明</p>
-            <p>团队试点不在个人内测档位里。费用和范围写在机构页，不是保费。</p>
-            <a class="cta" href="/institutions" style="border:1px solid #8d6a32;color:#8d6a32">查看机构试点</a>
-          </div>
-        </article>
-      </div>
-      <p class="reveal" style="margin-top:14px;font-size:13px;color:var(--muted)" data-i18n="price.note">在线支付尚未开通，不会自动扣款。基础版和中级版提交申请后，由管理员确认并手动开通。问答不构成投保建议。</p>
-    </div>
-  </section>
-
-  <section class="contact" id="contact" data-screen-label="06 Contact">
-    <div class="wrap">
-      <div class="reveal">
-        <span class="kicker">预约 · 演示环境</span>
-        <h2>留下想核对的<br/>条款或数字。</h2>
-        <p class="intro">这是个人演示，不提供投保咨询，也不代为联系保险公司。预约只用于说明你想核对的公开材料或测算输入。</p>
-        <ol class="expect">
-          <li><span>STEP 1</span>写下想核对的条款问题或测算输入</li>
-          <li><span>STEP 2</span>用页面上的算式看缺口参考，自己对照出处</li>
-          <li><span>STEP 3</span>是否投保、是否退保，以保险合同和你自己的决定为准</li>
-        </ol>
-      </div>
-
-      <form class="book reveal" id="book">
-        <div class="form-inner">
-          <p class="demo-note">这是演示环境。账号、预约和开通申请保存在运行服务的机器上；免费托管没有持久硬盘，重启后这些记录可能会被清空。请不要填写证件号、银行卡或详细财务信息。</p>
-          <div class="row2">
-            <div class="field"><label for="f-name">怎么称呼你</label><input id="f-name" required placeholder="例如：王女士" /></div>
-            <div class="field"><label for="f-contact">手机或微信</label><input id="f-contact" required placeholder="方便联系的方式" /></div>
-          </div>
-          <div class="field">
-            <label>最想先解决的问题</label>
-            <div class="pills">
-              <input type="checkbox" id="p1" checked><label for="p1">条款出处核对</label>
-              <input type="checkbox" id="p2"><label for="p2">已有保单条款对照</label>
-              <input type="checkbox" id="p3"><label for="p3">重疾 / 医疗条款对照</label>
-              <input type="checkbox" id="p4"><label for="p4">健康告知常见问题</label>
-              <input type="checkbox" id="p5"><label for="p5">理赔材料清单</label>
-            </div>
-          </div>
-          <div class="field"><label for="f-note">简单说说家里的情况（选填）</label><textarea id="f-note" placeholder="例如：夫妻二人 + 一个孩子，有房贷，已有单位医保和一份百万医疗"></textarea></div>
-          <div class="field">
-            <label for="book-cap-answer">人机校验</label>
-            <div class="capline">
-              <span class="cap-status" id="book-cap-status">验证码加载中…服务可能正在唤醒，约30秒</span>
-              <img id="book-cap" alt="" hidden width="148" height="52"/>
-              <button type="button" id="book-cap-new">换一张</button>
-            </div>
-            <input id="book-cap-answer" autocomplete="off" inputmode="latin" autocapitalize="characters" placeholder="输入图中字符" required/>
-          </div>
-          <div class="form-foot">
-            <small>提交即表示同意就本次咨询联系你。信息仅用于本次沟通，不会转交第三方。</small>
-            <button class="btn btn-primary" type="submit">提交预约 <span class="arr">→</span></button>
-          </div>
-        </div>
-        <div class="done-msg">
-          <span class="seal">__BRAND_SEAL__</span>
-          <h3>预约已收到</h3>
-          <p id="book-done-text">我们会尽快联系你。这次没有通过邮件发送。</p>
-        </div>
-      </form>
     </div>
   </section>
 </main>
 
-<section class="cta-band" id="cta">
+<footer class="site">
   <div class="wrap">
-    <h2 data-i18n="home.cta.title">先看一份虚构案例</h2>
-    <p data-i18n="home.cta.body">__BRAND_NAME__是个人演示。示例数字是虚构的。查询仅供参考，不构成投保建议，不销售保险。</p>
-    <div class="cta">
-      <a class="btn btn-primary" href="/gap" data-i18n="home.ctaDemo">打开家庭缺口演示</a>
-      <a class="btn btn-ghost" href="#contact" data-i18n="home.cta.book">留下想核对的条款或数字</a>
-    </div>
-  </div>
-</section>
-
-<footer>
-  <div class="wrap">
-    <div class="foot-top">
-      <a class="logo" href="#top"><img class="logo-lockup" style="height:40px;width:auto" src="__BRAND_LOGO__" width="166" height="102" alt="__BRAND_NAME__"></a>
-      <span class="big">Clarity, before coverage.</span>
-    </div>
-    <div class="foot-bottom">
-      <p>__BRAND_NAME__是个人演示项目。页面上的示例对话和测算数字是虚构的；条款正文来自保险公司公开披露，回答附原文出处。内容仅供查询参考，不构成投保建议、收益承诺或法律意见，具体以保险合同和保险公司核保结果为准，不提供保险销售服务。<br/>注册邮箱仅用于登录与试用计数；网站会记录页面浏览与功能使用次数用于改进服务，不保存测算时填写的收入、负债等原文。</p>
-      <div class="links"><a href="#services">条款查询</a><a href="#method">工作方式</a><a class="js-workbench" href="/app">智能助理</a><a href="/gap">家庭缺口演示</a><a href="/institutions">机构试点</a><a href="#contact">预约</a><a href="/privacy">隐私政策</a><a href="/terms">服务与免责说明</a></div>
+    <p>__BRAND_NAME__是个人演示。示例数字是虚构的。查询仅供参考，不构成投保建议，不销售保险，不承诺收益。</p>
+    <div class="links">
+      <a href="/">家庭分析</a>
+      <a href="/library">条款资料库</a>
+      <a href="/gap#report">样例报告</a>
+      <a href="/gap/guide">方法与数据</a>
+      <a href="/institutions">机构</a>
+      <a href="/gap">家庭缺口演示</a>
+      <a href="/privacy">隐私政策</a>
+      <a href="/terms">服务与免责说明</a>
     </div>
   </div>
 </footer>
-
 <script>
-  // 工作台在本站 /app。示例问题放在 ?q= 里，未登录时由服务端带到登录页的 next。
-  document.querySelectorAll('.js-workbench').forEach(a => {
-    const q = a.dataset.q || '';
-    a.setAttribute('href', q ? ('/app?q=' + encodeURIComponent(q)) : '/app');
-  });
-
-  const nav = document.getElementById('nav');
-  const navToggle = document.getElementById('nav-toggle');
-  if (navToggle && nav) navToggle.addEventListener('click', () => {
-    const open = nav.classList.toggle('open');
-    navToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-  });
-  if (nav) addEventListener('scroll', () => nav.classList.toggle('scrolled', scrollY > 8), { passive: true });
-
-  function revealAll() {
-    document.querySelectorAll('.reveal').forEach(el => {
-      if (el.classList.contains('in')) return;
-      el.classList.add('in');
-      if (el.querySelector('#gap')) animateGap();
+document.getElementById("nav-toggle").addEventListener("click", function () {
+  var open = document.getElementById("nav").classList.toggle("open");
+  this.setAttribute("aria-expanded", open ? "true" : "false");
+});
+function yuanTalk(exact) {
+  var n = Number(exact);
+  if (!isFinite(n)) return "—";
+  return Math.round(n / 10000) + "万元";
+}
+function member(result, kind, label) {
+  return result[kind].members.filter(function (item) { return item.label === label; })[0];
+}
+function bar(label, cls, exact, scale) {
+  var width = Math.max(2, Math.round(Number(exact) / scale / 0.01));
+  return '<div class="bar-row"><span>' + label + '</span><i class="' + cls + '" style="width:' + width + '%"></i><b class="amt">' + yuanTalk(exact) + '</b></div>';
+}
+function paintCase(result) {
+  var item = member(result, "death", "成员甲");
+  var need = item.need_exact_yuan;
+  var support = item.offset_exact_yuan;
+  var gap = item.gap_exact_yuan;
+  document.querySelector("[data-slot=need]").textContent = yuanTalk(need);
+  document.querySelector("[data-slot=support]").textContent = yuanTalk(support);
+  document.querySelector("[data-slot=gap]").textContent = yuanTalk(gap);
+  document.getElementById("hero-note").textContent = "成员甲身故情景 · " + item.gap_talk_yuan + " · 按当前假设计算";
+  var scale = Math.max(Number(need), Number(support), Number(gap), 1);
+  var over = Number(support) > Number(need) ? bar("超出", "over", String(Number(support) - Number(need)), scale) : "";
+  var bars = bar("需求", "need", need, scale) + bar("已有支持", "support", support, scale) + bar("缺口", "gap", gap, scale) + over;
+  document.getElementById("hero-bars").innerHTML = bars;
+  document.getElementById("read-bars").innerHTML = bars;
+  document.getElementById("read-steps").innerHTML = [
+    ["需求构成", yuanTalk(need)],
+    ["可计支持", yuanTalk(support)],
+    ["缺口", item.gap_talk_yuan]
+  ].map(function (pair) { return "<article><b>" + pair[0] + "</b><span class='amt'>" + pair[1] + "</span></article>"; }).join("");
+  document.getElementById("home-report").innerHTML = [
+    "<h3>虚构案例甲 · 摘要</h3>",
+    "<p>家庭：成员甲、成员乙、成员丙。优先事项在工作台里，不在这里重排。</p>",
+    "<p>当前情景：成员甲家庭责任缺口 " + item.gap_talk_yuan + "。成员乙是另一个身故情景，不能与此相加。</p>",
+    "<p>待核实：以这次计算返回的列表为准。</p>",
+    "<p>假设版本 demo-2026.12-a · 规则版本 " + result.rule_version + "</p>",
+    "<p>经办人确认状态：样例未在这台浏览器里确认。</p>",
+    "<p><a href='/gap#report'>计算附录在报告样例后面</a></p>"
+  ].join("");
+}
+function paintYears(result, years, other) {
+  var item = member(result, "death", "成员甲");
+  var otherItem = member(other, "death", "成员甲");
+  document.getElementById("change-out").textContent = "成员甲家庭责任缺口：" + item.gap_talk_yuan;
+  document.getElementById("change-why").textContent = years + " 年的沟通值是 " + item.gap_talk_yuan + "，另一档是 " + otherItem.gap_talk_yuan + "。案例乙的日常支出没有被第二份收入抵掉，缩短保障年数会减少要准备的支出，所以缺口变小。精确到分的数字在工作台明细里。";
+}
+fetch("/api/gap/demos/dual-income").then(function (r) { return r.json(); }).then(function (demo) {
+  return fetch("/api/gap/calculate", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({case: demo.case})});
+}).then(function (r) { return r.json(); }).then(function (data) {
+  if (!data.ok) throw new Error("calc");
+  paintCase(data.result);
+  var years = [5, 3];
+  return Promise.all(years.map(function (year) {
+    return fetch("/api/gap/demos/dual-income").then(function (r) { return r.json(); }).then(function (demo) {
+      demo.case.assumptions = {living_years: year};
+      return fetch("/api/gap/calculate", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({case: demo.case})}).then(function (r) { return r.json(); });
     });
-  }
-  setTimeout(revealAll, 2000);
-  try {
-    if (typeof IntersectionObserver !== 'function') {
-      revealAll();
-    } else {
-      const io = new IntersectionObserver(entries => {
-        entries.forEach(e => {
-          if (!e.isIntersecting) return;
-          e.target.classList.add('in');
-          if (e.target.querySelector('#gap')) animateGap();
-          io.unobserve(e.target);
-        });
-      }, { threshold: 0.12 });
-      document.querySelectorAll('.reveal').forEach(el => io.observe(el));
-    }
-  } catch (err) {
-    revealAll();
-  }
-
-  function animateGap() {
-    setTimeout(() => {
-      document.querySelectorAll('#gap .track').forEach(t => {
-        const i = t.querySelector('i'), s = t.querySelector('s');
-        const iw = +i.dataset.w;
-        i.style.width = iw + '%';
-        if (s) { s.style.left = iw + '%'; s.style.width = (100 - iw) + '%'; }
-      });
-    }, 400);
-  }
-
-</script>
-<script src="/captcha.js"></script>
-<script>
-  const bookForm = document.getElementById('book');
-  const bookCap = bookForm ? mountCaptcha({img:'book-cap', status:'book-cap-status', button:'book-cap-new'}) : null;
-  if (bookForm) bookForm.addEventListener('submit', async e => {
-    e.preventDefault();
-    const val = id => (document.getElementById(id)?.value || '').trim();
-    const topics = [1,2,3,4,5].map(i => document.getElementById('p'+i))
-      .filter(c => c && c.checked)
-      .map(c => c.nextElementSibling.textContent.trim());
-    const btn = bookForm.querySelector('button[type="submit"]');
-    if (btn.disabled) return;
-    if (!bookCap || !bookCap.id()) { alert(document.getElementById('book-cap-status').textContent || '请先完成人机校验'); return; }
-    btn.disabled = true;
-    try {
-      const r = await fetch('/api/book', {method:'POST', headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({name: val('f-name'), contact: val('f-contact'), topics, note: val('f-note'), captcha_id: bookCap ? bookCap.id() : '', captcha_answer: val('book-cap-answer')})});
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok || !d.ok) {
-        btn.disabled = false;
-        alert(d.message || '提交没有成功，请再试一次。');
-        if (bookCap) await bookCap.reload();
-        return;
-      }
-      const done = document.getElementById('book-done-text');
-      if (done && d.message) done.textContent = d.message;
-      bookForm.classList.add('sent');
-    } catch (_) {
-      btn.disabled = false;
-      alert('网络错误，预约没有提交。');
-      if (bookCap) await bookCap.reload();
-    }
+  }));
+}).then(function (pair) {
+  var a = member(pair[0].result, "death", "成员甲").gap_talk_yuan;
+  var b = member(pair[1].result, "death", "成员甲").gap_talk_yuan;
+  document.getElementById("case-a-flat").textContent = a === b
+    ? "案例甲在 5 年和 3 年的成员甲身故缺口都是 " + a + "。日常支出准备没有随年数变化，所以不用它演示“改一个假设就看见变化”。"
+    : "案例甲的两个年数结果不同，页面会改用它。";
+}).catch(function () {
+  document.getElementById("hero-note").textContent = "这次没有算出结果。请打开工作台重试。";
+});
+var caseB = null;
+function runYears(years) {
+  document.querySelectorAll("[data-years]").forEach(function (btn) {
+    btn.classList.toggle("on", btn.getAttribute("data-years") === String(years));
   });
+  fetch("/api/gap/demos/single-income").then(function (r) { return r.json(); }).then(function (demo) {
+    var otherYears = years === 5 ? 3 : 5;
+    function once(year) {
+      var copy = JSON.parse(JSON.stringify(demo.case));
+      copy.assumptions = {living_years: year};
+      return fetch("/api/gap/calculate", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({case: copy})}).then(function (r) { return r.json(); });
+    }
+    return Promise.all([once(years), once(otherYears)]);
+  }).then(function (pair) { paintYears(pair[0].result, years, pair[1].result); }).catch(function () {
+    document.getElementById("change-out").textContent = "这次没有算出结果。";
+  });
+}
+document.querySelectorAll("[data-years]").forEach(function (btn) {
+  btn.addEventListener("click", function () { runYears(Number(btn.getAttribute("data-years"))); });
+});
+runYears(5);
 </script>
 <script>
-  fetch("/gap-insurers.json").then(function (r) { return r.json(); }).then(function (data) {
-    var track = document.getElementById("insurer-track");
-    var names = (data && data.insurers) || [];
-    if (!track || !names.length) return;
-    function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; }); }
-    var logos = {
-      "中信保诚人寿保险有限公司": {src: "/insurers/citic-prudential.png", plate: true},
-      "中国人寿保险股份有限公司": {src: "/insurers/china-life.png"},
-      "中国人民人寿保险股份有限公司": {src: "/insurers/picc-life.png"},
-      "中意人寿保险有限公司": {src: "/insurers/generali-china.png"},
-      "中英人寿保险有限公司": {src: "/insurers/aviva-cofco.jpeg"},
-      "同方全球人寿保险有限公司": {src: "/insurers/aegon-thtf.png", plate: true},
-      "太保寿险": {src: "/insurers/cpic-life.jpg"},
-      "富德生命人寿保险股份有限公司": {src: "/insurers/funde-sino-life.png"},
-      "平安人寿保险股份有限公司": {src: "/insurers/pingan-life.png"}
-    };
-    function item(name) {
-      var logo = logos[name];
-      var img = logo ? '<img src="' + esc(logo.src) + '" alt=""' + (logo.plate ? ' class="plate"' : '') + '>' : '';
-      return '<span class="insurer-name">' + img + esc(name) + '</span>';
-    }
-    track.innerHTML = names.concat(names).map(item).join("");
-  }).catch(function () {});
+fetch("/gap-insurers.json").then(function (r) { return r.json(); }).then(function (data) {
+  var track = document.getElementById("insurer-track");
+  var names = (data && data.insurers) || [];
+  if (!track || !names.length) return;
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; }); }
+  var logos = {
+    "中信保诚人寿保险有限公司": {src: "/insurers/citic-prudential.png", plate: true},
+    "中国人寿保险股份有限公司": {src: "/insurers/china-life.png"},
+    "中国人民人寿保险股份有限公司": {src: "/insurers/picc-life.png"},
+    "中意人寿保险有限公司": {src: "/insurers/generali-china.png"},
+    "中英人寿保险有限公司": {src: "/insurers/aviva-cofco.jpeg"},
+    "同方全球人寿保险有限公司": {src: "/insurers/aegon-thtf.png", plate: true},
+    "太保寿险": {src: "/insurers/cpic-life.jpg"},
+    "富德生命人寿保险股份有限公司": {src: "/insurers/funde-sino-life.png"},
+    "平安人寿保险股份有限公司": {src: "/insurers/pingan-life.png"}
+  };
+  function item(name) {
+    var logo = logos[name];
+    var img = logo ? '<img src="' + esc(logo.src) + '" alt=""' + (logo.plate ? ' class="plate"' : '') + '>' : '';
+    return '<span class="insurer-name">' + img + esc(name) + '</span>';
+  }
+  track.innerHTML = names.concat(names).map(item).join("");
+}).catch(function () {});
 </script>
-<script src="/gap-locale.js"></script>
 </body>
 </html>
