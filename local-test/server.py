@@ -742,7 +742,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         if path in ("/privacy", "/terms", "/disclaimer"):
             # /disclaimer 是 /terms 的别名（同一份《用户服务与免责说明》），老链接不 404
             return self.page("privacy.html" if path == "/privacy" else "terms.html")
-        if path in ("/gap", "/gap/workbench", "/gap/guide", "/gap/data", "/gap/questions", "/gap.js", "/gap.css", "/gap-contact.js", "/gap-insurers.json") or path.startswith("/gap-i18n/") or path.startswith("/gap-media/") or path.startswith("/api/gap/"):
+        if path in ("/gap", "/gap/workbench", "/gap/guide", "/gap/data", "/gap/questions", "/gap.js", "/gap-store.js", "/gap.css", "/gap-contact.js", "/gap-insurers.json") or path.startswith("/gap-i18n/") or path.startswith("/gap-media/") or path.startswith("/api/gap/"):
             return self.gap_get(path)
         u = self.user()
         vid = self.visitor()
@@ -1793,6 +1793,8 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             return self.error_page(404, "页面不存在", "没有这个页面。")
         if path == "/gap.js":
             return self.send(200, apply_brand((WEB / "gap.js").read_text(encoding="utf-8")).encode("utf-8"), "text/javascript; charset=utf-8")
+        if path == "/gap-store.js":
+            return self.send(200, (WEB / "gap-store.js").read_bytes(), "text/javascript; charset=utf-8")
         if path == "/gap-contact.js":
             return self.send(200, apply_brand((WEB / "gap-contact.js").read_text(encoding="utf-8")).encode("utf-8"), "text/javascript; charset=utf-8")
         if path == "/gap-insurers.json":

@@ -186,7 +186,10 @@ th, td { border-bottom: 1px solid var(--line); text-align: left; padding: 8px 6p
 .mobile-key { display: none; }
 .comp { margin: 14px 0; }
 .bar { display: grid; grid-template-columns: 1fr; gap: 4px; margin: 8px 0; }
-.bar i { display: block; height: 10px; border-radius: 999px; }
+.bar i { display: block; height: 10px; border-radius: 999px; transition: width .25s ease; }
+.family-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 8px 0 20px; }
+.bar .over { background: #294564; }
+@media (prefers-reduced-motion: reduce) { .bar i { transition: none; } }
 .bar .need { background: var(--pine); }
 .bar .support { background: #c9a45c; }
 .bar .gap { background: var(--clay); }
@@ -250,7 +253,7 @@ body:has(#gap-chat:not([hidden])) .gap-launcher { display: none; }
   .banner, .privacy, .note, .panel, .intro { padding-left: 16px; padding-right: 16px; }
   .intro h1 { font-size: 32px; }
   .intro section { padding-top: 48px; }
-  .hero-grid, .goal-grid, .part-grid { grid-template-columns: 1fr; }
+  .hero-grid, .goal-grid, .part-grid, .family-row { grid-template-columns: 1fr; }
   .shot, .shot-btn, .hero-shot { display: none; }
   .mobile-key { display: block; }
   .intro section:first-child { padding-top: 8px; }
