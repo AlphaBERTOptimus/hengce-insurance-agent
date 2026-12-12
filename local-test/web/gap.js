@@ -114,7 +114,7 @@
 
   function load() {
     try {
-      const raw = localStorage.getItem(KEY);
+      const raw = window.GapStore.read();
       if (!raw) return null;
       const data = JSON.parse(raw);
       if (!data || data.schema !== "hengce.gap.case.v1" || data.fictional !== true || !Array.isArray(data.members)) return null;
@@ -128,7 +128,8 @@
   }
 
   function persist() {
-    localStorage.setItem(KEY, JSON.stringify(state));
+    const warning = window.GapStore.write(JSON.stringify(state));
+    if (warning) note = warning;
   }
 
   function render() {
@@ -369,8 +370,59 @@
     render();
   }
 
+  function fieldLabel(field) {
+    const status = field && field.status;
+    const known = STATUSES.find((item) => item[0] === status);
+    return known ? known[1] : "未填";
+  }
+
+  function familyStrip() {
+    const cards = state.members.map((member) => [
+      '<article class="result-card">',
+      `<h3>${esc(member.label || "成员")}</h3>`,
+      `<p>收入贡献 ${esc(fieldLabel(member.annual_income))}</p>`,
+      `<p>教育责任 ${esc(fieldLabel(member.education_annual))}</p>`,
+      `<p>已有身故保障 ${esc(fieldLabel(member.life))}</p>`,
+      "</article>"
+    ].join(""));
+    return `<div class="family-row">${cards.join("")}</div>`;
+  }
+
+  function talkOf(exact) {
+    const n = Number(exact);
+    if (!Number.isFinite(n)) return "";
+    return Math.round(n / 10000) + "万元";
+  }
+
+  function scenarioTrio(result) {
+    const item = (result.death.members || []).filter((row) => row.gap_exact_yuan)[0];
+    if (!item) return "<p>当前没有可展示的身故情景。</p>";
+    return [
+      `<h2>${esc(item.label)}身故 · 当前情景</h2>`,
+      '<div class="family-row">',
+      `<article class="result-card"><h3>需求</h3><p class="amt">${esc(talkOf(item.need_exact_yuan))}</p></article>`,
+      `<article class="result-card"><h3>已有支持</h3><p class="amt">${esc(talkOf(item.offset_exact_yuan))}</p></article>`,
+      `<article class="result-card"><h3>缺口</h3><p class="amt">${esc(item.gap_talk_yuan)}</p></article>`,
+      "</div>",
+      "<p>各成员身故情景互斥，不能相加。</p>"
+    ].join("");
+  }
+
+  function yearNote(result) {
+    const blocks = result.compare || [];
+    if (blocks.length < 2 || !blocks[0].rows[0]) return "";
+    const left = blocks[0].rows[0];
+    const right = blocks[1].rows[0];
+    if (!left.gap_talk_yuan || !right.gap_talk_yuan) return "";
+    if (left.gap_talk_yuan === right.gap_talk_yuan) {
+      return `<p>${blocks[0].living_years} 年和 ${blocks[1].living_years} 年的${esc(left.label)}都是 ${esc(left.gap_talk_yuan)}。这一假设没有改变该情景的缺口。</p>`;
+    }
+    return `<p>${esc(left.label)}在 ${blocks[0].living_years} 年是 ${esc(left.gap_talk_yuan)}，在 ${blocks[1].living_years} 年是 ${esc(right.gap_talk_yuan)}。</p>`;
+  }
+
   function familyHtml() {
     return [
+      familyStrip(),
       '<article class="card">',
       "<h2>家庭资料</h2>",
       '<div class="grid">',
@@ -440,7 +492,7 @@
       textField("assumptions.ci_treatment_reserve_yuan", "重疾治疗储备（元）", assumptions.ci_treatment_reserve_yuan, "300000"),
       textField("assumptions.final_expense_yuan", "身故一次性费用（元）", assumptions.final_expense_yuan, "0"),
       "</div>",
-      '<p><button type="button" class="primary" data-action="calc">按当前资料重新计算</button></p>',
+      '<p class="cta-row"><button type="button" class="secondary" data-action="years" data-years="3">改成 3 年并重算</button><button type="button" class="secondary" data-action="years" data-years="5">改成 5 年并重算</button><button type="button" class="primary" data-action="calc">按当前资料重新计算</button></p>',
       "</article>"
     ].join("");
   }
@@ -450,16 +502,22 @@
       '<article class="card" id="result">',
       "<h2>当前情景</h2>",
       `<p>按家庭支出保障 ${esc(result.death.horizon_years)} 年。${esc(result.death.exclusive)}</p>`,
+      familyStrip(),
+      scenarioTrio(result),
       '<p class="cta-row">',
-      '<button type="button" class="secondary" data-action="panel" data-panel="overview">修改家庭资料</button>',
+      '<button type="button" class="secondary" data-action="detail">查看构成</button>',
       '<button type="button" class="secondary" data-action="assumptions">调整假设</button>',
+      '<button type="button" class="secondary" data-action="compare-jump">对照另一情景</button>',
       "</p>",
+      yearNote(result),
       priorityReport(result),
-      '<div class="cards">',
+      '<div class="cards" id="scene-death">',
       result.death.members.map((item) => talkCard(item, "家庭责任")).join(""),
+      "</div>",
+      '<div class="cards" id="scene-critical">',
       result.critical.members.map((item) => talkCard(item, "重疾")).join(""),
       "</div>",
-      "<h2>待核实事项</h2>",
+      "<h2 id=\"scene-pending\">待核实事项</h2>",
       result.pending.length ? "<ul class='pending'>" + result.pending.map((item) => `<li>${esc(item.message)}</li>`).join("") + "</ul>" : "<p>没有待核实项。</p>",
       "<h2>责任、已有支持与缺口</h2>",
       composition(result),
@@ -513,12 +571,17 @@
     const need = Number(item.need_exact_yuan);
     const support = Number(item.offset_exact_yuan);
     const gap = Number(item.gap_exact_yuan);
-    const scale = Math.max(need, support, gap, 1);
+    const scale = Math.max(need, support, 1);
     const width = (n) => Math.max(2, Math.round(n / scale / 0.01));
+    const over = support > need
+      ? `<p class="bar"><i class="over" style="width:${width(support - need)}%"></i><span>超出 ${esc(talkOf(String(support - need)))}</span></p>`
+      : "";
     return `<div class="comp"><h3>${esc(item.label)} · ${esc(kind)}</h3>
-      <p class="bar"><i class="need" style="width:${width(need)}%"></i><span>家庭责任 ${esc(talkLabel(item.need_exact_yuan))}</span></p>
-      <p class="bar"><i class="support" style="width:${width(support)}%"></i><span>已有支持 ${esc(talkLabel(item.offset_exact_yuan))}</span></p>
+      <p class="bar"><i class="need" style="width:${width(need)}%"></i><span>家庭责任 ${esc(talkOf(item.need_exact_yuan))}</span></p>
+      <p class="bar"><i class="support" style="width:${width(support)}%"></i><span>已有支持 ${esc(talkOf(item.offset_exact_yuan))}</span></p>
       <p class="bar"><i class="gap" style="width:${width(gap)}%"></i><span>情景缺口 ${esc(item.gap_talk_yuan)}</span></p>
+      ${over}
+      <p class="muted">这一情景里，需求按同一尺度对照已有支持和缺口。不与其他成员的身故情景相加。</p>
     </div>`;
   }
 
@@ -819,6 +882,13 @@
         node.open = true;
         node.scrollIntoView({ block: "start" });
       }
+    } else if (action === "compare-jump") {
+      const node = document.getElementById("scene-compare");
+      if (node) node.scrollIntoView({ block: "start" });
+    } else if (action === "years") {
+      state.assumptions.living_years = Number(button.dataset.years);
+      persist();
+      calculate();
     } else if (action === "assumptions") {
       const node = document.getElementById("assumptions");
       if (node) node.scrollIntoView({ block: "start" });
@@ -931,7 +1001,8 @@
 
   function clearCase() {
     if (!window.confirm("清除这台浏览器里的案例、确认和修改记录？本机保存不会自动跨设备同步，清除后只能靠已导出的文件找回。")) return;
-    localStorage.removeItem(KEY);
+    const warning = window.GapStore.remove();
+    if (warning) note = warning;
     state = blank();
     view = null;
     note = "本机案例已清除。";
@@ -1070,7 +1141,7 @@
     return /^\d+$/.test(part) ? Number(part) : part;
   }
 
-  if (location.hash === "#scene-compare") sceneAnchor = "scene-compare";
+  if (location.hash && /^#[A-Za-z0-9_-]+$/.test(location.hash)) sceneAnchor = location.hash.slice(1);
   const query = new URLSearchParams(location.search);
   const demoId = query.get("demo");
   const asked = query.get("panel");
