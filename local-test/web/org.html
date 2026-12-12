@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>机构 · __BRAND_NAME__</title>
+<meta name="robots" content="noindex"/>
+<link rel="icon" href="/favicon.ico"/>
+<link rel="stylesheet" href="/zhiquan.css"/>
+<style>
+.org-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; border-bottom: 1px solid var(--line); padding: 8px 6px; vertical-align: top; }
+.range { display: flex; gap: 8px; margin: 8px 0 12px; }
+.range button.on { background: var(--pine); color: #f4f1ea; }
+@media (max-width: 800px) {
+  .org-grid { grid-template-columns: 1fr; }
+  table { display: block; overflow-x: auto; }
+}
+</style>
+</head>
+<body>
+<header class="nav" id="nav">
+  <div class="wrap">
+    <a class="logo" href="/"><img src="__BRAND_LOGO__" width="166" height="102" alt="__BRAND_NAME__"></a>
+    <button type="button" class="btn btn-ghost nav-toggle" id="nav-toggle" aria-expanded="false">菜单</button>
+    <nav id="site-nav">
+      <a href="/">家庭分析</a>
+      <a href="/library">条款资料库</a>
+      <a href="/gap/workbench">工作台</a>
+      <a href="/org">机构</a>
+    </nav>
+  </div>
+</header>
+<main class="screen">
+  <div class="wrap">
+    <p class="kicker">机构管理员</p>
+    <h1 id="org-title">机构</h1>
+    <p id="org-seats" class="note-pill">正在读取名额。</p>
+    <div class="org-grid">
+      <article class="card">
+        <h2>机构资料</h2>
+        <form id="profile">
+          <label class="field">机构名称<input id="org-name" maxlength="40" required></label>
+          <label class="field">机构标志（PNG 或 JPEG，不超过 120KB）<input id="org-logo" type="file" accept="image/png,image/jpeg"></label>
+          <p id="logo-note"></p>
+          <button class="btn btn-primary" type="submit">保存机构资料</button>
+        </form>
+        <p id="profile-msg"></p>
+      </article>
+      <article class="card">
+        <h2>邀请成员</h2>
+        <p>对方用这个邮箱注册或登录后，会自动加入，并享有专业版。名额用满后不能再邀请。</p>
+        <form id="invite">
+          <label class="field">邮箱<input id="invite-email" type="email" required></label>
+          <button class="btn btn-primary" type="submit">邀请</button>
+        </form>
+        <p id="invite-msg"></p>
+      </article>
+    </div>
+    <h2>成员</h2>
+    <div id="members"></div>
+    <h2>团队使用</h2>
+    <p>这里只记次数和最近使用日期，不记录客户称呼、金额或案例。</p>
+    <div class="range" id="range">
+      <button type="button" class="btn on" data-range="week">本周</button>
+      <button type="button" class="btn" data-range="month">本月</button>
+      <button type="button" class="btn" data-range="all">全部</button>
+    </div>
+    <div id="usage"></div>
+  </div>
+</main>
+<script>
+document.getElementById("nav-toggle").addEventListener("click", function () {
+  var open = document.getElementById("nav").classList.toggle("open");
+  this.setAttribute("aria-expanded", open ? "true" : "false");
+});
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+let logoData = "";
+const labels = {report:"生成报告", pdf:"导出 PDF", nl:"一句话生成", sheet_out:"发出问卷", sheet_in:"导入问卷", clause:"条款问答"};
+async function post(path, body) {
+  const response = await fetch(path, {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body)});
+  const data = await response.json();
+  return data;
+}
+async function loadOrg() {
+  const response = await fetch("/api/org");
+  if (response.status === 401) { location.href = "/login?next=/org"; return; }
+  if (!response.ok) { document.getElementById("org-title").textContent = "不能打开机构页"; return; }
+  const data = await response.json();
+  const org = data.org;
+  document.getElementById("org-title").textContent = org.name;
+  document.getElementById("org-name").value = org.name;
+  document.getElementById("org-seats").textContent = "已用 " + org.seats_used + " / 上限 " + org.seat_limit + (org.status === "active" ? "" : "。机构已停用");
+  document.getElementById("logo-note").textContent = org.has_logo ? "已有机构标志。再选一张会换掉它。" : "还没有机构标志。";
+  const rows = org.members.map((m) => `<tr><td>${esc(m.email)}</td><td>${m.role === "admin" ? "管理员" : "成员"}</td><td>${m.status === "active" ? "在用" : "已停用"}</td><td>${esc(m.joined_at)}</td><td>${m.status === "active" ? `<button type="button" class="btn" data-act="disable" data-email="${esc(m.email)}">停用</button>` : `<button type="button" class="btn" data-act="enable" data-email="${esc(m.email)}">恢复</button>`} <button type="button" class="btn" data-act="remove" data-email="${esc(m.email)}">移除</button></td></tr>`).join("");
+  document.getElementById("members").innerHTML = `<table><thead><tr><th>邮箱</th><th>角色</th><th>状态</th><th>加入时间</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
+  document.querySelectorAll("[data-act]").forEach((button) => button.onclick = async () => {
+    const result = await post("/api/org/member", {email: button.dataset.email, action: button.dataset.act});
+    document.getElementById("invite-msg").textContent = result.message || "";
+    loadOrg();
+  });
+}
+async function loadUsage(span) {
+  const response = await fetch("/api/org/usage?range=" + encodeURIComponent(span));
+  if (!response.ok) return;
+  const data = await response.json();
+  const head = "<tr><th>邮箱</th><th>生成报告</th><th>导出 PDF</th><th>一句话生成</th><th>发出问卷</th><th>导入问卷</th><th>条款问答</th><th>最近使用</th></tr>";
+  const body = (data.rows || []).map((row) => `<tr><td>${esc(row.email)}</td><td>${row.report}</td><td>${row.pdf}</td><td>${row.nl}</td><td>${row.sheet_out}</td><td>${row.sheet_in}</td><td>${row.clause}</td><td>${esc(row.last_used || "还没有")}</td></tr>`).join("");
+  document.getElementById("usage").innerHTML = `<table><thead>${head}</thead><tbody>${body}</tbody></table>`;
+}
+document.getElementById("org-logo").addEventListener("change", () => {
+  const file = document.getElementById("org-logo").files[0];
+  if (!file) { logoData = ""; return; }
+  const reader = new FileReader();
+  reader.onload = () => { logoData = String(reader.result || ""); };
+  reader.readAsDataURL(file);
+});
+document.getElementById("profile").onsubmit = async (event) => {
+  event.preventDefault();
+  const body = {name: document.getElementById("org-name").value};
+  if (logoData) body.logo = logoData;
+  const result = await post("/api/org/profile", body);
+  document.getElementById("profile-msg").textContent = result.message || "";
+  logoData = "";
+  loadOrg();
+};
+document.getElementById("invite").onsubmit = async (event) => {
+  event.preventDefault();
+  const result = await post("/api/org/invite", {email: document.getElementById("invite-email").value});
+  document.getElementById("invite-msg").textContent = result.message || "";
+  if (result.ok) document.getElementById("invite-email").value = "";
+  loadOrg();
+};
+document.querySelectorAll("#range button").forEach((button) => button.onclick = () => {
+  document.querySelectorAll("#range button").forEach((item) => item.classList.toggle("on", item === button));
+  loadUsage(button.dataset.range);
+});
+loadOrg();
+loadUsage("week");
+</script>
+</body>
+</html>

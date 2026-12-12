@@ -338,3 +338,13 @@ body:has(#gap-chat:not([hidden])) .gap-launcher { display: none; }
 .nav .btn { margin-left: 8px; white-space: nowrap; }
 .hero-photo { margin: 0; }
 .hero-photo .scene { width: 100%; height: auto; display: block; border-radius: 16px; }
+.q-brand { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; }
+.q-brand img { height: 40px; width: auto; }
+.q-brand p { margin: 0; font-weight: 650; color: #17352c; }
+.q-credit { text-align: center; color: #6b7570; font-size: 13px; margin: 0 16px 28px; }
+@media (max-width: 800px) {
+  .know-qr .know-actions { width: 100%; box-sizing: border-box; padding-right: 76px; }
+  .know-qr .know-actions .secondary { width: 100%; }
+  .know-list li { padding-right: 76px; }
+  #app { padding-bottom: 88px; }
+}

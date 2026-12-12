@@ -32,6 +32,7 @@
   let sessionPlan = "";
   let aiMarks = [];
   let brandPack = readBrand();
+  let orgBrand = null;
   let view = null;
   let panel = "overview";
   let focusId = "";
@@ -94,6 +95,7 @@
   });
   fetch("/api/me").then((r) => r.json()).then((me) => {
     sessionPlan = me.logged_in && me.plan === "pro" ? "pro" : "";
+    orgBrand = me.org && me.org.status === "active" && me.org.org_status === "active" ? me.org : null;
     creditsText = me.logged_in
       ? ("报告额度：" + (me.report_credits || 0) + " 份" + (me.plan === "pro" ? "。专业版导出 PDF 不限份数。" : "。"))
       : "未登录。真实客户案例和导出 PDF 需要登录。";
@@ -182,6 +184,13 @@
       localStorage.setItem("hengce.gap.brand.v1", JSON.stringify(brandPack));
     } catch (err) {
       note = "未能保存公司标志。";
+    }
+    if (sessionPlan === "pro") {
+      fetch("/api/gap/brand", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ firm: brandPack.firm || "", logo: brandPack.logo || "" })
+      }).catch(() => {});
     }
   }
 
@@ -811,10 +820,14 @@
       `<label><input type="radio" name="fictional" value="false"${state.fictional === false ? " checked" : ""}> 真实客户（需登录）</label>`,
       "<p>真实客户请只用称呼，不填姓名、证件号、电话。</p></fieldset>",
       `<p id="credit-line">${esc(creditsText)}</p>`,
-      '<label class="field"><span>报告上的公司名称（最多 30 字，可不填）</span><input id="brand-firm" maxlength="30" value="' + esc(brandPack.firm || "") + '"></label>',
-      '<label class="field"><span>报告标志（PNG 或 JPG，不超过 120KB）</span><input id="brand-logo" type="file" accept="image/png,image/jpeg"></label>',
-      brandPack.logo ? '<p><button type="button" class="secondary" data-action="clear-brand">移除标志</button></p>' : "",
-      brandPack.logo ? '<p><img alt="已选择的标志" src="' + esc(brandPack.logo) + '" style="height:40px;width:auto"></p>' : "",
+      orgBrand
+        ? `<p>报告和问卷使用机构的名称和标志。当前机构是${esc(orgBrand.name)}。${orgBrand.role === "admin" ? '<a href="/org">打开机构页</a>' : ""}</p>`
+        : [
+          '<label class="field"><span>报告上的公司名称（最多 30 字，可不填）</span><input id="brand-firm" maxlength="30" value="' + esc(brandPack.firm || "") + '"></label>',
+          '<label class="field"><span>报告标志（PNG 或 JPG，不超过 120KB）</span><input id="brand-logo" type="file" accept="image/png,image/jpeg"></label>',
+          brandPack.logo ? '<p><button type="button" class="secondary" data-action="clear-brand">移除标志</button></p>' : "",
+          brandPack.logo ? '<p><img alt="已选择的标志" src="' + esc(brandPack.logo) + '" style="height:40px;width:auto"></p>' : ""
+        ].join(""),
       '<label class="field"><span>经办人标记（岗位或化名，不要填写客户姓名）</span><input id="operator" maxlength="20" placeholder="例如：岗位甲"></label>',
       '<p class="muted">报告首页为一页客户版，后面是供经纪人核对的测算明细。</p>',
       '<div class="toolbar">',

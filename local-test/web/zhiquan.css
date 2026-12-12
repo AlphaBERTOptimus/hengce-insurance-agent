@@ -139,13 +139,26 @@ footer.site .links a { white-space: nowrap; color: var(--ink-2); text-decoration
   .bar-row i { transition: none; }
 }
 
-.price-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-.price-card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
-.price-card header { padding: 14px 16px; color: #fff; background: var(--pine); }
-.price-card.alt header { background: var(--gold); color: var(--pine); }
-.price-card .body { padding: 16px; }
-.price-card .amt { font-size: 32px; }
-.price-card ul { padding-left: 18px; }
+.price-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+.price-card { display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; min-height: 100%; }
+.price-card header { padding: 22px 18px 18px; }
+.price-card.tone-teal header { background: #e7f3ec; }
+.price-card.tone-blue header { background: #e7edf4; }
+.price-card.tone-clay header { background: #f6e9e3; }
+.price-card .tier { margin: 0 0 8px; font-size: 18px; font-weight: 700; }
+.price-card.tone-teal .tier { color: #1f6b45; }
+.price-card.tone-blue .tier { color: #294564; }
+.price-card.tone-clay .tier { color: #8c4633; }
+.price-card .amt { font-size: 36px; margin: 0; line-height: 1.15; color: var(--ink); }
+.price-card .amt span { font-size: 16px; font-weight: 500; color: var(--muted); }
+.price-card .fine { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
+.price-card .pitch { margin: 10px 0 0; color: var(--ink-2); }
+.price-card .body { display: flex; flex-direction: column; flex: 1; padding: 16px 18px 18px; }
+.price-card .include { margin: 0 0 8px; font-size: 14px; font-weight: 650; }
+.price-card ul { list-style: none; padding: 0; margin: 0 0 16px; }
+.price-card li { margin: 0 0 10px; }
+.price-card li strong { font-weight: 700; }
+.price-card .body .btn { margin-top: auto; }
 .field { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; }
 .field input, .field textarea { min-height: 44px; border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; font: inherit; }
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }

@@ -96,7 +96,17 @@ td{border-bottom:1px solid var(--line);padding:9px 8px;color:var(--ink-2)}
   <div class="card" style="margin-top:16px"><h2>注册用户明细 <small>邮箱已打码</small></h2>
     <table><thead><tr><th>用户</th><th>注册时间</th><th>注册方式</th><th>套餐</th><th>试用到期</th><th>今日调用</th><th>最近浏览</th><th>付费</th></tr></thead><tbody id="users"></tbody></table></div>
   <div class="card" style="margin-top:16px"><h2>待处理事项 <small>开通申请、找回密码、预约</small></h2>
-    <p class="note">记录在本机 SQLite。Render 免费档没有持久硬盘，服务重启后可能清空。专业版标价 ¥69/月。开通只改账号档位，不记一笔付款。在线支付尚未开通。</p>
+    <p class="note">记录在本机 SQLite。Render 免费档没有持久硬盘，服务重启后可能清空。专业版标价 ¥249 /月（签约 12 个月）。开通只改账号档位，不记一笔付款。在线支付尚未开通。</p>
+    <h2 style="margin-top:14px">机构</h2>
+    <p class="note">机构、成员和用量计数写在同一份 SQLite。线上要配置 HENGCE_DB，并挂上持久硬盘，否则重启后这些记录会清空。用量只记次数，不记客户内容。</p>
+    <form id="org-form">
+      <input id="org-name" placeholder="机构名称" required maxlength="40">
+      <input id="org-seats" type="number" min="1" max="500" placeholder="名额" required>
+      <input id="org-email" type="email" placeholder="首位机构管理员的邮箱" required>
+      <button type="submit">新建机构</button>
+      <span id="org-msg"></span>
+    </form>
+    <div id="orgs"><div class="empty">加载中…</div></div>
     <h2 style="margin-top:14px">报告额度</h2>
     <form id="credit-form">
       <input id="credit-email" type="email" placeholder="账号邮箱" required>
@@ -181,9 +191,29 @@ async function loadGapMessages(){
   box.innerHTML = d.messages && d.messages.length ? d.messages.map(m => '<article><p>' + esc(m.created) + ' · ' + esc(m.name || '未填称呼') + ' · ' + esc(m.email) + (m.phone ? ' · ' + esc(m.phone) : '') + (m.org_type ? ' · ' + esc(m.org_type) : '') + '</p><p>' + esc(m.body) + '</p><p><button type="button" data-gap-del="' + m.id + '">删除</button></p></article>').join('') : '<div class="empty">还没有家庭缺口页留言。</div>';
   box.querySelectorAll('[data-gap-del]').forEach(b => b.onclick = async () => { await postAdmin('/api/admin/gap-message-delete', {id:+b.dataset.gapDel}); loadGapMessages(); });
 }
+document.getElementById('org-form').onsubmit = async (e) => {
+  e.preventDefault();
+  const d = await postAdmin('/api/admin/org-create', {
+    name: document.getElementById('org-name').value,
+    seat_limit: Number(document.getElementById('org-seats').value),
+    email: document.getElementById('org-email').value
+  });
+  document.getElementById('org-msg').textContent = d.message || '没有建成。';
+  if (d.ok) loadOrgs();
+};
+async function loadOrgs(){
+  const r = await fetch('/api/admin/orgs');
+  if (r.status === 401 || r.status === 403) return;
+  const d = await r.json();
+  const box = $('orgs');
+  box.innerHTML = d.orgs && d.orgs.length ? d.orgs.map(org => '<article><p><strong>' + esc(org.name) + '</strong> · ' + (org.status === 'active' ? '启用' : '停用') + ' · 已用 ' + org.seats_used + ' / 上限 ' + org.seat_limit + '</p><p>' + org.members.map(m => esc(m.email) + ' · ' + (m.role === 'admin' ? '管理员' : '成员') + ' · ' + (m.status === 'active' ? '在用' : '已停用')).join('<br>') + '</p><p><button type="button" data-org-status="' + org.id + '" data-next="' + (org.status === 'active' ? 'disabled' : 'active') + '">' + (org.status === 'active' ? '停用机构' : '启用机构') + '</button> <input data-seat="' + org.id + '" type="number" min="1" max="500" value="' + org.seat_limit + '"> <button type="button" data-org-seats="' + org.id + '">改名额</button></p></article>').join('') : '<div class="empty">还没有机构。</div>';
+  box.querySelectorAll('[data-org-status]').forEach(b => b.onclick = async () => { const d = await postAdmin('/api/admin/org-update', {id:+b.dataset.orgStatus, status:b.dataset.next}); document.getElementById('org-msg').textContent = d.message || ''; loadOrgs(); });
+  box.querySelectorAll('[data-org-seats]').forEach(b => b.onclick = async () => { const input = box.querySelector('[data-seat="' + b.dataset.orgSeats + '"]'); const d = await postAdmin('/api/admin/org-update', {id:+b.dataset.orgSeats, seat_limit:Number(input.value)}); document.getElementById('org-msg').textContent = d.message || ''; loadOrgs(); });
+}
 fetch('/api/me').then(r=>r.json()).then(me => { if (me.email) $('who').textContent = '管理员：' + me.email; });
 load('7d');
 loadInbox();
+loadOrgs();
 </script>
 </body>
 </html>
