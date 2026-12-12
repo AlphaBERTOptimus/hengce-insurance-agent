@@ -765,6 +765,7 @@
       brandPack.logo ? '<p><button type="button" class="secondary" data-action="clear-brand">移除标志</button></p>' : "",
       brandPack.logo ? '<p><img alt="已选择的标志" src="' + esc(brandPack.logo) + '" style="height:40px;width:auto"></p>' : "",
       '<label class="field"><span>经办人标记（岗位或化名，不要填写客户姓名）</span><input id="operator" maxlength="20" placeholder="例如：岗位甲"></label>',
+      '<p class="muted">报告首页为一页客户版，后面是供经纪人核对的测算明细。</p>',
       '<div class="toolbar">',
       '<button type="button" class="primary" data-action="confirm">确认本次结果</button>',
       '<button type="button" data-action="export-pdf">导出 PDF</button>',

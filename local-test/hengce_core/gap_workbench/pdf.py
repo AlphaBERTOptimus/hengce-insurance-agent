@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .brand import brand
+from .client_page import draw_client_page
 from .model import PAGE_BANNER
 
 FIXED_DATE = datetime(2026, 12, 10, tzinfo=timezone.utc)
@@ -41,7 +42,21 @@ def build_pdf(result: dict, *, confirmed: bool, operator_label: str = "", lang: 
     # 绑到当前实例，避免改全局 FPDF。
     pdf.header = lambda: _draw(pdf)
     pdf.footer = lambda: _footer(pdf, confirmed, lang, branding)
+    show_fictional = fictional if result.get("fictional") is not False else False
     pdf.add_page()
+    pdf.set_auto_page_break(False)
+    draw_client_page(
+        pdf,
+        result,
+        lang=lang,
+        branding=branding,
+        fictional=show_fictional,
+        issued=FIXED_DATE.strftime("%Y-%m-%d"),
+        place_logo=_place_logo,
+    )
+    pdf.set_auto_page_break(True, margin=18)
+    pdf.add_page()
+    _heading(pdf, "测算明细（供经纪人核对）" if lang != "en" else "Workings for the broker")
     _heading(pdf, "摘要" if lang != "en" else "Summary")
     for line in result["document"]["summary"]:
         _body(pdf, line)
@@ -70,6 +85,8 @@ def _header_factory(confirmed: bool, operator_label: str, lang: str, branding: d
             with pdf.rotation(32, pdf.w / 2, pdf.h / 2):
                 pdf.text(36, pdf.h / 2, "草稿，未经办人确认" if lang != "en" else "Draft, not confirmed")
             pdf.set_text_color(20, 20, 20)
+        if pdf.page_no() == 1:
+            return
         logo_w = _place_logo(pdf, branding)
         pdf.set_font("hei", size=9)
         pdf.set_xy(12 + logo_w, 8)
@@ -87,7 +104,7 @@ def _header_factory(confirmed: bool, operator_label: str, lang: str, branding: d
     return draw
 
 
-def _place_logo(pdf, branding: dict | None) -> float:
+def _place_logo(pdf, branding: dict | None, x: float = 10, y: float = 5, fallback: bool = True) -> float:
     """返回标志占用的宽度（毫米）。读失败就用站点标志，仍然出 PDF。"""
     custom = (branding or {}).get("logo")
     if isinstance(custom, (bytes, bytearray)) and custom:
@@ -99,7 +116,7 @@ def _place_logo(pdf, branding: dict | None) -> float:
             try:
                 handle.write(custom)
                 handle.close()
-                pdf.image(handle.name, x=10, y=5, w=box[0], h=box[1])
+                pdf.image(handle.name, x=x, y=y, w=box[0], h=box[1])
                 return box[0] + 2
             except Exception:
                 pass
@@ -108,6 +125,8 @@ def _place_logo(pdf, branding: dict | None) -> float:
                     os.unlink(handle.name)
                 except OSError:
                     pass
+    if not fallback:
+        return 0
     icon = Path(__file__).resolve().parents[2] / "web" / "brand" / "logo.png"
     if icon.is_file():
         pdf.image(str(icon), x=10, y=5, h=8)
@@ -137,6 +156,10 @@ def _footer(pdf, confirmed: bool, lang: str = "zh", branding: dict | None = None
     pdf.set_y(-12)
     pdf.set_font("hei", size=8)
     pdf.set_text_color(90, 90, 90)
+    if pdf.page_no() == 1:
+        pdf.cell(0, 6, f"{pdf.page_no()}/{{nb}}", align="C")
+        pdf.set_text_color(20, 20, 20)
+        return
     if lang == "en":
         mark = "Confirmed by the broker; still needs review" if confirmed else "Draft, not confirmed"
     else:
