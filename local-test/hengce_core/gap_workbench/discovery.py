@@ -74,10 +74,9 @@ def answers_from_client(raw: Any) -> tuple[dict[str, Any] | None, str | None]:
             "role": role,
             "label": label,
             "age": _age(item.get("age")),
-            "annual_income": _money(item.get("annual_income")),
+            "annual_income": {"status": "confirmed_absent"} if role == "child" else _money(item.get("annual_income")),
             "life": _cover(item.get("life")),
             "critical": _cover(item.get("critical")),
-            "education_annual": _money(item.get("education_annual")),
             "medical": _checks(item.get("medical"), MEDICAL_ITEMS),
             "accident": _checks(item.get("accident"), ACCIDENT_ITEMS),
         })
@@ -107,6 +106,7 @@ def answers_from_client(raw: Any) -> tuple[dict[str, Any] | None, str | None]:
             "mortgage_balance": _money(household.get("mortgage_balance")),
             "mortgage_payment_monthly": _money(household.get("mortgage_payment_monthly")),
             "other_debt": _money(household.get("other_debt")),
+            "education_annual": _money(household.get("education_annual")),
             "liquid_assets": _money(household.get("liquid_assets")),
             "liquid_earmarked": _money(household.get("liquid_earmarked")),
         },
@@ -128,12 +128,10 @@ def case_from_answers(clean: dict[str, Any], ages: dict | None = None) -> dict[s
         review.append({"who": item["label"], "field": "年龄", "value": "不清楚，不会当成 0" if missing else f"{age}岁"})
         if missing:
             needs_age.append({"index": index, "label": item["label"]})
-        review.extend(_money_lines(item["label"], [
-            ("年收入", item["annual_income"]),
-            ("身故保障", item["life"]),
-            ("重疾保障", item["critical"]),
-            ("每年教育支出", item["education_annual"]),
-        ]))
+        lines = [("身故保障", item["life"]), ("重疾保障", item["critical"])]
+        if item["role"] != "child":
+            lines = [("年收入", item["annual_income"]), *lines]
+        review.extend(_money_lines(item["label"], lines))
         if age is None:
             continue
         members.append({
@@ -141,20 +139,24 @@ def case_from_answers(clean: dict[str, Any], ages: dict | None = None) -> dict[s
             "role": item["role"],
             "label": item["label"],
             "age": age,
-            "annual_income": _stored_money(item["annual_income"]),
+            "annual_income": {"status": "confirmed_absent"} if item["role"] == "child" else _stored_money(item["annual_income"]),
             "life": _stored_cover(item["life"]),
             "critical": _stored_cover(item["critical"]),
-            "education_annual": _stored_money(item["education_annual"]),
+            "education_annual": {"status": "confirmed_absent"},
             "medical": item["medical"],
             "accident": item["accident"],
         })
-    house = clean["household"]
+    house = dict(clean["household"])
+    education = house.pop("education_annual", {"status": "unknown"})
+    _place_education(members, education)
     review.extend(_money_lines("家庭", [
         ("年日常支出", house["living_expense"]),
+        ("每年教育支出", education),
         ("房贷本金", house["mortgage_balance"]),
         ("房贷月供", house["mortgage_payment_monthly"]),
         ("其他负债", house["other_debt"]),
     ]))
+    house["living_includes_education"] = "unknown" if education.get("status") == "unknown" else "no"
     if needs_age or not members:
         return {"ok": False, "case": None, "review": review, "needs_age": needs_age}
     title = clean["title"]
@@ -314,6 +316,20 @@ def _as_yuan(field: dict) -> Decimal | None:
         return None
     amount = Decimal(field["amount"])
     return amount * Decimal(10000) if field.get("unit") == "wan" else amount
+
+
+def _place_education(members: list[dict], education: dict) -> None:
+    """教育支出只记在家庭层。有子女时，这笔金额只挂到第一位子女，避免按人数重复计入。"""
+    placed = False
+    for member in members:
+        if member["role"] != "child":
+            member["education_annual"] = {"status": "confirmed_absent"}
+            continue
+        if not placed:
+            member["education_annual"] = _stored_money(education)
+            placed = True
+        else:
+            member["education_annual"] = {"status": "confirmed_absent"}
 
 
 def _resolved_age(item: dict, index: int, fills: dict) -> tuple[int | None, bool]:

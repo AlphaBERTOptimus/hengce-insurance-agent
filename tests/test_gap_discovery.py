@@ -37,6 +37,7 @@ def test_unknown_is_not_zero_and_templates_are_labelled():
         "title": "阿强家",
         "household": {
             "living_expense": {"status": "unknown", "amount": "0", "unit": "wan"},
+            "education_annual": {"status": "unknown", "amount": "0", "unit": "wan"},
             "mortgage_balance": {"status": "confirmed", "amount": "80", "unit": "wan"},
         },
         "members": [
@@ -64,12 +65,18 @@ def test_unknown_is_not_zero_and_templates_are_labelled():
     blocked = case_from_answers(clean, {})
     assert blocked["ok"] is False
     assert blocked["needs_age"] == [{"index": 1, "label": "孩子"}]
+    child_lines = [line for line in blocked["review"] if line["who"] == "孩子"]
+    assert all(line["field"] != "年收入" for line in child_lines)
+    assert any(line["who"] == "家庭" and line["field"] == "每年教育支出" and "不会当成 0" in line["value"] for line in blocked["review"])
     built = case_from_answers(clean, {"1": 6})
     loaded = load_case(built["case"])
     assert loaded["members"][1]["age"] == 6
     assert loaded["members"][0]["life"]["yuan"] is None
+    assert loaded["members"][1]["annual_income"]["status"] == "confirmed_absent"
     assert loaded["members"][1]["annual_income"]["yuan"] is None
+    assert loaded["members"][1]["education_annual"]["yuan"] is None
     assert loaded["household"]["living_expense"]["yuan"] is None
+    assert "education_annual" not in loaded["household"]
     refused, message = answers_from_client({"members": [{"label": "13800138000", "role": "self", "age": 30}]})
     assert refused is None
     assert "13800138000" not in message

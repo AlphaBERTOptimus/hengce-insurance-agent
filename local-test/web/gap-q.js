@@ -42,6 +42,7 @@
       '<p><button type="button" class="secondary" id="q-add">添加一位家人</button></p>',
       "<h2>家庭收支和负债</h2>",
       moneyBlock("living_expense", "一年日常开支"),
+      moneyBlock("education_annual", "每年教育支出"),
       moneyBlock("mortgage_balance", "房贷还剩多少本金"),
       moneyBlock("mortgage_payment_monthly", "每月房贷", "yuan"),
       moneyBlock("other_debt", "其他欠款"),
@@ -87,6 +88,14 @@
     node.querySelector("[data-key=age-status]").addEventListener("change", (event) => {
       node.querySelector("[data-age-box]").hidden = event.target.value !== "confirmed";
     });
+    const role = node.querySelector("[data-key=role]");
+    role.addEventListener("change", () => syncIncome(node));
+    syncIncome(node);
+  }
+
+  function syncIncome(node) {
+    const income = node.querySelector("[data-money-name=annual_income]");
+    if (income) income.hidden = node.querySelector("[data-key=role]").value === "child";
   }
 
   function moneyBlock(name, label, unit) {
@@ -122,6 +131,7 @@
         accident: {}
       };
       node.querySelectorAll("[data-money-name]").forEach((box) => {
+        if (member.role === "child" && box.dataset.moneyName === "annual_income") return;
         member[box.dataset.moneyName] = readMoney(box, "wan");
       });
       node.querySelectorAll("[data-check]").forEach((select) => {
