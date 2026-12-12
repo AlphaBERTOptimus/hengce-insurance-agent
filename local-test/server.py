@@ -653,10 +653,10 @@ class Handler(BaseHTTPRequestHandler):
             forgot_lead = FORGOT_NO_MAIL_MSG + "这个页面不会发送邮件，提交也不会显示成发送成功。"
             verify_note = ""
         text = text.replace("__FORGOT_LEAD__", forgot_lead).replace("__VERIFY_NOTE__", verify_note)
-        asked = (parse_qs(urlparse(self.path).query).get("lang") or ["zh"])[0]
-        text = apply_brand(text, asked if asked in ("zh", "en") else "zh")
         for key, value in (extra or {}).items():
             text = text.replace(key, value)
+        asked = (parse_qs(urlparse(self.path).query).get("lang") or ["zh"])[0]
+        text = apply_brand(text, asked if asked in ("zh", "en") else "zh")
         self.send(status, text.encode("utf-8"), "text/html; charset=utf-8")
 
     def redirect(self, to: str):
@@ -2268,7 +2268,9 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         row = db().execute("SELECT user_id FROM client_sheets WHERE token=?", (token,)).fetchone()
         if not row:
             return self.error_page(404, "链接已失效", "这份问卷链接不存在或已失效。")
-        return self.page("gap-q.html", extra={"__Q_BRAND__": orgmod.questionnaire_mark(db(), row["user_id"])})
+        mark = orgmod.questionnaire_mark(db(), row["user_id"])
+        kicker = "" if mark else '<p class="kicker">__BRAND_NAME__</p>'
+        return self.page("gap-q.html", extra={"__Q_BRAND__": mark, "__Q_KICKER__": kicker})
 
     def gap_sheet_status(self, path: str):
         from hengce_core.gap_workbench.discovery import PRIVACY, accept_token

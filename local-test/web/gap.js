@@ -1151,13 +1151,20 @@
     return `<div class="ref-grid" id="stencil-picker">${cards.join("")}</div>`;
   }
 
+  function sheetClock(value) {
+    const match = String(value || "").replace("T", " ").match(/(\d{2}:\d{2})/);
+    return match ? match[1] : "";
+  }
+
   function sheetItems() {
-    return (know.sheets || []).map((sheet) => {
+    return (know.sheets || []).map((sheet, index) => {
       const stateText = sheet.status || (sheet.submitted ? "已提交，待导入" : "等待客户填写");
+      const when = sheetClock(sheet.created_at);
+      const line = `第 ${index + 1} 份问卷：${stateText}${when ? "（二维码生成于 " + when + "）" : ""}`;
       const button = sheet.submitted
         ? `<button type="button" class="secondary" data-action="sheet-review" data-token="${esc(sheet.token)}">核对并导入</button>`
         : `<button type="button" class="secondary" data-action="sheet-qr" data-token="${esc(sheet.token)}" data-path="${esc(sheet.path || "")}">二维码</button>`;
-      return `<li><span>${esc(stateText)}</span>${button}</li>`;
+      return `<li><p class="sheet-line">${esc(line)}</p>${button}</li>`;
     }).join("");
   }
 

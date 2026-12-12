@@ -10,6 +10,14 @@ import html
 from datetime import datetime, timedelta
 
 USAGE_KINDS = ("report", "pdf", "nl", "sheet_out", "sheet_in", "clause")
+
+
+def shown_time(value: str) -> str:
+    """2026-12-12T22:25:42+08:00 显示成 2026-12-12 22:25。"""
+    text = str(value or "").replace("T", " ")
+    return text[:16]
+
+
 CLIENT_KEYS = frozenset({
     "title", "amount", "answers", "case", "label", "income", "household",
     "goals", "age", "yuan", "members_case", "annual_income",
@@ -151,7 +159,7 @@ def list_orgs(conn) -> list[dict]:
             "created_at": row["created_at"],
             "has_logo": bool(row["logo"]),
             "seats_used": len(members),
-            "members": [{"email": item["email"], "role": item["role"], "status": item["status"], "joined_at": item["joined_at"]} for item in members],
+            "members": [{"email": item["email"], "role": item["role"], "status": item["status"], "joined_at": shown_time(item["joined_at"])} for item in members],
         })
     return found
 
@@ -212,7 +220,7 @@ def org_profile(conn, user_id: int) -> dict | None:
         "seats_used": len(members),
         "has_logo": bool(row["logo"]),
         "members": [
-            {"email": item["email"], "role": item["role"], "status": item["status"], "joined_at": item["joined_at"]}
+            {"email": item["email"], "role": item["role"], "status": item["status"], "joined_at": shown_time(item["joined_at"])}
             for item in members
         ],
     }

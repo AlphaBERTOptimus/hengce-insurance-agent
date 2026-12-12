@@ -11,11 +11,18 @@
 .org-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; border-bottom: 1px solid var(--line); padding: 8px 6px; vertical-align: top; }
-.range { display: flex; gap: 8px; margin: 8px 0 12px; }
+.range { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }
 .range button.on { background: var(--pine); color: #f4f1ea; }
+.only-narrow { display: none; }
+.person-card { border: 1px solid var(--line); border-radius: 12px; background: #fffefb; padding: 14px; margin: 0 0 12px; }
+.person-mail { margin: 0 0 6px; font-weight: 650; overflow-wrap: anywhere; }
+.person-meta, .person-stat { margin: 0 0 6px; }
+.person-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.person-actions .btn { width: auto; min-width: 88px; }
 @media (max-width: 800px) {
   .org-grid { grid-template-columns: 1fr; }
-  table { display: block; overflow-x: auto; }
+  .only-wide { display: none; }
+  .only-narrow { display: block; }
 }
 </style>
 </head>
@@ -76,6 +83,24 @@ document.getElementById("nav-toggle").addEventListener("click", function () {
   this.setAttribute("aria-expanded", open ? "true" : "false");
 });
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+function roleText(role) { return role === "admin" ? "管理员" : "成员"; }
+function statusText(status) { return status === "active" ? "在用" : "已停用"; }
+function memberButtons(email, status) {
+  const main = status === "active"
+    ? `<button type="button" class="btn" data-act="disable" data-email="${esc(email)}">停用</button>`
+    : `<button type="button" class="btn" data-act="enable" data-email="${esc(email)}">恢复</button>`;
+  return `${main} <button type="button" class="btn" data-act="remove" data-email="${esc(email)}">移除</button>`;
+}
+function memberRow(member) {
+  return `<tr><td>${esc(member.email)}</td><td>${roleText(member.role)}</td><td>${statusText(member.status)}</td><td>${esc(member.joined_at)}</td><td>${memberButtons(member.email, member.status)}</td></tr>`;
+}
+function memberCard(member) {
+  return `<article class="person-card"><p class="person-mail">${esc(member.email)}</p><p class="person-meta">${roleText(member.role)} · ${statusText(member.status)} · ${esc(member.joined_at)}</p><p class="person-actions">${memberButtons(member.email, member.status)}</p></article>`;
+}
+function usageCard(row) {
+  const last = row.last_used ? `最近使用 ${esc(row.last_used)}` : "最近还没有使用";
+  return `<article class="person-card"><p class="person-mail">${esc(row.email)}</p><p class="person-stat">生成报告 ${row.report} 次</p><p class="person-stat">导出 PDF ${row.pdf} 次</p><p class="person-stat">一句话生成 ${row.nl} 次</p><p class="person-stat">发出问卷 ${row.sheet_out} 次</p><p class="person-stat">导入问卷 ${row.sheet_in} 次</p><p class="person-stat">条款问答 ${row.clause} 次</p><p class="person-stat">${last}</p></article>`;
+}
 let logoData = "";
 const labels = {report:"生成报告", pdf:"导出 PDF", nl:"一句话生成", sheet_out:"发出问卷", sheet_in:"导入问卷", clause:"条款问答"};
 async function post(path, body) {
@@ -93,8 +118,9 @@ async function loadOrg() {
   document.getElementById("org-name").value = org.name;
   document.getElementById("org-seats").textContent = "已用 " + org.seats_used + " / 上限 " + org.seat_limit + (org.status === "active" ? "" : "。机构已停用");
   document.getElementById("logo-note").textContent = org.has_logo ? "已有机构标志。再选一张会换掉它。" : "还没有机构标志。";
-  const rows = org.members.map((m) => `<tr><td>${esc(m.email)}</td><td>${m.role === "admin" ? "管理员" : "成员"}</td><td>${m.status === "active" ? "在用" : "已停用"}</td><td>${esc(m.joined_at)}</td><td>${m.status === "active" ? `<button type="button" class="btn" data-act="disable" data-email="${esc(m.email)}">停用</button>` : `<button type="button" class="btn" data-act="enable" data-email="${esc(m.email)}">恢复</button>`} <button type="button" class="btn" data-act="remove" data-email="${esc(m.email)}">移除</button></td></tr>`).join("");
-  document.getElementById("members").innerHTML = `<table><thead><tr><th>邮箱</th><th>角色</th><th>状态</th><th>加入时间</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
+  const rows = org.members.map((m) => memberRow(m)).join("");
+  const cards = org.members.map((m) => memberCard(m)).join("");
+  document.getElementById("members").innerHTML = `<div class="only-wide"><table><thead><tr><th>邮箱</th><th>角色</th><th>状态</th><th>加入时间</th><th></th></tr></thead><tbody>${rows}</tbody></table></div><div class="only-narrow">${cards}</div>`;
   document.querySelectorAll("[data-act]").forEach((button) => button.onclick = async () => {
     const result = await post("/api/org/member", {email: button.dataset.email, action: button.dataset.act});
     document.getElementById("invite-msg").textContent = result.message || "";
@@ -107,7 +133,8 @@ async function loadUsage(span) {
   const data = await response.json();
   const head = "<tr><th>邮箱</th><th>生成报告</th><th>导出 PDF</th><th>一句话生成</th><th>发出问卷</th><th>导入问卷</th><th>条款问答</th><th>最近使用</th></tr>";
   const body = (data.rows || []).map((row) => `<tr><td>${esc(row.email)}</td><td>${row.report}</td><td>${row.pdf}</td><td>${row.nl}</td><td>${row.sheet_out}</td><td>${row.sheet_in}</td><td>${row.clause}</td><td>${esc(row.last_used || "还没有")}</td></tr>`).join("");
-  document.getElementById("usage").innerHTML = `<table><thead>${head}</thead><tbody>${body}</tbody></table>`;
+  const cards = (data.rows || []).map((row) => usageCard(row)).join("");
+  document.getElementById("usage").innerHTML = `<div class="only-wide"><table><thead>${head}</thead><tbody>${body}</tbody></table></div><div class="only-narrow">${cards}</div>`;
 }
 document.getElementById("org-logo").addEventListener("change", () => {
   const file = document.getElementById("org-logo").files[0];

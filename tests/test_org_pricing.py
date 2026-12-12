@@ -136,6 +136,8 @@ def test_org_access_and_listed_pro(tmp_path):
         own = admin_a.call("/api/org")
         assert own[0] == 200
         assert own[1]["org"]["id"] == org_a
+        joined = own[1]["org"]["members"][0]["joined_at"]
+        assert len(joined) == 16 and joined[10] == " " and "T" not in joined
         assert "乙机构" not in str(own[1])
         usage = admin_a.call("/api/org/usage?range=week&title=" + quote("阿强") + f"&amount=19.5&org_id={org_b}")
         assert usage[0] == 403
@@ -160,6 +162,7 @@ def test_org_access_and_listed_pro(tmp_path):
         page = urlrequest.urlopen(base + sheet[1]["path"], timeout=10).read().decode()
         assert "示例经纪有限公司" in page
         assert "由知全提供" in page
+        assert '<p class="kicker">' not in page
         assert "阿强" not in page
     finally:
         proc.terminate()

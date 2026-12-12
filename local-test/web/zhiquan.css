@@ -142,23 +142,31 @@ footer.site .links a { white-space: nowrap; color: var(--ink-2); text-decoration
 .price-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
 .price-card { display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; min-height: 100%; }
 .price-card header { padding: 22px 18px 18px; }
-.price-card.tone-teal header { background: #e7f3ec; }
-.price-card.tone-blue header { background: #e7edf4; }
-.price-card.tone-clay header { background: #f6e9e3; }
+.price-card.tone-teal header { background: #0f8a78; }
+.price-card.tone-blue header { background: #16325c; }
+.price-card.tone-clay header { background: #e07b2a; }
+.price-card header,
+.price-card header .tier,
+.price-card header .amt,
+.price-card header .amt span,
+.price-card header .fine,
+.price-card header .pitch { color: #fff; }
 .price-card .tier { margin: 0 0 8px; font-size: 18px; font-weight: 700; }
-.price-card.tone-teal .tier { color: #1f6b45; }
-.price-card.tone-blue .tier { color: #294564; }
-.price-card.tone-clay .tier { color: #8c4633; }
-.price-card .amt { font-size: 36px; margin: 0; line-height: 1.15; color: var(--ink); }
-.price-card .amt span { font-size: 16px; font-weight: 500; color: var(--muted); }
-.price-card .fine { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
-.price-card .pitch { margin: 10px 0 0; color: var(--ink-2); }
+.price-card .amt { font-size: 36px; margin: 0; line-height: 1.15; }
+.price-card .amt span { font-size: 16px; font-weight: 500; }
+.price-card .fine { margin: 8px 0 0; font-size: 13px; }
+.price-card .pitch { margin: 10px 0 0; }
+.price-card .tick { font-weight: 700; }
+.price-card.tone-teal .tick { color: #0f8a78; }
+.price-card.tone-blue .tick { color: #16325c; }
+.price-card.tone-clay .tick { color: #e07b2a; }
 .price-card .body { display: flex; flex-direction: column; flex: 1; padding: 16px 18px 18px; }
 .price-card .include { margin: 0 0 8px; font-size: 14px; font-weight: 650; }
 .price-card ul { list-style: none; padding: 0; margin: 0 0 16px; }
 .price-card li { margin: 0 0 10px; }
 .price-card li strong { font-weight: 700; }
 .price-card .body .btn { margin-top: auto; }
+.price-note { margin: 18px 0 0; }
 .field { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; }
 .field input, .field textarea { min-height: 44px; border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; font: inherit; }
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
