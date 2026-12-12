@@ -674,7 +674,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             proto = "https" if self.https() else "http"
             base = f"{proto}://{host}"
             # 只列匿名访客打开就是 200 的页面。/apply、/app、/admin 会跳到登录，不放进来。
-            urls = ["/", "/login", "/register", "/forgot", "/privacy", "/terms", "/gap", "/gap/workbench", "/gap/guide", "/gap/data", "/gap/questions"]
+            urls = ["/", "/privacy", "/terms", "/gap", "/gap/workbench", "/gap/guide", "/gap/data", "/institutions"]
             xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">" + "".join(
                 f"<url><loc>{base}{u}</loc></url>" for u in urls) + "</urlset>"
             return self.send(200, xml.encode("utf-8"), "application/xml; charset=utf-8")
@@ -758,9 +758,14 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             return self.verify_email_page()
         if path == "/reset":
             return self.page("reset.html")
+        if path == "/institutions":
+            return self.page("institutions.html")
         if path == "/apply":
             if not u:
-                return self.redirect("/login?next=/apply")
+                plan = (parse_qs(urlparse(self.path).query).get("plan") or [""])[0]
+                dest = "/apply?plan=" + plan if plan in ("basic", "pro") else "/apply"
+                nxt = quote(dest, safe="") if "?" in dest else dest
+                return self.redirect("/login?next=" + nxt)
             return self.page("apply.html")
         if path == "/app":
             if not u:
@@ -867,15 +872,16 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         return self.json(200, {
             "ok": True,
             "name": brand()["name"],
+            "signature": brand()["signature"],
             "site": "self-service",
-            "edition": "professional",
+            "edition": "clause-library",
             "catalog": "real",
             "fictional": False,
             "product_count": n,
             "catalog_products": st["catalog_products"],
             "kb_products": st["kb_products"],
             "benefit_products": sorted(set(BENEFIT) | {pid for pid, book in benmod.CASH.items() if book.rows or book.kind == "formula"}),
-            "note": f"自助网站，知识库为真实在售产品（免费档 {n} 款），不是旧演示的 27 款虚构产品。",
+            "note": f"{brand()['name']}。条款资料库为真实在售产品（免费档 {n} 款）。家庭缺口工作台只用虚构案例，暂未开放正式付费使用。",
         })
 
     # ---- account
@@ -1257,7 +1263,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
     def pro_apply(self, d):
         u = self.user()
         if not u:
-            return self.json(401, {"ok": False, "error": "login_required", "message": "请先登录后再申请开通专业版。"})
+            return self.json(401, {"ok": False, "error": "login_required", "message": "请先登录后再申请内测。"})
         if self.plan_of(u) == "pro":
             return self.json(400, {"ok": False, "message": "这个账号已经是中级版。"})
         period = str(d.get("period", "month")).strip() or "month"
@@ -1781,7 +1787,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         if path == "/gap/data":
             return self.page("gap-data.html")
         if path == "/gap/questions":
-            return self.page("gap-questions.html")
+            return self.error_page(404, "页面不存在", "没有这个页面。")
         if path == "/gap.js":
             return self.send(200, apply_brand((WEB / "gap.js").read_text(encoding="utf-8")).encode("utf-8"), "text/javascript; charset=utf-8")
         if path == "/gap-contact.js":

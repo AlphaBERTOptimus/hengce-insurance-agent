@@ -1,4 +1,4 @@
-# 衡策 · 专业版「全市场保险产品」
+# 知全 · 本地演示站「条款资料库」
 
 线上由仓库根目录 Dockerfile 启动：工作目录 `/srv/local-test`，命令 `python server.py`。
 Render 注入 `PORT` 时监听 `0.0.0.0:$PORT`，健康检查是 `GET /api/meta`。

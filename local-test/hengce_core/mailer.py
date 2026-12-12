@@ -72,15 +72,25 @@ class SmtpMailer(Mailer):
             return False
 
 
+def _with_display_name(sender: str) -> str:
+    """没有显示名时用品牌名。已写好的「名字 <邮箱>」保持原样，方便测试和部署覆盖。"""
+    if "<" in sender:
+        return sender
+    if "@" in sender:
+        from .gap_workbench.brand import brand
+        return f"{brand()['name']} <{sender}>"
+    return sender
+
+
 def configured_mailer() -> Mailer | None:
     """有发信配置才返回对象。Resend 优先，否则看 SMTP。缺任何必要项都返回 None。"""
     key = (os.environ.get("RESEND_API_KEY") or "").strip()
-    sender = (os.environ.get("HENGCE_MAIL_FROM") or "").strip()
+    sender = _with_display_name((os.environ.get("HENGCE_MAIL_FROM") or "").strip())
     if key and sender:
         url = (os.environ.get("HENGCE_MAIL_API_URL") or RESEND_URL).strip() or RESEND_URL
         return ResendMailer(key, sender, url)
     host = (os.environ.get("SMTP_HOST") or "").strip()
-    smtp_from = (os.environ.get("SMTP_FROM") or sender).strip()
+    smtp_from = _with_display_name((os.environ.get("SMTP_FROM") or sender).strip())
     if host and smtp_from:
         port_raw = (os.environ.get("SMTP_PORT") or "587").strip()
         try:

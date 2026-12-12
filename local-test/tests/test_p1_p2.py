@@ -197,7 +197,11 @@ class Guard(unittest.TestCase):
         self.assertNotIn("/apply", sitemap)
         self.assertNotIn("/app<", sitemap)
         self.assertNotIn("/admin", sitemap)
-        self.assertIn("/register", sitemap)
+        self.assertIn("/institutions", sitemap)
+        self.assertNotIn("/register", sitemap)
+        self.assertNotIn("/login", sitemap)
+        self.assertNotIn("/forgot", sitemap)
+        self.assertNotIn("/gap/questions", sitemap)
         home = anon.call("/")[1]
         self.assertIn('href="/app">打开智能助理', home)
         self.assertNotIn('href="#">', home)
