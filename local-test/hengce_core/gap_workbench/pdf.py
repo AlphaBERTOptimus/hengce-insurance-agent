@@ -18,7 +18,8 @@ class PdfUnavailable(Exception):
     pass
 
 
-def build_pdf(result: dict, *, confirmed: bool, operator_label: str = "", lang: str = "zh") -> bytes:
+def build_pdf(result: dict, *, confirmed: bool, operator_label: str = "", lang: str = "zh",
+              branding: dict | None = None, fictional: bool = True) -> bytes:
     try:
         from fpdf import FPDF
     except ImportError as exc:
@@ -32,14 +33,14 @@ def build_pdf(result: dict, *, confirmed: bool, operator_label: str = "", lang: 
     pdf.alias_nb_pages()
     pdf.confirmed = confirmed
     pdf.operator_label = operator_label
-    _draw = _header_factory(confirmed, operator_label, lang)
+    _draw = _header_factory(confirmed, operator_label, lang, branding, fictional if result.get("fictional") is not False else False)
 
     class _Doc(pdf.__class__):
         pass
 
     # 绑到当前实例，避免改全局 FPDF。
     pdf.header = lambda: _draw(pdf)
-    pdf.footer = lambda: _footer(pdf, confirmed, lang)
+    pdf.footer = lambda: _footer(pdf, confirmed, lang, branding)
     pdf.add_page()
     _heading(pdf, "摘要" if lang != "en" else "Summary")
     for line in result["document"]["summary"]:
@@ -59,7 +60,7 @@ def build_pdf(result: dict, *, confirmed: bool, operator_label: str = "", lang: 
     return bytes(pdf.output())
 
 
-def _header_factory(confirmed: bool, operator_label: str, lang: str):
+def _header_factory(confirmed: bool, operator_label: str, lang: str, branding: dict | None, fictional: bool):
     def draw(pdf) -> None:
         pack = brand(lang)
         if not confirmed:
@@ -68,14 +69,16 @@ def _header_factory(confirmed: bool, operator_label: str, lang: str):
             with pdf.rotation(32, pdf.w / 2, pdf.h / 2):
                 pdf.text(36, pdf.h / 2, "草稿，未经办人确认" if lang != "en" else "Draft, not confirmed")
             pdf.set_text_color(20, 20, 20)
-        icon = Path(__file__).resolve().parents[2] / "web" / "brand" / "logo.png"
-        if icon.is_file():
-            pdf.image(str(icon), x=10, y=5, h=8)
+        logo_w = _place_logo(pdf, branding)
         pdf.set_font("hei", size=9)
-        pdf.set_xy(26, 8)
+        pdf.set_xy(12 + logo_w, 8)
         mark = ("经办人已确认" if confirmed else "草稿") if lang != "en" else ("Confirmed by the broker" if confirmed else "Draft")
-        banner = PAGE_BANNER if lang != "en" else "Demo build. Fictional cases only."
-        pdf.cell(0, 6, f"{pack['signature']} · {pack['product']} · {mark} · {banner}", align="L")
+        if lang == "en":
+            banner = "Needs analysis. Not advice to buy." if not fictional else "Demo build. Fictional cases only."
+        else:
+            banner = "需求分析辅助，不构成投保建议" if not fictional else PAGE_BANNER
+        name = (branding or {}).get("firm") or pack["signature"]
+        pdf.cell(0, 6, f"{name} · {pack['product']} · {mark} · {banner}", align="L")
         pdf.ln(8)
         if operator_label and confirmed:
             return
@@ -83,7 +86,53 @@ def _header_factory(confirmed: bool, operator_label: str, lang: str):
     return draw
 
 
-def _footer(pdf, confirmed: bool, lang: str = "zh") -> None:
+def _place_logo(pdf, branding: dict | None) -> float:
+    """返回标志占用的宽度（毫米）。读失败就用站点标志，仍然出 PDF。"""
+    custom = (branding or {}).get("logo")
+    if isinstance(custom, (bytes, bytearray)) and custom:
+        box = _logo_mm(bytes(custom))
+        if box:
+            import tempfile
+            suffix = ".png" if custom.startswith(b"\x89PNG") else ".jpg"
+            handle = tempfile.NamedTemporaryFile(suffix=suffix, delete=False)
+            try:
+                handle.write(custom)
+                handle.close()
+                pdf.image(handle.name, x=10, y=5, w=box[0], h=box[1])
+                return box[0] + 2
+            except Exception:
+                pass
+            finally:
+                try:
+                    os.unlink(handle.name)
+                except OSError:
+                    pass
+    icon = Path(__file__).resolve().parents[2] / "web" / "brand" / "logo.png"
+    if icon.is_file():
+        pdf.image(str(icon), x=10, y=5, h=8)
+        return 16
+    return 0
+
+
+def _logo_mm(blob: bytes):
+    try:
+        from io import BytesIO
+        from PIL import Image
+        image = Image.open(BytesIO(blob))
+        width, height = image.size
+        if height <= 0 or width <= 0:
+            return None
+        high = 8.0
+        wide = high * width / height
+        if wide > 40:
+            wide = 40.0
+            high = 40.0 * height / width
+        return wide, high
+    except Exception:
+        return None
+
+
+def _footer(pdf, confirmed: bool, lang: str = "zh", branding: dict | None = None) -> None:
     pdf.set_y(-12)
     pdf.set_font("hei", size=8)
     pdf.set_text_color(90, 90, 90)
@@ -91,7 +140,8 @@ def _footer(pdf, confirmed: bool, lang: str = "zh") -> None:
         mark = "Confirmed by the broker; still needs review" if confirmed else "Draft, not confirmed"
     else:
         mark = "经办人已确认，仍须经纪人审核" if confirmed else "草稿，未经办人确认"
-    pdf.cell(0, 6, f"{brand(lang)['signature']}    {mark}    {pdf.page_no()}/{{nb}}", align="C")
+    name = (branding or {}).get("firm") or brand(lang)["signature"]
+    pdf.cell(0, 6, f"{name}    {mark}    {pdf.page_no()}/{{nb}}", align="C")
     pdf.set_text_color(20, 20, 20)
 
 

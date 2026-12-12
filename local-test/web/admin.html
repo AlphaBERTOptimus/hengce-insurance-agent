@@ -97,6 +97,14 @@ td{border-bottom:1px solid var(--line);padding:9px 8px;color:var(--ink-2)}
     <table><thead><tr><th>用户</th><th>注册时间</th><th>注册方式</th><th>套餐</th><th>试用到期</th><th>今日调用</th><th>最近浏览</th><th>付费</th></tr></thead><tbody id="users"></tbody></table></div>
   <div class="card" style="margin-top:16px"><h2>待处理事项 <small>开通申请、找回密码、预约</small></h2>
     <p class="note">记录在本机 SQLite。Render 免费档没有持久硬盘，服务重启后可能清空。开通专业版只改账号档位，不记一笔付款。</p>
+    <h2 style="margin-top:14px">报告额度</h2>
+    <form id="credit-form">
+      <input id="credit-email" type="email" placeholder="账号邮箱" required>
+      <input id="credit-delta" type="number" min="-100" max="100" placeholder="份数 ±1..100" required>
+      <input id="credit-paid" type="number" min="0" placeholder="实收元，可空">
+      <button type="submit">调整额度</button>
+      <span id="credit-msg"></span>
+    </form>
     <h2 style="margin-top:14px">专业版开通申请</h2>
     <div id="apps"><div class="empty">加载中…</div></div>
     <h2 style="margin-top:14px">找回密码申请</h2>
@@ -131,6 +139,15 @@ async function load(r){ const res = await fetch('/api/admin/stats?range=' + r); 
   $('users').innerHTML = d.users.length ? d.users.map(u=>'<tr><td>'+esc(u.email)+(u.admin?' <small style="color:var(--brass)">管理员</small>':'')+'</td><td>'+esc(u.created)+'</td><td>'+esc(u.method)+'</td><td>'+tag[u.plan]+'</td><td>'+esc(u.trial_ends)+'</td><td>'+u.used+' / '+u.limit+'</td><td>'+esc(u.last)+'</td><td>'+(u.paid?'¥'+u.paid.toLocaleString():'—')+'</td></tr>').join('') : '<tr><td colspan="8" class="empty">还没有注册用户（0）。</td></tr>'; }
 document.querySelectorAll('#range button').forEach(b => b.onclick = () => { document.querySelectorAll('#range button').forEach(x=>x.classList.toggle('on', x===b)); load(b.dataset.r); });
 async function postAdmin(path, body){ const r = await fetch(path, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)}); return r.json(); }
+document.getElementById('credit-form').onsubmit = async (e) => {
+  e.preventDefault();
+  const d = await postAdmin('/api/admin/report-credit', {
+    email: document.getElementById('credit-email').value,
+    credits: Number(document.getElementById('credit-delta').value),
+    paid_yuan: document.getElementById('credit-paid').value
+  });
+  document.getElementById('credit-msg').textContent = d.message || '没有调整。';
+};
 async function loadInbox(){
   const r = await fetch('/api/admin/inbox');
   if (r.status === 401) return location.href = '/login?next=/admin';

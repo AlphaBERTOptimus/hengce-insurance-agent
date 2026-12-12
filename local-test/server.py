@@ -10,6 +10,7 @@ Render 注入 PORT 时监听 0.0.0.0 和该端口；本机开发不设 PORT，�
 """
 from __future__ import annotations
 
+import base64
 import configparser
 import hashlib
 import hmac
@@ -60,13 +61,12 @@ from hengce_core.rag import KnowledgeIndex, asked_fields, question_type  # noqa:
 CST = timezone(timedelta(hours=8))  # 北京时间（固定偏移，Windows 无需 tzdata）
 TRIAL_DAYS = 7
 PLANS = {
-    "free": {"label": "免费试用", "daily": 30},
-    "basic": {"label": "基础版", "daily": 100},
-    # 库里旧的 plan=pro 就是现在的中级版，不再使用每天 2000 次。
-    "pro": {"label": "中级版", "daily": 500},
+    "free": {"label": "未开通", "daily": 0},
+    "basic": {"label": "基础版（已停售）", "daily": 0},
+    "pro": {"label": "专业版", "daily": 500},
 }
-PLAN_OFFER = "基础版 ¥99/月，中级版 ¥199/月。在线支付尚未开通，不会自动扣款。"
-CONTACT_PATH = "/#contact"
+PLAN_OFFER = "专业版 ¥199/月；家庭测算报告版 ¥39/份。在线支付尚未开通，不会自动扣款，付款后由管理员手动开通。"
+CONTACT_PATH = "/library#contact"
 CONTACT_LABEL = "回复邮件或联系我们开通"
 SESSION_DAYS = 14
 QUESTION_MAX = 500
@@ -261,7 +261,34 @@ CREATE TABLE IF NOT EXISTS email_verifications(
 CREATE TABLE IF NOT EXISTS trial_notices(
   user_id INTEGER NOT NULL, notice_key TEXT NOT NULL, channel TEXT NOT NULL, created_at TEXT NOT NULL,
   PRIMARY KEY (user_id, notice_key, channel));
+CREATE TABLE IF NOT EXISTS report_credits(
+  user_id INTEGER PRIMARY KEY, credits INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS report_log(
+  user_id INTEGER NOT NULL, input_hash TEXT NOT NULL, ts TEXT NOT NULL,
+  PRIMARY KEY (user_id, input_hash));
 """ + wb.SCHEMA
+
+
+def _accepted_brand(raw) -> dict | None:
+    """有权限时才采用。坏标志忽略，不让导出失败，也不把标志存进数据库。"""
+    if not isinstance(raw, dict):
+        return None
+    firm = raw.get("firm") if isinstance(raw.get("firm"), str) else ""
+    firm = firm.strip()[:30]
+    logo = None
+    text = raw.get("logo")
+    if isinstance(text, str) and ";base64," in text:
+        header, encoded = text.split(";base64,", 1)
+        if header in ("data:image/png", "data:image/jpeg"):
+            try:
+                blob = base64.b64decode(encoded, validate=True)
+            except Exception:
+                blob = b""
+            if blob and len(blob) <= 120 * 1024 and (blob.startswith(b"\x89PNG\r\n\x1a\n") or blob.startswith(b"\xff\xd8")):
+                logo = blob
+    if not firm and logo is None:
+        return None
+    return {"firm": firm, "logo": logo}
 
 
 def now() -> datetime:
@@ -857,6 +884,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
                   "/api/book": self.book, "/api/pro-apply": self.pro_apply, "/api/forgot": self.forgot,
                   "/api/reset": self.reset_password, "/api/admin/pro-apply": self.admin_pro_apply,
                   "/api/admin/reset-link": self.admin_reset_link, "/api/admin/gap-message-delete": self.admin_gap_delete,
+                  "/api/admin/report-credit": self.admin_report_credit,
                   "/api/trial-notice": self.dismiss_trial_notice}
         if path in PRO_POST:
             pu = self.pro_user()
@@ -884,7 +912,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             "catalog_products": st["catalog_products"],
             "kb_products": st["kb_products"],
             "benefit_products": sorted(set(BENEFIT) | {pid for pid, book in benmod.CASH.items() if book.rows or book.kind == "formula"}),
-            "note": f"{brand()['name']}。条款资料库为真实在售产品（免费档 {n} 款）。家庭缺口工作台只用虚构案例，暂未开放正式付费使用。",
+            "note": f"{brand()['name']}。条款资料库为真实在售产品（免费档 {n} 款）。家庭缺口的虚构案例可免费体验；真实客户案例只用称呼，确认版 PDF 按份开通。",
         })
 
     # ---- account
@@ -894,8 +922,12 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         st = self.status(u)
         notice = self.trial_notice(u, st)
         self.maybe_trial_email(u, notice)
+        credits = 0
+        row = db().execute("SELECT credits FROM report_credits WHERE user_id=?", (u["id"],)).fetchone()
+        if row:
+            credits = int(row["credits"] or 0)
         return {"logged_in": True, "email": u["email"], "is_admin": self.is_admin(u), **st,
-                "trial_notice": notice, "renewal": self.renewal(u, st)}
+                "report_credits": credits, "trial_notice": notice, "renewal": self.renewal(u, st)}
 
     def _notice_key(self, u, st) -> str | None:
         """免费试用：剩 2 天、剩 1 天、到期当天各对应一个提醒。专业版不提醒。"""
@@ -927,16 +959,8 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         }
 
     def trial_notice(self, u, st) -> dict | None:
-        """到期前和到期当天各提醒一次。已点掉或已经展示过的不再返回。"""
-        key = self._notice_key(u, st)
-        if not key:
-            return None
-        seen = db().execute(
-            "SELECT 1 FROM trial_notices WHERE user_id=? AND notice_key=? AND channel='banner'",
-            (u["id"], key)).fetchone()
-        if seen:
-            return None
-        return self._notice_body(u, st, key)
+        """试用提醒已关闭。"""
+        return None
 
     def dismiss_trial_notice(self, d):
         u = self.user()
@@ -996,12 +1020,11 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
                 "href": CONTACT_PATH,
                 "note": "在线支付尚未开通，不会自动扣款。",
             }
-        if u["plan"] != "free" or not st["trial_expired"]:
+        if st["plan"] != "free" or not st["trial_expired"]:
             return None
         return {
-            "title": "免费试用已结束",
-            "message": (f"7 天免费试用已于 {st['trial_ends']}（北京时间）结束。"
-                        "你仍然可以登录并查看工作台，问答和测算已暂停。"),
+            "title": "条款问答尚未开通",
+            "message": "你仍然可以登录并查看工作台，问答和测算已暂停。",
             "offer": PLAN_OFFER,
             "cta": CONTACT_LABEL,
             "href": CONTACT_PATH,
@@ -1023,7 +1046,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
 
     @staticmethod
     def plan_of(u) -> str:
-        """中级版（库里的 plan=pro）且未过期才检索全市场。基础版和试用只看已标记的 30 款。"""
+        """专业版且未过期才检索全市场。未开通和已停售的基础版只看已标记的 30 款。"""
         if not u or u["plan"] != "pro":
             return "free"
         if u["plan_until"] and u["plan_until"] < now().isoformat():
@@ -1268,11 +1291,13 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         if not u:
             return self.json(401, {"ok": False, "error": "login_required", "message": "请先登录后再申请内测。"})
         if self.plan_of(u) == "pro":
-            return self.json(400, {"ok": False, "message": "这个账号已经是中级版。"})
+            return self.json(400, {"ok": False, "message": "这个账号已经是专业版。"})
         period = str(d.get("period", "month")).strip() or "month"
         plan = str(d.get("plan", "pro")).strip()
-        if plan not in ("basic", "pro"):
-            return self.json(400, {"ok": False, "message": "请选择基础版或中级版。"})
+        if plan == "basic":
+            plan = "pro"
+        if plan != "pro":
+            return self.json(400, {"ok": False, "message": "目前只接受专业版申请。"})
         if period != "month":
             return self.json(400, {"ok": False, "message": "目前只接受按月申请，没有年付价格。"})
         note = str(d.get("note", "")).strip()[:300]
@@ -1284,6 +1309,41 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
                          (u["id"], period, note, now().isoformat(timespec="seconds"), plan))
         event(self.visitor(), u["id"], "funnel", "申请开通专业版", period)
         return self.json(200, {"ok": True, "message": "申请已提交。在线支付尚未开通，不会扣款。管理员确认后为你开通专业版。"})
+
+    def admin_report_credit(self, d):
+        adm = self.require_admin()
+        if not adm:
+            return
+        email = str(d.get("email", "")).strip().lower()
+        try:
+            delta = int(d.get("credits"))
+        except (TypeError, ValueError):
+            return self.json(400, {"ok": False, "message": "请填写要增减的份数。"})
+        if delta == 0 or abs(delta) > 100:
+            return self.json(400, {"ok": False, "message": "每次调整 1 到 100 份。"})
+        user = db().execute("SELECT id FROM users WHERE email=?", (email,)).fetchone()
+        if not user:
+            return self.json(404, {"ok": False, "message": "没有这个账号。"})
+        paid = d.get("paid_yuan")
+        amount = None
+        if paid not in (None, ""):
+            try:
+                amount = int(paid)
+            except (TypeError, ValueError):
+                return self.json(400, {"ok": False, "message": "付款金额请填整数元。"})
+            if amount < 0 or amount > 100000:
+                return self.json(400, {"ok": False, "message": "付款金额超出范围。"})
+        with _write_lock:
+            db().execute("INSERT OR IGNORE INTO report_credits(user_id, credits) VALUES(?,0)", (user["id"],))
+            db().execute(
+                "UPDATE report_credits SET credits = MAX(0, credits + ?) WHERE user_id=?",
+                (delta, user["id"]))
+            left = db().execute("SELECT credits FROM report_credits WHERE user_id=?", (user["id"],)).fetchone()["credits"]
+            if amount is not None:
+                db().execute(
+                    "INSERT INTO payments(user_id, amount_cny, period, ts) VALUES(?,?,?,?)",
+                    (user["id"], amount, "report", now().isoformat(timespec="seconds")))
+        return self.json(200, {"ok": True, "credits": left, "message": f"报告额度现为 {left} 份。"})
 
     def forgot(self, d):
         """不向请求者返回重置链接，也不说明邮箱是否已注册。没配发信时不说邮件会发出。"""
@@ -1467,16 +1527,12 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             return None
         with _write_lock:
             st = self.status(u)
-            if st["trial_expired"]:
+            if st["plan"] != "pro":
                 if u["plan"] == "pro":
-                    message = "中级版期限已到。你仍然可以登录并查看工作台，问答和测算已暂停。续用请回复邮件或联系我们开通。在线支付尚未开通，不会自动扣款。"
-                    offer = ""
+                    message = "专业版期限已到。你仍然可以登录并查看工作台，问答和测算已暂停。续用请回复邮件或联系我们开通。在线支付尚未开通，不会自动扣款。"
                 else:
-                    message = (f"7 天免费试用已于 {st['trial_ends']}（北京时间）结束。"
-                               "你仍然可以登录并查看工作台，问答和测算已暂停。"
-                               f"续用请回复邮件或联系我们开通。{PLAN_OFFER}")
-                    offer = PLAN_OFFER
-                self.json(403, {"ok": False, "error": "trial_expired", "message": message, "offer": offer,
+                    message = f"条款问答和测算需要专业版。你仍然可以登录并查看工作台。{PLAN_OFFER}"
+                self.json(403, {"ok": False, "error": "paid_required", "message": message, "offer": PLAN_OFFER,
                                 "contact_path": CONTACT_PATH, "contact_label": CONTACT_LABEL})
                 return None
             if st["used_today"] >= st["daily_limit"]:
@@ -1838,6 +1894,70 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             return self.json(200, {"ok": True, "case": case})
         return self.json(405, {"ok": False, "message": "这个地址不支持该请求方法。"}, [("Allow", "POST")])
 
+    def _gap_case(self, data: dict) -> dict:
+        case = data.get("case")
+        return case if isinstance(case, dict) else data
+
+    def _real_case_needs_login(self, data: dict) -> bool:
+        if self._gap_case(data).get("fictional") is not False:
+            return False
+        if self.user():
+            return False
+        self.json(401, {"ok": False, "error": "login_required",
+                        "message": "真实客户案例需要登录。请只用称呼，不填姓名、证件号、电话。"})
+        return True
+
+    def _report_state(self, user_id: int, input_hash: str) -> tuple[bool, bool, int]:
+        row = db().execute("SELECT plan, plan_until FROM users WHERE id=?", (user_id,)).fetchone()
+        active = bool(row and row["plan"] == "pro" and (not row["plan_until"] or row["plan_until"] >= now().isoformat()))
+        paid = db().execute(
+            "SELECT 1 FROM report_log WHERE user_id=? AND input_hash=?", (user_id, input_hash)).fetchone()
+        credits_row = db().execute("SELECT credits FROM report_credits WHERE user_id=?", (user_id,)).fetchone()
+        credits = int(credits_row["credits"]) if credits_row else 0
+        return active, bool(paid), credits
+
+    def _charge_report(self, user_id: int, input_hash: str, is_pro: bool, already: bool) -> bool:
+        if is_pro or already:
+            return True
+        cur = db().execute(
+            "UPDATE report_credits SET credits = credits - 1 WHERE user_id=? AND credits > 0",
+            (user_id,))
+        if cur.rowcount != 1:
+            return False
+        db().execute(
+            "INSERT OR IGNORE INTO report_log(user_id, input_hash, ts) VALUES(?,?,?)",
+            (user_id, input_hash, now().isoformat(timespec="seconds")))
+        return True
+
+    def gap_pdf_response(self, data: dict):
+        draft = data.get("draft", True) is not False
+        user = self.user()
+        input_hash = ""
+        if not draft:
+            if not user:
+                return self.json(401, {"ok": False, "error": "login_required", "message": "下载确认版需要先登录。"})
+            from hengce_core.gap_workbench.model import load_case
+            input_hash = load_case(self._gap_case(data))["input_hash"]
+            is_pro, already, credits = self._report_state(user["id"], input_hash)
+            if not is_pro and not already and credits < 1:
+                return self.json(402, {"ok": False, "error": "report_required", "message": PLAN_OFFER, "offer": PLAN_OFFER})
+        else:
+            is_pro, already = False, False
+        entitled = bool(user) and not draft and (is_pro or already or self._report_state(user["id"], input_hash)[2] > 0)
+        brand_pack = _accepted_brand(data.get("brand")) if entitled else None
+        payload = dict(data)
+        if brand_pack:
+            payload["branding"] = brand_pack
+        body, filename, err = gap_pdf(payload)
+        if err:
+            return self.json(409, err)
+        if not draft and user:
+            is_pro, already, _credits = self._report_state(user["id"], input_hash)
+            with _write_lock:
+                if not self._charge_report(user["id"], input_hash, is_pro, already):
+                    return self.json(402, {"ok": False, "error": "report_required", "message": PLAN_OFFER, "offer": PLAN_OFFER})
+        return self.send(200, body, "application/pdf", [("Content-Disposition", f'attachment; filename="{filename}"')])
+
     def gap_post(self, path: str):
         if "application/json" not in (self.headers.get("Content-Type") or ""):
             return self.json(415, {"ok": False, "message": "只接受 JSON 请求"})
@@ -1857,6 +1977,8 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         if not isinstance(data, dict):
             return self.json(400, {"ok": False, "message": "请提交 JSON 对象。"})
         try:
+            if self._real_case_needs_login(data):
+                return
             if path == "/api/gap/validate":
                 return self.json(200, gap_validate(data))
             if path == "/api/gap/calculate":
@@ -1864,10 +1986,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             if path == "/api/gap/compare":
                 return self.json(200, gap_compare(data))
             if path == "/api/gap/pdf":
-                body, filename, err = gap_pdf(data)
-                if err:
-                    return self.json(409, err)
-                return self.send(200, body, "application/pdf", [("Content-Disposition", f'attachment; filename="{filename}"')])
+                return self.gap_pdf_response(data)
             if path == "/api/gap/message":
                 return self.gap_message(data)
             if path == "/api/gap/ask":

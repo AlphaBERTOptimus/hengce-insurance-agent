@@ -92,12 +92,14 @@ def pdf_payload(data: Any) -> tuple[bytes | None, str, dict[str, Any] | None]:
         expected = (result.get("comparison") or {}).get("variant_hash")
         if data["confirmation"].get("comparison_hash") != expected:
             return None, "", {"ok": False, "message": "对比方案已变化，确认已失效，未生成确认版。"}
+    branding = data.get("branding") if isinstance(data.get("branding"), dict) else None
+    fictional = result.get("fictional") is not False
     if data.get("draft", True) is not False:
-        return build_pdf(result, confirmed=False, lang=lang), DRAFT_NAME, None
+        return build_pdf(result, confirmed=False, lang=lang, branding=branding, fictional=fictional), DRAFT_NAME, None
     verdict = review_confirmation(case, data.get("confirmation"), result)
     if not verdict["valid"]:
         return None, "", {"ok": False, "message": "确认与当前输入不一致，或仍有待核实项，未生成确认版。", "confirmation": {"valid": False, "reason": verdict["reason"]}}
-    return build_pdf(result, confirmed=True, operator_label=verdict["operator_label"], lang=lang), CONFIRMED_NAME, None
+    return build_pdf(result, confirmed=True, operator_label=verdict["operator_label"], lang=lang, branding=branding, fictional=fictional), CONFIRMED_NAME, None
 
 
 def rules_payload() -> dict[str, Any]:

@@ -581,7 +581,8 @@ def _pack(norm: dict[str, Any], evaluated: dict[str, Any], compare: list[dict[st
         "input_hash": norm["input_hash"],
         "input_snapshot": norm["canonical"],
         "title": norm["title"],
-        "banner": "仅使用虚构案例进行验证",
+        "fictional": norm["fictional"] is True,
+        "banner": "仅使用虚构案例进行验证" if norm["fictional"] is True else "需求分析辅助，不构成投保建议",
         "assumptions": {
             "living_years": {"value": assumptions["living_years"], "label": "家庭支出保障年数", "tag": "演示假设"},
             "consumption_ratio": {"value": f"{assumptions['consumption_ratio']:.4f}", "label": "身故成员消费占日常支出的比例", "tag": "演示假设"},

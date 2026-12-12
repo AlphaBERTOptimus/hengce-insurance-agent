@@ -253,7 +253,7 @@ def test_priorities_enter_the_hash_without_changing_amounts():
     css = (ROOT / "local-test" / "web" / "gap.css").read_text(encoding="utf-8")
     script = (ROOT / "local-test" / "web" / "gap.js").read_text(encoding="utf-8")
     guide = (ROOT / "docs" / "gap-workbench-guide.md").read_text(encoding="utf-8")
-    assert "演示验证版，仅使用虚构案例" in landing
+    assert "虚构案例可免费体验" in landing
     assert "体验虚构家庭" in landing
     assert "770000.00" in landing
     fresh = calculate(load_demo("dual-income"))
@@ -262,7 +262,7 @@ def test_priorities_enter_the_hash_without_changing_amounts():
     assert member(fresh, "death", "成员乙")["gap_exact_yuan"] in landing
     assert "demo-2026.12-a" in landing
     assert fresh["rule_version"] in landing
-    assert "演示验证版，仅使用虚构案例。案例本机保存；计算时发送至服务器处理。" in page
+    assert "案例保存在本机，计算时发送至服务器处理" in page
     assert "查看数据处理说明" in page
     assert "不是加密保险库" in data
     assert "不是防篡改审计" in data
@@ -436,11 +436,11 @@ def test_http_gap_is_public_and_does_not_log_case_content(gap_server):
     base, err_path = gap_server
     page = _get(base + "/gap")
     assert page.status == 200
-    assert "演示验证版，仅使用虚构案例" in page.text
+    assert "虚构案例可免费体验" in page.text
     assert "体验虚构家庭" in page.text
     bench = _get(base + "/gap/workbench")
     assert bench.status == 200
-    assert "案例本机保存；计算时发送至服务器处理。" in bench.text
+    assert "案例保存在本机，计算时发送至服务器处理" in bench.text
     data = _get(base + "/gap/data")
     assert data.status == 200
     assert "不是加密保险库" in data.text
@@ -462,8 +462,7 @@ def test_http_gap_is_public_and_does_not_log_case_content(gap_server):
     assert draft.status == 200
     assert draft.headers["Content-Type"].startswith("application/pdf")
     refused = _post(base + "/api/gap/pdf", {"case": load_demo("single-income"), "draft": False, "confirmation": {"input_hash": "0" * 64, "operator_label": "岗位甲"}})
-    assert refused.status == 409
-    assert "未生成确认版" in refused.text
+    assert refused.status == 401
 
     legacy = _post(base + "/api/advisor-gap", {"age": 35, "slots": {"annual_income": 50, "annual_expense": 20, "retire_age": 60}})
     assert legacy.status == 401

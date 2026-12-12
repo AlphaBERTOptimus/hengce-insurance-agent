@@ -106,6 +106,7 @@ a.primary, a.secondary {
 }
 a.secondary { background: #fff; color: var(--pine); border: 1px solid #c9d0d4; }
 
+fieldset.field label { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
 .toolbar { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; }
 .toolbar > .more-menu { flex: 0 0 auto; }
 .side-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }

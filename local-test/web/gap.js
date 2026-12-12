@@ -28,6 +28,8 @@
   ];
 
   let state = load() || blank();
+  let creditsText = "登录后可查看报告额度。";
+  let brandPack = readBrand();
   let view = null;
   let panel = "overview";
   let focusId = "";
@@ -47,6 +49,51 @@
   });
   app.addEventListener("change", onField);
   app.addEventListener("click", onClick);
+  app.addEventListener("input", (event) => {
+    const el = event.target;
+    if (!el || el.id !== "brand-firm") return;
+    brandPack.firm = String(el.value || "").slice(0, 30);
+    saveBrand();
+  });
+  app.addEventListener("change", (event) => {
+    const el = event.target;
+    if (!el) return;
+    if (el.name === "fictional") {
+      state.fictional = el.value === "true";
+      dirty("案例类型", true);
+      render();
+    } else if (el.id === "brand-firm") {
+      brandPack.firm = String(el.value || "").slice(0, 30);
+      saveBrand();
+    } else if (el.id === "brand-logo" && el.files && el.files[0]) {
+      const file = el.files[0];
+      const typeOk = /^image\/(png|jpeg)$/.test(file.type) || /\.png$/i.test(file.name) || /\.jpe?g$/i.test(file.name);
+      if (file.size > 122880 || !typeOk) {
+        note = "标志只接受 120KB 以内的 PNG 或 JPG。";
+        render();
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const text = String(reader.result || "");
+        if (!/^data:image\/(png|jpeg);base64,/.test(text)) {
+          note = "标志没有读成图片。";
+          render();
+          return;
+        }
+        brandPack.logo = text;
+        saveBrand();
+        render();
+      };
+      reader.readAsDataURL(file);
+    }
+  });
+  fetch("/api/me").then((r) => r.json()).then((me) => {
+    creditsText = me.logged_in
+      ? ("报告额度：" + (me.report_credits || 0) + " 份" + (me.plan === "pro" ? "。专业版确认版不限份数。" : "。"))
+      : "未登录。真实客户案例和确认版 PDF 需要登录。";
+    if (panel === "confirm") render();
+  }).catch(() => {});
 
   render();
 
@@ -112,12 +159,30 @@
     return id;
   }
 
+  function readBrand() {
+    try {
+      const raw = localStorage.getItem("hengce.gap.brand.v1");
+      const data = raw ? JSON.parse(raw) : {};
+      return { firm: String(data.firm || "").slice(0, 30), logo: typeof data.logo === "string" ? data.logo : "" };
+    } catch (err) {
+      return { firm: "", logo: "" };
+    }
+  }
+
+  function saveBrand() {
+    try {
+      localStorage.setItem("hengce.gap.brand.v1", JSON.stringify(brandPack));
+    } catch (err) {
+      note = "未能保存公司标志。";
+    }
+  }
+
   function load() {
     try {
       const raw = window.GapStore.read();
       if (!raw) return null;
       const data = JSON.parse(raw);
-      if (!data || data.schema !== "hengce.gap.case.v1" || data.fictional !== true || !Array.isArray(data.members)) return null;
+      if (!data || data.schema !== "hengce.gap.case.v1" || typeof data.fictional !== "boolean" || !Array.isArray(data.members)) return null;
       data.assumptions = Object.assign(defaults(), data.assumptions || {});
       data.priorities = Array.isArray(data.priorities) ? data.priorities : [];
       data.local_log = Array.isArray(data.local_log) ? data.local_log.slice(-40) : [];
@@ -690,6 +755,15 @@
       `<p>假设版本 ${esc(view ? view.assumption_version : "demo-2026.12-a")}</p>`,
       `<p class="exact hash">输入哈希 ${esc(hash)}</p>`,
       "</details>",
+      '<fieldset class="field"><span>案例类型</span>',
+      `<label><input type="radio" name="fictional" value="true"${state.fictional !== false ? " checked" : ""}> 虚构演示（免费）</label>`,
+      `<label><input type="radio" name="fictional" value="false"${state.fictional === false ? " checked" : ""}> 真实客户（需登录）</label>`,
+      "<p>真实客户请只用称呼，不填姓名、证件号、电话。</p></fieldset>",
+      `<p id="credit-line">${esc(creditsText)}</p>`,
+      '<label class="field"><span>报告上的公司名称（最多 30 字，可不填）</span><input id="brand-firm" maxlength="30" value="' + esc(brandPack.firm || "") + '"></label>',
+      '<label class="field"><span>报告标志（PNG 或 JPG，不超过 120KB）</span><input id="brand-logo" type="file" accept="image/png,image/jpeg"></label>',
+      brandPack.logo ? '<p><button type="button" class="secondary" data-action="clear-brand">移除标志</button></p>' : "",
+      brandPack.logo ? '<p><img alt="已选择的标志" src="' + esc(brandPack.logo) + '" style="height:40px;width:auto"></p>' : "",
       '<label class="field"><span>经办人标记（岗位或化名，不要填写客户姓名）</span><input id="operator" maxlength="20" placeholder="例如：岗位甲"></label>',
       '<div class="toolbar">',
       '<button type="button" class="primary" data-action="confirm">确认本次结果</button>',
@@ -908,6 +982,10 @@
       downloadPdf(true);
     } else if (action === "final") {
       downloadPdf(false);
+    } else if (action === "clear-brand") {
+      brandPack.logo = "";
+      saveBrand();
+      render();
     }
   }
 
@@ -1078,6 +1156,7 @@
       return;
     }
     const body = { case: state, draft: draft };
+    if (brandPack.firm || brandPack.logo) body.brand = { firm: brandPack.firm || "", logo: brandPack.logo || "" };
     if (!draft) body.confirmation = state.confirmation;
     try {
       const response = await fetch("/api/gap/pdf", {
