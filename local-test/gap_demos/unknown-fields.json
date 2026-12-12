@@ -45,5 +45,19 @@
     "ci_income_years": 3,
     "ci_treatment_reserve_yuan": "300000",
     "final_expense_yuan": "0"
-  }
+  },
+  "priorities": [
+    {
+      "id": "p1",
+      "title": "还有哪些资料没有核实",
+      "client_note": "房贷和教育还有未知项，先不要把未知当成没有。",
+      "type": "顾虑",
+      "members": ["m1"],
+      "importance": "高",
+      "urgency": "近期",
+      "status": "待讨论",
+      "linked_scenarios": ["death", "medical"],
+      "visit_log": []
+    }
+  ]
 }

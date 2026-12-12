@@ -29,11 +29,22 @@
 
   let state = load() || blank();
   let view = null;
-  let step = 1;
+  let panel = "overview";
+  let focusId = "";
+  let priorityFilter = { importance: "", urgency: "" };
+  let mobilePane = "summary";
+  let sceneAnchor = "";
   let note = "";
 
   const app = document.getElementById("app");
   app.addEventListener("input", onField);
+  app.addEventListener("change", (event) => {
+    const el = event.target;
+    if (!el || el.dataset.priority == null) return;
+    writePriority(el);
+    dirty(el.dataset.part === "client_note" ? "客户说明" : "优先事项", true);
+    render();
+  });
   app.addEventListener("change", onField);
   app.addEventListener("click", onClick);
 
@@ -56,6 +67,7 @@
       },
       members: [],
       assumptions: defaults(),
+      priorities: [],
       local_log: [],
       confirmation: null
     };
@@ -107,6 +119,7 @@
       const data = JSON.parse(raw);
       if (!data || data.schema !== "hengce.gap.case.v1" || data.fictional !== true || !Array.isArray(data.members)) return null;
       data.assumptions = Object.assign(defaults(), data.assumptions || {});
+      data.priorities = Array.isArray(data.priorities) ? data.priorities : [];
       data.local_log = Array.isArray(data.local_log) ? data.local_log.slice(-40) : [];
       return data;
     } catch (err) {
@@ -124,11 +137,12 @@
       '<p class="kicker">衡策 · 保险经纪人助理</p>',
       `<h1>${esc(state.title || "未命名虚构案例")}</h1>`,
       '<p class="muted">需求分析辅助。结论需经纪人审核。不提供产品名单，也不给出购买指令。</p>',
-      '<div class="steps">',
-      stepButton(1, "1 家庭资料"),
-      stepButton(2, "2 情景分析"),
-      stepButton(3, "3 确认导出"),
-      "</div>",
+      '<nav class="side-nav">',
+      navButton("overview", "家庭总览"),
+      navButton("priorities", "优先事项"),
+      navButton("analysis", "情景分析"),
+      navButton("confirm", "报告确认"),
+      "</nav>",
       '<div class="toolbar">',
       DEMOS.map(([id, label]) => `<button type="button" class="secondary" data-action="demo" data-id="${id}">载入${label}</button>`).join(""),
       '<button type="button" class="secondary" data-action="export">导出案例文件</button>',
@@ -138,15 +152,214 @@
       "</div>",
       '<p class="muted save-hint">本机保存不会自动跨设备同步，请导出备份。</p>',
       `<p class="note" id="status-note">${esc(note)}</p>`,
-      step === 1 ? familyHtml() : "",
-      step === 2 ? analysisHtml() : "",
-      step === 3 ? confirmHtml() : "",
+      panel === "overview" ? familyHtml() : "",
+      panel === "priorities" ? prioritiesHtml() : "",
+      panel === "analysis" ? analysisHtml() : "",
+      panel === "confirm" ? confirmHtml() : "",
       "</section>"
     ].join("");
   }
 
-  function stepButton(index, label) {
-    return `<button type="button" data-action="step" data-step="${index}" class="${step === index ? "on" : ""}">${label}</button>`;
+  function navButton(name, label) {
+    return `<button type="button" data-action="panel" data-panel="${name}" class="${panel === name ? "on" : ""}">${label}</button>`;
+  }
+
+  const TEMPLATES = [
+    ["家庭生活连续性", "目标", ["death"]],
+    ["房贷与教育责任", "目标", ["death"]],
+    ["父母赡养", "顾虑", ["death"]],
+    ["即将到期的保障", "即将发生的决定", ["critical"]],
+    ["待核实的已有保单", "顾虑", ["medical", "accident"]]
+  ];
+
+  const SCENE_LABELS = { death: "身故（家庭责任）", critical: "重疾", medical: "医疗核对", accident: "意外核对" };
+
+  function relatedPriorities(result, key) {
+    const items = (result.priorities || []).filter((item) => !key || (item.linked_scenarios || []).includes(key));
+    if (!items.length) return "<p class=\"muted\">关联事项：没有挂到这里的优先事项。</p>";
+    return "<p>关联事项：" + items.map((item) => esc(item.title)).join("、") + "</p>";
+  }
+
+  function priorityReport(result) {
+    const items = result.priorities || [];
+    if (!items.length) return "<h2>本次优先讨论事项</h2><p>本次没有记录优先事项。</p>";
+    const rows = items.map((item, index) => {
+      const links = (item.linked_scenarios || []).map((key) => SCENE_LABELS[key] || key).join("、") || "未关联测算";
+      return `<li>${index + 1}. ${esc(item.title)}｜重要性${esc(item.importance)}｜${esc(item.urgency)}｜${esc(item.status)}｜关联：${esc(links)}<br>客户说明（经办人记录）：${esc(item.client_note || "未记录")}</li>`;
+    }).join("");
+    return `<h2>本次优先讨论事项</h2><ul class="pending">${rows}</ul>`;
+  }
+
+  function prioritiesHtml() {
+    const items = state.priorities || [];
+    const shown = items.filter((item) => {
+      if (priorityFilter.importance && item.importance !== priorityFilter.importance) return false;
+      if (priorityFilter.urgency && item.urgency !== priorityFilter.urgency) return false;
+      return true;
+    });
+    if (!focusId && items[0]) focusId = items[0].id;
+    const current = items.find((item) => item.id === focusId) || null;
+    const cards = shown.map((item, index) => {
+      const order = items.findIndex((row) => row.id === item.id) + 1;
+      return `<article class="result-card ${item.id === focusId ? "on" : ""}">
+        <button type="button" class="secondary" data-action="focus" data-id="${esc(item.id)}">${order}. ${esc(item.title)}</button>
+        <p>${pill(item.importance)} ${pill(item.urgency)} ${pill(item.status)} ${esc(item.type)}</p>
+        <p>
+          <button type="button" class="secondary" data-action="move" data-id="${esc(item.id)}" data-dir="up">上移</button>
+          <button type="button" class="secondary" data-action="move" data-id="${esc(item.id)}" data-dir="down">下移</button>
+        </p>
+      </article>`;
+    }).join("");
+    const filters = ["", "高", "中", "低", "未设定"].map((value) =>
+      `<button type="button" class="secondary" data-action="filter" data-key="importance" data-value="${value}">${value || "全部重要性"}</button>`
+    ).join("") + ["", "近期", "一年内", "较远", "未设定"].map((value) =>
+      `<button type="button" class="secondary" data-action="filter" data-key="urgency" data-value="${value}">${value || "全部时间"}</button>`
+    ).join("");
+    return `<div class="mobile-panes">
+      <button type="button" data-action="pane" data-pane="summary" class="${mobilePane === "summary" ? "on" : ""}">摘要</button>
+      <button type="button" data-action="pane" data-pane="list" class="${mobilePane === "list" ? "on" : ""}">事项列表</button>
+      <button type="button" data-action="pane" data-pane="detail" class="${mobilePane === "detail" ? "on" : ""}">事项详情</button>
+    </div>
+    <div class="cols">
+      <aside class="pane summary ${mobilePane === "summary" ? "on" : ""}">
+        <h2>家庭总览</h2>
+        <p>${esc(state.title)}</p>
+        <p>成员 ${state.members.length} 人，优先事项 ${items.length} 条。顺序由经办人手动排列，不按缺口金额排序。</p>
+      </aside>
+      <section class="pane list ${mobilePane === "list" ? "on" : ""}">
+        <h2>本次优先讨论什么？</h2>
+        <div class="toolbar">${filters}</div>
+        ${cards || "<p>还没有优先事项。</p>"}
+        <h3>添加事项</h3>
+        <div class="toolbar">
+          ${TEMPLATES.map((item, index) => `<button type="button" class="secondary" data-action="add-priority" data-template="${index}">${esc(item[0])}</button>`).join("")}
+          <button type="button" class="primary" data-action="add-priority">＋添加事项</button>
+        </div>
+      </section>
+      <aside class="pane detail ${mobilePane === "detail" ? "on" : ""}">
+        ${current ? priorityDetail(current) : "<p>选择一条事项查看详情。</p>"}
+      </aside>
+    </div>`;
+  }
+
+  function priorityDetail(item) {
+    const index = state.priorities.findIndex((row) => row.id === item.id);
+    const memberBoxes = state.members.map((member) => {
+      const checked = item.members.includes(member.id) ? " checked" : "";
+      return `<label><input type="checkbox" data-priority="${index}" data-part="member" value="${esc(member.id)}"${checked}> ${esc(member.label)}</label>`;
+    }).join("");
+    const links = [["death", "身故（家庭责任）"], ["critical", "重疾"], ["medical", "医疗核对"], ["accident", "意外核对"]].map(([key, label]) => {
+      const checked = item.linked_scenarios.includes(key) ? " checked" : "";
+      return `<label><input type="checkbox" data-priority="${index}" data-part="link" value="${key}"${checked}> ${label}</label>`;
+    }).join("");
+    const visits = (item.visit_log || []).map((entry) =>
+      `<li>${esc(entry.date)} ${esc(entry.conclusion)} ${esc(entry.change)}</li>`
+    ).join("");
+    return `<h2>${esc(item.title)}</h2>
+      <label class="field"><span>标题</span><input data-priority="${index}" data-part="title" value="${esc(item.title)}"></label>
+      <label class="field"><span>客户说明（经办人记录）</span><textarea data-priority="${index}" data-part="client_note">${esc(item.client_note || "")}</textarea></label>
+      <label class="field"><span>类型</span><select data-priority="${index}" data-part="type">${options([["目标","目标"],["顾虑","顾虑"],["即将发生的决定","即将发生的决定"]], item.type)}</select></label>
+      <p>相关成员</p>${memberBoxes}
+      <label class="field"><span>客户认为的重要性</span><select data-priority="${index}" data-part="importance">${options([["高","高"],["中","中"],["低","低"],["未设定","未设定"]], item.importance)}</select></label>
+      <label class="field"><span>时间</span><select data-priority="${index}" data-part="urgency">${options([["近期","近期"],["一年内","一年内"],["较远","较远"],["未设定","未设定"]], item.urgency)}</select></label>
+      <label class="field"><span>状态</span><select data-priority="${index}" data-part="status">${options([["待讨论","待讨论"],["已讨论","已讨论"],["跟进中","跟进中"],["已完成","已完成"]], item.status)}</select></label>
+      <p>关联测算</p>${links}
+      <div class="toolbar">
+        ${item.linked_scenarios.map((key) => `<button type="button" class="secondary" data-action="panel" data-panel="analysis" data-anchor="scene-${key}">${key === "death" ? "查看身故情景" : key === "critical" ? "查看重疾情景" : key === "medical" ? "查看医疗核对" : "查看意外核对"}</button>`).join("")}
+      </div>
+      <h3>仍待核实</h3>
+      ${pendingFor(item)}
+      <h3>复盘记录</h3>
+      <ul class="log">${visits || "<li>还没有复盘记录。</li>"}</ul>
+      <button type="button" class="secondary" data-action="visit" data-id="${esc(item.id)}">记一笔复盘</button>`;
+  }
+
+  function pendingFor(item) {
+    const lines = [];
+    const people = state.members.filter((member) => (item.members || []).includes(member.id));
+    const watch = people.length ? people : state.members;
+    const money = [["annual_income", "年收入"], ["education_annual", "每年教育支出"]];
+    watch.forEach((member) => {
+      money.forEach(([key, label]) => {
+        const field = member[key];
+        if (field && (field.status === "unknown" || field.status === "stated_pending")) {
+          lines.push(`${member.label}的${label}：${fieldLabel(field.status)}`);
+        }
+      });
+      if ((item.linked_scenarios || []).includes("death") && member.life && (member.life.status === "unknown" || member.life.status === "stated_pending")) {
+        lines.push(`${member.label}的身故保障：${fieldLabel(member.life.status)}`);
+      }
+      if ((item.linked_scenarios || []).includes("critical") && member.critical && (member.critical.status === "unknown" || member.critical.status === "stated_pending")) {
+        lines.push(`${member.label}的重疾保障：${fieldLabel(member.critical.status)}`);
+      }
+      [["medical", MEDICAL], ["accident", ACCIDENT]].forEach(([group, spec]) => {
+        if (!(item.linked_scenarios || []).includes(group) || !member[group]) return;
+        spec.forEach(([key, label]) => {
+          const status = member[group][key];
+          if (status === "unknown" || status === "stated_pending") lines.push(`${member.label}的${label}：${fieldLabel(status)}`);
+        });
+      });
+    });
+    if (!lines.length) return "<p class=\"muted\">这条事项没有挂到未知或口述待确认的资料。</p>";
+    return "<ul class=\"pending\">" + lines.map((line) => `<li>${esc(line)}</li>`).join("") + "</ul>";
+  }
+
+  function fieldLabel(status) {
+    const row = STATUSES.find((item) => item[0] === status);
+    return row ? row[1] : status;
+  }
+
+  function pill(text) {
+    return `<i class="pill">${esc(text)}</i>`;
+  }
+
+  function writePriority(el) {
+    const item = (state.priorities || [])[Number(el.dataset.priority)];
+    if (!item) return;
+    const part = el.dataset.part;
+    if (part === "member") {
+      item.members = item.members.filter((id) => id !== el.value);
+      if (el.checked) item.members.push(el.value);
+    } else if (part === "link") {
+      item.linked_scenarios = item.linked_scenarios.filter((key) => key !== el.value);
+      if (el.checked) item.linked_scenarios.push(el.value);
+    } else {
+      item[part] = el.value;
+    }
+  }
+
+  function addPriority(templateIndex) {
+    const template = templateIndex === "" ? null : TEMPLATES[Number(templateIndex)];
+    const item = {
+      id: freshId(state.priorities || []),
+      title: template ? template[0] : "新的优先事项",
+      client_note: "",
+      type: template ? template[1] : "目标",
+      members: [],
+      importance: "未设定",
+      urgency: "未设定",
+      status: "待讨论",
+      linked_scenarios: template ? template[2].slice() : [],
+      visit_log: []
+    };
+    state.priorities = state.priorities || [];
+    state.priorities.push(item);
+    focusId = item.id;
+    mobilePane = "detail";
+    dirty("优先事项", true);
+    render();
+  }
+
+  function movePriority(id, dir) {
+    const list = state.priorities || [];
+    const index = list.findIndex((item) => item.id === id);
+    const next = dir === "up" ? index - 1 : index + 1;
+    if (index < 0 || next < 0 || next >= list.length) return;
+    const swapped = list[index];
+    list[index] = list[next];
+    list[next] = swapped;
+    dirty("优先事项顺序", true);
+    render();
   }
 
   function familyHtml() {
@@ -227,19 +440,25 @@
       '<article class="card">',
       "<h2>当前问题</h2>",
       `<p>按家庭支出保障 ${esc(result.death.horizon_years)} 年，查看身故责任和重疾。${esc(result.death.exclusive)}</p>`,
+      priorityReport(result),
       "<h2>情景假设</h2>",
       assumptionList(result),
       "<h2>责任构成与已有支持</h2>",
       supportLines(result),
-      "<h2>缺口与待核实</h2>",
+      "<h2 id=\"scene-death\">缺口与待核实</h2>",
+      relatedPriorities(result, "death"),
       scenarioTable("身故", result.death.members),
+      "<h3 id=\"scene-critical\">重疾</h3>",
+      relatedPriorities(result, "critical"),
       scenarioTable("重疾", result.critical.members),
       "<h3>保障年数对照</h3>",
       compareTable(result.compare),
       result.pending.length ? "<ul class='pending'>" + result.pending.map((item) => `<li>${esc(item.message)}</li>`).join("") + "</ul>" : "<p>没有待核实项。</p>",
-      `<p>${esc(result.medical.note)}</p>`,
+      `<h3 id="scene-medical">医疗核对</h3><p>${esc(result.medical.note)}</p>`,
+      relatedPriorities(result, "medical"),
       checklistTable(result.medical.members),
-      `<p>${esc(result.accident.note)}</p>`,
+      `<h3 id="scene-accident">意外核对</h3><p>${esc(result.accident.note)}</p>`,
+      relatedPriorities(result, "accident"),
       checklistTable(result.accident.members),
       "<h2>依据</h2>",
       "<details class='fold'><summary>计算附录</summary>",
@@ -423,6 +642,11 @@
 
   function onField(event) {
     const el = event.target;
+    if (el.dataset.priority != null) {
+      writePriority(el);
+      dirty(el.dataset.part === "client_note" ? "客户说明" : "优先事项", event.type === "change");
+      return;
+    }
     if (el.dataset.term) {
       writeTerm(el.dataset.term, el.value, termAgeValue(el.dataset.term));
       dirty(el.dataset.label || "保障期限", true);
@@ -485,9 +709,28 @@
     const button = event.target.closest("button");
     if (!button) return;
     const action = button.dataset.action;
-    if (action === "step") {
-      step = Number(button.dataset.step);
+    if (action === "panel") {
+      panel = button.dataset.panel;
+      sceneAnchor = button.dataset.anchor || "";
       if (!note.includes("失效")) note = "";
+      render();
+      if (sceneAnchor) {
+        const node = document.getElementById(sceneAnchor);
+        if (node) node.scrollIntoView({ block: "start" });
+      }
+    } else if (action === "pane") {
+      mobilePane = button.dataset.pane;
+      render();
+    } else if (action === "focus") {
+      focusId = button.dataset.id;
+      mobilePane = "detail";
+      render();
+    } else if (action === "add-priority") {
+      addPriority(button.dataset.template || "");
+    } else if (action === "move") {
+      movePriority(button.dataset.id, button.dataset.dir);
+    } else if (action === "filter") {
+      priorityFilter[button.dataset.key] = button.dataset.value;
       render();
     } else if (action === "add") {
       state.members.push(newMember("spouse", "成员乙", 36, state.members));
@@ -496,6 +739,13 @@
     } else if (action === "remove") {
       state.members.splice(Number(button.dataset.index), 1);
       dirty("成员名单", true);
+      render();
+    } else if (action === "visit") {
+      const item = (state.priorities || []).find((row) => row.id === button.dataset.id);
+      if (!item) return;
+      item.visit_log = item.visit_log || [];
+      item.visit_log.push({ date: new Date().toISOString().slice(0, 10), conclusion: "已记录本次结论", change: "经办人补充复盘" });
+      dirty("复盘记录", true);
       render();
     } else if (action === "demo") {
       loadDemo(button.dataset.id);
@@ -638,8 +888,12 @@
         note = view.confirmation.eligible ? "计算完成。可以在下一步确认。" : view.confirmation.reason;
       }
       persist();
-      step = 2;
+      panel = "analysis";
       render();
+      if (sceneAnchor) {
+        const node = document.getElementById(sceneAnchor);
+        if (node) node.scrollIntoView({ block: "start" });
+      }
     } catch (err) {
       note = "这次没有完成。";
       render();
@@ -742,10 +996,14 @@
 
   const query = new URLSearchParams(location.search);
   const demoId = query.get("demo");
+  const asked = query.get("panel");
+  if (asked === "overview" || asked === "priorities" || asked === "analysis" || asked === "confirm") panel = asked;
+  else if (query.get("step") === "2") panel = "analysis";
+  else if (query.get("step") === "3") panel = "confirm";
   if (demoId === "dual-income" || demoId === "single-income" || demoId === "unknown-fields") {
-    const wanted = Number(query.get("step") || "1");
+    const nextPanel = panel;
     loadDemo(demoId).then(() => {
-      if (wanted >= 1 && wanted <= 3) step = wanted;
+      panel = nextPanel;
       render();
     });
   }
