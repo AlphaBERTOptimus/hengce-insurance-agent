@@ -88,8 +88,8 @@
     node.querySelector("[data-key=age-status]").addEventListener("change", (event) => {
       node.querySelector("[data-age-box]").hidden = event.target.value !== "confirmed";
     });
-    const role = node.querySelector("[data-key=role]");
-    role.addEventListener("change", () => syncIncome(node));
+    const roleSelect = node.querySelector("[data-key=role]");
+    roleSelect.addEventListener("change", () => syncIncome(node));
     syncIncome(node);
   }
 
