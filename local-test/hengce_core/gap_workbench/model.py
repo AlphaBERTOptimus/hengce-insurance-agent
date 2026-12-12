@@ -156,8 +156,8 @@ def load_case(data: Any) -> dict[str, Any]:
         raise CaseError([f"不能识别的字段：{'、'.join(unknown)}。"])
     if data.get("schema") != SCHEMA:
         raise CaseError(["案例版本不正确。请使用本工作台导出的文件。"])
-    if data.get("fictional") is not True:
-        raise CaseError(["请标明这是虚构案例。演示验证版不接收未标明虚构的案例。"])
+    if not isinstance(data.get("fictional"), bool):
+        raise CaseError(["请标明案例是虚构演示还是真实客户。"])
     title = data.get("title")
     if not isinstance(title, str) or not title.strip() or len(title.strip()) > 40 or _controls(title):
         raise CaseError(["请填写 40 字以内的案例标题，不要使用真实姓名。"])
@@ -175,7 +175,7 @@ def load_case(data: Any) -> dict[str, Any]:
     norm = {
         "schema": SCHEMA,
         "title": title.strip(),
-        "fictional": True,
+        "fictional": data.get("fictional") is True,
         "household": household,
         "members": members,
         "assumptions": assumptions,
@@ -529,7 +529,7 @@ def _canonical(norm: dict[str, Any]) -> dict[str, Any]:
         "rule_version": RULE_VERSION,
         "assumption_version": ASSUMPTION_VERSION,
         "title": norm["title"],
-        "fictional": True,
+        "fictional": norm["fictional"] is True,
         "household": {
             "living_expense": money(norm["household"]["living_expense"]),
             "living_includes_education": norm["household"]["living_includes_education"],

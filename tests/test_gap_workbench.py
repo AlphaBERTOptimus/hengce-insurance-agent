@@ -191,20 +191,125 @@ def test_pdf_uses_the_same_figures_as_the_result():
     document = "\n".join(result["document"]["summary"] + result["document"]["analysis"] + result["document"]["appendix"])
     for figure in result["figure_strings"]:
         assert figure in document
-    draft = build_pdf(result, confirmed=False)
     confirmed = build_pdf(result, confirmed=True, operator_label="岗位甲")
-    draft_text = _pdf_text(draft)
     confirmed_text = _pdf_text(confirmed)
     for figure in result["figure_strings"]:
-        assert figure in draft_text
         assert figure in confirmed_text
-    assert "草稿，未经办人确认" in draft_text
     assert "草稿，未经办人确认" not in confirmed_text
     assert "经办人已确认" in confirmed_text
-    assert "682000.00" in draft_text
-    assert "68万元" in draft_text
-    assert result["input_hash"] in draft_text
-    assert build_pdf(result, confirmed=False) == draft
+    assert "682000.00" in confirmed_text
+    assert "68万元" in confirmed_text
+    assert "状态 已完整" in document
+    assert "状态 不适用" in document
+    assert "状态 complete" not in document
+    assert "状态 not_applicable" not in document
+    assert member(result, "death", "成员甲")["status"] == "complete"
+    assert result["input_hash"] in confirmed_text
+    assert build_pdf(result, confirmed=True, operator_label="岗位甲") == confirmed
+    _assert_client_page(result, confirmed)
+
+
+def _assert_client_page(result, raw: bytes) -> None:
+    from io import BytesIO
+
+    from pypdf import PdfReader
+
+    reader = PdfReader(BytesIO(raw))
+    assert len(reader.pages) >= 2
+    page1 = reader.pages[0].extract_text() or ""
+    later = "\n".join((page.extract_text() or "") for page in reader.pages[1:])
+    assert "测算明细（供经纪人核对）" not in page1
+    assert "测算明细（供经纪人核对）" in later
+    assert "不能相加" in page1
+    assert "责任核对" in page1
+    assert "不列金额" in page1
+    assert "需求分析辅助，不构成投保建议，不推荐具体产品。结论须经纪人审核。" in page1
+    assert result["rule_version"] in page1
+    assert result["assumption_version"] in page1
+    assert result["input_hash"][:8] in page1
+    assert "仅使用虚构案例进行验证" in page1
+    death = member(result, "death", "成员甲")
+    assert death["gap_talk_yuan"][:-1] in page1
+
+
+def test_client_page_matches_engine_figures():
+    dual = calculate(load_demo("dual-income"))
+    assert member(dual, "death", "成员甲")["gap_exact_yuan"] == "770000.00"
+    assert member(dual, "death", "成员乙")["gap_exact_yuan"] == "1070000.00"
+    assert member(dual, "death", "成员甲")["need_exact_yuan"] == "1220000.00"
+    assert member(dual, "death", "成员甲")["offset_exact_yuan"] == "450000.00"
+    assert member(dual, "critical", "成员甲")["gap_exact_yuan"] == "740000.00"
+    assert member(dual, "critical", "成员乙")["gap_exact_yuan"] == "610000.00"
+    assert member(dual, "critical", "成员丙")["gap_exact_yuan"] == "300000.00"
+    assert dual["compare"][0]["rows"][0]["gap_talk_yuan"] == "77万元"
+    assert dual["compare"][1]["rows"][0]["gap_talk_yuan"] == "77万元"
+    raw = build_pdf(dual, confirmed=True, operator_label="岗位甲", branding={"firm": "示例经纪"}, fictional=True)
+    page1 = _pdf_text_page(raw, 0)
+    later = _pdf_text_page(raw, None)
+    for label in ("122万", "45万", "77万", "107万", "74万", "61万", "30万", "不适用"):
+        assert label in page1
+    assert "示例经纪" in page1
+    assert "不当作 0" not in page1
+    assert "1220000.00" in later
+    assert "770000.00" in later
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    today = datetime.now(ZoneInfo("Asia/Shanghai")).strftime("%Y-%m-%d")
+    assert f"出具日期 {today}" in page1
+    assert "2026-12-10" not in page1
+    assert "输入哈希用于核对本报告与工作台输入是否一致" in later
+    assert dual["input_hash"] in later
+    assert "18 万元" in later
+    assert "本人" in later
+    assert "已确认" in later
+    assert "{" not in later
+    assert "schema" not in later
+    assert "hengce.gap" not in later
+    assert "confirmed" not in later
+    single = calculate(load_demo("single-income"))
+    assert member(single, "death", "成员甲")["gap_exact_yuan"] == "1050000.00"
+    assert single["compare"][0]["rows"][0]["gap_exact_yuan"] == "682000.00"
+    single_pdf = build_pdf(single, confirmed=True, operator_label="岗位甲", fictional=True)
+    single_page = _pdf_text_page(single_pdf, 0)
+    single_all = _pdf_text_page(single_pdf, None)
+    assert "105万" in single_page
+    assert "68万" in single_page
+    assert "1050000.00" in single_all
+    assert "682000.00" in single_all
+    unknown = calculate(load_demo("unknown-fields"))
+    assert member(unknown, "death", "成员甲")["gap_exact_yuan"] is None
+    unknown_page = _pdf_text_page(build_pdf(unknown, confirmed=True, operator_label="岗位甲", fictional=True), 0)
+    assert "待核实，不当作 0" in unknown_page
+    assert "缺口 0万" not in unknown_page
+    english = calculate(load_demo("dual-income"), "en")
+    english_page = _pdf_text_page(
+        build_pdf(english, confirmed=True, operator_label="post", lang="en", fictional=True),
+        0,
+    )
+    assert "Need" in english_page
+    assert "1,220,000.00" in english_page
+    assert "770,000.00" in english_page
+    assert "Not applicable" in english_page
+    assert "Fictional cases only." in english_page
+    assert "Workings for the broker" not in english_page
+    english_all = _pdf_text_page(
+        build_pdf(english, confirmed=True, operator_label="post", lang="en", fictional=True),
+        None,
+    )
+    assert "The input hash checks that this report matches the workbench input." in english_all
+    assert "180,000 CNY" in english_all
+    assert "{" not in english_all
+
+
+def _pdf_text_page(raw: bytes, index: int | None) -> str:
+    from io import BytesIO
+
+    from pypdf import PdfReader
+
+    reader = PdfReader(BytesIO(raw))
+    if index is None:
+        return "\n".join((page.extract_text() or "") for page in reader.pages)
+    return reader.pages[index].extract_text() or ""
 
 
 def test_dual_income_demo_numbers_and_mutually_exclusive_deaths():
@@ -253,7 +358,7 @@ def test_priorities_enter_the_hash_without_changing_amounts():
     css = (ROOT / "local-test" / "web" / "gap.css").read_text(encoding="utf-8")
     script = (ROOT / "local-test" / "web" / "gap.js").read_text(encoding="utf-8")
     guide = (ROOT / "docs" / "gap-workbench-guide.md").read_text(encoding="utf-8")
-    assert "演示验证版，仅使用虚构案例" in landing
+    assert "虚构案例可免费体验" in landing
     assert "体验虚构家庭" in landing
     assert "770000.00" in landing
     fresh = calculate(load_demo("dual-income"))
@@ -262,8 +367,15 @@ def test_priorities_enter_the_hash_without_changing_amounts():
     assert member(fresh, "death", "成员乙")["gap_exact_yuan"] in landing
     assert "demo-2026.12-a" in landing
     assert fresh["rule_version"] in landing
-    assert "演示验证版，仅使用虚构案例。案例本机保存；计算时发送至服务器处理。" in page
+    assert "案例保存在本机，计算时发送至服务器处理" in page
+    assert "导出 PDF 需登录" in page
     assert "查看数据处理说明" in page
+    assert "一份报告 = 一个导出的 PDF" in (ROOT / "local-test" / "web" / "library.html").read_text(encoding="utf-8")
+    assert "报告首页为一页客户版" in (ROOT / "local-test" / "web" / "library.html").read_text(encoding="utf-8")
+    assert "报告首页为一页客户版" in page
+    assert "一份报告 = 一个导出的 PDF" in (ROOT / "local-test" / "web" / "terms.html").read_text(encoding="utf-8")
+    assert "下载草稿" not in script
+    assert "导出 PDF" in script
     assert "不是加密保险库" in data
     assert "不是防篡改审计" in data
     assert "本机保存不会自动跨设备同步，请导出备份。" in script
@@ -436,11 +548,11 @@ def test_http_gap_is_public_and_does_not_log_case_content(gap_server):
     base, err_path = gap_server
     page = _get(base + "/gap")
     assert page.status == 200
-    assert "演示验证版，仅使用虚构案例" in page.text
+    assert "虚构案例可免费体验" in page.text
     assert "体验虚构家庭" in page.text
     bench = _get(base + "/gap/workbench")
     assert bench.status == 200
-    assert "案例本机保存；计算时发送至服务器处理。" in bench.text
+    assert "案例保存在本机，计算时发送至服务器处理" in bench.text
     data = _get(base + "/gap/data")
     assert data.status == 200
     assert "不是加密保险库" in data.text
@@ -459,11 +571,11 @@ def test_http_gap_is_public_and_does_not_log_case_content(gap_server):
     assert "gap workbench failed" not in logs
 
     draft = _post(base + "/api/gap/pdf", {"case": load_demo("single-income"), "draft": True})
-    assert draft.status == 200
-    assert draft.headers["Content-Type"].startswith("application/pdf")
+    assert draft.status == 410
+    assert "不再提供草稿" in draft.text
+    assert not (draft.headers.get("Content-Type") or "").startswith("application/pdf")
     refused = _post(base + "/api/gap/pdf", {"case": load_demo("single-income"), "draft": False, "confirmation": {"input_hash": "0" * 64, "operator_label": "岗位甲"}})
-    assert refused.status == 409
-    assert "未生成确认版" in refused.text
+    assert refused.status == 401
 
     legacy = _post(base + "/api/advisor-gap", {"age": 35, "slots": {"annual_income": 50, "annual_expense": 20, "retire_age": 60}})
     assert legacy.status == 401

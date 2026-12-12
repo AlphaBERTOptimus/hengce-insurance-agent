@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from .brand import brand
+from .snapshot_text import snapshot_lines
 
 _ASSUMPTION_EN = {
     "living_years": "Years of household spending to cover",
@@ -92,7 +93,7 @@ def _document(result: dict) -> dict:
         "Items still to verify:",
     ]
     if result["pending"]:
-        analysis.extend(f"{item['field']}: {item['message']}" for item in result["pending"])
+        analysis.extend(item["message"] for item in result["pending"])
     else:
         analysis.append("Nothing is waiting to be verified.")
     analysis.append(result["medical"]["note"])
@@ -106,16 +107,29 @@ def _document(result: dict) -> dict:
             appendix.append(
                 f"{item['label']} final gap exact {item['gap_exact_yuan']} CNY; talk value {item['gap_talk_yuan']}."
             )
+    appendix.append(f"Input hash: {result['input_hash']}")
+    appendix.append("The input hash checks that this report matches the workbench input.")
+    appendix.extend(snapshot_lines(result["input_snapshot"], "en"))
     return {"summary": summary, "analysis": analysis, "appendix": appendix}
 
 
+_GAP_STATUS_EN = {
+    "complete": "Complete",
+    "not_applicable": "Not applicable",
+    "provisional": "Provisional",
+    "blocked": "To verify",
+}
+
+
 def _scenario(kind: str, item: dict) -> str:
+    status = _GAP_STATUS_EN.get(item.get("status"), item.get("status"))
     if item.get("gap_exact_yuan"):
         return (
             f"{item['label']} {kind} gap: {item['gap_talk_yuan']} · on the current assumptions · see the detail; "
-            f"status {item['status']}."
+            f"status {status}."
         )
-    return f"{item['label']} {kind}: {item['display']}; status {item['status']}."
+    shown = _GAP_STATUS_EN.get(item.get("status"), item.get("display"))
+    return f"{item['label']} {kind}: {shown}."
 
 
 def comparison_lines(rows: list[dict], lang: str) -> list[str]:

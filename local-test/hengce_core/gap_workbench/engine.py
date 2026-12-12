@@ -20,6 +20,7 @@ from .model import (
     talk_str,
     yuan_str,
 )
+from .snapshot_text import snapshot_lines
 
 
 class Bag:
@@ -92,7 +93,7 @@ def _money_value(bag: Bag, field: dict[str, Any], path: str, label: str) -> Deci
         bag.unknown(path, f"{label}是未知，不能当作 0。")
         return None
     if status == "stated_pending":
-        bag.oral(path, f"{label}是口述待确认，本次先按所填数字计算，不能输出确认版。")
+        bag.oral(path, f"{label}是口述待确认，本次先按所填数字计算，不能导出 PDF。")
         return field["yuan"]
     if status == "confirmed_absent":
         bag.note(f"{label}已确认没有，按 0 计入。")
@@ -221,7 +222,7 @@ def _cover_amount(bag: Bag, cover: dict[str, Any], path: str, label: str, age: i
         bag.note(f"{label}已确认没有，抵扣为 0。")
         return Decimal("0")
     if cover["status"] == "stated_pending":
-        bag.oral(path, f"{label}是口述待确认，本次先按所填数字计算，不能输出确认版。")
+        bag.oral(path, f"{label}是口述待确认，本次先按所填数字计算，不能导出 PDF。")
     term = cover["term"]
     if term["status"] == "unknown":
         bag.unknown(path + ".term", f"{label}的保障期限未知。未知期限不能计入，也不能当作 0，本次不计算缺口。")
@@ -550,13 +551,13 @@ def _pack(norm: dict[str, Any], evaluated: dict[str, Any], compare: list[dict[st
     pending = _unique_fields(pending)
     blocked = any(item["status"] == "blocked" for item in evaluated["death"] + evaluated["critical"])
     if has_unknown or blocked:
-        reason = "还有未知项，不能输出确认版。" if has_unknown else "有情景算不出确定缺口，不能输出确认版。"
+        reason = "还有未知项，不能导出 PDF。" if has_unknown else "有情景算不出确定缺口，不能导出 PDF。"
         eligible = False
     elif has_oral:
-        reason = "还有口述待确认项，不能输出确认版。"
+        reason = "还有口述待确认项，不能导出 PDF。"
         eligible = False
     else:
-        reason = "经办人核对后可以输出确认版。"
+        reason = "经办人核对后可以导出 PDF。"
         eligible = True
     assumptions = norm["assumptions"]
     figures = []
@@ -581,7 +582,8 @@ def _pack(norm: dict[str, Any], evaluated: dict[str, Any], compare: list[dict[st
         "input_hash": norm["input_hash"],
         "input_snapshot": norm["canonical"],
         "title": norm["title"],
-        "banner": "仅使用虚构案例进行验证",
+        "fictional": norm["fictional"] is True,
+        "banner": "仅使用虚构案例进行验证" if norm["fictional"] is True else "需求分析辅助，不构成投保建议",
         "assumptions": {
             "living_years": {"value": assumptions["living_years"], "label": "家庭支出保障年数", "tag": "演示假设"},
             "consumption_ratio": {"value": f"{assumptions['consumption_ratio']:.4f}", "label": "身故成员消费占日常支出的比例", "tag": "演示假设"},
@@ -637,7 +639,7 @@ def _attach_document(result: dict[str, Any]) -> None:
     analysis = list(result["rule_notes"])
     analysis.append("待核实：")
     if result["pending"]:
-        analysis.extend(f"{item['field']}：{item['message']}" for item in result["pending"])
+        analysis.extend(item["message"] for item in result["pending"])
     else:
         analysis.append("没有待核实项。")
     analysis.append(result["medical"]["note"])
@@ -666,21 +668,31 @@ def _attach_document(result: dict[str, Any]) -> None:
             appendix.append(f"{item['label']}最终缺口精确值 {item['gap_exact_yuan']} 元；沟通值 {item['gap_talk_yuan']}。")
         for note in item["notes"]:
             appendix.append(f"{item['label']}说明：{note}")
-    appendix.append("输入快照（金额为元，状态随字段保留）：")
-    appendix.append(json_snapshot(result["input_snapshot"]))
+    appendix.append(f"输入哈希：{result['input_hash']}")
+    appendix.append("输入哈希用于核对本报告与工作台输入是否一致。")
+    appendix.extend(snapshot_lines(result["input_snapshot"], "zh"))
     result["document"] = {"summary": summary, "analysis": analysis, "appendix": appendix}
 
 
+_STATUS_ZH = {
+    "complete": "已完整",
+    "not_applicable": "不适用",
+    "provisional": "暂定",
+    "blocked": "待核实",
+}
+
+
+def _status_zh(status: str) -> str:
+    return _STATUS_ZH.get(status, status)
+
+
 def _scenario_line(kind: str, item: dict[str, Any]) -> str:
+    label = _status_zh(item["status"])
     if item["gap_exact_yuan"]:
         return (
             f"{item['label']}{kind}缺口：{item['gap_talk_yuan']} · 按当前假设计算 · 查看明细；"
-            f"状态 {item['status']}。"
+            f"状态 {label}。"
         )
-    return f"{item['label']}{kind}：{item['display']}；状态 {item['status']}。"
+    return f"{item['label']}{kind}：{item['display']}；状态 {label}。"
 
 
-def json_snapshot(snapshot: dict[str, Any]) -> str:
-    import json
-
-    return json.dumps(snapshot, ensure_ascii=False, sort_keys=True)

@@ -69,12 +69,12 @@ h2.continue{font-family:var(--serif);font-size:22px;line-height:1.35;margin:0 0 
 </style></head><body><div class="wrap">
 <aside class="side">
   <a class="brand" href="/"><img class="logo-lockup" style="height:40px;width:auto" src="__BRAND_LOGO__" width="166" height="102" alt="__BRAND_NAME__"></a>
-  <div><h1>注册即开始<br/><em>7 天免费试用</em></h1>
+  <div><h1>注册账号<br/><em>查看条款资料</em></h1>
   <ul><li>每天 30 次查询与问答</li><li>30 款真实在售产品的条款与说明书原文</li><li>每条回答附原文出处段落</li><li>到期不自动扣费，无需绑定支付方式</li></ul></div>
   <p class="foot">内容仅供查询参考，不构成投保建议，以保险合同条款为准。</p>
 </aside>
 <main class="main"><div class="card">
-  <h2 class="continue" id="apply-next" hidden>登录后继续申请内测</h2>
+  <h2 class="continue" id="apply-next" hidden>登录后继续申请专业版</h2>
   <div class="tabs"><button type="button" id="t-login">登录</button><button type="button" id="t-reg">注册</button></div>
   <p class="demo-note">这是演示环境。账号、预约和开通申请保存在运行服务的机器上；免费托管没有持久硬盘，重启后这些记录可能会被清空。请不要填写证件号、银行卡或详细财务信息。</p>
   <form id="f" novalidate>
@@ -123,12 +123,12 @@ function safeDest(raw) {
 const next = new URLSearchParams(location.search).get('next');
 const dest = safeDest(next);
 function setMode(m){ mode = m; $('t-login').classList.toggle('on', m==='login'); $('t-reg').classList.toggle('on', m==='reg');
-  $('go').textContent = m==='login' ? '登录' : '注册并开始 7 天试用'; $('pw2wrap').style.display = m==='reg' ? 'block' : 'none';
+  $('go').textContent = m==='login' ? '登录' : '注册'; $('pw2wrap').style.display = m==='reg' ? 'block' : 'none';
   const consent = document.getElementById('consentwrap'); if (consent) consent.style.display = m==='reg' ? 'block' : 'none';
   $('pw').autocomplete = m==='login' ? 'current-password' : 'new-password'; $('pwhint').textContent = m==='reg' ? '密码为 8 到 128 位，会加盐哈希保存，网站不保存明文。' : '';
   $('msg').className='msg'; history.replaceState(null,'', (m==='login'?'/login':'/register') + location.search); }
 $('t-login').onclick = () => setMode('login'); $('t-reg').onclick = () => setMode('reg'); setMode(mode);
-if (dest === '/apply' || dest.indexOf('/apply?') === 0) { $('apply-next').hidden = false; document.title = '登录后继续申请内测 · __BRAND_NAME__'; }
+if (dest === '/apply' || dest.indexOf('/apply?') === 0) { $('apply-next').hidden = false; document.title = '登录后继续申请专业版 · __BRAND_NAME__'; }
 const cap = mountCaptcha({img:'cap', status:'cap-status', button:'cap-new'});
 fetch('/api/me').then(r=>r.json()).then(me => { if (me.logged_in) location.href = dest; }).catch(() => {});
 $('f').onsubmit = async e => { e.preventDefault(); const m = $('msg');
