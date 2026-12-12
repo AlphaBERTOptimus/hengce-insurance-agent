@@ -252,6 +252,20 @@ def test_client_page_matches_engine_figures():
     assert "不当作 0" not in page1
     assert "1220000.00" in later
     assert "770000.00" in later
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    today = datetime.now(ZoneInfo("Asia/Shanghai")).strftime("%Y-%m-%d")
+    assert f"出具日期 {today}" in page1
+    assert "2026-12-10" not in page1
+    assert "输入哈希用于核对本报告与工作台输入是否一致" in later
+    assert dual["input_hash"] in later
+    assert "18 万元" in later
+    assert "本人" in later
+    assert "已确认" in later
+    assert "{" not in later
+    assert "schema" not in later
+    assert "hengce.gap" not in later
+    assert "confirmed" not in later
     single = calculate(load_demo("single-income"))
     assert member(single, "death", "成员甲")["gap_exact_yuan"] == "1050000.00"
     assert single["compare"][0]["rows"][0]["gap_exact_yuan"] == "682000.00"
@@ -278,6 +292,13 @@ def test_client_page_matches_engine_figures():
     assert "Not applicable" in english_page
     assert "Fictional cases only." in english_page
     assert "Workings for the broker" not in english_page
+    english_all = _pdf_text_page(
+        build_pdf(english, confirmed=True, operator_label="post", lang="en", fictional=True),
+        None,
+    )
+    assert "The input hash checks that this report matches the workbench input." in english_all
+    assert "180,000 CNY" in english_all
+    assert "{" not in english_all
 
 
 def _pdf_text_page(raw: bytes, index: int | None) -> str:

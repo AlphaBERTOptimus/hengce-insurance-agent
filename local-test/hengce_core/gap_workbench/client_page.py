@@ -32,6 +32,7 @@ _ROLE = {
 _COPY = {
     "zh": {
         "date": "出具日期",
+        "case_date": "案例日期",
         "family": "家庭关系",
         "gaps": "缺口",
         "death": "身故",
@@ -57,6 +58,7 @@ _COPY = {
     },
     "en": {
         "date": "Issued",
+        "case_date": "Case date",
         "family": "Household",
         "gaps": "Gaps",
         "death": "Death",
@@ -91,22 +93,64 @@ def draw_client_page(
     branding: dict | None,
     fictional: bool,
     issued: str,
+    case_date: str = "",
     place_logo: Callable[..., float],
 ) -> None:
     copy = _COPY["en"] if lang == "en" else _COPY["zh"]
     roles = _ROLE["en"] if lang == "en" else _ROLE["zh"]
     pdf.set_fill_color(*PAPER)
     pdf.rect(0, 0, pdf.w, pdf.h, style="F")
-    y = _header(pdf, result, copy, branding, issued, place_logo)
-    y = _family(pdf, result, copy, roles, 12, y + 2, pdf.w - 24)
-    y = _note(pdf, result, copy, 12, y + 2, pdf.w - 24)
-    y = _gaps(pdf, result, copy, lang, 12, y + 1, pdf.w - 24)
-    y = _years(pdf, result, copy, lang, 12, y + 2, pdf.w - 24)
-    _checks(pdf, result, copy, 12, y + 2, pdf.w - 24)
+    y = _header(pdf, result, copy, branding, issued, case_date, place_logo)
+    members = list(result["death"]["members"])
+    family_rows = 2 if any(item.get("role") == "child" for item in members) and any(item.get("role") != "child" for item in members) else 1
+    layout = _layout(max(1, len(members)), family_rows, pdf.h, y)
+    y = _family(pdf, result, copy, roles, 12, y + 3, pdf.w - 24, layout)
+    y = _note(pdf, result, copy, 12, y + 3, pdf.w - 24, layout)
+    y = _gaps(pdf, result, copy, lang, 12, y + 2, pdf.w - 24, layout)
+    y = _years(pdf, result, copy, lang, 12, y + 3, pdf.w - 24, layout)
+    _checks(pdf, result, copy, 12, y + 3, pdf.w - 24, layout)
     _disclaimer(pdf, result, copy, fictional)
 
 
-def _header(pdf, result, copy, branding, issued, place_logo) -> float:
+def _layout(count: int, family_rows: int, page_h: float, top: float) -> dict[str, float]:
+    """按人数把家庭图和条形图放大到接近页脚，人多时再收回去。"""
+    bottom = page_h - 36
+    fixed = 16 + 12 + 7 * 4 + 8
+    budget = max(80, bottom - top - fixed)
+    card, row, year, bridge = 36.0, 32.0, 8.5, 12.0
+    def total() -> float:
+        return family_rows * card + (bridge if family_rows > 1 else 0) + count * row + count * year
+    while total() > budget and (row > 13 or card > 16 or year > 5.6 or bridge > 5):
+        if row > 13:
+            row -= 0.5
+        elif card > 16:
+            card -= 0.5
+        elif year > 5.6:
+            year -= 0.25
+        else:
+            bridge -= 0.5
+    spare = budget - total()
+    if spare > 2 and count <= 4:
+        card = min(42, card + spare * 0.42 / family_rows)
+        row = min(38, row + spare * 0.4 / count)
+        year = min(11, year + spare * 0.12 / count)
+    name = min(13, 8 + max(0, card - 16) * 0.2)
+    return {
+        "card_h": card,
+        "bridge": bridge if family_rows > 1 else 4,
+        "card_max_w": 80 if count <= 4 else 46,
+        "name_size": name,
+        "role_size": max(7, name - 2),
+        "gap_row": row,
+        "bar_size": min(11, 7 + max(0, row - 14) * 0.18),
+        "bar_h": min(4.4, max(1.8, row * 0.1)),
+        "year_row": year,
+        "year_size": min(11, 8 + max(0, year - 6) * 0.45),
+        "title_size": 13 if count <= 4 else 10,
+    }
+
+
+def _header(pdf, result, copy, branding, issued, case_date, place_logo) -> float:
     logo_w = 0.0
     pack = branding or {}
     if pack.get("logo") or pack.get("firm"):
@@ -119,30 +163,34 @@ def _header(pdf, result, copy, branding, issued, place_logo) -> float:
     pdf.set_text_color(*PINE)
     pdf.set_font("hei", size=13)
     pdf.set_xy(12, 18)
-    pdf.cell(118, 7, _fit(pdf, str(result.get("title") or ""), 118))
+    pdf.cell(100, 7, _fit(pdf, str(result.get("title") or ""), 100))
     pdf.set_text_color(*MUTED)
-    pdf.set_font("hei", size=8)
-    pdf.set_xy(130, 18)
-    pdf.cell(68, 7, _fit(pdf, f"{copy['date']} {issued}", 68), align="R")
-    return 27
+    pdf.set_font("hei", size=9)
+    pdf.set_xy(114, 18)
+    pdf.cell(84, 6, _fit(pdf, f"{copy['date']} {issued}", 84), align="R")
+    if case_date:
+        pdf.set_xy(114, 24)
+        pdf.cell(84, 6, _fit(pdf, f"{copy['case_date']} {case_date}", 84), align="R")
+        return 32
+    return 26
 
 
-def _family(pdf, result, copy, roles, x, y, width) -> float:
+def _family(pdf, result, copy, roles, x, y, width, layout) -> float:
     pdf.set_text_color(*PINE)
-    pdf.set_font("hei", size=10)
+    pdf.set_font("hei", size=layout["title_size"])
     pdf.set_xy(x, y)
-    pdf.cell(width, 5, copy["family"])
-    y += 6
+    pdf.cell(width, 6, copy["family"])
+    y += 7
     members = list(result["death"]["members"])
     adults = [item for item in members if item.get("role") != "child"]
     children = [item for item in members if item.get("role") == "child"]
     if not adults:
         adults, children = members, []
-    card_h = 16
+    card_h = layout["card_h"]
     adult_y = y
-    adults_box = _boxes(adults, x, width)
-    child_y = adult_y + card_h + 6
-    children_box = _boxes(children, x, width) if children else []
+    adults_box = _boxes(adults, x, width, layout["card_max_w"])
+    child_y = adult_y + card_h + layout["bridge"]
+    children_box = _boxes(children, x, width, layout["card_max_w"]) if children else []
     pdf.set_draw_color(*PINE)
     pdf.set_line_width(0.4)
     if len(adults_box) >= 2:
@@ -152,18 +200,18 @@ def _family(pdf, result, copy, roles, x, y, width) -> float:
         pdf.line(hub, adult_y + card_h, hub, child_y)
         pdf.line(children_box[0][1], child_y, children_box[-1][1], child_y)
     for person, center, left, card_w in adults_box:
-        _person_card(pdf, person, roles, left, adult_y, card_w, card_h)
+        _person_card(pdf, person, roles, left, adult_y, card_w, card_h, layout)
     for person, center, left, card_w in children_box:
-        _person_card(pdf, person, roles, left, child_y, card_w, card_h)
+        _person_card(pdf, person, roles, left, child_y, card_w, card_h, layout)
     return (child_y + card_h) if children else (adult_y + card_h)
 
 
-def _boxes(people, x, width):
+def _boxes(people, x, width, card_max):
     if not people:
         return []
-    gap = 4
+    gap = 6
     count = len(people)
-    card_w = min(52, (width - gap * (count - 1)) / count)
+    card_w = min(card_max, (width - gap * (count - 1)) / count)
     row_w = count * card_w + (count - 1) * gap
     left = x + (width - row_w) / 2
     boxes = []
@@ -173,73 +221,75 @@ def _boxes(people, x, width):
     return boxes
 
 
-def _person_card(pdf, person, roles, x, y, w, h) -> None:
+def _person_card(pdf, person, roles, x, y, w, h, layout) -> None:
     pdf.set_fill_color(*WHITE)
     pdf.set_draw_color(*PINE)
-    pdf.set_line_width(0.35)
-    pdf.rect(x, y, w, h, style="DF", round_corners=True, corner_radius=2)
+    pdf.set_line_width(0.4)
+    pdf.rect(x, y, w, h, style="DF", round_corners=True, corner_radius=2.4)
+    radius = min(4.4, h * 0.16)
     pdf.set_fill_color(*GOLD)
     pdf.set_draw_color(*PINE)
-    pdf.circle(x + 6, y + h / 2, 2.3, style="DF")
+    pdf.circle(x + radius + 3, y + h / 2, radius, style="DF")
     role = roles.get(person.get("role"), person.get("role_label") or "")
+    text_x = x + radius * 2 + 6
     pdf.set_text_color(*PINE)
-    pdf.set_font("hei", size=8)
-    pdf.set_xy(x + 10, y + 2.2)
-    pdf.cell(w - 12, 4.5, _fit(pdf, str(person.get("label") or ""), w - 12))
+    pdf.set_font("hei", size=layout["name_size"])
+    pdf.set_xy(text_x, y + h * 0.18)
+    pdf.cell(w - (text_x - x) - 2, layout["name_size"] * 0.45, _fit(pdf, str(person.get("label") or ""), w - (text_x - x) - 2))
     pdf.set_text_color(*MUTED)
-    pdf.set_font("hei", size=7)
-    pdf.set_xy(x + 10, y + 8)
-    pdf.cell(w - 12, 4, _fit(pdf, role, w - 12))
+    pdf.set_font("hei", size=layout["role_size"])
+    pdf.set_xy(text_x, y + h * 0.55)
+    pdf.cell(w - (text_x - x) - 2, layout["role_size"] * 0.5, _fit(pdf, role, w - (text_x - x) - 2))
 
 
-def _note(pdf, result, copy, x, y, width) -> float:
+def _note(pdf, result, copy, x, y, width, layout) -> float:
     pdf.set_text_color(*PINE)
-    pdf.set_font("hei", size=8)
+    pdf.set_font("hei", size=max(8, layout["title_size"] - 3))
     pdf.set_xy(x, y)
     exclusive = str(result["death"].get("exclusive") or "")
     pdf.multi_cell(width, 4, f"{exclusive}{copy['also']}")
     return pdf.get_y()
 
 
-def _gaps(pdf, result, copy, lang, x, y, width) -> float:
+def _gaps(pdf, result, copy, lang, x, y, width, layout) -> float:
     pdf.set_text_color(*PINE)
-    pdf.set_font("hei", size=10)
+    pdf.set_font("hei", size=layout["title_size"])
     pdf.set_xy(x, y)
-    pdf.cell(width, 5, copy["gaps"])
-    y += 6
+    pdf.cell(width, 6, copy["gaps"])
+    y += 7
     deaths = {item["member_id"]: item for item in result["death"]["members"]}
     criticals = {item["member_id"]: item for item in result["critical"]["members"]}
     order = [item["member_id"] for item in result["death"]["members"]]
     for extra in criticals:
         if extra not in deaths:
             order.append(extra)
-    col_gap = 4
+    col_gap = 5
     col_w = (width - col_gap) / 2
-    row_h = 15 if len(order) > 5 else 18
+    row_h = layout["gap_row"]
     for member_id in order:
         death = deaths.get(member_id) or criticals[member_id]
         pdf.set_text_color(*INK)
-        pdf.set_font("hei", size=8)
+        pdf.set_font("hei", size=layout["bar_size"])
         pdf.set_xy(x, y)
-        pdf.cell(width, 4, _fit(pdf, str(death.get("label") or ""), width))
-        _scenario_block(pdf, death, copy["death"], copy, lang, x, y + 4, col_w)
+        pdf.cell(width, 5, _fit(pdf, str(death.get("label") or ""), width))
+        _scenario_block(pdf, death, copy["death"], copy, lang, x, y + 5, col_w, layout)
         other = criticals.get(member_id)
         if other:
-            _scenario_block(pdf, other, copy["critical"], copy, lang, x + col_w + col_gap, y + 4, col_w)
+            _scenario_block(pdf, other, copy["critical"], copy, lang, x + col_w + col_gap, y + 5, col_w, layout)
         y += row_h
     return y
 
 
-def _scenario_block(pdf, item, kind, copy, lang, x, y, width) -> None:
+def _scenario_block(pdf, item, kind, copy, lang, x, y, width, layout) -> None:
     pdf.set_text_color(*PINE)
-    pdf.set_font("hei", size=7)
+    pdf.set_font("hei", size=layout["bar_size"])
     pdf.set_xy(x, y)
-    pdf.cell(width, 3.4, kind)
+    pdf.cell(width, 4.2, kind)
     if not item.get("gap_exact_yuan") or not item.get("need_exact_yuan") or item.get("offset_exact_yuan") is None:
         phrase = copy["na"] if item.get("status") == "not_applicable" else copy["blocked"]
         pdf.set_text_color(*CLAY)
-        pdf.set_xy(x, y + 3.6)
-        pdf.cell(width, 4, _fit(pdf, phrase, width))
+        pdf.set_xy(x, y + 5)
+        pdf.cell(width, 5, _fit(pdf, phrase, width))
         return
     need = Decimal(item["need_exact_yuan"])
     have = Decimal(item["offset_exact_yuan"])
@@ -250,71 +300,74 @@ def _scenario_block(pdf, item, kind, copy, lang, x, y, width) -> None:
         (copy["have"], _money(item["offset_exact_yuan"], None, lang, use_talk=False), have, GOLD),
         (copy["gap"], _money(item["gap_exact_yuan"], item.get("gap_talk_yuan"), lang, use_talk=True), gap, CLAY),
     )
-    cursor = y + 3.4
+    cursor = y + 4.4
+    step = max(3.4, (layout["gap_row"] - 10) / 3)
     for label, text, amount, color in rows:
         pdf.set_text_color(*INK)
-        pdf.set_font("hei", size=6.5)
-        shown = _fit(pdf, f"{label} {text}", width * 0.62)
-        label_w = min(width * 0.62, pdf.get_string_width(shown) + 1.2)
+        pdf.set_font("hei", size=layout["bar_size"])
+        shown = _fit(pdf, f"{label} {text}", width * 0.48)
+        label_w = min(width * 0.48, pdf.get_string_width(shown) + 1.4)
         pdf.set_xy(x, cursor)
-        pdf.cell(label_w, 3, shown)
-        track_x = x + label_w + 1
-        track_w = max(8, width - label_w - 1)
+        pdf.cell(label_w, step, shown)
+        track_x = x + label_w + 1.2
+        track_w = max(8, width - label_w - 1.2)
+        bar_h = layout["bar_h"]
         pdf.set_fill_color(*TRACK)
-        pdf.rect(track_x, cursor + 0.7, track_w, 1.6, style="F")
+        pdf.rect(track_x, cursor + max(0.4, (step - bar_h) / 2), track_w, bar_h, style="F")
         if amount > 0:
             pdf.set_fill_color(*color)
-            pdf.rect(track_x, cursor + 0.7, max(0.6, float(amount / scale) * track_w), 1.6, style="F")
-        cursor += 3.05
+            pdf.rect(track_x, cursor + max(0.4, (step - bar_h) / 2), max(0.8, float(amount / scale) * track_w), bar_h, style="F")
+        cursor += step
 
 
-def _years(pdf, result, copy, lang, x, y, width) -> float:
+def _years(pdf, result, copy, lang, x, y, width, layout) -> float:
     blocks = result.get("compare") or []
     if not blocks:
         return y
     pdf.set_text_color(*PINE)
-    pdf.set_font("hei", size=10)
+    pdf.set_font("hei", size=layout["title_size"])
     pdf.set_xy(x, y)
-    pdf.cell(width, 5, copy["years"])
-    y += 6
-    name_w = 28
+    pdf.cell(width, 6, copy["years"])
+    y += 7
+    name_w = 32
     col_w = (width - name_w) / len(blocks)
+    row_h = layout["year_row"]
     pdf.set_fill_color(*PINE)
     pdf.set_text_color(*WHITE)
-    pdf.set_font("hei", size=7)
-    pdf.rect(x, y, width, 5, style="F")
-    pdf.set_xy(x + 1, y + 0.6)
-    pdf.cell(name_w, 4, "")
+    pdf.set_font("hei", size=layout["year_size"])
+    pdf.rect(x, y, width, row_h, style="F")
+    pdf.set_xy(x + 1.5, y + 1)
+    pdf.cell(name_w, row_h - 2, "")
     for index, block in enumerate(blocks):
         label = f"{block['living_years']} 年" if lang != "en" else f"{block['living_years']} yr"
-        pdf.set_xy(x + name_w + index * col_w, y + 0.6)
-        pdf.cell(col_w, 4, label)
-    y += 5
+        pdf.set_xy(x + name_w + index * col_w, y + 1)
+        pdf.cell(col_w, row_h - 2, label)
+    y += row_h
     labels = blocks[0]["rows"]
     for row_index, row in enumerate(labels):
         if row_index % 2 == 0:
             pdf.set_fill_color(*WHITE)
-            pdf.rect(x, y, width, 5, style="F")
+            pdf.rect(x, y, width, row_h, style="F")
         pdf.set_text_color(*INK)
-        pdf.set_font("hei", size=7)
-        pdf.set_xy(x + 1, y + 0.6)
-        pdf.cell(name_w - 1, 4, _fit(pdf, str(row["label"]), name_w - 2))
+        pdf.set_font("hei", size=layout["year_size"])
+        pdf.set_xy(x + 1.5, y + 1)
+        pdf.cell(name_w - 2, row_h - 2, _fit(pdf, str(row["label"]), name_w - 3))
         for index, block in enumerate(blocks):
             cell = _compare_cell(block["rows"][row_index], lang)
-            pdf.set_xy(x + name_w + index * col_w, y + 0.6)
-            pdf.cell(col_w, 4, _fit(pdf, cell, col_w - 1))
-        y += 5
+            pdf.set_xy(x + name_w + index * col_w, y + 1)
+            pdf.cell(col_w, row_h - 2, _fit(pdf, cell, col_w - 1))
+        y += row_h
     return y
 
 
-def _checks(pdf, result, copy, x, y, width) -> float:
+def _checks(pdf, result, copy, x, y, width, layout) -> float:
     pdf.set_text_color(*PINE)
-    pdf.set_font("hei", size=10)
+    pdf.set_font("hei", size=layout["title_size"])
     pdf.set_xy(x, y)
-    pdf.cell(width, 5, copy["check"])
-    y += 5.5
+    pdf.cell(width, 6, copy["check"])
+    y += 6.5
     pdf.set_text_color(*INK)
-    pdf.set_font("hei", size=7)
+    pdf.set_font("hei", size=max(8, layout["year_size"] - 1))
     for key in ("medical", "accident"):
         block = result[key]
         pdf.set_xy(x, y)

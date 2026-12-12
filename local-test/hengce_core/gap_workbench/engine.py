@@ -20,6 +20,7 @@ from .model import (
     talk_str,
     yuan_str,
 )
+from .snapshot_text import snapshot_lines
 
 
 class Bag:
@@ -638,7 +639,7 @@ def _attach_document(result: dict[str, Any]) -> None:
     analysis = list(result["rule_notes"])
     analysis.append("待核实：")
     if result["pending"]:
-        analysis.extend(f"{item['field']}：{item['message']}" for item in result["pending"])
+        analysis.extend(item["message"] for item in result["pending"])
     else:
         analysis.append("没有待核实项。")
     analysis.append(result["medical"]["note"])
@@ -667,8 +668,9 @@ def _attach_document(result: dict[str, Any]) -> None:
             appendix.append(f"{item['label']}最终缺口精确值 {item['gap_exact_yuan']} 元；沟通值 {item['gap_talk_yuan']}。")
         for note in item["notes"]:
             appendix.append(f"{item['label']}说明：{note}")
-    appendix.append("输入快照（金额为元，状态随字段保留）：")
-    appendix.append(json_snapshot(result["input_snapshot"]))
+    appendix.append(f"输入哈希：{result['input_hash']}")
+    appendix.append("输入哈希用于核对本报告与工作台输入是否一致。")
+    appendix.extend(snapshot_lines(result["input_snapshot"], "zh"))
     result["document"] = {"summary": summary, "analysis": analysis, "appendix": appendix}
 
 
@@ -694,7 +696,3 @@ def _scenario_line(kind: str, item: dict[str, Any]) -> str:
     return f"{item['label']}{kind}：{item['display']}；状态 {label}。"
 
 
-def json_snapshot(snapshot: dict[str, Any]) -> str:
-    import json
-
-    return json.dumps(snapshot, ensure_ascii=False, sort_keys=True)

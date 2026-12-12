@@ -6,6 +6,7 @@ import os
 import shutil
 import subprocess
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 from pathlib import Path
 
 from .brand import brand
@@ -13,6 +14,22 @@ from .client_page import draw_client_page
 from .model import PAGE_BANNER
 
 FIXED_DATE = datetime(2026, 12, 10, tzinfo=timezone.utc)
+
+
+def _issued_day() -> str:
+    return datetime.now(ZoneInfo("Asia/Shanghai")).strftime("%Y-%m-%d")
+
+
+def _case_date(result: dict) -> str:
+    snap = result.get("input_snapshot") if isinstance(result.get("input_snapshot"), dict) else {}
+    for source in (result, snap):
+        if not isinstance(source, dict):
+            continue
+        for key in ("case_date", "as_of", "dated"):
+            value = source.get(key)
+            if isinstance(value, str) and value.strip():
+                return value.strip()[:20]
+    return ""
 
 
 class PdfUnavailable(Exception):
@@ -51,7 +68,8 @@ def build_pdf(result: dict, *, confirmed: bool, operator_label: str = "", lang: 
         lang=lang,
         branding=branding,
         fictional=show_fictional,
-        issued=FIXED_DATE.strftime("%Y-%m-%d"),
+        issued=_issued_day(),
+        case_date=_case_date(result),
         place_logo=_place_logo,
     )
     pdf.set_auto_page_break(True, margin=18)
