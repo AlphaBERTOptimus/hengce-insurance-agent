@@ -250,27 +250,29 @@ def _product_section(pdf, result: dict, lang: str, product_picks: list | None = 
     if not refs:
         _body(pdf, "这一次没有可匹配的缺口。" if lang != "en" else "No gap to match.")
         return
+    gap = 4
+    width = (pdf.epw - gap) / 2
     for block in refs:
         kind = "身故" if block["kind"] == "death" else "重疾"
+        heading = f"{block['label']} · {kind}"
+        layouts = [_card_layout(pdf, card, width) for card in (block["products"] or [])[:2]]
+        height = max((item["height"] for item in layouts), default=0)
+        heading_h = 8
+        if pdf.get_y() + heading_h + height + 4 > pdf.h - 18:
+            pdf.add_page()
         pdf.ln(2)
         pdf.set_x(pdf.l_margin)
         pdf.set_font("hei", size=12)
         pdf.set_text_color(23, 53, 44)
-        pdf.multi_cell(pdf.epw, 6, f"{block['label']} · {kind}", align="L")
-        _product_pair(pdf, block["products"])
+        pdf.multi_cell(pdf.epw, 6, heading, align="L")
+        _product_pair(pdf, layouts, width, gap, height)
 
 
-def _product_pair(pdf, cards: list[dict]) -> None:
-    if not cards:
+def _product_pair(pdf, layouts: list[dict], width: float, gap: float, height: float) -> None:
+    if not layouts:
         return
-    gap = 4
-    width = (pdf.epw - gap) / 2
-    height = 52
     y = pdf.get_y() + 1
-    if y + height > pdf.h - 18:
-        pdf.add_page()
-        y = pdf.get_y()
-    for index, card in enumerate(cards[:2]):
+    for index, layout in enumerate(layouts):
         x = pdf.l_margin + index * (width + gap)
         pdf.set_draw_color(23, 53, 44)
         pdf.set_line_width(0.3)
@@ -278,46 +280,57 @@ def _product_pair(pdf, cards: list[dict]) -> None:
         pdf.rect(x, y, width, height, style="DF")
         pdf.set_fill_color(201, 164, 92)
         pdf.rect(x, y, width, 1.2, style="F")
-        inner = width - 4
         cursor = y + 3
-        pdf.set_font("hei", size=9)
-        pdf.set_text_color(23, 53, 44)
-        mark = "机构自选 · " if card.get("source") == "org" else ""
-        cursor = _card_line(pdf, x + 2, cursor, inner, f"{mark}{card.get('product_name') or ''}", 4.6)
-        pdf.set_font("hei", size=8)
-        pdf.set_text_color(24, 34, 30)
-        cursor = _card_line(pdf, x + 2, cursor, inner, card.get("insurer") or "", 4.2)
-        cursor = _card_line(pdf, x + 2, cursor, inner, f"投保年龄 {card.get('issue_age') or '未录入'}", 4.2)
-        cursor = _card_line(pdf, x + 2, cursor, inner, f"保障期 {card.get('cover_term') or '未录入'}", 4.2)
-        cursor = _card_line(pdf, x + 2, cursor, inner, f"等待期 {card.get('waiting') or '未录入'}", 4.2)
-        cursor = _card_line(pdf, x + 2, cursor, inner, f"最高保额 {card.get('sum_cap') or '未录入'}", 4.2)
-        for piece in _wrap_chars(card.get("why") or "", 26)[:2]:
-            cursor = _card_line(pdf, x + 2, cursor, inner, piece, 4.2)
-        pdf.set_text_color(107, 117, 112)
-        _card_line(pdf, x + 2, cursor, inner, card.get("source_label") or "", 4)
+        for size, color, line_h, lines in layout["rows"]:
+            pdf.set_font("hei", size=size)
+            pdf.set_text_color(*color)
+            for line in lines:
+                pdf.set_xy(x + 2, cursor)
+                pdf.cell(width - 4, line_h, line, align="L")
+                cursor += line_h
     pdf.set_y(y + height + 3)
 
 
-def _card_line(pdf, x: float, y: float, width: float, text: str, line_h: float) -> float:
-    pdf.set_xy(x, y)
-    pdf.cell(width, line_h, _fit_line(pdf, text, width * 0.96), align="L")
-    return y + line_h
+def _card_layout(pdf, card: dict, width: float) -> dict:
+    inner = width - 4
+    mark = "机构自选 · " if card.get("source") == "org" else ""
+    pdf.set_font("hei", size=9)
+    name = _wrap_width(pdf, f"{mark}{card.get('product_name') or ''}", inner)
+    pdf.set_font("hei", size=8)
+    fields = [
+        card.get("insurer") or "",
+        f"投保年龄 {card.get('issue_age') or '未录入'}",
+        f"保障期 {card.get('cover_term') or '未录入'}",
+        f"等待期 {card.get('waiting') or '未录入'}",
+        f"最高保额 {card.get('sum_cap') or '未录入'}",
+        card.get("why") or "",
+    ]
+    rows = [(9, (23, 53, 44), 4.6, name)]
+    ink = (24, 34, 30)
+    for text in fields:
+        rows.append((8, ink, 4.2, _wrap_width(pdf, text, inner)))
+    pdf.set_font("hei", size=8)
+    rows.append((8, (107, 117, 112), 4.0, _wrap_width(pdf, card.get("source_label") or "", inner)))
+    height = 6 + sum(line_h * max(1, len(lines)) for _size, _color, line_h, lines in rows)
+    return {"height": height, "rows": rows}
 
 
-def _wrap_chars(text: str, size: int) -> list[str]:
-    text = "".join(text.split())
+def _wrap_width(pdf, text: str, width: float) -> list[str]:
+    text = " ".join(str(text or "").split())
     if not text:
-        return []
-    return [text[index:index + size] for index in range(0, len(text), size)]
-
-
-def _fit_line(pdf, text: str, width: float) -> str:
-    if pdf.get_string_width(text) <= width:
-        return text
-    mark = "…"
-    while text and pdf.get_string_width(text + mark) > width:
-        text = text[:-1]
-    return text + mark
+        return [""]
+    lines = []
+    current = ""
+    for ch in text:
+        trial = current + ch
+        if current and pdf.get_string_width(trial) > width:
+            lines.append(current)
+            current = ch
+        else:
+            current = trial
+    if current:
+        lines.append(current)
+    return lines
 
 
 def _cover_status(pdf, result: dict) -> None:
