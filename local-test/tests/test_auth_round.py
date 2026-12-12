@@ -119,7 +119,7 @@ class Limits(unittest.TestCase):
                 loc = e.headers.get("Location") or ""
                 self.assertIn("/login?next=/apply", loc)
             page = urllib.request.urlopen(base + "/login?next=/apply", timeout=10).read().decode()
-            self.assertIn("登录后继续申请专业版", page)
+            self.assertIn("登录后继续申请内测", page)
             self.assertIn(f'href="{base}/login"', page)
             self.assertNotIn(f'href="{base}/apply"', page)
             code, reg, hdr = call(base, "/api/register", stamp(base, {
@@ -132,7 +132,7 @@ class Limits(unittest.TestCase):
             code, html, _ = call(base, "/apply", cookie="hc_sess=" + sess)
             self.assertEqual(code, 200, html if isinstance(html, str) else html)
             text = html if isinstance(html, str) else json.dumps(html)
-            self.assertIn("申请开通专业版", text)
+            self.assertIn("申请内测", text)
             self.assertIn("演示环境", text)
             self.assertIn("提交开通申请", text)
             code, done, _ = call(base, "/api/pro-apply", {"period": "month", "note": "演示"}, cookie="hc_sess=" + sess)

@@ -74,7 +74,7 @@ h2.continue{font-family:var(--serif);font-size:22px;line-height:1.35;margin:0 0 
   <p class="foot">内容仅供查询参考，不构成投保建议，以保险合同条款为准。</p>
 </aside>
 <main class="main"><div class="card">
-  <h2 class="continue" id="apply-next" hidden>登录后继续申请专业版</h2>
+  <h2 class="continue" id="apply-next" hidden>登录后继续申请内测</h2>
   <div class="tabs"><button type="button" id="t-login">登录</button><button type="button" id="t-reg">注册</button></div>
   <p class="demo-note">这是演示环境。账号、预约和开通申请保存在运行服务的机器上；免费托管没有持久硬盘，重启后这些记录可能会被清空。请不要填写证件号、银行卡或详细财务信息。</p>
   <form id="f" novalidate>
@@ -113,6 +113,11 @@ function safeDest(raw) {
     const q = u.searchParams.get('q');
     if (q) return '/app?q=' + encodeURIComponent(q);
   }
+  if (u.pathname === '/apply') {
+    const plan = u.searchParams.get('plan');
+    if (plan === 'basic' || plan === 'pro') return '/apply?plan=' + plan;
+    return '/apply';
+  }
   return u.pathname || '/app';
 }
 const next = new URLSearchParams(location.search).get('next');
@@ -123,7 +128,7 @@ function setMode(m){ mode = m; $('t-login').classList.toggle('on', m==='login');
   $('pw').autocomplete = m==='login' ? 'current-password' : 'new-password'; $('pwhint').textContent = m==='reg' ? '密码为 8 到 128 位，会加盐哈希保存，网站不保存明文。' : '';
   $('msg').className='msg'; history.replaceState(null,'', (m==='login'?'/login':'/register') + location.search); }
 $('t-login').onclick = () => setMode('login'); $('t-reg').onclick = () => setMode('reg'); setMode(mode);
-if (dest === '/apply') { $('apply-next').hidden = false; document.title = '登录后继续申请专业版 · __BRAND_NAME__'; }
+if (dest === '/apply' || dest.indexOf('/apply?') === 0) { $('apply-next').hidden = false; document.title = '登录后继续申请内测 · __BRAND_NAME__'; }
 const cap = mountCaptcha({img:'cap', status:'cap-status', button:'cap-new'});
 fetch('/api/me').then(r=>r.json()).then(me => { if (me.logged_in) location.href = dest; }).catch(() => {});
 $('f').onsubmit = async e => { e.preventDefault(); const m = $('msg');
