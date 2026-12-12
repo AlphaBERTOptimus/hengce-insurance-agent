@@ -1,13 +1,13 @@
 (function () {
   const token = (location.pathname.split("/").pop() || "");
   const app = document.getElementById("q-app");
-  // 国家统计局《2024年居民收入和消费支出情况》，2025-01-17。
-  // https://www.stats.gov.cn/sj/zxfb/202501/t20250117_1958325.html
-  // 城镇居民人均可支配收入 54188 元，换算 5.4 万元（保留一位小数）。
-  const INCOME_WAN = "5.4";
-  // 同页：城镇居民人均消费支出 34557 元，换算 3.5 万元。这是人均，不是一户合计。
-  const LIVING_WAN = "3.5";
-  // 同页表 2：城镇居民人均教育文化娱乐消费支出 3928 元，换算 0.4 万元。
+  // 国家统计局《2025年居民收入和消费支出情况》，2026-01-19。
+  // https://www.stats.gov.cn/sj/zxfb/202601/t20260119_1962321.html
+  // 城镇居民人均可支配收入 56502 元，换算 5.7 万元（保留一位小数）。
+  const INCOME_WAN = "5.7";
+  // 同页：城镇居民人均消费支出 35869 元，换算 3.6 万元。这是人均，不是一户合计。
+  const LIVING_WAN = "3.6";
+  // 同页表 2：城镇居民人均教育文化娱乐消费支出 4298 元，换算 0.4 万元（保留一位小数）。
   // 官方口径含文化娱乐，不是单独的学费。
   const EDUCATION_WAN = "0.4";
   const ROLES = [["self", "本人"], ["spouse", "配偶"], ["child", "子女"], ["other", "其他同住成年人"]];

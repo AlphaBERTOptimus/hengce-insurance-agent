@@ -37,12 +37,12 @@ def test_blank_amount_stays_unknown_and_prefill_is_confirmed():
             "role": "self",
             "label": "客户甲",
             "age": 45,
-            "annual_income": {"status": "confirmed", "amount": "5.4", "unit": "wan"},
+            "annual_income": {"status": "confirmed", "amount": "5.7", "unit": "wan"},
             "life": {"status": "unknown"},
             "critical": {"status": "unknown"},
         }],
         "household": {
-            "living_expense": {"status": "confirmed", "amount": "3.5", "unit": "wan"},
+            "living_expense": {"status": "confirmed", "amount": "3.6", "unit": "wan"},
             "education_annual": {"status": "confirmed", "amount": "0.4", "unit": "wan"},
             "mortgage_balance": {"status": "unknown"},
             "mortgage_payment_monthly": {"status": "unknown"},
@@ -55,10 +55,10 @@ def test_blank_amount_stays_unknown_and_prefill_is_confirmed():
     loaded = load_case(built["case"])
     income = loaded["members"][0]["annual_income"]
     assert income["status"] == "confirmed"
-    assert income["yuan"] == Decimal("54000.00")
+    assert income["yuan"] == Decimal("57000.00")
     assert loaded["members"][0]["life"]["status"] == "unknown"
     assert loaded["members"][0]["life"]["yuan"] is None
-    assert loaded["household"]["living_expense"]["yuan"] == Decimal("35000.00")
+    assert loaded["household"]["living_expense"]["yuan"] == Decimal("36000.00")
     mortgage = loaded["household"]["mortgage_balance"]
     assert mortgage["status"] == "unknown"
     assert mortgage["yuan"] is None
@@ -322,7 +322,8 @@ def test_qr_png_draws_the_link_and_not_a_client_name():
     assert "可把二维码图片或链接发到客户微信，客户在微信里填写提交。" in script
     assert "等待客户填写" in script and "已提交，待导入" in script
     assert 'inputmode="decimal"' in page
-    assert "54188" in page and "stats.gov.cn/sj/zxfb/202501/t20250117_1958325.html" in page
+    assert "56502" in page and "35869" in page and "4298" in page
+    assert "stats.gov.cn/sj/zxfb/202601/t20260119_1962321.html" in page
     assert "不清楚" not in page
     assert "localStorage" not in page and "document.cookie" not in page
     assert "width=device-width" in html
