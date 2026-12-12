@@ -256,6 +256,12 @@ def test_priorities_enter_the_hash_without_changing_amounts():
     assert "演示验证版，仅使用虚构案例" in landing
     assert "体验虚构家庭" in landing
     assert "770000.00" in landing
+    fresh = calculate(load_demo("dual-income"))
+    assert fresh["rule_version"] == "gap-wb-1"
+    assert member(fresh, "death", "成员甲")["gap_exact_yuan"] in landing
+    assert member(fresh, "death", "成员乙")["gap_exact_yuan"] in landing
+    assert "demo-2026.12-a" in landing
+    assert fresh["rule_version"] in landing
     assert "演示验证版，仅使用虚构案例。案例本机保存；计算时发送至服务器处理。" in page
     assert "查看数据处理说明" in page
     assert "不是加密保险库" in data
