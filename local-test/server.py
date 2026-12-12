@@ -912,7 +912,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             "catalog_products": st["catalog_products"],
             "kb_products": st["kb_products"],
             "benefit_products": sorted(set(BENEFIT) | {pid for pid, book in benmod.CASH.items() if book.rows or book.kind == "formula"}),
-            "note": f"{brand()['name']}。条款资料库为真实在售产品（免费档 {n} 款）。家庭缺口的虚构案例可免费体验；真实客户案例只用称呼，确认版 PDF 按份开通。",
+            "note": f"{brand()['name']}。条款资料库为真实在售产品（免费档 {n} 款）。家庭缺口的虚构案例可免费体验；真实客户案例只用称呼，导出 PDF 按份开通。",
         })
 
     # ---- account
@@ -1930,32 +1930,32 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         return True
 
     def gap_pdf_response(self, data: dict):
-        draft = data.get("draft", True) is not False
+        if data.get("draft") is True:
+            return self.json(410, {
+                "ok": False,
+                "error": "draft_removed",
+                "message": "不再提供草稿 PDF。请登录，由经办人确认后导出。",
+            })
         user = self.user()
-        input_hash = ""
-        if not draft:
-            if not user:
-                return self.json(401, {"ok": False, "error": "login_required", "message": "下载确认版需要先登录。"})
-            from hengce_core.gap_workbench.model import load_case
-            input_hash = load_case(self._gap_case(data))["input_hash"]
-            is_pro, already, credits = self._report_state(user["id"], input_hash)
-            if not is_pro and not already and credits < 1:
-                return self.json(402, {"ok": False, "error": "report_required", "message": PLAN_OFFER, "offer": PLAN_OFFER})
-        else:
-            is_pro, already = False, False
-        entitled = bool(user) and not draft and (is_pro or already or self._report_state(user["id"], input_hash)[2] > 0)
-        brand_pack = _accepted_brand(data.get("brand")) if entitled else None
+        if not user:
+            return self.json(401, {"ok": False, "error": "login_required", "message": "导出 PDF 需要先登录。"})
+        from hengce_core.gap_workbench.model import load_case
+        input_hash = load_case(self._gap_case(data))["input_hash"]
+        is_pro, already, credits = self._report_state(user["id"], input_hash)
+        if not is_pro and not already and credits < 1:
+            return self.json(402, {"ok": False, "error": "report_required", "message": PLAN_OFFER, "offer": PLAN_OFFER})
+        brand_pack = _accepted_brand(data.get("brand"))
         payload = dict(data)
+        payload["draft"] = False
         if brand_pack:
             payload["branding"] = brand_pack
         body, filename, err = gap_pdf(payload)
         if err:
             return self.json(409, err)
-        if not draft and user:
+        with _write_lock:
             is_pro, already, _credits = self._report_state(user["id"], input_hash)
-            with _write_lock:
-                if not self._charge_report(user["id"], input_hash, is_pro, already):
-                    return self.json(402, {"ok": False, "error": "report_required", "message": PLAN_OFFER, "offer": PLAN_OFFER})
+            if not self._charge_report(user["id"], input_hash, is_pro, already):
+                return self.json(402, {"ok": False, "error": "report_required", "message": PLAN_OFFER, "offer": PLAN_OFFER})
         return self.send(200, body, "application/pdf", [("Content-Disposition", f'attachment; filename="{filename}"')])
 
     def gap_post(self, path: str):

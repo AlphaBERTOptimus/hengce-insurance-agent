@@ -10,8 +10,7 @@ from .model import RULE_NOTES, RULE_VERSION, ASSUMPTION_VERSION, PAGE_BANNER, PA
 from .pdf import PdfUnavailable, build_pdf
 from .variant import apply_hypothetical_life, comparison_table
 
-DRAFT_NAME = "hengce-gap-draft.pdf"
-CONFIRMED_NAME = "hengce-gap-confirmed.pdf"
+CONFIRMED_NAME = "hengce-gap-report.pdf"
 
 
 def unwrap_case(data: Any) -> Any:
@@ -91,14 +90,14 @@ def pdf_payload(data: Any) -> tuple[bytes | None, str, dict[str, Any] | None]:
     if data.get("include_comparison") and isinstance(data.get("confirmation"), dict):
         expected = (result.get("comparison") or {}).get("variant_hash")
         if data["confirmation"].get("comparison_hash") != expected:
-            return None, "", {"ok": False, "message": "对比方案已变化，确认已失效，未生成确认版。"}
+            return None, "", {"ok": False, "message": "对比方案已变化，确认已失效，未生成 PDF。"}
+    if data.get("draft") is True:
+        return None, "", {"ok": False, "message": "不再提供草稿 PDF。请登录，由经办人确认后导出。"}
     branding = data.get("branding") if isinstance(data.get("branding"), dict) else None
     fictional = result.get("fictional") is not False
-    if data.get("draft", True) is not False:
-        return build_pdf(result, confirmed=False, lang=lang, branding=branding, fictional=fictional), DRAFT_NAME, None
     verdict = review_confirmation(case, data.get("confirmation"), result)
     if not verdict["valid"]:
-        return None, "", {"ok": False, "message": "确认与当前输入不一致，或仍有待核实项，未生成确认版。", "confirmation": {"valid": False, "reason": verdict["reason"]}}
+        return None, "", {"ok": False, "message": "确认与当前输入不一致，或仍有待核实项，未生成 PDF。", "confirmation": {"valid": False, "reason": verdict["reason"]}}
     return build_pdf(result, confirmed=True, operator_label=verdict["operator_label"], lang=lang, branding=branding, fictional=fictional), CONFIRMED_NAME, None
 
 

@@ -191,25 +191,21 @@ def test_pdf_uses_the_same_figures_as_the_result():
     document = "\n".join(result["document"]["summary"] + result["document"]["analysis"] + result["document"]["appendix"])
     for figure in result["figure_strings"]:
         assert figure in document
-    draft = build_pdf(result, confirmed=False)
     confirmed = build_pdf(result, confirmed=True, operator_label="岗位甲")
-    draft_text = _pdf_text(draft)
     confirmed_text = _pdf_text(confirmed)
     for figure in result["figure_strings"]:
-        assert figure in draft_text
         assert figure in confirmed_text
-    assert "草稿，未经办人确认" in draft_text
     assert "草稿，未经办人确认" not in confirmed_text
     assert "经办人已确认" in confirmed_text
-    assert "682000.00" in draft_text
-    assert "68万元" in draft_text
+    assert "682000.00" in confirmed_text
+    assert "68万元" in confirmed_text
     assert "状态 已完整" in document
     assert "状态 不适用" in document
     assert "状态 complete" not in document
     assert "状态 not_applicable" not in document
     assert member(result, "death", "成员甲")["status"] == "complete"
-    assert result["input_hash"] in draft_text
-    assert build_pdf(result, confirmed=False) == draft
+    assert result["input_hash"] in confirmed_text
+    assert build_pdf(result, confirmed=True, operator_label="岗位甲") == confirmed
 
 
 def test_dual_income_demo_numbers_and_mutually_exclusive_deaths():
@@ -268,7 +264,12 @@ def test_priorities_enter_the_hash_without_changing_amounts():
     assert "demo-2026.12-a" in landing
     assert fresh["rule_version"] in landing
     assert "案例保存在本机，计算时发送至服务器处理" in page
+    assert "导出 PDF 需登录" in page
     assert "查看数据处理说明" in page
+    assert "一份报告 = 一个导出的 PDF" in (ROOT / "local-test" / "web" / "library.html").read_text(encoding="utf-8")
+    assert "一份报告 = 一个导出的 PDF" in (ROOT / "local-test" / "web" / "terms.html").read_text(encoding="utf-8")
+    assert "下载草稿" not in script
+    assert "导出 PDF" in script
     assert "不是加密保险库" in data
     assert "不是防篡改审计" in data
     assert "本机保存不会自动跨设备同步，请导出备份。" in script
@@ -464,8 +465,9 @@ def test_http_gap_is_public_and_does_not_log_case_content(gap_server):
     assert "gap workbench failed" not in logs
 
     draft = _post(base + "/api/gap/pdf", {"case": load_demo("single-income"), "draft": True})
-    assert draft.status == 200
-    assert draft.headers["Content-Type"].startswith("application/pdf")
+    assert draft.status == 410
+    assert "不再提供草稿" in draft.text
+    assert not (draft.headers.get("Content-Type") or "").startswith("application/pdf")
     refused = _post(base + "/api/gap/pdf", {"case": load_demo("single-income"), "draft": False, "confirmation": {"input_hash": "0" * 64, "operator_label": "岗位甲"}})
     assert refused.status == 401
 

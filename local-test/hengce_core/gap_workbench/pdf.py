@@ -48,6 +48,7 @@ def build_pdf(result: dict, *, confirmed: bool, operator_label: str = "", lang: 
     if confirmed:
         _body(pdf, f"经办人标记：{operator_label}。确认只表示经办人核对过这次输入和假设，不是防篡改审计，也不能代替经纪人审核。" if lang != "en" else f"Broker mark: {operator_label}. Confirmation means the broker checked this input. It is not a tamper-proof audit.")
     else:
+        # 接口已不再生成草稿。保留水印，避免这份函数被误调用时看起来像正式报告。
         _body(pdf, "这是草稿，未经办人确认。" if lang != "en" else "This is a draft. The broker has not confirmed it.")
     pdf.add_page()
     _heading(pdf, "分析" if lang != "en" else "Analysis")

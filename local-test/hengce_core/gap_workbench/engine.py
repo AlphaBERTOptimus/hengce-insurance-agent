@@ -92,7 +92,7 @@ def _money_value(bag: Bag, field: dict[str, Any], path: str, label: str) -> Deci
         bag.unknown(path, f"{label}是未知，不能当作 0。")
         return None
     if status == "stated_pending":
-        bag.oral(path, f"{label}是口述待确认，本次先按所填数字计算，不能输出确认版。")
+        bag.oral(path, f"{label}是口述待确认，本次先按所填数字计算，不能导出 PDF。")
         return field["yuan"]
     if status == "confirmed_absent":
         bag.note(f"{label}已确认没有，按 0 计入。")
@@ -221,7 +221,7 @@ def _cover_amount(bag: Bag, cover: dict[str, Any], path: str, label: str, age: i
         bag.note(f"{label}已确认没有，抵扣为 0。")
         return Decimal("0")
     if cover["status"] == "stated_pending":
-        bag.oral(path, f"{label}是口述待确认，本次先按所填数字计算，不能输出确认版。")
+        bag.oral(path, f"{label}是口述待确认，本次先按所填数字计算，不能导出 PDF。")
     term = cover["term"]
     if term["status"] == "unknown":
         bag.unknown(path + ".term", f"{label}的保障期限未知。未知期限不能计入，也不能当作 0，本次不计算缺口。")
@@ -550,13 +550,13 @@ def _pack(norm: dict[str, Any], evaluated: dict[str, Any], compare: list[dict[st
     pending = _unique_fields(pending)
     blocked = any(item["status"] == "blocked" for item in evaluated["death"] + evaluated["critical"])
     if has_unknown or blocked:
-        reason = "还有未知项，不能输出确认版。" if has_unknown else "有情景算不出确定缺口，不能输出确认版。"
+        reason = "还有未知项，不能导出 PDF。" if has_unknown else "有情景算不出确定缺口，不能导出 PDF。"
         eligible = False
     elif has_oral:
-        reason = "还有口述待确认项，不能输出确认版。"
+        reason = "还有口述待确认项，不能导出 PDF。"
         eligible = False
     else:
-        reason = "经办人核对后可以输出确认版。"
+        reason = "经办人核对后可以导出 PDF。"
         eligible = True
     assumptions = norm["assumptions"]
     figures = []

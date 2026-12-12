@@ -90,8 +90,8 @@
   });
   fetch("/api/me").then((r) => r.json()).then((me) => {
     creditsText = me.logged_in
-      ? ("报告额度：" + (me.report_credits || 0) + " 份" + (me.plan === "pro" ? "。专业版确认版不限份数。" : "。"))
-      : "未登录。真实客户案例和确认版 PDF 需要登录。";
+      ? ("报告额度：" + (me.report_credits || 0) + " 份" + (me.plan === "pro" ? "。专业版导出 PDF 不限份数。" : "。"))
+      : "未登录。真实客户案例和导出 PDF 需要登录。";
     if (panel === "confirm") render();
   }).catch(() => {});
 
@@ -743,7 +743,7 @@
       : '<p class="warn">请先在「情景分析」里计算。修改输入后，旧的确认会失效。</p>';
     if (view && matched) box = `<p class="ok">确认仍然有效。经办人标记：${esc(state.confirmation.operator_label)}。这不是防篡改审计。</p>`;
     else if (view && !eligible) box = `<p class="bad">${esc(view.confirmation.reason)}</p>`;
-    else if (view) box = "<p class=\"warn\">计算已完成。核对无误后，由经办人确认，才能下载确认版。</p>";
+    else if (view) box = "<p class=\"warn\">计算已完成。页面上的结果可以直接看。核对无误后，由经办人确认，才能导出 PDF。</p>";
     const hash = view ? view.input_hash : "尚未计算";
     const logs = (state.local_log || []).slice().reverse().map((item) => `<li>${esc(item.at)} ${esc(item.reason)}</li>`).join("");
     return [
@@ -767,8 +767,7 @@
       '<label class="field"><span>经办人标记（岗位或化名，不要填写客户姓名）</span><input id="operator" maxlength="20" placeholder="例如：岗位甲"></label>',
       '<div class="toolbar">',
       '<button type="button" class="primary" data-action="confirm">确认本次结果</button>',
-      '<button type="button" data-action="draft">下载草稿 PDF</button>',
-      '<button type="button" data-action="final">下载确认版 PDF</button>',
+      '<button type="button" data-action="export-pdf">导出 PDF</button>',
       "</div>",
       "<h3>本机修改记录</h3>",
       "<p class=\"muted\">只用于复盘，不是防篡改审计。记录留在这台浏览器里，不会单独上传。</p>",
@@ -978,10 +977,8 @@
       calculate();
     } else if (action === "confirm") {
       confirmCase();
-    } else if (action === "draft") {
-      downloadPdf(true);
-    } else if (action === "final") {
-      downloadPdf(false);
+    } else if (action === "export-pdf") {
+      downloadPdf();
     } else if (action === "clear-brand") {
       brandPack.logo = "";
       saveBrand();
@@ -1144,20 +1141,24 @@
     }
     state.confirmation = { input_hash: view.input_hash, operator_label: label };
     state.local_log.push({ at: new Date().toISOString(), reason: "经办人确认了当前输入" });
-    note = "已在本机记下确认。可以下载确认版。修改任何输入都会使确认失效。";
+    note = "已在本机记下确认。可以导出 PDF。修改任何输入都会使确认失效。";
     persist();
     render();
   }
 
-  async function downloadPdf(draft) {
+  async function downloadPdf() {
     if (!view) {
       note = "请先计算，再导出 PDF。";
       render();
       return;
     }
-    const body = { case: state, draft: draft };
+    if (!state.confirmation || state.confirmation.input_hash !== view.input_hash) {
+      note = "请先由经办人确认，再导出 PDF。";
+      render();
+      return;
+    }
+    const body = { case: state, draft: false, confirmation: state.confirmation };
     if (brandPack.firm || brandPack.logo) body.brand = { firm: brandPack.firm || "", logo: brandPack.logo || "" };
-    if (!draft) body.confirmation = state.confirmation;
     try {
       const response = await fetch("/api/gap/pdf", {
         method: "POST",
@@ -1174,7 +1175,7 @@
       const blob = await response.blob();
       const link = document.createElement("a");
       link.href = URL.createObjectURL(blob);
-      link.download = draft ? "hengce-gap-draft.pdf" : "hengce-gap-confirmed.pdf";
+      link.download = "hengce-gap-report.pdf";
       link.click();
       URL.revokeObjectURL(link.href);
     } catch (err) {

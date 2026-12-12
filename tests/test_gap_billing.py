@@ -1,4 +1,4 @@
-"""确认版 PDF 的额度：未开通拒绝，扣一份，同一输入不重复扣，专业版不限。"""
+"""导出 PDF 的额度：未开通拒绝，扣一份，同一输入不重复扣，专业版不限。"""
 
 import base64
 import json
@@ -175,6 +175,19 @@ def test_report_credit_rules(gap_server):
     assert code == 200 and ignored[:4] == b"%PDF"
 
     draft = user.call("/api/gap/pdf", {"case": demo, "draft": True, "brand": bad["brand"]})
-    assert draft[0] == 200
+    assert draft[0] == 410
+    assert "不再提供草稿" in draft[1]["message"]
     assert user.call("/api/me")[1]["report_credits"] == 0
+    pending = json.loads(json.dumps(demo))
+    pending["members"][0]["annual_income"]["status"] = "stated_pending"
+    pending_code, pending_body = user.call("/api/gap/calculate", {"case": pending})
+    assert pending_code == 200
+    assert pending_body["result"]["confirmation"]["eligible"] is False
+    blocked_code, blocked = user.call("/api/gap/pdf", {
+        "case": pending,
+        "draft": False,
+        "confirmation": {"input_hash": pending_body["result"]["input_hash"], "operator_label": "岗位甲"},
+    })
+    assert blocked_code == 409
+    assert "不能导出 PDF" in blocked["confirmation"]["reason"]
     assert result["input_hash"]
