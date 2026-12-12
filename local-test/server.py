@@ -1,4 +1,4 @@
-"""衡策 · 专业版「全市场保险产品」本地开发版（只用 Python 标准库）。
+"""条款查询与家庭缺口的本地开发版（只用 Python 标准库）。
 
 与测试站的区别：产品目录和正文知识库改为自建 SQLite 库 kb/catalog.db（hengce_core/catalog.py），
 免费版只检索 free_tier=1 的 30 款，专业版检索库里全部已入库产品；专业版另有「责任免除 / 给付比例」要点入口。
@@ -36,8 +36,10 @@ sys.path.insert(0, str(ROOT))
 
 from hengce_core import catalog as catmod  # noqa: E402
 from hengce_core import gap as gapmod  # noqa: E402
+from hengce_core.gap_workbench.brand import apply_brand, brand  # noqa: E402
 from hengce_core.gap_workbench.api import (  # noqa: E402
     calculate_payload as gap_calculate,
+    compare_payload as gap_compare,
     pdf_payload as gap_pdf,
     rules_payload as gap_rules,
     validate_payload as gap_validate,
@@ -59,10 +61,11 @@ CST = timezone(timedelta(hours=8))  # 北京时间（固定偏移，Windows 无�
 TRIAL_DAYS = 7
 PLANS = {
     "free": {"label": "免费试用", "daily": 30},
-    "pro": {"label": "专业版", "daily": 2000},  # 2026-12-03 确认每天 2000 次
+    "basic": {"label": "基础版", "daily": 100},
+    # 库里旧的 plan=pro 就是现在的中级版，不再使用每天 2000 次。
+    "pro": {"label": "中级版", "daily": 500},
 }
-PRO_PRICE = {"month": 2299, "year": 22990}  # 元
-PRO_FIRST_MONTH = "专业版首月半价 ¥1,149.5"  # 标价 2299 的首次订阅 5 折，与定价页一致
+PLAN_OFFER = "基础版 ¥99/月，中级版 ¥199/月。在线支付尚未开通，不会自动扣款。"
 CONTACT_PATH = "/#contact"
 CONTACT_LABEL = "回复邮件或联系我们开通"
 SESSION_DAYS = 14
@@ -239,7 +242,8 @@ CREATE INDEX IF NOT EXISTS events_day ON events(day);
 CREATE TABLE IF NOT EXISTS payments(id INTEGER PRIMARY KEY, user_id INTEGER, amount_cny INTEGER NOT NULL, period TEXT, ts TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS pro_applications(
   id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, period TEXT NOT NULL, note TEXT NOT NULL DEFAULT '',
-  status TEXT NOT NULL DEFAULT 'pending', created_at TEXT NOT NULL, handled_at TEXT, handled_by INTEGER);
+  status TEXT NOT NULL DEFAULT 'pending', created_at TEXT NOT NULL, handled_at TEXT, handled_by INTEGER,
+  plan TEXT NOT NULL DEFAULT 'pro');
 CREATE TABLE IF NOT EXISTS password_resets(
   id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, email TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending',
   token_hash TEXT, expires TEXT, created_at TEXT NOT NULL, used_at TEXT);
@@ -408,8 +412,11 @@ def ensure_schema() -> None:
         db().execute("ALTER TABLE users ADD COLUMN consent_version TEXT")
     if "session_epoch" not in cols:
         db().execute("ALTER TABLE users ADD COLUMN session_epoch INTEGER NOT NULL DEFAULT 0")
-    if "email_verified" not in cols:
-        db().execute("ALTER TABLE users ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 1")
+        if "email_verified" not in cols:
+            db().execute("ALTER TABLE users ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 1")
+    acols = {row[1] for row in db().execute("PRAGMA table_info(pro_applications)")}
+    if acols and "plan" not in acols:
+        db().execute("ALTER TABLE pro_applications ADD COLUMN plan TEXT NOT NULL DEFAULT 'pro'")
     bcols = {row[1] for row in db().execute("PRAGMA table_info(bookings)")}
     if "ip" not in bcols:
         db().execute("ALTER TABLE bookings ADD COLUMN ip TEXT")
@@ -475,7 +482,7 @@ def llm_answer(question: str, hits) -> str | None:
     if not CFG["llm_key"]:
         return None
     ctx = "\n\n".join(f"[{i}] 《{p.product}》{p.doctype}｜{p.section}\n{p.excerpt(1500)}" for i, (_, p) in enumerate(hits, 1))
-    system = ("你是「衡策」保险条款查询助手。只能依据下面编号的条款/说明书段落回答，每个事实后用 [1][2] 标注出处编号；"
+    system = ("你是「" + brand()["name"] + "」保险条款查询助手。只能依据下面编号的条款/说明书段落回答，每个事实后用 [1][2] 标注出处编号；"
               "段落里没有的信息就直接说“资料原文未载明”，不要猜测。用简体中文，条理清楚，300 字以内。"
               "不做投保推荐，不承诺收益，不提任何银行或第三方机构名称。")
     body = {"model": CFG["llm_model"], "temperature": 0.2,
@@ -593,7 +600,8 @@ class Handler(BaseHTTPRequestHandler):
             forgot_lead = FORGOT_NO_MAIL_MSG + "这个页面不会发送邮件，提交也不会显示成发送成功。"
             verify_note = ""
         text = text.replace("__FORGOT_LEAD__", forgot_lead).replace("__VERIFY_NOTE__", verify_note)
-        self.send(status, text.encode("utf-8"), "text/html; charset=utf-8")
+        asked = (parse_qs(urlparse(self.path).query).get("lang") or ["zh"])[0]
+        self.send(status, apply_brand(text, asked if asked in ("zh", "en") else "zh").encode("utf-8"), "text/html; charset=utf-8")
 
     def redirect(self, to: str):
         self.send(302, b"", "text/plain", [("Location", to)])
@@ -616,9 +624,8 @@ class Handler(BaseHTTPRequestHandler):
         body = f"""<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <meta name="robots" content="noindex"/>
-<title>{safe_title} · 衡策</title>
+<title>{safe_title} · __BRAND_NAME__</title>
 <link rel="icon" href="/favicon.ico" sizes="32x32"/>
-<link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
 <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
 <style>
 body{{margin:0;background:#f4f1ea;color:#18221e;font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;line-height:1.7}}
@@ -631,10 +638,10 @@ nav{{margin-top:18px}} nav a{{margin-right:16px}}
 h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0 0 10px}}
 .home{{display:inline-block;margin-top:18px;background:#17352c;color:#f1ecdf;border-radius:999px;padding:10px 18px;font-weight:600}}
 </style></head><body>
-<header><a class="brand" href="/"><span class="seal">衡</span><span>衡策 · 保险经纪人助理</span></a>
+<header><a class="brand" href="/"><img src="__BRAND_LOGO__" width="166" height="102" alt="__BRAND_NAME__" style="height:40px;width:auto"></a>
 <nav><a href="/">首页</a><a href="/login">登录</a><a href="/privacy">隐私政策</a><a href="/terms">服务与免责说明</a></nav></header>
 <main><div class="card"><h1>{safe_title}</h1><p>{safe_detail}</p><a class="home" href="/">返回首页</a></div></main></body></html>"""
-        self.send(status, body.encode("utf-8"), "text/html; charset=utf-8")
+        self.send(status, apply_brand(body).encode("utf-8"), "text/html; charset=utf-8")
 
     # ---- routing
     def do_HEAD(self):
@@ -667,7 +674,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             proto = "https" if self.https() else "http"
             base = f"{proto}://{host}"
             # 只列匿名访客打开就是 200 的页面。/apply、/app、/admin 会跳到登录，不放进来。
-            urls = ["/", "/login", "/register", "/forgot", "/privacy", "/terms", "/gap", "/gap/workbench", "/gap/guide", "/gap/data"]
+            urls = ["/", "/login", "/register", "/forgot", "/privacy", "/terms", "/gap", "/gap/workbench", "/gap/guide", "/gap/data", "/gap/questions"]
             xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">" + "".join(
                 f"<url><loc>{base}{u}</loc></url>" for u in urls) + "</urlset>"
             return self.send(200, xml.encode("utf-8"), "application/xml; charset=utf-8")
@@ -677,14 +684,64 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             "/apple-touch-icon.png": ("apple-touch-icon.png", "image/png"),
             "/og.png": ("og.png", "image/png"),
             "/captcha.js": ("captcha.js", "text/javascript; charset=utf-8"),
+            "/gap-locale.js": ("gap-locale.js", "text/javascript; charset=utf-8"),
+            "/brand.json": ("brand.json", "application/json; charset=utf-8"),
         }
+        if path.startswith("/insurers/"):
+            name = path[len("/insurers/"):]
+            file = WEB / "insurers" / name
+            if re.fullmatch(r"[A-Za-z0-9._-]+", name) and file.is_file():
+                kind = {
+                    ".svg": "image/svg+xml",
+                    ".png": "image/png",
+                    ".jpg": "image/jpeg",
+                    ".jpeg": "image/jpeg",
+                    ".webp": "image/webp",
+                }.get(file.suffix.lower())
+                if kind:
+                    return self.send(200, file.read_bytes(), kind)
+            return self.error_page(404, "页面不存在", "没有这张图片。")
+        if path.startswith("/media/"):
+            name = path[len("/media/"):]
+            file = WEB / "media" / name
+            if re.fullmatch(r"[A-Za-z0-9._-]+", name) and file.is_file():
+                kind = {
+                    ".jpg": "image/jpeg",
+                    ".jpeg": "image/jpeg",
+                    ".webp": "image/webp",
+                    ".png": "image/png",
+                }.get(file.suffix.lower())
+                if kind:
+                    return self.send(200, file.read_bytes(), kind)
+            return self.error_page(404, "页面不存在", "没有这张图片。")
+        if path.startswith("/brand/"):
+            name = path[len("/brand/"):]
+            file = WEB / "brand" / name
+            if re.fullmatch(r"[A-Za-z0-9._-]+", name) and file.is_file():
+                kind = {
+                    ".svg": "image/svg+xml",
+                    ".png": "image/png",
+                    ".ico": "image/x-icon",
+                    ".json": "application/json; charset=utf-8",
+                    ".webmanifest": "application/manifest+json",
+                    ".txt": "text/plain; charset=utf-8",
+                    ".md": "text/plain; charset=utf-8",
+                }.get(file.suffix.lower(), "application/octet-stream")
+                raw = file.read_bytes()
+                if file.suffix.lower() in {".svg", ".json", ".webmanifest", ".txt", ".md"}:
+                    raw = apply_brand(raw.decode("utf-8")).encode("utf-8")
+                return self.send(200, raw, kind)
+            return self.error_page(404, "页面不存在", "没有这个标志文件。")
         if path in static_files:
             filename, ctype = static_files[path]
-            return self.send(200, (WEB / filename).read_bytes(), ctype)
+            raw = (WEB / filename).read_bytes()
+            if ctype.startswith("text/") or ctype.startswith("image/svg") or "json" in ctype or "javascript" in ctype:
+                raw = apply_brand(raw.decode("utf-8")).encode("utf-8")
+            return self.send(200, raw, ctype)
         if path in ("/privacy", "/terms", "/disclaimer"):
             # /disclaimer 是 /terms 的别名（同一份《用户服务与免责说明》），老链接不 404
             return self.page("privacy.html" if path == "/privacy" else "terms.html")
-        if path in ("/gap", "/gap/workbench", "/gap/guide", "/gap/data", "/gap.js", "/gap.css", "/gap-contact.js") or path.startswith("/gap-media/") or path.startswith("/api/gap/"):
+        if path in ("/gap", "/gap/workbench", "/gap/guide", "/gap/data", "/gap/questions", "/gap.js", "/gap.css", "/gap-contact.js", "/gap-insurers.json") or path.startswith("/gap-i18n/") or path.startswith("/gap-media/") or path.startswith("/api/gap/"):
             return self.gap_get(path)
         u = self.user()
         vid = self.visitor()
@@ -809,7 +866,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         n = st["free_tier_products"]
         return self.json(200, {
             "ok": True,
-            "name": "衡策",
+            "name": brand()["name"],
             "site": "self-service",
             "edition": "professional",
             "catalog": "real",
@@ -854,8 +911,8 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             lead = f"免费试用在今天到期（{ends}，北京时间）。"
         return {
             "key": key,
-            "message": lead + f"{PRO_FIRST_MONTH}。在线支付尚未开通，不会自动扣款。",
-            "offer": PRO_FIRST_MONTH,
+            "message": lead + PLAN_OFFER,
+            "offer": PLAN_OFFER,
             "cta": CONTACT_LABEL,
             "href": CONTACT_PATH,
         }
@@ -900,13 +957,18 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             if cur.rowcount == 0:
                 return
         link = mailmod.public_base() + CONTACT_PATH
-        body = (
-            "你好，\n\n"
-            f"{notice['message']}\n\n"
-            f"续用请回复这封邮件，或打开下面的页面联系我们开通：\n{link}\n\n"
-            "衡策 · 保险经纪人助理\n"
-        )
-        subject = {"d2": "衡策免费试用还剩 2 天", "d1": "衡策免费试用还剩 1 天"}.get(key, "衡策免费试用今天到期")
+        name = brand()["name"]
+        body = "\n".join((
+            "你好，",
+            "",
+            notice["message"],
+            "",
+            "续用请回复这封邮件，或打开下面的页面联系我们开通：",
+            link,
+            "",
+            brand()["signature"],
+        ))
+        subject = {"d2": f"{name}免费试用还剩 2 天", "d1": f"{name}免费试用还剩 1 天"}.get(key, f"{name}免费试用今天到期")
         try:
             mailer.send(u["email"], subject, body)
         except Exception as exc:
@@ -931,7 +993,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             "title": "免费试用已结束",
             "message": (f"7 天免费试用已于 {st['trial_ends']}（北京时间）结束。"
                         "你仍然可以登录并查看工作台，问答和测算已暂停。"),
-            "offer": PRO_FIRST_MONTH,
+            "offer": PLAN_OFFER,
             "cta": CONTACT_LABEL,
             "href": CONTACT_PATH,
             "note": "在线支付尚未开通，不会自动扣款。管理员确认后才会开通。",
@@ -939,7 +1001,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
 
     def status(self, u) -> dict:
         plan = u["plan"] if u["plan"] in PLANS else "free"
-        if plan == "pro" and u["plan_until"] and u["plan_until"] < now().isoformat():
+        if plan in ("pro", "basic") and u["plan_until"] and u["plan_until"] < now().isoformat():
             plan = "free"
         trial_ends = datetime.fromisoformat(u["trial_ends"])
         expired = plan == "free" and now() >= trial_ends
@@ -952,10 +1014,12 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
 
     @staticmethod
     def plan_of(u) -> str:
-        """有效档位：专业版且未过期才算 pro，其余一律按免费版范围。"""
-        if u and u["plan"] == "pro" and not (u["plan_until"] and u["plan_until"] < now().isoformat()):
-            return "pro"
-        return "free"
+        """中级版（库里的 plan=pro）且未过期才检索全市场。基础版和试用只看已标记的 30 款。"""
+        if not u or u["plan"] != "pro":
+            return "free"
+        if u["plan_until"] and u["plan_until"] < now().isoformat():
+            return "free"
+        return "pro"
 
     def allowed(self, u) -> set[str]:
         return CAT.allowed_names(self.plan_of(u))
@@ -1121,7 +1185,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         if mailer is None or not CFG["admins"]:
             return
         text = "\n".join((
-            "衡策收到一条家庭缺口页留言。",
+            brand()["name"] + "收到一条家庭缺口页留言。",
             "称呼：" + (fields["name"] or "未填"),
             "邮箱：" + fields["email"],
             "手机或微信：" + (fields["phone"] or "未填"),
@@ -1131,7 +1195,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             "免费实例重新部署后，服务器上的记录可能丢失。",
         ))
         for addr in sorted(CFG["admins"]):
-            mailer.send(addr, "衡策收到一条留言", text)
+            mailer.send(addr, brand()["name"] + "收到一条留言", text)
 
     def gap_ask(self, d):
         raw = d.get("question", "")
@@ -1195,17 +1259,20 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         if not u:
             return self.json(401, {"ok": False, "error": "login_required", "message": "请先登录后再申请开通专业版。"})
         if self.plan_of(u) == "pro":
-            return self.json(400, {"ok": False, "message": "这个账号已经是专业版。"})
-        period = str(d.get("period", "")).strip()
-        if period not in ("month", "year"):
-            return self.json(400, {"ok": False, "message": "请选择按月或按年。"})
+            return self.json(400, {"ok": False, "message": "这个账号已经是中级版。"})
+        period = str(d.get("period", "month")).strip() or "month"
+        plan = str(d.get("plan", "pro")).strip()
+        if plan not in ("basic", "pro"):
+            return self.json(400, {"ok": False, "message": "请选择基础版或中级版。"})
+        if period != "month":
+            return self.json(400, {"ok": False, "message": "目前只接受按月申请，没有年付价格。"})
         note = str(d.get("note", "")).strip()[:300]
         with _write_lock:
             pending = db().execute("SELECT id FROM pro_applications WHERE user_id=? AND status='pending'", (u["id"],)).fetchone()
             if pending:
                 return self.json(200, {"ok": True, "message": "你已有一条待处理的开通申请，管理员确认后会开通，不会自动扣款。", "pending": True})
-            db().execute("INSERT INTO pro_applications(user_id,period,note,created_at) VALUES(?,?,?,?)",
-                         (u["id"], period, note, now().isoformat(timespec="seconds")))
+            db().execute("INSERT INTO pro_applications(user_id,period,note,created_at,plan) VALUES(?,?,?,?,?)",
+                         (u["id"], period, note, now().isoformat(timespec="seconds"), plan))
         event(self.visitor(), u["id"], "funnel", "申请开通专业版", period)
         return self.json(200, {"ok": True, "message": "申请已提交。在线支付尚未开通，不会扣款。管理员确认后为你开通专业版。"})
 
@@ -1240,12 +1307,12 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         link = mailmod.public_base() + "/verify?token=" + raw
         body = (
             "你好，\n\n"
-            "有人用这个邮箱在衡策注册。如果是你本人，请在 24 小时内打开下面的链接完成验证，之后才能登录。\n\n"
+            f"有人用这个邮箱在{brand()['name']}注册。如果是你本人，请在 24 小时内打开下面的链接完成验证，之后才能登录。\n\n"
             f"{link}\n\n"
             "如果不是你本人，忽略这封邮件即可。\n\n"
-            "衡策 · 个人演示\n"
+            f"{brand()['name']} · 个人演示\n"
         )
-        mailer.send(email, "衡策邮箱验证", body)
+        mailer.send(email, brand()["name"] + "邮箱验证", body)
 
     def verify_email_page(self):
         token = (parse_qs(urlparse(self.path).query).get("token") or [""])[0].strip()
@@ -1295,12 +1362,12 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         link = mailmod.public_base() + "/reset?token=" + raw
         body = (
             "你好，\n\n"
-            "有人在衡策提交了找回密码。如果是你本人，请在 24 小时内打开下面的链接设置新密码。这个链接只能使用一次。\n\n"
+            f"有人在{brand()['name']}提交了找回密码。如果是你本人，请在 24 小时内打开下面的链接设置新密码。这个链接只能使用一次。\n\n"
             f"{link}\n\n"
             "如果不是你本人，忽略这封邮件即可。\n\n"
-            "衡策 · 保险经纪人助理\n"
+            f"{brand()['signature']}\n"
         )
-        if mailer.send(email, "衡策找回密码", body):
+        if mailer.send(email, brand()["name"] + "找回密码", body):
             return
         with _write_lock:
             db().execute("UPDATE password_resets SET status='pending', token_hash=NULL, expires=NULL WHERE id=?", (reset_id,))
@@ -1345,13 +1412,15 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             return self.json(200, {"ok": True, "message": "已拒绝，未开通，也没有记一笔付款。"})
         if action != "approve":
             return self.json(400, {"ok": False, "message": "请选择开通或拒绝。"})
-        days = 365 if row["period"] == "year" else 30
+        days = 30
         until = (now() + timedelta(days=days)).isoformat(timespec="seconds")
+        chosen = row["plan"] if "plan" in row.keys() and row["plan"] in ("basic", "pro") else "pro"
+        label = PLANS[chosen]["label"]
         with _write_lock:
-            db().execute("UPDATE users SET plan='pro', plan_until=? WHERE id=?", (until, row["user_id"]))
+            db().execute("UPDATE users SET plan=?, plan_until=? WHERE id=?", (chosen, until, row["user_id"]))
             db().execute("UPDATE pro_applications SET status='approved', handled_at=?, handled_by=? WHERE id=?",
                          (now().isoformat(timespec="seconds"), adm["id"], aid))
-        return self.json(200, {"ok": True, "message": f"已手动开通专业版 {days} 天，未记付款。", "plan_until": until})
+        return self.json(200, {"ok": True, "message": f"已手动开通{label} {days} 天，未记付款。", "plan_until": until})
 
     def admin_reset_link(self, d):
         """一次性重置链接只出现在管理员这次的返回里，不返回给提交找回申请的人。"""
@@ -1391,13 +1460,13 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             st = self.status(u)
             if st["trial_expired"]:
                 if u["plan"] == "pro":
-                    message = "专业版期限已到。你仍然可以登录并查看工作台，问答和测算已暂停。续用请回复邮件或联系我们开通。在线支付尚未开通，不会自动扣款。"
+                    message = "中级版期限已到。你仍然可以登录并查看工作台，问答和测算已暂停。续用请回复邮件或联系我们开通。在线支付尚未开通，不会自动扣款。"
                     offer = ""
                 else:
                     message = (f"7 天免费试用已于 {st['trial_ends']}（北京时间）结束。"
                                "你仍然可以登录并查看工作台，问答和测算已暂停。"
-                               f"续用请回复邮件或联系我们开通，{PRO_FIRST_MONTH}。在线支付尚未开通，不会自动扣款。")
-                    offer = PRO_FIRST_MONTH
+                               f"续用请回复邮件或联系我们开通。{PLAN_OFFER}")
+                    offer = PLAN_OFFER
                 self.json(403, {"ok": False, "error": "trial_expired", "message": message, "offer": offer,
                                 "contact_path": CONTACT_PATH, "contact_label": CONTACT_LABEL})
                 return None
@@ -1711,10 +1780,19 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             return self.page("gap-guide.html")
         if path == "/gap/data":
             return self.page("gap-data.html")
+        if path == "/gap/questions":
+            return self.page("gap-questions.html")
         if path == "/gap.js":
-            return self.send(200, (WEB / "gap.js").read_bytes(), "text/javascript; charset=utf-8")
+            return self.send(200, apply_brand((WEB / "gap.js").read_text(encoding="utf-8")).encode("utf-8"), "text/javascript; charset=utf-8")
         if path == "/gap-contact.js":
-            return self.send(200, (WEB / "gap-contact.js").read_bytes(), "text/javascript; charset=utf-8")
+            return self.send(200, apply_brand((WEB / "gap-contact.js").read_text(encoding="utf-8")).encode("utf-8"), "text/javascript; charset=utf-8")
+        if path == "/gap-insurers.json":
+            return self.send(200, (WEB / "gap-insurers.json").read_bytes(), "application/json; charset=utf-8")
+        if path.startswith("/gap-i18n/"):
+            name = path.rsplit("/", 1)[-1]
+            if name in ("zh.json", "en.json"):
+                return self.send(200, (WEB / "i18n" / name).read_bytes(), "application/json; charset=utf-8")
+            return self.error_page(404, "页面不存在", "没有这份文案。")
         if path == "/gap.css":
             return self.send(200, (WEB / "gap.css").read_bytes(), "text/css; charset=utf-8")
         if path.startswith("/gap-media/"):
@@ -1772,6 +1850,8 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
                 return self.json(200, gap_validate(data))
             if path == "/api/gap/calculate":
                 return self.json(200, gap_calculate(data))
+            if path == "/api/gap/compare":
+                return self.json(200, gap_compare(data))
             if path == "/api/gap/pdf":
                 body, filename, err = gap_pdf(data)
                 if err:
@@ -1865,8 +1945,8 @@ def render_share(sh: dict) -> str:
                    f"<td>{'—' if r['irr'] is None else str(r['irr']) + '%'}</td><td>{'—' if r['gold'] is None else r['gold']}</td></tr>"
                    for r in s["rows"])
     src = s["source"]
-    return f"""<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><title>{e(sh['title'])} · 衡策</title>
+    return apply_brand(f"""<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>{e(sh['title'])} · __BRAND_NAME__</title>
 <style>body{{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:860px;margin:24px auto;padding:0 16px;color:#1d2b24}}
 table{{width:100%;border-collapse:collapse;font-size:14px}}th,td{{border-bottom:1px solid #ddd;padding:6px;text-align:right}}th:first-child,td:first-child{{text-align:left}}
 .note{{font-size:13px;color:#5c6b63}}</style></head><body>
@@ -1878,7 +1958,7 @@ table{{width:100%;border-collapse:collapse;font-size:14px}}th,td{{border-bottom:
 <p class="note">出处：{e(s['insurer'])}《{e(s['product_name'])}》{e(src['doc'])}，第 {e('–'.join(str(x) for x in sorted(set(src['pages']))))} 页，
 <a href="{e(src['url'])}" rel="noopener noreferrer" target="_blank">保险公司官方原文</a>。</p>
 <p class="note">{e(s['disclaimer'])}</p>
-<p class="note">衡策 · 保险经纪人助理</p></body></html>"""
+<p class="note">__BRAND_SIGNATURE__</p></body></html>""")
 
 # ---------------------------------------------------------------- admin
 
@@ -1974,7 +2054,7 @@ def main():
     print("=" * 56, flush=True)
     st = CAT.stats
     shown = "127.0.0.1" if host in ("0.0.0.0", "::") else host
-    print(f" 衡策 · 专业版（全市场产品）已启动： http://{shown}:{port}")
+    print(f" {brand()['name']} 已启动： http://{shown}:{port}")
     print(f" 目录 {st['catalog_products']} 款 / 已入库正文 {st['kb_products']} 款 / 免费版范围 {st['free_tier_products']} 款 / 段落 {st['passages']} 个"
           + (f"（另有测试样例 {st['test_products']} 款）" if st["test_products"] else ""))
     print(f" 责任免除要点 {st['exclusion_in_kb']} 款，给付比例要点 {st['ratio_in_kb']} 款")

@@ -1,10 +1,10 @@
-# 衡策意图树
+# 知全意图树
 
 一句话先落到领域，再落到意图，然后才调用技能和工具。目录原文在 `insurance_assistant/intents/catalog.yaml`。页面见 `/intents`。
 
 ```mermaid
 flowchart TD
-  root["衡策"]
+  root["知全"]
   root --> insurance["保险"]
   insurance --> insurance_product_screen["产品筛选"]
   insurance_product_screen --> insurance_product_screen_s["技能：产品筛选"]

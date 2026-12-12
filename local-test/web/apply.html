@@ -1,7 +1,6 @@
 <!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>申请开通专业版 · 衡策</title>
+<title>申请开通专业版 · __BRAND_NAME__</title>
 <link rel="icon" href="/favicon.ico" sizes="32x32"/>
-<link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
 <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
 <meta name="robots" content="noindex"/>
 <style>
@@ -24,18 +23,18 @@ textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px
 .demo-note{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:#f4ecdc;border:1px solid var(--line);color:var(--ink-2);font-size:12.5px;line-height:1.65}
 </style></head><body><div class="wrap"><form class="card" id="f">
 <a href="/">← 返回首页</a>
-<h1>申请开通专业版</h1>
-<p class="fine">在线支付尚未开通。提交后只保存申请，不会扣款。管理员在后台确认后，手动把这个账号开通为专业版。</p>
+<h1>申请开通</h1>
+<p class="fine">在线支付尚未开通。提交后只保存申请，不会扣款。管理员确认后手动开通。7 天免费试用，到期不自动扣费，无需绑定支付方式。</p>
 <p class="demo-note">这是演示环境。账号、预约和开通申请保存在运行服务的机器上；免费托管没有持久硬盘，重启后这些记录可能会被清空。请不要填写证件号、银行卡或详细财务信息。</p>
-<label class="opt on"><input type="radio" name="period" value="month" checked/> 按月 · 首次订阅 5 折 <s>¥2,299</s>¥1,149.5/月</label>
-<label class="opt"><input type="radio" name="period" value="year"/> 按年 · 首次订阅 9 折 <s>¥22,990</s>¥20,691/年</label>
+<label class="opt on"><input type="radio" name="plan" value="basic" checked/> 基础版 · ¥99/月</label>
+<label class="opt"><input type="radio" name="plan" value="pro"/> 中级版 · ¥199/月</label>
 <label class="note" for="note">备注（选填）</label>
 <textarea id="note" maxlength="300" placeholder="例如：想先开通一年"></textarea>
 <div class="msg" id="msg"></div>
 <button class="btn" id="go" type="submit">提交开通申请</button>
 </form></div>
 <script>
-document.querySelectorAll('input[name=period]').forEach(el => el.addEventListener('change', () => {
+document.querySelectorAll('input[name=plan]').forEach(el => el.addEventListener('change', () => {
   document.querySelectorAll('.opt').forEach(x => x.classList.toggle('on', x.querySelector('input').checked));
 }));
 document.getElementById('f').onsubmit = async e => {
@@ -47,9 +46,9 @@ document.getElementById('f').onsubmit = async e => {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 20000);
   try {
-    const period = document.querySelector('input[name=period]:checked').value;
+    const plan = document.querySelector('input[name=plan]:checked').value;
     const r = await fetch('/api/pro-apply', {method:'POST', headers:{'Content-Type':'application/json'}, signal: ctrl.signal,
-      body: JSON.stringify({period, note: document.getElementById('note').value})});
+      body: JSON.stringify({plan, period: 'month', note: document.getElementById('note').value})});
     if (r.status === 401) { location.href = '/login?next=/apply'; return; }
     const d = await r.json().catch(()=>({}));
     m.className = 'msg ' + (d.ok ? 'ok' : 'err');

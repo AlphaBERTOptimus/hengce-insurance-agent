@@ -5,8 +5,10 @@ from __future__ import annotations
 from typing import Any
 
 from .engine import calculate
+from .locale import comparison_lines
 from .model import RULE_NOTES, RULE_VERSION, ASSUMPTION_VERSION, PAGE_BANNER, PAGE_PRIVACY, CaseError, apply_import, review_confirmation
 from .pdf import PdfUnavailable, build_pdf
+from .variant import apply_hypothetical_life, comparison_table
 
 DRAFT_NAME = "hengce-gap-draft.pdf"
 CONFIRMED_NAME = "hengce-gap-confirmed.pdf"
@@ -35,24 +37,67 @@ def import_payload(current: dict | None, raw: str) -> dict[str, Any]:
     return apply_import(current, raw)
 
 
+def _lang(data: dict) -> str:
+    lang = data.get("lang")
+    return lang if lang in ("zh", "en") else "zh"
+
+
 def calculate_payload(data: Any) -> dict[str, Any]:
     if not isinstance(data, dict):
         raise CaseError(["请提交 JSON 对象。"])
-    result = calculate(unwrap_case(data))
+    result = calculate(unwrap_case(data), _lang(data))
     return {"ok": True, "result": result}
+
+
+def compare_payload(data: Any) -> dict[str, Any]:
+    if not isinstance(data, dict) or not isinstance(data.get("comparison"), dict):
+        raise CaseError(["请提交对比方案。"])
+    lang = _lang(data)
+    original = calculate(unwrap_case(data), lang)
+    spec = data["comparison"]
+    prepared = apply_hypothetical_life(spec.get("case") or {}, spec.get("hypothetical_life") or {})
+    other = calculate(prepared, lang)
+    rows = comparison_table(original, other)
+    original["comparison"] = {
+        "label": "对比方案（假设）" if lang != "en" else "Comparison (hypothetical)",
+        "rows": rows,
+        "variant_hash": other["input_hash"],
+        "lines": comparison_lines(rows, lang),
+        "medical": other["medical"],
+        "accident": other["accident"],
+    }
+    return {"ok": True, "result": original}
+
+
+def _with_comparison(data: dict, result: dict, lang: str) -> dict:
+    spec = data.get("comparison")
+    if not data.get("include_comparison") or not isinstance(spec, dict):
+        return result
+    prepared = apply_hypothetical_life(spec.get("case") or {}, spec.get("hypothetical_life") or {})
+    other = calculate(prepared, lang)
+    rows = comparison_table(result, other)
+    result["document"]["summary"].extend(comparison_lines(rows, lang))
+    result["comparison"] = {"rows": rows, "variant_hash": other["input_hash"]}
+    return result
 
 
 def pdf_payload(data: Any) -> tuple[bytes | None, str, dict[str, Any] | None]:
     if not isinstance(data, dict):
         raise CaseError(["请提交 JSON 对象。"])
+    lang = _lang(data)
     case = unwrap_case(data)
-    result = calculate(case)
+    result = calculate(case, lang)
+    result = _with_comparison(data, result, lang)
+    if data.get("include_comparison") and isinstance(data.get("confirmation"), dict):
+        expected = (result.get("comparison") or {}).get("variant_hash")
+        if data["confirmation"].get("comparison_hash") != expected:
+            return None, "", {"ok": False, "message": "对比方案已变化，确认已失效，未生成确认版。"}
     if data.get("draft", True) is not False:
-        return build_pdf(result, confirmed=False), DRAFT_NAME, None
+        return build_pdf(result, confirmed=False, lang=lang), DRAFT_NAME, None
     verdict = review_confirmation(case, data.get("confirmation"), result)
     if not verdict["valid"]:
         return None, "", {"ok": False, "message": "确认与当前输入不一致，或仍有待核实项，未生成确认版。", "confirmation": {"valid": False, "reason": verdict["reason"]}}
-    return build_pdf(result, confirmed=True, operator_label=verdict["operator_label"]), CONFIRMED_NAME, None
+    return build_pdf(result, confirmed=True, operator_label=verdict["operator_label"], lang=lang), CONFIRMED_NAME, None
 
 
 def rules_payload() -> dict[str, Any]:

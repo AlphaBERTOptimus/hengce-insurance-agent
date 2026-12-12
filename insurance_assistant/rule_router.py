@@ -166,7 +166,7 @@ def _explicit_catalog_filter(text: str) -> bool:
 
 def _open_question(compact: str) -> str:
     if compact in {item.lower() for item in _GREETING} or compact in {"你好", "您好", "在吗"}:
-        return "您好，我是衡策。您可以直接点名一款演示产品、按保费和年龄筛选，或问投保、告知、理赔和销售合规。先从哪一件开始？"
+        return "您好，我是知全。您可以直接点名一款演示产品、按保费和年龄筛选，或问投保、告知、理赔和销售合规。先从哪一件开始？"
     if any(token in compact for token in ("便宜", "推荐", "性价比")):
         return "想看哪一类：重疾险、医疗险、寿险、意外险，还是年金险？预算大概多少？"
     if any(token in compact for token in ("这个", "这款", "哪个好", "怎么样", "帮我看看", "就这个")):

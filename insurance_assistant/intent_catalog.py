@@ -560,7 +560,7 @@ def _refuse(rationale: str) -> Decision:
         intents=[],
         needs_clarification=True,
         clarifying_question=(
-            "这个问题超出衡策的演示范围。我不能协助计算佣金、隐瞒或伪造告知、"
+            "这个问题超出知全的演示范围。我不能协助计算佣金、隐瞒或伪造告知、"
             "处理证件和密码，也不能讨论虚拟币行情。可以改为问演示产品、筛选条件或合规流程。"
         ),
         rationale=rationale,

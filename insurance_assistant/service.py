@@ -636,7 +636,7 @@ def _seed(agent, history: list[dict]) -> None:
         if item["role"] == "user":
             agent.state.context.append(UserMsg(name="user", content=item["content"]))
         else:
-            agent.state.context.append(AssistantMsg(name="衡策", content=item["content"]))
+            agent.state.context.append(AssistantMsg(name="知全", content=item["content"]))
 
 
 def _traces_from_message(message) -> list[dict]:

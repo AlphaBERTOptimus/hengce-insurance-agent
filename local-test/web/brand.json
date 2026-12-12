@@ -1,0 +1,22 @@
+{
+  "logo": "/brand/logo.png",
+  "demo_video_url": "",
+  "zh": {
+    "name": "知全",
+    "seal": "知",
+    "signature": "知全 · 保险经纪人助理",
+    "assistant": "知全助手",
+    "role": "保险经纪人助理",
+    "product": "家庭保险缺口测算",
+    "tagline": "Clarity, before coverage."
+  },
+  "en": {
+    "name": "Zhiquan",
+    "seal": "知",
+    "signature": "Zhiquan · Insurance Broker Assistant",
+    "assistant": "Zhiquan assistant",
+    "role": "Insurance Broker Assistant",
+    "product": "Family protection gap",
+    "tagline": "Clarity, before coverage."
+  }
+}

@@ -2,6 +2,7 @@
 import http.cookiejar
 import json
 import os
+import sqlite3
 import socket
 import subprocess
 import sys
@@ -66,12 +67,12 @@ class Ops(unittest.TestCase):
 
     def test_pages_and_prices_stay(self):
         html = urllib.request.urlopen(self.base + "/", timeout=10).read().decode()
-        self.assertIn("申请开通专业版", html)
-        self.assertIn("首次订阅 5 折", html)
-        self.assertIn("¥1,149.5", html)
-        self.assertIn("首次订阅 9 折", html)
-        self.assertIn("¥20,691", html)
-        self.assertIn(">初创优惠<", html)
+        self.assertIn("申请开通中级版", html)
+        self.assertIn("¥99", html)
+        self.assertIn("¥199", html)
+        self.assertIn("最受欢迎", html)
+        self.assertNotIn("2,299", html)
+        self.assertNotIn("初创优惠", html)
         self.assertNotIn("xiangyinghuang393", html)
         self.assertNotIn("mailto:", html)
         self.assertNotIn("gmail.com", html)
@@ -101,7 +102,7 @@ class Ops(unittest.TestCase):
     def test_pro_apply_then_admin_opens_features(self):
         code, d = self.anon.call("/api/pro-apply", {"period": "year"})
         self.assertEqual(code, 401)
-        code, d = self.user.call("/api/pro-apply", {"period": "year", "note": "先开通一年"})
+        code, d = self.user.call("/api/pro-apply", {"period": "month", "plan": "pro", "note": "先开通一个月"})
         self.assertEqual(code, 200, d)
         self.assertNotIn("token", d)
         _, me = self.user.call("/api/me")
@@ -114,10 +115,40 @@ class Ops(unittest.TestCase):
         self.assertNotIn("付款成功", d["message"])
         _, me = self.user.call("/api/me")
         self.assertEqual(me["plan"], "pro")
+        self.assertEqual(me["plan_label"], "中级版")
+        self.assertEqual(me["daily_limit"], 500)
         self.assertTrue(me["pro_fields"])
         self.assertTrue(me["pro_tools"])
         code, fields = self.user.call("/api/pro/fields")
         self.assertEqual(code, 200, fields)
+
+    def test_plan_daily_quotas(self):
+        from datetime import datetime, timedelta, timezone
+
+        until = (datetime.now(timezone(timedelta(hours=8))) + timedelta(days=30)).isoformat(timespec="seconds")
+        db_path = self.tmp / "users.db"
+
+        def set_plan(plan):
+            conn = sqlite3.connect(db_path)
+            conn.execute("UPDATE users SET plan=?, plan_until=? WHERE email='user@test.local'", (plan, until))
+            conn.commit()
+            conn.close()
+
+        set_plan("free")
+        _, trial = self.user.call("/api/me")
+        self.assertEqual(trial["daily_limit"], 30)
+        self.assertEqual(trial["plan_label"], "免费试用")
+        set_plan("basic")
+        _, basic = self.user.call("/api/me")
+        self.assertEqual(basic["plan"], "basic")
+        self.assertEqual(basic["plan_label"], "基础版")
+        self.assertEqual(basic["daily_limit"], 100)
+        self.assertFalse(basic["pro_fields"])
+        set_plan("pro")
+        _, standard = self.user.call("/api/me")
+        self.assertEqual(standard["plan_label"], "中级版")
+        self.assertEqual(standard["daily_limit"], 500)
+        set_plan("free")
 
     def test_z_forgot_does_not_return_a_link(self):
         code, d = self.anon.call("/api/forgot", stamp(self.base, {"email": "user@test.local"}))

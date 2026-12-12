@@ -24,7 +24,7 @@ def dataset_profile() -> dict:
     for row in rows:
         splits[row["split"]] += 1
     return {
-        "name": "衡策意图评测集",
+        "name": "知全意图评测集",
         "size": len(rows),
         "splits": dict(splits),
         "definition": (

@@ -21,7 +21,7 @@ def _client() -> TestClient:
 def test_home_is_chinese():
     response = _client().get("/")
     assert response.status_code == 200
-    assert "衡策" in response.text
+    assert "知全" in response.text
     assert "产品洞见" in response.text
 
 

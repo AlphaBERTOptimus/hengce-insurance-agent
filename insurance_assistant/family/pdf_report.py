@@ -45,7 +45,7 @@ class PlanPDF(FPDF):
             self.set_text_color(20, 20, 20)
         self.set_font("hei", size=9)
         self.set_y(8)
-        self.cell(0, 6, "衡策 · 家庭保障规划底稿    虚构演示    示例费率，非真实报价", align="L")
+        self.cell(0, 6, "知全 · 家庭保障规划底稿    虚构演示    示例费率，非真实报价", align="L")
         self.ln(8)
 
     def footer(self) -> None:

@@ -50,18 +50,22 @@ class Bag:
         self.provisional = self.provisional or other.provisional
 
 
-def calculate(case: dict) -> dict[str, Any]:
+def calculate(case: dict, lang: str = "zh") -> dict[str, Any]:
     norm = load_case(case)
     evaluated = evaluate(norm)
     compare = []
     for years in (3, 5):
-        variant = copy.deepcopy(norm)
-        variant["assumptions"]["living_years"] = years
-        variant["canonical"] = copy.deepcopy(norm["canonical"])
-        variant["canonical"]["assumptions"]["living_years"] = years
-        compare.append(_compare_view(evaluate(variant), years))
+        horizon = copy.deepcopy(norm)
+        horizon["assumptions"]["living_years"] = years
+        horizon["canonical"] = copy.deepcopy(norm["canonical"])
+        horizon["canonical"]["assumptions"]["living_years"] = years
+        compare.append(_compare_view(evaluate(horizon), years))
     result = _pack(norm, evaluated, compare)
     _attach_document(result)
+    if lang == "en":
+        from .locale import apply_language
+
+        apply_language(result, "en")
     return result
 
 

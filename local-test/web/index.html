@@ -4,9 +4,9 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <script>document.documentElement.classList.add('js')</script>
-<title>衡策 · 保险经纪人助理</title>
-<meta name="description" content="衡策是个人演示项目，示例数字为虚构。查询保险公司公开条款与产品说明书。仅供查询参考，不构成投保建议，不销售保险。"/>
-<meta property="og:title" content="衡策 · 保险经纪人助理"/>
+<title>__BRAND_SIGNATURE__</title>
+<meta name="description" content="__BRAND_NAME__是个人演示项目，示例数字为虚构。查询保险公司公开条款与产品说明书。仅供查询参考，不构成投保建议，不销售保险。"/>
+<meta property="og:title" content="__BRAND_SIGNATURE__"/>
 <meta property="og:description" content="个人演示项目。查询公开条款与产品说明书。示例数字为虚构，不构成投保建议，不销售保险。"/>
 <meta property="og:type" content="website"/>
 <link rel="canonical" href="__CANONICAL__"/>
@@ -14,13 +14,12 @@
 <meta property="og:image" content="__ORIGIN__/og.png"/>
 <meta property="og:image:width" content="1200"/>
 <meta property="og:image:height" content="630"/>
-<meta property="og:image:alt" content="衡策 · 保险经纪人助理"/>
+<meta property="og:image:alt" content="__BRAND_SIGNATURE__"/>
 <meta name="twitter:card" content="summary_large_image"/>
-<meta name="twitter:title" content="衡策 · 保险经纪人助理"/>
+<meta name="twitter:title" content="__BRAND_SIGNATURE__"/>
 <meta name="twitter:description" content="个人演示项目。查询公开条款与产品说明书。示例数字为虚构，不构成投保建议。"/>
 <meta name="twitter:image" content="__ORIGIN__/og.png"/>
 <link rel="icon" href="/favicon.ico" sizes="32x32"/>
-<link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
 <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
 <style>
 :root{
@@ -53,16 +52,17 @@ button,input,select,textarea{font:inherit;color:inherit}
 .btn-primary .arr{color:var(--gold)}
 .btn-ghost{border-color:var(--line-2);color:var(--ink)}
 .btn-ghost:hover{border-color:var(--pine);color:var(--pine)}
-/* 入场动画只在 JS 可用时隐藏（.js 由 head 内联脚本添加）：无 JS、爬虫或动画被禁时内容直接可见 */
-.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .8s ease,transform .8s ease}
-.js .reveal.in{opacity:1;transform:none}
-@media (prefers-reduced-motion:reduce){.js .reveal{opacity:1;transform:none;transition:none}}
+/* 内容始终可见。滚动只加 .in，不把区块藏起来；减少动态时也不位移。 */
+.js .reveal{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.js .reveal{transition:none;transform:none}}
 
 /* ---------- Nav ---------- */
 .nav{position:sticky;top:0;z-index:50;background:rgba(244,241,234,.86);backdrop-filter:blur(12px);border-bottom:1px solid transparent;transition:border-color .3s}
 .nav.scrolled{border-color:var(--line)}
 .nav .wrap{display:flex;align-items:center;height:76px;gap:40px}
 .logo{display:flex;align-items:center;gap:12px}
+.logo-lockup{height:40px;width:auto;display:block}
+.logo-mark{width:36px;height:36px;display:block}
 .logo b{display:block;font-family:var(--latin);font-size:21px;font-weight:600;letter-spacing:.02em;line-height:1.1}
 .logo small{display:block;font-size:11px;letter-spacing:.24em;color:var(--muted)}
 .nav nav{display:flex;gap:30px;margin-left:auto}
@@ -76,7 +76,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 
 /* ---------- Hero ---------- */
 .hero{position:relative;padding:84px 0 110px;overflow:hidden}
-.hero::before{content:"衡";position:absolute;right:-60px;top:-80px;font-family:var(--serif);font-weight:900;font-size:620px;line-height:1;color:rgba(23,53,44,.035);pointer-events:none}
+.hero::before{content:none}
 .hero .wrap{display:grid;grid-template-columns:1.08fr .92fr;gap:64px;align-items:center;position:relative}
 .hero h1{margin:26px 0 0;font-family:var(--serif);font-weight:700;font-size:clamp(40px,4.6vw,66px);line-height:1.22;letter-spacing:.01em;color:var(--pine)}
 .hero h1 em{font-style:normal;position:relative;white-space:nowrap}
@@ -254,6 +254,7 @@ form.book.sent .done-msg{display:block}
 footer{background:var(--side);color:rgba(236,229,212,.6);font-size:12.5px}
 footer .wrap{padding-top:56px;padding-bottom:40px}
 .foot-top{display:flex;justify-content:space-between;align-items:flex-end;gap:40px;padding-bottom:36px;border-bottom:1px solid rgba(236,229,212,.12)}
+.foot-top .logo{background:#f4f1ea;border-radius:10px;padding:4px 8px;display:inline-flex}
 .foot-top .logo b{color:#f1ecdf}
 .foot-top .logo small{color:rgba(236,229,212,.5)}
 .foot-top .big{font-family:var(--latin);font-style:italic;font-size:clamp(36px,4vw,56px);color:rgba(236,229,212,.9);line-height:1}
@@ -322,12 +323,60 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
 .timeboard tr:last-child td{border-bottom:0;background:var(--brass-soft);font-weight:700}
 .time-note{margin:18px 0 0;color:var(--ink-2);font-size:14px;line-height:1.85}
 .time-note b{color:var(--ink)}
-.price-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 14px}
-.price-grid > div{min-width:0;max-width:100%}
+.price-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:stretch}
+.price-card{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;position:relative}
+.price-card header{padding:16px 18px;color:#fff}
+.price-card header b{display:block;font-size:18px}
+.price-card .body{padding:18px;display:flex;flex-direction:column;gap:10px;flex:1}
+.price-card .amt{font-size:32px;font-weight:700;margin:0}
+.price-card .amt span{font-size:14px;font-weight:500}
+.price-card ul{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.price-card li{display:grid;grid-template-columns:18px 1fr;gap:8px;font-size:14px}
+.price-card li span{display:block;color:var(--muted);font-weight:400}
+.price-badge{position:absolute;top:12px;right:12px;background:#fff;color:#17352c;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700}
+.price-card a.cta{display:block;text-align:center;border-radius:10px;padding:12px 16px;font-weight:600;margin-top:auto}
+.hero-photo{margin:0}
+.hero-photo img{width:100%;height:auto;border-radius:18px;box-shadow:0 28px 60px rgba(23,53,44,.16);display:block}
+.hero-photo figcaption{margin-top:10px;color:var(--muted);font-size:13px}
+.marquee{overflow:hidden;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:#fffefb;padding:22px 0}
+.marquee p{margin:0 0 8px;text-align:center;color:var(--muted);font-size:13px}
+.marquee-window{overflow:hidden}
+.marquee-track{display:flex;gap:48px;width:max-content;animation:marquee 42s linear infinite}
+.marquee-track .insurer-name{display:inline-flex;align-items:center;gap:8px;font-size:16px;color:var(--pine);white-space:nowrap;font-weight:500}
+.marquee-track img{height:32px;width:auto;display:block;filter:grayscale(1);opacity:.92}
+.marquee-track .insurer-name:hover img{filter:none;opacity:1}
+.marquee-track img.plate{background:#17352c;border-radius:4px;padding:3px 6px;box-sizing:content-box;filter:none;opacity:1}
+.marquee-legal{margin:10px 0 0;text-align:center;color:var(--muted);font-size:12px;line-height:1.6;padding:0 22px}
+.marquee:hover .marquee-track{animation-play-state:paused}
+@keyframes marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.feature-row{display:grid;grid-template-columns:1fr 1.05fr;gap:56px;align-items:center;padding:28px 0}
+.feature-row.flip{grid-template-columns:1.05fr 1fr}
+.feature-row.flip .feature-copy{order:2}
+.feature-row img{width:100%;height:auto;max-height:460px;object-fit:cover;object-position:top;border-radius:16px;border:1px solid var(--line);background:#fff}
+.feature-row h3{font-family:var(--serif);font-size:clamp(28px,3vw,40px);line-height:1.25;color:var(--pine);margin:8px 0}
+.feature-row p{font-size:17px;line-height:1.75;color:var(--ink-2)}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.steps article{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:28px 24px}
+.steps small{color:var(--brass);font-weight:700;letter-spacing:.08em}
+.steps h3{margin:10px 0 8px;font-family:var(--serif);font-size:26px;color:var(--pine)}
+.tease{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.tease a{display:block;background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px;min-height:140px}
+.tease a b{display:block;font-size:20px;color:var(--pine)}
+.tease a strong{display:block;margin:8px 0;font-size:28px}
+.cta-band{background:var(--pine);color:#f4f1ea;padding:72px 0}
+.cta-band h2{font-family:var(--serif);font-size:clamp(32px,4vw,48px);margin:0 0 12px}
+.cta-band p{max-width:640px;color:rgba(244,241,234,.82)}
+.cta-band .cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}
+.cta-band .btn-primary{background:#c9a45c;color:#17352c}
+.cta-band .btn-ghost{color:#f4f1ea;border-color:rgba(244,241,234,.55);background:transparent}
+@media (prefers-reduced-motion:reduce){.marquee-track{animation:none;flex-wrap:wrap;width:auto;justify-content:center}}
+.lang-switch{display:flex;gap:6px;justify-content:flex-end;margin-bottom:12px}
+.lang-switch button{min-height:44px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:0 14px}
+.lang-switch button.on{background:#17352c;color:#fff;border-color:#17352c}
 #market-kb .reveal{min-width:0}
 #market-kb .reveal > div{min-width:0;max-width:100%}
 @media (max-width:760px){
-  .price-grid{grid-template-columns:1fr}
+  .price-cards{grid-template-columns:1fr}
   /* 手机端：顶栏按钮加大到 44px 触控热区，避免误触 */
   .nav-toggle{height:44px;padding:0 16px}
   .nav .authbox .btn{height:44px;padding:0 16px;font-size:14px}
@@ -336,6 +385,11 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
   /* Hero 三个按钮改为上下堆叠，等宽居中，避免长文字折行错位 */
   .hero .cta{flex-direction:column;align-items:stretch;gap:12px}
   .hero .cta .btn{justify-content:center}
+  .marquee-track img{height:24px}
+  .marquee-track .insurer-name{font-size:14px;gap:6px}
+  .feature-row,.feature-row.flip{grid-template-columns:1fr}
+  .feature-row.flip .feature-copy{order:0}
+  .steps,.tease{grid-template-columns:1fr}
 }
 </style>
 </head>
@@ -344,8 +398,7 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
 <header class="nav" id="nav">
   <div class="wrap">
     <a class="logo" href="#top">
-      <span class="seal">衡</span>
-      <span><b>衡策</b><small>保险经纪人助理</small></span>
+      <img class="logo-lockup" style="height:40px;width:auto" src="__BRAND_LOGO__" width="166" height="102" alt="__BRAND_NAME__">
     </a>
     <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="site-nav"><i aria-hidden="true"></i>菜单</button>
     <nav id="site-nav">
@@ -362,43 +415,97 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
 </header>
 
 <main id="top">
-  <!-- HERO -->
-  <section class="hero" data-screen-label="01 Hero">
+  <section class="hero" id="hero" data-screen-label="01 Hero">
     <div class="wrap">
       <div class="reveal">
-        <span class="kicker">保险经纪人助理 · 中国内地</span>
-        <h1>把复杂的保障，<br/>讲成<em>一句清楚的话</em>。</h1>
-        <p class="lede">衡策是个人演示项目，页面上的示例数字是虚构的。它检索保险公司公开条款和产品说明书，并附上出处。家庭缺口演示在单独的页面，不计入下面的资料库套餐，本版不标价。查询仅供参考，不构成投保建议，不销售保险。</p>
-        <div class="cta">
-          <a class="btn btn-primary" href="#contact">预约一次家庭保障梳理 <span class="arr">→</span></a>
-          <a class="btn btn-ghost" href="#b2b">机构合作 <span class="arr">→</span></a>
-          <a class="btn btn-ghost js-workbench" href="/app">先和智能助理聊聊</a>
+        <div class="lang-switch" role="group" aria-label="language">
+          <button type="button" data-set-lang="zh">中文</button>
+          <button type="button" data-set-lang="en">EN</button>
         </div>
-        <div class="signature">
-          <span class="name">衡策 · 保险经纪人助理</span>
-          <span class="role"><b>个人演示项目</b>查条款、看出处</span>
+        <span class="kicker" data-i18n="home.kicker">保险经纪人助理</span>
+        <h1 data-i18n="home.title">先看清家庭责任，再谈保障。</h1>
+        <p class="lede" data-i18n="home.sub">公开条款附出处，缺口由固定算式计算。示例数字是虚构的，不构成投保建议。</p>
+        <div class="cta">
+          <a class="btn btn-primary" href="/gap" data-i18n="home.ctaDemo">打开家庭缺口演示</a>
+          <a class="btn btn-ghost" href="#market-kb" data-i18n="home.ctaPrice">查看定价</a>
         </div>
       </div>
+      <figure class="hero-photo reveal">
+        <picture>
+          <source srcset="/media/hero-boardroom.webp" type="image/webp">
+          <img src="/media/hero-boardroom.jpg" width="1600" height="900" alt="会议室里，墙上屏幕显示虚构案例甲的报告样例" data-i18n-alt="home.hero.alt" fetchpriority="high" decoding="async">
+        </picture>
+        <figcaption data-i18n="home.hero.caption">示意图</figcaption>
+      </figure>
+    </div>
+  </section>
 
-      <div class="demo reveal">
-        <div class="demo-card">
-          <div class="demo-head"><span class="live"></span><span>衡策 · 智能助理</span><span>示例对话</span></div>
-          <div class="demo-body">
-            <div class="msg-user">中意一生容安重大疾病保险的等待期写在哪一节？</div>
-            <div class="msg-ai">
-              <span class="seal">衡</span>
-              <div>
-                <div class="chips"><span class="chip">条款检索</span><span class="chip b">出处</span></div>
-                <p>按公开条款检索对应章节，并附原文出处。这里不计算保额缺口，也不把未知项当成没有。示例为虚构问法。查询仅供参考，不构成投保建议。</p>
-              </div>
-            </div>
-          </div>
+  <section class="marquee" id="insurers" aria-label="insurers">
+    <p><span data-i18n="home.strip.label">已收录保险公司产品</span> · <span data-i18n="home.strip.note">收录其公开条款，不代表合作或背书</span></p>
+    <div class="marquee-window"><div class="marquee-track" id="insurer-track"></div></div>
+    <p class="marquee-legal" data-i18n="home.strip.trademark">商标归各公司所有，仅用于标示所覆盖的公司，不代表合作或背书。</p>
+  </section>
+
+  <section class="block" id="features">
+    <div class="wrap">
+      <article class="feature-row reveal">
+        <div class="feature-copy">
+          <span class="kicker" data-i18n="home.f1.kicker">工作台</span>
+          <h3 data-i18n="home.f1.title">家庭资料放在一页里</h3>
+          <p data-i18n="home.f1.body">虚构案例甲可以载入工作台。成员、收入、负债和已有保障分开记。未知不会被当成 0。</p>
+          <p><a href="/gap/workbench?demo=dual-income" data-i18n="home.f1.link">打开虚构案例甲</a></p>
         </div>
-        <div class="demo-float">
-          <small>示例说明</small>
-          <p>这是虚构问法。回答应回到公开条款原文，不是投保方案。</p>
-          <div class="tick">✓ 金额由规则计算，不由模型估算</div>
+        <img src="/gap-media/overview.png" width="1280" height="2377" alt="虚构案例甲的家庭资料页" data-i18n-alt="home.f1.alt" loading="lazy" decoding="async">
+      </article>
+      <article class="feature-row flip reveal">
+        <img src="/gap-media/compare.png" width="1066" height="161" alt="虚构案例甲的 3 年与 5 年身故对照" data-i18n-alt="home.f2.alt" loading="lazy" decoding="async">
+        <div class="feature-copy">
+          <span class="kicker" data-i18n="home.f2.kicker">对照</span>
+          <h3 data-i18n="home.f2.title">3 年与 5 年并排</h3>
+          <p data-i18n="home.f2.body">同一份虚构案例里，身故缺口按 3 年和 5 年并排。这是算式对照，不是产品推荐，也不出现购买指令。</p>
         </div>
+      </article>
+      <article class="feature-row reveal">
+        <div class="feature-copy">
+          <span class="kicker" data-i18n="home.f3.kicker">报告</span>
+          <h3 data-i18n="home.f3.title">报告样例用同一套数字</h3>
+          <p data-i18n="home.f3.body">介绍页的报告样例摘自虚构案例甲。摘要写出身故和重疾缺口，并注明可变现资产如何抵扣。会前问题清单还没有单独页面。</p>
+          <p><a href="/gap#report" data-i18n="home.f3.link">查看报告样例</a></p>
+        </div>
+        <img src="/media/report-demo.png" width="1600" height="900" alt="虚构案例甲报告样例的摘要" data-i18n-alt="home.f3.alt" loading="lazy" decoding="async">
+      </article>
+    </div>
+  </section>
+
+  <section class="block" id="how">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div>
+          <span class="kicker" data-i18n="home.how.kicker">怎么用</span>
+          <h2 data-i18n="home.how.title">三步看完一份虚构案例</h2>
+        </div>
+      </div>
+      <div class="steps reveal">
+        <article><small>01</small><h3 data-i18n="home.how.1t">载入案例</h3><p data-i18n="home.how.1d">打开虚构案例，或从空白案例自己填。案例留在这台浏览器里。</p></article>
+        <article><small>02</small><h3 data-i18n="home.how.2t">按算式计算</h3><p data-i18n="home.how.2d">身故和重疾给出缺口。医疗和意外只做责任核对，不算保额。</p></article>
+        <article><small>03</small><h3 data-i18n="home.how.3t">核对后导出</h3><p data-i18n="home.how.3d">经办人确认后才能下载确认版。确认不是防篡改审计，也不能代替经纪人审核。</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="price-tease">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div>
+          <span class="kicker" data-i18n="home.tease.kicker">订阅</span>
+          <h2 data-i18n="home.tease.title">7 天试用，三档标价</h2>
+        </div>
+        <p data-i18n="home.tease.lead">没有自动扣费。完整说明在定价一节。</p>
+      </div>
+      <div class="tease reveal">
+        <a href="#market-kb"><b data-i18n="price.basic.name">基础版</b><strong>¥99</strong><span data-i18n="home.tease.basic">每天 100 次，含家庭缺口工作台</span></a>
+        <a href="#market-kb"><b data-i18n="price.std.name">中级版</b><strong>¥199</strong><span data-i18n="home.tease.std">每天 500 次，含方案对照和中英文报告</span></a>
+        <a href="#contact"><b data-i18n="price.firm.name">高级版</b><strong data-i18n="price.firm.price">联系我们</strong><span data-i18n="home.tease.firm">3 人及以上，14 天试点从 ¥9,800 起</span></a>
       </div>
     </div>
   </section>
@@ -427,7 +534,7 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
         <article class="svc">
           <div class="svc-top"><span class="num">01</span><span class="tag">FAMILY GAP</span></div>
           <h3>家庭缺口演示</h3>
-          <p>单独页面，给经纪人核对家庭责任和重疾情景。医疗和意外只做责任核对。不计入资料库套餐，本版不标价。</p>
+          <p>单独页面，给经纪人核对家庭责任和重疾情景。医疗和意外只做责任核对。订阅后可在工作台使用，价格见本页定价。</p>
           <p><a href="/gap">打开家庭缺口演示</a></p>
         </article>
 
@@ -484,7 +591,7 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
           <span class="kicker">工作方式</span>
           <h2>助理负责查，<br/>也负责算。</h2>
         </div>
-        <p>衡策是个人演示。它把问题拆开、把公开材料找齐、把数字按规则算出来。页面不给投保建议。</p>
+        <p>__BRAND_NAME__是个人演示。它把问题拆开、把公开材料找齐、把数字按规则算出来。页面不给投保建议。</p>
       </div>
       <div class="flow reveal">
         <div class="flow-step">
@@ -515,7 +622,7 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
       <div class="method-quote reveal">
         <span class="q">“</span>
         <blockquote>条款回答要能对回公开原文。家庭缺口演示另走单独页面，算式留在报告附录里。查询和演示都不构成投保建议。
-          <cite>— 衡策 · 个人演示</cite>
+          <cite>— __BRAND_NAME__ · 个人演示</cite>
         </blockquote>
       </div>
     </div>
@@ -554,7 +661,7 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
           <a class="q-item js-workbench" data-q="中英人寿爱守护C款重大疾病保险的保障计划是什么？" href="/app?q=%E4%B8%AD%E8%8B%B1%E4%BA%BA%E5%AF%BF%E7%88%B1%E5%AE%88%E6%8A%A4C%E6%AC%BE%E9%87%8D%E5%A4%A7%E7%96%BE%E7%97%85%E4%BF%9D%E9%99%A9%E7%9A%84%E4%BF%9D%E9%9A%9C%E8%AE%A1%E5%88%92%E6%98%AF%E4%BB%80%E4%B9%88%EF%BC%9F"><span class="chip">保障计划</span>中英人寿爱守护C款重大疾病保险的保障计划是什么？<span class="go">→</span></a>
           <a class="q-item js-workbench" data-q="中意一生容安重大疾病保险的等待期是多久？" href="/app?q=%E4%B8%AD%E6%84%8F%E4%B8%80%E7%94%9F%E5%AE%B9%E5%AE%89%E9%87%8D%E5%A4%A7%E7%96%BE%E7%97%85%E4%BF%9D%E9%99%A9%E7%9A%84%E7%AD%89%E5%BE%85%E6%9C%9F%E6%98%AF%E5%A4%9A%E4%B9%85%EF%BC%9F"><span class="chip b">等待期</span>中意一生容安重大疾病保险的等待期是多久？<span class="go">→</span></a>
           <a class="q-item js-workbench" data-q="中信保诚「爱满分」两全保险哪些情况不赔？" href="/app?q=%E4%B8%AD%E4%BF%A1%E4%BF%9D%E8%AF%9A%E3%80%8C%E7%88%B1%E6%BB%A1%E5%88%86%E3%80%8D%E4%B8%A4%E5%85%A8%E4%BF%9D%E9%99%A9%E5%93%AA%E4%BA%9B%E6%83%85%E5%86%B5%E4%B8%8D%E8%B5%94%EF%BC%9F"><span class="chip c">责任免除</span>中信保诚「爱满分」两全保险哪些情况不赔？<span class="go">→</span></a>
-          <a class="q-item" href="/gap"><span class="chip b">家庭缺口</span>家庭缺口演示不在资料库套餐里，本版不标价<span class="go">→</span></a>
+          <a class="q-item" href="/gap"><span class="chip b">家庭缺口</span>家庭缺口工作台在基础版和中级版里，价格见本页定价<span class="go">→</span></a>
           <a class="q-item js-workbench" data-q="同方全球「臻满e」2026互联网年金保险退保能拿回多少？" href="/app?q=%E5%90%8C%E6%96%B9%E5%85%A8%E7%90%83%E3%80%8C%E8%87%BB%E6%BB%A1e%E3%80%8D2026%E4%BA%92%E8%81%94%E7%BD%91%E5%B9%B4%E9%87%91%E4%BF%9D%E9%99%A9%E9%80%80%E4%BF%9D%E8%83%BD%E6%8B%BF%E5%9B%9E%E5%A4%9A%E5%B0%91%EF%BC%9F"><span class="chip c">退保</span>同方全球「臻满e」2026互联网年金保险退保能拿回多少？<span class="go">→</span></a>
         </div>
       </div>
@@ -569,7 +676,7 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
           <span class="kicker">演示说明</span>
           <h2>这是个人演示，<br/>不是保险销售。</h2>
         </div>
-        <p>下面三步只说明演示里能看到什么。衡策不代销保险，也不代替保险公司做核保或理赔决定。</p>
+        <p>下面三步只说明演示里能看到什么。__BRAND_NAME__不代销保险，也不代替保险公司做核保或理赔决定。</p>
       </div>
       <div class="reveal" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px">
         <div style="background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px">
@@ -592,58 +699,59 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
     </div>
   </section>
 
-  <!-- PREVIEW: 全市场保险产品库 自助订阅（未上线）· 两档 -->
   <section class="block" id="market-kb" data-screen-label="05C Market Library">
     <div class="wrap">
+      <div class="lang-switch" role="group" aria-label="language">
+        <button type="button" data-set-lang="zh">中文</button>
+        <button type="button" data-set-lang="en">EN</button>
+      </div>
       <div class="sec-head reveal">
         <div>
-          <span class="kicker">保险产品资料库 · 自助订阅</span>
-          <h2>查产品、看条款，<br/>先免费试用 7 天</h2>
+          <span class="kicker" data-i18n="price.kicker">订阅</span>
+          <h2 data-i18n="price.title">先试用 7 天，再选择档位</h2>
         </div>
-        <p>按产品名称、保险公司或险种检索产品目录，查看在售状态，并跳转到保险公司或保险行业协会公开披露的条款、费率表和产品说明书原文，回答附官方出处链接。本资料库仅供查询参考，不构成投保建议，具体以保险合同条款为准。</p>
+        <p data-i18n="price.lead">按月标价。没有年付，也没有折扣。在线支付尚未开通，提交申请后由管理员确认，不会自动扣款。</p>
       </div>
-      <div class="reveal" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;align-items:stretch">
-        <div style="background:var(--card);border:1px solid var(--line);border-radius:12px;padding:24px;display:flex;flex-direction:column">
-          <small style="color:var(--brass);font-weight:700;letter-spacing:.08em">免费版 · 试用</small>
-          <h3 style="margin:8px 0 2px;font-size:30px">¥0 <span style="font-size:15px;font-weight:500;color:var(--muted)">试用 7 天</span></h3>
-          <p style="font-size:13px;color:var(--muted);margin:0 0 14px">到期不自动扣费，无需绑定支付方式。</p>
-          <ul style="list-style:none;padding:0;margin:0 0 18px;font-size:14px;color:var(--ink-2);line-height:1.9;flex:1">
-            <li>✓ 每天 30 次查询与问答</li>
-            <li>✓ 30 款真实在售产品（条款与产品说明书原文问答）</li>
-            <li>✓ 官方条款与产品说明书原文链接</li>
-            <li style="color:var(--muted)">✕ 不含全市场产品</li>
-            <li style="color:var(--muted)">✕ 不含家庭缺口演示</li>
-          </ul>
-          <a href="/register" data-track="free_cta" style="display:block;text-align:center;border:1px solid var(--pine);color:var(--pine);border-radius:10px;padding:11px 18px;font-weight:600">免费注册，开始 7 天试用 →</a>
-        </div>
-        <div style="background:var(--card);border:1.5px solid var(--gold);border-radius:12px;padding:24px;display:flex;flex-direction:column;position:relative">
-          <span style="position:absolute;top:-11px;right:18px;background:var(--gold);color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:3px 12px">初创优惠</span>
-          <small style="color:var(--brass);font-weight:700;letter-spacing:.08em">专业版</small>
-          <div class="price-grid">
-            <div style="border:1px solid var(--line);border-radius:10px;padding:12px">
-              <div style="font-size:12px;color:var(--muted)">按月订阅</div>
-              <div style="font-size:12px;color:var(--brass);font-weight:700;margin-bottom:2px">首次订阅 5 折</div>
-              <div style="font-size:26px;font-weight:700;line-height:1.3"><s style="font-size:15px;font-weight:500;color:var(--muted);margin-right:6px">¥2,299</s>¥1,149.5<span style="font-size:13px;font-weight:500">/月</span></div>
-              <div style="font-size:12px;color:var(--muted)">随时可停，不自动续费</div>
-            </div>
-            <div style="border:1.5px solid var(--gold);border-radius:10px;padding:12px">
-              <div style="font-size:12px;color:var(--brass);font-weight:700">按年订阅</div>
-              <div style="font-size:12px;color:var(--brass);font-weight:700;margin-bottom:2px">首次订阅 9 折</div>
-              <div style="font-size:26px;font-weight:700;line-height:1.3"><s style="font-size:15px;font-weight:500;color:var(--muted);margin-right:6px">¥22,990</s>¥20,691<span style="font-size:13px;font-weight:500">/年</span></div>
-              <div style="font-size:12px;color:var(--muted)">折合 ¥1,724.25/月。年付标价 ¥22,990 仍等于月付标价的 10 个月，九折打在这个标价上。</div>
-            </div>
+      <div class="price-cards reveal">
+        <article class="price-card">
+          <header style="background:#17352c"><b data-i18n="price.basic.name">基础版</b></header>
+          <div class="body">
+            <p class="amt">¥99<span data-i18n="price.per">/月</span></p>
+            <p data-i18n="price.trial">7 天免费试用，到期不自动扣费，无需绑定支付方式</p>
+            <ul>
+              <li><span>✓</span><div><b data-i18n="price.basic.f1t">30 款真实在售产品</b><span data-i18n="price.basic.f1d">条款与说明书问答，每天 100 次，附官方原文链接</span></div></li>
+              <li><span>✓</span><div><b data-i18n="price.basic.f2t">家庭保障缺口工作台</b><span data-i18n="price.basic.f2d">优先事项、测算（身故/家庭责任、重疾）、医疗与意外检查清单、可编辑报告与 PDF</span></div></li>
+            </ul>
+            <a class="cta" href="/apply?plan=basic" style="border:1px solid #17352c;color:#17352c" data-i18n="price.basic.cta">申请开通基础版</a>
           </div>
-          <ul style="list-style:none;padding:0;margin:0 0 18px;font-size:14px;color:var(--ink-2);line-height:1.9;flex:1">
-            <li>✓ 全市场产品目录（分批收录，持续扩充）</li>
-            <li>✓ 每天 2000 次查询与问答</li>
-            <li>✓ 条款章节问答，每条回答标注官方出处</li>
-            <li>✓ 提交开通申请，管理员确认后开通（暂不在线扣款）</li>
-          </ul>
-          <a id="pro-btn" href="/apply" style="display:block;text-align:center;background:var(--pine);color:#fff;border-radius:10px;padding:11px 18px;font-weight:600">申请开通专业版</a><p style="font-size:13px;color:var(--muted);margin:10px 0 0;text-align:center">在线支付尚未开通，不会自动扣款。提交申请后，管理员在后台确认并手动开通。</p>
-          <p class="demo-note">这是演示环境。账号、预约和开通申请保存在运行服务的机器上；免费托管没有持久硬盘，重启后这些记录可能会被清空。请不要填写证件号、银行卡或详细财务信息。</p>
-        </div>
+        </article>
+        <article class="price-card" style="border-color:#c9a45c">
+          <header style="background:#c9a45c;color:#17352c"><b data-i18n="price.std.name">中级版</b><span class="price-badge" data-i18n="price.std.badge">最受欢迎</span></header>
+          <div class="body">
+            <p class="amt">¥199<span data-i18n="price.per">/月</span></p>
+            <p data-i18n="price.trial">7 天免费试用，到期不自动扣费，无需绑定支付方式</p>
+            <ul>
+              <li><span>✓</span><div><b data-i18n="price.std.f1t">包含基础版</b><span data-i18n="price.std.f1d">30 款产品问答，以及家庭保障缺口工作台</span></div></li>
+              <li><span>✓</span><div><b data-i18n="price.std.f2t">全市场产品目录</b><span data-i18n="price.std.f2d">分批收录，持续扩充。每天 500 次查询与问答</span></div></li>
+              <li><span>✓</span><div><b data-i18n="price.std.f3t">方案对比与会前清单</b><span data-i18n="price.std.f3d">方案对比、会前问题清单、中英文报告</span></div></li>
+            </ul>
+            <a class="cta" id="pro-btn" href="/apply?plan=pro" style="background:#17352c;color:#fff" data-i18n="price.std.cta">申请开通中级版</a>
+          </div>
+        </article>
+        <article class="price-card">
+          <header style="background:#8d6a32"><b data-i18n="price.firm.name">高级版</b></header>
+          <div class="body">
+            <p class="amt" data-i18n="price.firm.price">联系我们</p>
+            <p data-i18n="price.trial">7 天免费试用，到期不自动扣费，无需绑定支付方式</p>
+            <ul>
+              <li><span>✓</span><div><b data-i18n="price.firm.f1t">机构统一模板与口径</b><span data-i18n="price.firm.f1d">给 3 人及以上的团队</span></div></li>
+              <li><span>✓</span><div><b data-i18n="price.firm.f2t">14 天付费试点</b><span data-i18n="price.firm.f2d">¥9,800 起</span></div></li>
+            </ul>
+            <a class="cta" href="#contact" style="border:1px solid #8d6a32;color:#8d6a32" data-i18n="price.firm.cta">联系我们</a>
+          </div>
+        </article>
       </div>
-      <p class="reveal" style="margin-top:14px;font-size:13px;color:var(--muted)">注册登录后即可使用 7 天免费试用（到期不自动扣费，无需绑定支付方式）；在线支付开通前，专业版通过「申请开通」人工确认。问答需登录后使用，不构成投保建议，不提供投保与销售服务。家庭缺口演示在单独页面，不计入上述套餐，本版不标价。</p>
+      <p class="reveal" style="margin-top:14px;font-size:13px;color:var(--muted)" data-i18n="price.note">在线支付尚未开通，不会自动扣款。基础版和中级版提交申请后，由管理员确认并手动开通。问答不构成投保建议。</p>
     </div>
   </section>
 
@@ -693,7 +801,7 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
           </div>
         </div>
         <div class="done-msg">
-          <span class="seal">衡</span>
+          <span class="seal">__BRAND_SEAL__</span>
           <h3>预约已收到</h3>
           <p id="book-done-text">我们会尽快联系你。这次没有通过邮件发送。</p>
         </div>
@@ -702,14 +810,25 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
   </section>
 </main>
 
+<section class="cta-band" id="cta">
+  <div class="wrap">
+    <h2 data-i18n="home.cta.title">先看一份虚构案例</h2>
+    <p data-i18n="home.cta.body">__BRAND_NAME__是个人演示。示例数字是虚构的。查询仅供参考，不构成投保建议，不销售保险。</p>
+    <div class="cta">
+      <a class="btn btn-primary" href="/gap" data-i18n="home.ctaDemo">打开家庭缺口演示</a>
+      <a class="btn btn-ghost" href="#contact" data-i18n="home.cta.book">留下想核对的条款或数字</a>
+    </div>
+  </div>
+</section>
+
 <footer>
   <div class="wrap">
     <div class="foot-top">
-      <a class="logo" href="#top"><span class="seal">衡</span><span><b>衡策</b><small>保险经纪人助理</small></span></a>
+      <a class="logo" href="#top"><img class="logo-lockup" style="height:40px;width:auto" src="__BRAND_LOGO__" width="166" height="102" alt="__BRAND_NAME__"></a>
       <span class="big">Clarity, before coverage.</span>
     </div>
     <div class="foot-bottom">
-      <p>衡策是个人演示项目。页面上的示例对话和测算数字是虚构的；条款正文来自保险公司公开披露，回答附原文出处。内容仅供查询参考，不构成投保建议、收益承诺或法律意见，具体以保险合同和保险公司核保结果为准，不提供保险销售服务。<br/>注册邮箱仅用于登录与试用计数；网站会记录页面浏览与功能使用次数用于改进服务，不保存测算时填写的收入、负债等原文。</p>
+      <p>__BRAND_NAME__是个人演示项目。页面上的示例对话和测算数字是虚构的；条款正文来自保险公司公开披露，回答附原文出处。内容仅供查询参考，不构成投保建议、收益承诺或法律意见，具体以保险合同和保险公司核保结果为准，不提供保险销售服务。<br/>注册邮箱仅用于登录与试用计数；网站会记录页面浏览与功能使用次数用于改进服务，不保存测算时填写的收入、负债等原文。</p>
       <div class="links"><a href="#services">服务</a><a href="#method">工作方式</a><a class="js-workbench" href="/app">智能助理</a><a href="/gap">家庭缺口演示</a><a href="#contact">预约</a><a href="/privacy">隐私政策</a><a href="/terms">服务与免责说明</a></div>
     </div>
   </div>
@@ -802,5 +921,31 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
     }
   });
 </script>
+<script>
+  fetch("/gap-insurers.json").then(function (r) { return r.json(); }).then(function (data) {
+    var track = document.getElementById("insurer-track");
+    var names = (data && data.insurers) || [];
+    if (!track || !names.length) return;
+    function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; }); }
+    var logos = {
+      "中信保诚人寿保险有限公司": {src: "/insurers/citic-prudential.png", plate: true},
+      "中国人寿保险股份有限公司": {src: "/insurers/china-life.png"},
+      "中国人民人寿保险股份有限公司": {src: "/insurers/picc-life.png"},
+      "中意人寿保险有限公司": {src: "/insurers/generali-china.png"},
+      "中英人寿保险有限公司": {src: "/insurers/aviva-cofco.jpeg"},
+      "同方全球人寿保险有限公司": {src: "/insurers/aegon-thtf.png", plate: true},
+      "太保寿险": {src: "/insurers/cpic-life.jpg"},
+      "富德生命人寿保险股份有限公司": {src: "/insurers/funde-sino-life.png"},
+      "平安人寿保险股份有限公司": {src: "/insurers/pingan-life.png"}
+    };
+    function item(name) {
+      var logo = logos[name];
+      var img = logo ? '<img src="' + esc(logo.src) + '" alt=""' + (logo.plate ? ' class="plate"' : '') + '>' : '';
+      return '<span class="insurer-name">' + img + esc(name) + '</span>';
+    }
+    track.innerHTML = names.concat(names).map(item).join("");
+  }).catch(function () {});
+</script>
+<script src="/gap-locale.js"></script>
 </body>
 </html>

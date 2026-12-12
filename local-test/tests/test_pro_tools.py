@@ -278,7 +278,7 @@ class ProTools(unittest.TestCase):
         self.assertEqual(code, 200); self.assertTrue(s["path"].startswith("/s/"))
         page = urllib.request.urlopen(self.base + s["path"], timeout=10).read().decode("utf-8")  # 未登录也能看只读页
         self.seen.append(page)
-        for must in ("测试计划书", "597,560", "不构成投保建议", "衡策 · 保险经纪人助理", "官方原文"):
+        for must in ("测试计划书", "597,560", "不构成投保建议", "知全 · 保险经纪人助理", "官方原文"):
             self.assertIn(must, page)
         self.assertNotIn("pro@test.local", page)
         _, plans = self.call(self.pro, "/api/pro/plans")

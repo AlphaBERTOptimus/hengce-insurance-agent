@@ -15,7 +15,7 @@ from .rule_router import classify_rule
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="衡策意图评测")
+    parser = argparse.ArgumentParser(description="知全意图评测")
     parser.add_argument("--limit", type=int, default=0, help="只跑前 N 条，0 表示全部")
     parser.add_argument("--require-model", action="store_true", help="没有密钥时返回退出码 2")
     args = parser.parse_args()

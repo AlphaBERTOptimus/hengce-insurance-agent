@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="知全">
+<rect width="512" height="512" rx="96" fill="#f4f1ea"/>
+<path d="M 131.8 300.0 Q 256.0 316.6 380.2 300.0" fill="none" stroke="#c9a45c" stroke-width="14.7" stroke-linecap="round"/>
+<path d="M 164.0 300.0 A 92.0 92.0 0 0 1 348.0 300.0 Z" fill="#c9a45c"/>
+<line x1="152.8" y1="266.5" x2="114.3" y2="253.9" stroke="#c9a45c" stroke-width="14.7" stroke-linecap="round"/>
+<line x1="182.0" y1="220.6" x2="154.4" y2="191.0" stroke="#c9a45c" stroke-width="14.7" stroke-linecap="round"/>
+<line x1="229.7" y1="194.7" x2="219.9" y2="155.4" stroke="#c9a45c" stroke-width="14.7" stroke-linecap="round"/>
+<line x1="282.3" y1="194.7" x2="292.1" y2="155.4" stroke="#c9a45c" stroke-width="14.7" stroke-linecap="round"/>
+<line x1="330.0" y1="220.6" x2="357.6" y2="191.0" stroke="#c9a45c" stroke-width="14.7" stroke-linecap="round"/>
+<line x1="359.2" y1="266.5" x2="397.7" y2="253.9" stroke="#c9a45c" stroke-width="14.7" stroke-linecap="round"/>
+</svg>
