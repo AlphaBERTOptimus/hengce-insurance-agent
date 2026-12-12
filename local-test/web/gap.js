@@ -455,11 +455,13 @@
       '<button type="button" class="secondary" data-action="assumptions">调整假设</button>',
       "</p>",
       priorityReport(result),
-      '<div class="cards">',
+      '<div class="cards" id="scene-death">',
       result.death.members.map((item) => talkCard(item, "家庭责任")).join(""),
+      "</div>",
+      '<div class="cards" id="scene-critical">',
       result.critical.members.map((item) => talkCard(item, "重疾")).join(""),
       "</div>",
-      "<h2>待核实事项</h2>",
+      "<h2 id=\"scene-pending\">待核实事项</h2>",
       result.pending.length ? "<ul class='pending'>" + result.pending.map((item) => `<li>${esc(item.message)}</li>`).join("") + "</ul>" : "<p>没有待核实项。</p>",
       "<h2>责任、已有支持与缺口</h2>",
       composition(result),
@@ -1070,7 +1072,7 @@
     return /^\d+$/.test(part) ? Number(part) : part;
   }
 
-  if (location.hash === "#scene-compare") sceneAnchor = "scene-compare";
+  if (location.hash && /^#[A-Za-z0-9_-]+$/.test(location.hash)) sceneAnchor = location.hash.slice(1);
   const query = new URLSearchParams(location.search);
   const demoId = query.get("demo");
   const asked = query.get("panel");

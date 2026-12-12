@@ -6,16 +6,23 @@
 <title>__BRAND_NAME__ · 家庭缺口演示</title>
 <meta name="description" content="先看清家庭责任，再讨论保障缺口。演示验证版，仅使用虚构案例。本版不标价。"/>
 <link rel="icon" href="/favicon.ico" sizes="32x32"/>
+<link rel="stylesheet" href="/zhiquan.css"/>
 <link rel="stylesheet" href="/gap.css"/>
 </head>
 <body>
-<header class="top">
-  <a class="brand" href="/gap"><img class="logo-lockup" style="height:40px;width:auto" src="__BRAND_LOGO__" width="166" height="102" alt="__BRAND_NAME__"></a>
-  <nav>
-    <a href="/gap/workbench">工作台</a>
-    <a href="/gap/guide">操作说明</a>
-    <a href="/gap/data">数据处理说明</a>
-  </nav>
+<header class="nav" id="nav">
+  <div class="wrap">
+    <a class="logo" href="/"><img src="__BRAND_LOGO__" width="166" height="102" alt="__BRAND_NAME__"></a>
+    <button type="button" class="btn btn-ghost nav-toggle" id="nav-toggle" aria-expanded="false">菜单</button>
+    <nav id="site-nav">
+      <a href="/">家庭分析</a>
+      <a href="/library">条款资料库</a>
+      <a href="/gap#report">样例报告</a>
+      <a href="/gap/guide">方法与数据</a>
+      <a href="/institutions">机构</a>
+    </nav>
+    <a class="btn btn-primary" href="/gap/workbench?demo=dual-income">体验示例</a>
+  </div>
 </header>
 <main class="intro">
   <section class="hero-grid">
@@ -25,16 +32,18 @@
       <p class="sub">将家庭资料、已有保障和情景假设整理在一起。查看依据、调整参数，生成经办人确认的分析报告。</p>
       <div class="cta-row">
         <a class="primary" href="/gap/workbench?demo=dual-income">体验虚构家庭</a>
+        <a class="secondary" href="/gap/workbench?demo=single-income">体验虚构案例乙</a>
         <a class="secondary" href="#report">查看报告样例</a>
       </div>
     </div>
     <div>
-      <button type="button" class="shot-btn" data-shot="/gap-media/priorities.png" data-alt="虚构案例甲的优先事项列表，显示重要性、时间和状态">
-        <img class="shot hero-shot" src="/gap-media/priorities.png" alt="虚构案例甲的优先事项列表，显示重要性、时间和状态"/>
+      <button type="button" class="shot-btn" data-shot="/gap-media/family-result.png" data-alt="虚构案例甲的家庭总览和情景结果">
+        <img class="shot hero-shot" src="/gap-media/family-result.png" alt="虚构案例甲的家庭总览和情景结果"/>
       </button>
       <article class="mobile-key result-card">
         <h3>成员甲家庭责任缺口：77万元</h3>
-        <p>按当前假设计算 · 虚构案例甲 · 精确值在明细里</p>
+        <p>按当前假设计算 · 虚构案例甲</p>
+        <p><button type="button" class="secondary" id="show-full">查看完整界面</button></p>
       </article>
     </div>
   </section>
@@ -82,8 +91,8 @@
       <h4>本次优先讨论事项</h4>
       <p>1. 主要收入中断后维持家庭生活｜重要性高｜近期｜已讨论｜关联：身故（家庭责任）</p>
       <p>客户说明（经办人记录）：成员甲在意收入中断后日常开支还能撑多久。</p>
-      <p>成员甲家庭责任缺口：77万元 · 按当前假设计算 · 查看明细</p>
-      <p>成员乙家庭责任缺口：107万元 · 按当前假设计算 · 查看明细</p>
+      <p>成员甲家庭责任缺口：77万元 · 按当前假设计算 · <button type="button" class="secondary" data-open="basis-a">查看明细</button></p>
+      <p>成员乙家庭责任缺口：107万元 · 按当前假设计算 · <button type="button" class="secondary" data-open="basis-b">查看明细</button></p>
       <p>成员丙身故：不适用。</p>
       <p>成员甲重疾缺口：74万元。成员乙重疾缺口：61万元。成员丙重疾缺口：30万元。都按当前假设计算。</p>
     </article>
@@ -93,7 +102,14 @@
     </article>
     <article class="report-block">
       <h3>计算依据</h3>
-      <p>成员甲 · 房贷本金 · 精确值 900000.00 元。成员甲 · 教育支出合计 · 精确值 320000.00 元。成员甲 · 可计入的身故保障 · 精确值 300000.00 元。成员甲 · 可计入的可变现资产 · 精确值 150000.00 元。缺口 = 1220000.00 − 450000.00 = 770000.00 元。</p>
+      <details id="basis-a" open>
+        <summary>成员甲</summary>
+        <p>成员甲 · 房贷本金 · 精确值 900000.00 元。成员甲 · 教育支出合计 · 精确值 320000.00 元。成员甲 · 可计入的身故保障 · 精确值 300000.00 元。成员甲 · 可计入的可变现资产 · 精确值 150000.00 元。缺口 = 1220000.00 − 450000.00 = 770000.00 元。</p>
+      </details>
+      <details id="basis-b">
+        <summary>成员乙</summary>
+        <p>成员乙家庭责任缺口的精确值是 1070000.00 元。沟通值 107万元。分项与案例甲使用同一次规则版本 gap-wb-1，完整分项在工作台明细和 PDF 附录里。</p>
+      </details>
       <p class="muted">沟通值只把最终缺口四舍五入到万元。分项按分保留。这不是监管标准。</p>
     </article>
   </section>
@@ -110,6 +126,10 @@
 <dialog id="shot-dialog"><img id="shot-full" alt=""><form method="dialog"><button type="submit" class="secondary">关闭</button></form></dialog>
 <footer class="site-foot"><a href="/">资料库站点</a></footer>
 <script>
+document.getElementById("nav-toggle").addEventListener("click", function () {
+  var open = document.getElementById("nav").classList.toggle("open");
+  this.setAttribute("aria-expanded", open ? "true" : "false");
+});
 document.querySelectorAll("[data-shot]").forEach((button) => {
   button.addEventListener("click", () => {
     const dialog = document.getElementById("shot-dialog");
@@ -118,6 +138,22 @@ document.querySelectorAll("[data-shot]").forEach((button) => {
     img.alt = button.dataset.alt || "";
     dialog.showModal();
   });
+});
+document.querySelectorAll("[data-open]").forEach((button) => {
+  button.addEventListener("click", () => {
+    const node = document.getElementById(button.dataset.open);
+    if (!node) return;
+    node.open = true;
+    node.scrollIntoView({ block: "start" });
+  });
+});
+const showFull = document.getElementById("show-full");
+if (showFull) showFull.addEventListener("click", () => {
+  const dialog = document.getElementById("shot-dialog");
+  const img = document.getElementById("shot-full");
+  img.src = "/gap-media/family-result.png";
+  img.alt = "虚构案例甲的家庭总览和情景结果";
+  dialog.showModal();
 });
 </script>
 <script src="/captcha.js"></script>

@@ -154,25 +154,4 @@
     ask(question);
   });
 
-  function seen() {
-    try { return localStorage.getItem(SEEN) === "1"; } catch (err) { return true; }
-  }
-  function markSeen() {
-    try { localStorage.setItem(SEEN, "1"); } catch (err) { /* 浏览器禁止存储时不再自动弹出 */ }
-  }
-  if (!seen()) {
-    let opened = false;
-    function autoOpen() {
-      if (opened || seen()) return;
-      opened = true;
-      markSeen();
-      openPop();
-    }
-    window.setTimeout(autoOpen, 30000);
-    window.addEventListener("scroll", () => {
-      const height = Math.max(document.documentElement.scrollHeight, 1);
-      const ratio = (window.scrollY + window.innerHeight) / height;
-      if (window.scrollY > 40 && ratio >= 0.5) autoOpen();
-    }, { passive: true });
-  }
 })();
