@@ -633,13 +633,15 @@
       '<article class="ref-card">',
       card.source === "org" ? '<p class="ref-mark">机构自选</p>' : "",
       `<h4>${esc(card.product_name)}</h4>`,
-      `<p>${esc(card.insurer)}</p>`,
-      `<p>险种 ${esc(card.category)} · 投保年龄 ${esc(card.issue_age)} · 保障期 ${esc(card.cover_term)}</p>`,
+      `<p>${esc(card.insurer)} · ${esc(card.category)}</p>`,
+      `<p>投保年龄 ${esc(card.issue_age || "未录入")}</p>`,
+      `<p>保障期 ${esc(card.cover_term || "未录入")}</p>`,
+      `<p>等待期 ${esc(card.waiting || "未录入")} · 最高保额 ${esc(card.sum_cap || "未录入")}</p>`,
       `<p>${esc(card.why)}</p>`,
-      `<p class="muted">${esc(card.check)}</p>`,
+      card.source_label ? `<p class="muted">${esc(card.source_label)}</p>` : "",
       "</article>"
     ].join(""));
-    return `<div class="ref-block"><p class="ref-note">${esc(block.notice)}</p><div class="ref-grid">${cards}</div>${swapBox(item, key)}</div>`;
+    return `<div class="ref-block"><p class="ref-note">${esc(block.notice)}</p><div class="ref-grid">${cards.join("")}</div>${swapBox(item, key)}</div>`;
   }
 
   function swapBox(item, kind) {

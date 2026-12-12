@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo
 from pathlib import Path
 
 from .brand import brand
-from .client_page import draw_client_page
+from .client_page import _coverage_badge, draw_client_page
 from .model import PAGE_BANNER
 from .products import NOTICE, apply_picks, match_refs
 
@@ -154,7 +154,7 @@ def _place_logo(pdf, branding: dict | None, x: float = 10, y: float = 5, fallbac
         return 0
     icon = Path(__file__).resolve().parents[2] / "web" / "brand" / "logo.png"
     if icon.is_file():
-        pdf.image(str(icon), x=10, y=5, h=8)
+        pdf.image(str(icon), x=x, y=y, h=8)
         return 16
     return 0
 
@@ -229,7 +229,8 @@ def _cover(pdf, result: dict, branding: dict | None, operator: str, fictional: b
         pdf.cell(32, 9, label, align="L")
         pdf.set_text_color(23, 53, 44)
         pdf.cell(90, 9, value, align="L")
-        pdf.ln(9)
+        pdf.ln(8)
+    _cover_status(pdf, result)
     pdf.set_y(pdf.h - 48)
     pdf.set_font("hei", size=9)
     pdf.set_text_color(23, 53, 44)
@@ -251,18 +252,151 @@ def _product_section(pdf, result: dict, lang: str, product_picks: list | None = 
         return
     for block in refs:
         kind = "身故" if block["kind"] == "death" else "重疾"
-        _body(pdf, f"{block['label']} · {kind} · 缺口精确值 {block['gap_exact_yuan']} 元", size=11)
-        for card in block["products"]:
-            mark = "「机构自选」" if card.get("source") == "org" else ""
-            _body(pdf, f"{mark}{card['product_name']}", size=11)
-            _body(
-                pdf,
-                f"保险公司：{card['insurer']}。险种：{card['category']}。投保年龄：{card['issue_age']}。保障期：{card['cover_term']}。",
-                size=9,
-            )
-            _body(pdf, card["why"], size=9)
-            _body(pdf, card["check"], size=9)
-            pdf.ln(1)
+        pdf.ln(2)
+        pdf.set_x(pdf.l_margin)
+        pdf.set_font("hei", size=12)
+        pdf.set_text_color(23, 53, 44)
+        pdf.multi_cell(pdf.epw, 6, f"{block['label']} · {kind}", align="L")
+        _product_pair(pdf, block["products"])
+
+
+def _product_pair(pdf, cards: list[dict]) -> None:
+    if not cards:
+        return
+    gap = 4
+    width = (pdf.epw - gap) / 2
+    height = 52
+    y = pdf.get_y() + 1
+    if y + height > pdf.h - 18:
+        pdf.add_page()
+        y = pdf.get_y()
+    for index, card in enumerate(cards[:2]):
+        x = pdf.l_margin + index * (width + gap)
+        pdf.set_draw_color(23, 53, 44)
+        pdf.set_line_width(0.3)
+        pdf.set_fill_color(255, 254, 251)
+        pdf.rect(x, y, width, height, style="DF")
+        pdf.set_fill_color(201, 164, 92)
+        pdf.rect(x, y, width, 1.2, style="F")
+        inner = width - 4
+        cursor = y + 3
+        pdf.set_font("hei", size=9)
+        pdf.set_text_color(23, 53, 44)
+        mark = "机构自选 · " if card.get("source") == "org" else ""
+        cursor = _card_line(pdf, x + 2, cursor, inner, f"{mark}{card.get('product_name') or ''}", 4.6)
+        pdf.set_font("hei", size=8)
+        pdf.set_text_color(24, 34, 30)
+        cursor = _card_line(pdf, x + 2, cursor, inner, card.get("insurer") or "", 4.2)
+        cursor = _card_line(pdf, x + 2, cursor, inner, f"投保年龄 {card.get('issue_age') or '未录入'}", 4.2)
+        cursor = _card_line(pdf, x + 2, cursor, inner, f"保障期 {card.get('cover_term') or '未录入'}", 4.2)
+        cursor = _card_line(pdf, x + 2, cursor, inner, f"等待期 {card.get('waiting') or '未录入'}", 4.2)
+        cursor = _card_line(pdf, x + 2, cursor, inner, f"最高保额 {card.get('sum_cap') or '未录入'}", 4.2)
+        for piece in _wrap_chars(card.get("why") or "", 26)[:2]:
+            cursor = _card_line(pdf, x + 2, cursor, inner, piece, 4.2)
+        pdf.set_text_color(107, 117, 112)
+        _card_line(pdf, x + 2, cursor, inner, card.get("source_label") or "", 4)
+    pdf.set_y(y + height + 3)
+
+
+def _card_line(pdf, x: float, y: float, width: float, text: str, line_h: float) -> float:
+    pdf.set_xy(x, y)
+    pdf.cell(width, line_h, _fit_line(pdf, text, width * 0.96), align="L")
+    return y + line_h
+
+
+def _wrap_chars(text: str, size: int) -> list[str]:
+    text = "".join(text.split())
+    if not text:
+        return []
+    return [text[index:index + size] for index in range(0, len(text), size)]
+
+
+def _fit_line(pdf, text: str, width: float) -> str:
+    if pdf.get_string_width(text) <= width:
+        return text
+    mark = "…"
+    while text and pdf.get_string_width(text + mark) > width:
+        text = text[:-1]
+    return text + mark
+
+
+def _cover_status(pdf, result: dict) -> None:
+    deaths = {item["member_id"]: item for item in result["death"]["members"]}
+    criticals = {item["member_id"]: item for item in result["critical"]["members"]}
+    medical = {item["member_id"]: item for item in result["medical"]["members"]}
+    accident = {item["member_id"]: item for item in result["accident"]["members"]}
+    order = list(result["death"]["members"])
+    death_gaps = 0
+    rows = []
+    for member in order:
+        badges = [
+            ("身故", _coverage_badge(deaths[member["member_id"]])),
+            ("重疾", _coverage_badge(criticals.get(member["member_id"], {}))),
+            ("医疗", _list_badge(medical.get(member["member_id"]))),
+            ("意外", _list_badge(accident.get(member["member_id"]))),
+        ]
+        if badges[0][1] in ("有缺口", "部分覆盖"):
+            death_gaps += 1
+        rows.append((member.get("label") or "", badges))
+    y = pdf.get_y()
+    pdf.set_font("hei", size=13)
+    pdf.set_text_color(23, 53, 44)
+    pdf.set_xy(28, y)
+    pdf.cell(0, 8, "全家保障状态", align="L")
+    pdf.set_font("hei", size=10)
+    pdf.set_xy(28, y + 8)
+    pdf.cell(0, 6, f"{len(rows)} 位成员中 {death_gaps} 位有身故缺口。医疗和意外只显示核对状态。", align="L")
+    cursor = y + 18
+    for label, badges in rows:
+        pdf.set_xy(28, cursor)
+        pdf.set_font("hei", size=11)
+        pdf.set_text_color(23, 53, 44)
+        pdf.cell(28, 8, label, align="L")
+        x = 58
+        for name, badge in badges:
+            _mini_shield(pdf, x, cursor + 1.5, badge)
+            pdf.set_xy(x + 5, cursor)
+            pdf.set_font("hei", size=8)
+            pdf.set_text_color(24, 34, 30)
+            pdf.cell(28, 8, f"{name} {badge}", align="L")
+            x += 34
+        cursor += 10
+    pdf.set_y(cursor + 2)
+
+
+def _list_badge(person: dict | None) -> str:
+    items = (person or {}).get("items") or []
+    statuses = [item.get("status") for item in items]
+    if not statuses or any(status in ("unknown", "stated_pending") for status in statuses):
+        return "待核对"
+    if all(status == "confirmed" for status in statuses):
+        return "已覆盖"
+    if any(status == "confirmed" for status in statuses):
+        return "部分覆盖"
+    return "待核对"
+
+
+def _mini_shield(pdf, x: float, y: float, label: str) -> None:
+    colors = {
+        "已覆盖": (31, 107, 69),
+        "部分覆盖": (201, 164, 92),
+        "有缺口": (140, 70, 51),
+        "不适用": (107, 117, 112),
+        "待核对": (141, 106, 50),
+    }
+    fill = colors.get(label, (107, 117, 112))
+    size = 4.2
+    pdf.set_fill_color(*fill)
+    pdf.set_draw_color(23, 53, 44)
+    pdf.set_line_width(0.15)
+    pdf.polygon([
+        (x + size / 2, y),
+        (x + size, y + size * 0.28),
+        (x + size, y + size * 0.58),
+        (x + size / 2, y + size),
+        (x, y + size * 0.58),
+        (x, y + size * 0.28),
+    ], style="DF")
 
 
 def _signature_page(pdf, lang: str) -> None:

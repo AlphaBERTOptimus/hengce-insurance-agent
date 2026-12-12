@@ -154,8 +154,7 @@ def _header(pdf, result, copy, branding, issued, case_date, place_logo) -> float
     logo_w = 0.0
     pack = branding or {}
     if pack.get("logo") or pack.get("firm"):
-        if pack.get("logo"):
-            logo_w = place_logo(pdf, pack, x=12, y=8, fallback=False)
+        logo_w = place_logo(pdf, pack if pack.get("logo") else None, x=12, y=8, fallback=True)
         pdf.set_text_color(*PINE)
         pdf.set_font("hei", size=11)
         pdf.set_xy(12 + logo_w, 8)

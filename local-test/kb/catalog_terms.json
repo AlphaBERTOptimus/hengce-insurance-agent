@@ -1,0 +1,93 @@
+{
+  "checked": "2026-12-12",
+  "note": "只收录仓库内公开条款或产品说明书原文中写明的句子。最高基本保额和免体检额度在这些原文里没有写明的，不填。",
+  "products": {
+    "HC-F30-01": {
+      "source": "clause",
+      "issue_age": {"text": "0周岁（出生满30日）至60周岁", "min": 0, "max": 60},
+      "cover_term": {"text": "终身"},
+      "waiting": {"text": "90天，意外伤害无等待期"}
+    },
+    "HC-F30-02": {
+      "source": "clause",
+      "issue_age": {"text": "0周岁（出生满30日）至60周岁", "min": 0, "max": 60},
+      "cover_term": {"text": "终身"},
+      "waiting": {"text": "90天，意外伤害无等待期"}
+    },
+    "HC-F30-03": {
+      "source": "clause",
+      "issue_age": {"text": "0周岁（出生满30日）至75周岁", "min": 0, "max": 75},
+      "cover_term": {"text": "终身"},
+      "waiting": {"text": "90天"}
+    },
+    "HC-F30-07": {
+      "source": "manual",
+      "issue_age": {"text": "0周岁（出生满30日）至75周岁", "min": 0, "max": 75},
+      "cover_term": {"text": "终身"},
+      "waiting": {"text": "无等待期"}
+    },
+    "HC-F30-10": {
+      "source": "clause",
+      "issue_age": {"text": "18周岁至60周岁", "min": 18, "max": 60},
+      "cover_term": {"text": "终身"},
+      "waiting": {"text": "90天，意外伤害无等待期"}
+    },
+    "HC-F30-11": {
+      "source": "clause",
+      "issue_age": {"text": "出生满7天至70周岁", "min": 0, "max": 70},
+      "cover_term": {"text": "终身"},
+      "waiting": {"text": "90天，意外伤害无等待期"}
+    },
+    "HC-F30-14": {
+      "source": "manual",
+      "issue_age": {"text": "18周岁至60周岁", "min": 18, "max": 60},
+      "cover_term": {"text": "20年、30年、保至60周岁、保至65周岁、保至70周岁"},
+      "waiting": {"text": "90天，意外伤害无等待期"}
+    },
+    "HC-F30-15": {
+      "source": "clause",
+      "issue_age": {"text": "0周岁（出生满7日）至75周岁", "min": 0, "max": 75},
+      "cover_term": {"text": "终身"},
+      "waiting": {"text": "90天，意外伤害无等待期"}
+    },
+    "HC-F30-19": {
+      "source": "manual",
+      "issue_age": {"text": "0周岁（出生满7日）至50周岁", "min": 0, "max": 50},
+      "cover_term": {"text": "30年、至60周岁、至70周岁"},
+      "waiting": {"text": "90天，意外伤害无等待期"}
+    },
+    "HC-F30-21": {
+      "source": "manual",
+      "issue_age": {"text": "0周岁（出生满7日）至50周岁", "min": 0, "max": 50},
+      "cover_term": {"text": "30年、至60周岁、至70周岁"}
+    },
+    "HC-F30-24": {
+      "source": "clause",
+      "issue_age": {"text": "0周岁（出生满30日）至70周岁", "min": 0, "max": 70},
+      "cover_term": {"text": "终身"}
+    },
+    "HC-F30-25": {
+      "source": "clause",
+      "issue_age": {"text": "18周岁至60周岁", "min": 18, "max": 60},
+      "cover_term": {"text": "20年、30年、保至55周岁、保至60周岁、保至65周岁、保至70周岁、保至80周岁"},
+      "waiting": {"text": "90天，意外伤害无等待期"}
+    },
+    "HC-F30-27": {
+      "source": "clause",
+      "issue_age": {"text": "出生满7日至70周岁", "min": 0, "max": 70},
+      "cover_term": {"text": "终身"}
+    },
+    "HC-F30-28": {
+      "source": "clause",
+      "issue_age": {"text": "18周岁至60周岁", "min": 18, "max": 60},
+      "cover_term": {"text": "20年、30年、保至55周岁、保至60周岁、保至65周岁、保至70周岁、保至80周岁"},
+      "waiting": {"text": "90天，意外伤害无等待期"}
+    },
+    "HC-F30-29": {
+      "source": "clause",
+      "issue_age": {"text": "出生满30日至60周岁", "min": 0, "max": 60},
+      "cover_term": {"text": "1年"},
+      "waiting": {"text": "90天，意外伤害无等待期"}
+    }
+  }
+}
