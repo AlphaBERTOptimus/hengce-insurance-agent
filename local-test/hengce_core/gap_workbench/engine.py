@@ -613,7 +613,7 @@ def _pack(norm: dict[str, Any], evaluated: dict[str, Any], compare: list[dict[st
 def _attach_document(result: dict[str, Any]) -> None:
     summary = [
         result["banner"],
-        "本文件是需求分析的演算底稿，供经纪人审核。它不是投保建议，不提供产品名单，也不给出购买指令。",
+        "本文件是需求分析的演算底稿，供经纪人审核。它不是投保建议。产品库匹配参考不构成投保建议，最终方案由持牌经纪人判断。",
         f"案例：{result['title']}",
         f"规则版本：{result['rule_version']}",
         f"假设版本：{result['assumption_version']}",

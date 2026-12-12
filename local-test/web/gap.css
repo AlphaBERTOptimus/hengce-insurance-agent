@@ -195,6 +195,18 @@ th, td { border-bottom: 1px solid var(--line); text-align: left; padding: 8px 6p
 .bar { display: grid; grid-template-columns: 1fr; gap: 4px; margin: 8px 0; }
 .bar i { display: block; height: 10px; border-radius: 999px; transition: width .25s ease; }
 .family-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 8px 0 20px; }
+.ref-block { margin: 0 0 16px; }
+.ref-note { color: var(--muted); font-size: 14px; margin: 8px 0; }
+.ref-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ref-card { border: 1px solid #c9a45c; border-radius: 12px; padding: 12px 14px; background: #fffefb; }
+.ref-card h4 { margin: 0 0 4px; color: #17352c; font-size: 16px; }
+.ref-mark { display: inline-block; margin: 0 0 6px; padding: 2px 8px; border: 1px solid #c9a45c; border-radius: 999px; color: #17352c; font-size: 13px; }
+.ref-swap { margin-top: 8px; }
+.nl-box { margin: 8px 0 16px; padding: 12px 14px; border: 1px solid #c9a45c; border-radius: 12px; background: #fffefb; }
+.nl-box textarea { width: 100%; min-height: 72px; margin-top: 6px; }
+.ai-field { box-shadow: inset 3px 0 0 #c9a45c; }
+.ai-pill { margin-left: 6px; color: #8d6a32; font-style: normal; font-size: 13px; }
+.ref-card p { margin: 4px 0; }
 .bar .over { background: #294564; }
 @media (prefers-reduced-motion: reduce) { .bar i { transition: none; } }
 .bar .need { background: var(--pine); }
@@ -260,7 +272,7 @@ body:has(#gap-chat:not([hidden])) .gap-launcher { display: none; }
   .banner, .privacy, .note, .panel, .intro { padding-left: 16px; padding-right: 16px; }
   .intro h1 { font-size: 32px; }
   .intro section { padding-top: 48px; }
-  .hero-grid, .goal-grid, .part-grid, .family-row { grid-template-columns: 1fr; }
+  .hero-grid, .goal-grid, .part-grid, .family-row, .ref-grid { grid-template-columns: 1fr; }
   .shot, .shot-btn, .hero-shot { display: none; }
   .mobile-key { display: block; }
   .intro section:first-child { padding-top: 8px; }

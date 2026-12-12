@@ -62,7 +62,7 @@ def apply_language(result: dict, lang: str) -> dict:
 def _document(result: dict) -> dict:
     summary = [
         result["banner"],
-        "This file is a working paper for the broker to review. It is not advice to buy cover, it does not list products, and it does not give purchase instructions.",
+        "This file is a working paper for the broker to review. It is not advice to buy cover. Catalog matches are not advice; a licensed broker decides.",
         f"Case: {result['title']}",
         f"Rule version: {result['rule_version']}",
         f"Assumption version: {result['assumption_version']}",

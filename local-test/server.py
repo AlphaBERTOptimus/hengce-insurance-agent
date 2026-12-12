@@ -26,6 +26,7 @@ import time
 import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 from decimal import Decimal
 from http import cookies
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -266,6 +267,15 @@ CREATE TABLE IF NOT EXISTS report_credits(
 CREATE TABLE IF NOT EXISTS report_log(
   user_id INTEGER NOT NULL, input_hash TEXT NOT NULL, ts TEXT NOT NULL,
   PRIMARY KEY (user_id, input_hash));
+CREATE TABLE IF NOT EXISTS nl_usage(
+  user_id INTEGER NOT NULL, day TEXT NOT NULL, count INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (user_id, day));
+CREATE TABLE IF NOT EXISTS product_picks(
+  user_id INTEGER NOT NULL, member_id TEXT NOT NULL, kind TEXT NOT NULL,
+  mode TEXT NOT NULL, product_id TEXT NOT NULL DEFAULT '',
+  product_name TEXT NOT NULL DEFAULT '', insurer TEXT NOT NULL DEFAULT '',
+  category TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '',
+  PRIMARY KEY (user_id, member_id, kind));
 """ + wb.SCHEMA
 
 
@@ -1907,6 +1917,102 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
                         "message": "真实客户案例需要登录。请只用称呼，不填姓名、证件号、电话。"})
         return True
 
+    def _pro_active(self, user) -> bool:
+        row = db().execute("SELECT plan, plan_until FROM users WHERE id=?", (user["id"],)).fetchone()
+        return bool(row and row["plan"] == "pro" and (not row["plan_until"] or row["plan_until"] >= now().isoformat()))
+
+    def _load_pick_cards(self, user_id: int) -> list[dict]:
+        from hengce_core.gap_workbench.products import card_for_pick
+        rows = db().execute(
+            "SELECT member_id, kind, mode, product_id, product_name, insurer, category, note FROM product_picks WHERE user_id=?",
+            (user_id,),
+        ).fetchall()
+        found = []
+        for row in rows:
+            card = card_for_pick(row["kind"], row["mode"], dict(row), {"label": "该成员"})
+            if card:
+                found.append({"member_id": row["member_id"], "kind": row["kind"], "card": card})
+        return found
+
+    def gap_product_pick(self, data: dict):
+        user = self.user()
+        if not user:
+            return self.json(401, {"ok": False, "error": "login_required", "message": "请先登录。"})
+        if not self._pro_active(user):
+            return self.json(403, {"ok": False, "error": "pro_required", "message": "替换为本机构推荐产品需专业版。"})
+        member_id = str(data.get("member_id") or "").strip()
+        kind = data.get("kind")
+        mode = data.get("mode")
+        if kind not in ("death", "critical") or not member_id or len(member_id) > 12:
+            return self.json(400, {"ok": False, "message": "请指定要替换的缺口。"})
+        if any(ord(ch) < 32 for ch in member_id):
+            return self.json(400, {"ok": False, "message": "请指定要替换的缺口。"})
+        if mode == "clear":
+            db().execute("DELETE FROM product_picks WHERE user_id=? AND member_id=? AND kind=?", (user["id"], member_id, kind))
+            return self.json(200, {"ok": True, "cleared": True})
+        from hengce_core.gap_workbench.products import card_for_pick
+        fields = {
+            "product_id": str(data.get("product_id") or ""),
+            "product_name": data.get("product_name") if isinstance(data.get("product_name"), str) else "",
+            "insurer": data.get("insurer") if isinstance(data.get("insurer"), str) else "",
+            "category": data.get("category") if isinstance(data.get("category"), str) else "",
+            "note": data.get("note") if isinstance(data.get("note"), str) else "",
+        }
+        card = card_for_pick(kind, mode, fields)
+        if not card:
+            return self.json(400, {"ok": False, "message": "请从产品库选择，或填写产品名、保险公司、险种和一句说明。"})
+        db().execute(
+            """INSERT INTO product_picks(user_id, member_id, kind, mode, product_id, product_name, insurer, category, note)
+               VALUES(?,?,?,?,?,?,?,?,?)
+               ON CONFLICT(user_id, member_id, kind) DO UPDATE SET
+                 mode=excluded.mode, product_id=excluded.product_id, product_name=excluded.product_name,
+                 insurer=excluded.insurer, category=excluded.category, note=excluded.note""",
+            (user["id"], member_id, kind, mode, fields["product_id"] if mode == "catalog" else "",
+             card["product_name"], card["insurer"], card["category"], card["why"]),
+        )
+        return self.json(200, {"ok": True, "source": "org"})
+
+    def gap_nl(self, data: dict):
+        user = self.user()
+        if not user:
+            return self.json(401, {"ok": False, "error": "login_required", "message": "请先登录。"})
+        if not self._pro_active(user):
+            return self.json(403, {"ok": False, "error": "pro_required", "message": "一句话生成需专业版。"})
+        text = data.get("text")
+        if not isinstance(text, str) or not text.strip():
+            return self.json(400, {"ok": False, "message": "请写一句描述。"})
+        text = text.strip()
+        if len(text) > 500:
+            return self.json(400, {"ok": False, "message": "请把描述写在 500 字以内。"})
+        fictional = data.get("fictional") is True
+        from hengce_core.gap_workbench.nl_extract import ExtractError, NotConfigured, fill_from_text
+        try:
+            case, highlights = fill_from_text(text, fictional=fictional)
+        except NotConfigured:
+            return self.json(200, {"ok": False, "error": "not_configured", "message": "一句话生成未配置。"})
+        except ExtractError:
+            return self.json(400, {"ok": False, "message": "这次没有识别成表格。"})
+        if not self._count_nl(user["id"]):
+            return self.json(429, {"ok": False, "message": "今天的一句话生成次数已用完。"})
+        return self.json(200, {"ok": True, "case": case, "highlights": highlights})
+
+    def _count_nl(self, user_id: int) -> bool:
+        try:
+            limit = int(os.environ.get("ZHIQUAN_NL_DAILY", "100") or "100")
+        except ValueError:
+            limit = 100
+        if limit < 1:
+            limit = 1
+        day = datetime.now(ZoneInfo("Asia/Shanghai")).date().isoformat()
+        row = db().execute("SELECT count FROM nl_usage WHERE user_id=? AND day=?", (user_id, day)).fetchone()
+        if row and int(row["count"]) >= limit:
+            return False
+        if row:
+            db().execute("UPDATE nl_usage SET count = count + 1 WHERE user_id=? AND day=?", (user_id, day))
+        else:
+            db().execute("INSERT INTO nl_usage(user_id, day, count) VALUES(?,?,1)", (user_id, day))
+        return True
+
     def _report_state(self, user_id: int, input_hash: str) -> tuple[bool, bool, int]:
         row = db().execute("SELECT plan, plan_until FROM users WHERE id=?", (user_id,)).fetchone()
         active = bool(row and row["plan"] == "pro" and (not row["plan_until"] or row["plan_until"] >= now().isoformat()))
@@ -1947,6 +2053,9 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         brand_pack = _accepted_brand(data.get("brand"))
         payload = dict(data)
         payload["draft"] = False
+        payload.pop("product_picks", None)
+        if is_pro:
+            payload["product_picks"] = self._load_pick_cards(user["id"])
         if brand_pack:
             payload["branding"] = brand_pack
         body, filename, err = gap_pdf(payload)
@@ -1982,7 +2091,18 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             if path == "/api/gap/validate":
                 return self.json(200, gap_validate(data))
             if path == "/api/gap/calculate":
-                return self.json(200, gap_calculate(data))
+                payload = gap_calculate(data)
+                user = self.user()
+                if user and isinstance(payload.get("result"), dict):
+                    from hengce_core.gap_workbench.products import attach_products
+                    pro = self._pro_active(user)
+                    picks = self._load_pick_cards(user["id"]) if pro else []
+                    attach_products(payload["result"], picks, pro=pro)
+                return self.json(200, payload)
+            if path == "/api/gap/product-pick":
+                return self.gap_product_pick(data)
+            if path == "/api/gap/nl":
+                return self.gap_nl(data)
             if path == "/api/gap/compare":
                 return self.json(200, gap_compare(data))
             if path == "/api/gap/pdf":
