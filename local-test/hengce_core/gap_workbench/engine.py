@@ -672,13 +672,26 @@ def _attach_document(result: dict[str, Any]) -> None:
     result["document"] = {"summary": summary, "analysis": analysis, "appendix": appendix}
 
 
+_STATUS_ZH = {
+    "complete": "已完整",
+    "not_applicable": "不适用",
+    "provisional": "暂定",
+    "blocked": "待核实",
+}
+
+
+def _status_zh(status: str) -> str:
+    return _STATUS_ZH.get(status, status)
+
+
 def _scenario_line(kind: str, item: dict[str, Any]) -> str:
+    label = _status_zh(item["status"])
     if item["gap_exact_yuan"]:
         return (
             f"{item['label']}{kind}缺口：{item['gap_talk_yuan']} · 按当前假设计算 · 查看明细；"
-            f"状态 {item['status']}。"
+            f"状态 {label}。"
         )
-    return f"{item['label']}{kind}：{item['display']}；状态 {item['status']}。"
+    return f"{item['label']}{kind}：{item['display']}；状态 {label}。"
 
 
 def json_snapshot(snapshot: dict[str, Any]) -> str:
