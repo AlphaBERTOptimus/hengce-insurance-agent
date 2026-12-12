@@ -673,7 +673,10 @@ def _attach_document(result: dict[str, Any]) -> None:
 
 def _scenario_line(kind: str, item: dict[str, Any]) -> str:
     if item["gap_exact_yuan"]:
-        return f"{item['label']}{kind}：精确值 {item['gap_exact_yuan']} 元；沟通值 {item['gap_talk_yuan']}；状态 {item['status']}。"
+        return (
+            f"{item['label']}{kind}缺口：{item['gap_talk_yuan']} · 按当前假设计算 · 查看明细；"
+            f"状态 {item['status']}。"
+        )
     return f"{item['label']}{kind}：{item['display']}；状态 {item['status']}。"
 
 

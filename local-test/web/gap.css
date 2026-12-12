@@ -178,7 +178,24 @@ th, td { border-bottom: 1px solid var(--line); text-align: left; padding: 8px 6p
 .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin: 24px 0; }
 .hero-grid { display: grid; grid-template-columns: 1fr 1.05fr; gap: 28px; align-items: center; }
 .shot, .hero-shot { width: 100%; border: 1px solid var(--line); border-radius: var(--r-card); background: #fff; }
-.hero-shot { max-height: 280px; object-fit: cover; object-position: top; }
+.hero-shot { height: auto; }
+.shot-btn { display: block; width: 100%; padding: 0; border: 0; background: transparent; cursor: zoom-in; }
+.shot-btn img { display: block; }
+.mobile-key { display: none; }
+.comp { margin: 14px 0; }
+.bar { display: grid; grid-template-columns: 1fr; gap: 4px; margin: 8px 0; }
+.bar i { display: block; height: 10px; border-radius: 999px; }
+.bar .need { background: var(--pine); }
+.bar .support { background: #c9a45c; }
+.bar .gap { background: var(--clay); }
+.more-menu { position: relative; }
+.more-menu summary { list-style: none; cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; padding: 0 16px; border: 1px solid #c9d0d4; border-radius: var(--r-control); color: var(--pine); background: #fff; }
+.more-menu summary::-webkit-details-marker { display: none; }
+.more-menu .menu { display: none; }
+.more-menu[open] .menu { display: flex; flex-direction: column; gap: 8px; position: absolute; z-index: 4; background: #fff; border: 1px solid var(--line); border-radius: var(--r-card); padding: 8px; min-width: 220px; }
+#shot-dialog { border: 0; border-radius: 16px; padding: 12px; max-width: min(1100px, 96vw); }
+#shot-dialog img { width: 100%; height: auto; }
+#shot-dialog::backdrop { background: rgba(23, 53, 44, .45); }
 .side-nav button, .mobile-panes button { min-height: 44px; }
 .intro section:first-child { min-height: auto; padding-top: 28px; }
 .goal-grid, .part-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
@@ -232,7 +249,8 @@ body:has(#gap-chat:not([hidden])) .gap-launcher { display: none; }
   .intro h1 { font-size: 32px; }
   .intro section { padding-top: 48px; }
   .hero-grid, .goal-grid, .part-grid { grid-template-columns: 1fr; }
-  .hero-shot { max-height: 140px; }
+  .shot, .shot-btn, .hero-shot { display: none; }
+  .mobile-key { display: block; }
   .intro section:first-child { padding-top: 8px; }
   .intro .sub { font-size: 16px; }
   .mobile-panes { gap: 8px; }

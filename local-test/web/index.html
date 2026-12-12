@@ -286,6 +286,7 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
   .nav.open nav{display:flex}
   .nav nav a{padding:12px 0;border-top:1px solid var(--line)}
   .hero{padding:48px 0 90px}
+  .hero-board .cols{grid-template-columns:1fr}
   .services{grid-template-columns:1fr}
   .svc{padding:30px 24px}
   .strip .wrap{grid-template-columns:1fr}
@@ -335,7 +336,15 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
 .price-card li span{display:block;color:var(--muted);font-weight:400}
 .price-badge{position:absolute;top:12px;right:12px;background:#fff;color:#17352c;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700}
 .price-card a.cta{display:block;text-align:center;border-radius:10px;padding:12px 16px;font-weight:600;margin-top:auto}
-.hero-photo{margin:0}
+.hero-board{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 28px 60px rgba(23,53,44,.08)}
+.hero-board .members{margin:0 0 14px;color:var(--muted)}
+.hero-board .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.hero-board .cols div{background:var(--paper);border-radius:12px;padding:12px}
+.hero-board .cols b{display:block;color:var(--pine);margin-bottom:6px}
+.hero-board .cols span{display:block;font-size:14px}
+.hero-board .note{font-size:13px;color:var(--muted)}
+.hero-board .cta{margin-top:8px}
+.hero-photo{margin:0;max-width:880px}
 .hero-photo img{width:100%;height:auto;border-radius:18px;box-shadow:0 28px 60px rgba(23,53,44,.16);display:block}
 .hero-photo figcaption{margin-top:10px;color:var(--muted);font-size:13px}
 .marquee{overflow:hidden;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:#fffefb;padding:22px 0}
@@ -431,12 +440,19 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
           <a class="btn btn-ghost" href="#market-kb" data-i18n="home.ctaPrice">查看定价</a>
         </div>
       </div>
-      <figure class="hero-photo reveal">
-        <picture>
-          <source srcset="/media/hero-boardroom.webp" type="image/webp">
-          <img src="/media/hero-boardroom.jpg" width="1600" height="900" alt="会议室里，墙上屏幕显示虚构案例甲的报告样例" data-i18n-alt="home.hero.alt" fetchpriority="high" decoding="async">
-        </picture>
-        <figcaption data-i18n="home.hero.caption">示意图</figcaption>
+      <figure class="hero-board reveal">
+        <p class="kicker">虚构案例甲</p>
+        <p class="members">成员甲 · 成员乙 · 成员丙</p>
+        <div class="cols">
+          <div><b>家庭责任</b><span>成员甲 122万元</span><span>成员乙 122万元</span></div>
+          <div><b>已有支持</b><span>成员甲 45万元</span><span>成员乙 15万元</span></div>
+          <div><b>情景缺口</b><span>成员甲 77万元</span><span>成员乙 107万元</span></div>
+        </div>
+        <p class="note">身故情景，按当前假设计算。重疾缺口：成员甲 74万元，成员乙 61万元，成员丙 30万元。</p>
+        <div class="cta">
+          <a class="btn btn-primary" href="/gap/workbench?demo=dual-income">查看计算依据</a>
+          <a class="btn btn-ghost" href="/gap/workbench?demo=dual-income#scene-compare">比较情景</a>
+        </div>
       </figure>
     </div>
   </section>
@@ -494,17 +510,29 @@ footer .wrap{padding-top:56px;padding-bottom:40px}
     </div>
   </section>
 
+  <section class="block" id="boardroom">
+    <div class="wrap">
+      <figure class="hero-photo reveal">
+        <picture>
+          <source srcset="/media/hero-boardroom.webp" type="image/webp">
+          <img src="/media/hero-boardroom.jpg" width="1600" height="900" alt="会议室里，墙上屏幕显示虚构案例甲的报告样例" data-i18n-alt="home.hero.alt" loading="lazy" decoding="async">
+        </picture>
+        <figcaption data-i18n="home.hero.caption">示意图</figcaption>
+      </figure>
+    </div>
+  </section>
+
   <section class="block" id="price-tease">
     <div class="wrap">
       <div class="sec-head reveal">
         <div>
           <span class="kicker" data-i18n="home.tease.kicker">订阅</span>
-          <h2 data-i18n="home.tease.title">7 天试用，三档标价</h2>
+          <h2 data-i18n="home.tease.title">条款资料库内测，两档标价</h2>
         </div>
         <p data-i18n="home.tease.lead">没有自动扣费。完整说明在定价一节。</p>
       </div>
       <div class="tease reveal">
-        <a href="#market-kb"><b data-i18n="price.basic.name">基础版</b><strong>¥99</strong><span data-i18n="home.tease.basic">每天 100 次，含家庭缺口工作台</span></a>
+        <a href="#market-kb"><b data-i18n="price.basic.name">基础版</b><strong>¥99</strong><span data-i18n="home.tease.basic">30 款产品，每天 100 次问答</span></a>
         <a href="#market-kb"><b data-i18n="price.std.name">中级版</b><strong>¥199</strong><span data-i18n="home.tease.std">全市场产品目录，每天 500 次问答</span></a>
         <a href="/institutions"><b>机构试点</b><strong>另页</strong><span>团队试点不在个人内测档位里</span></a>
       </div>
