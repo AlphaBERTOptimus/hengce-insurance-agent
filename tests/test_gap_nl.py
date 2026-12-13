@@ -75,7 +75,7 @@ def test_extraction_maps_fields_and_drops_bad_values():
     assert "members.0.annual_income" in highlights
     result = calculate(case)
     assert result["input_hash"] == loaded["input_hash"]
-    assert member(calculate(load_demo("dual-income")), "death", "成员甲")["gap_exact_yuan"] == "770000.00"
+    assert member(calculate(load_demo("dual-income")), "death", "张先生")["gap_exact_yuan"] == "770000.00"
 
 
 @pytest.fixture(scope="module")
@@ -91,7 +91,7 @@ def nl_server(tmp_path_factory):
         "HENGCE_DB": str(tmp / "u.db"),
         "HENGCE_PORT": str(port),
         "HENGCE_LLM": "off",
-        "HENGCE_ADMIN_EMAILS": "nl-admin@hengce-demo.org",
+        "HENGCE_ADMIN_EMAILS": "nl-admin@zhiquan-demo.org",
         "ZHIQUAN_LLM_MOCK_FILE": str(mock),
         "ZHIQUAN_NL_DAILY": "2",
     })
@@ -172,7 +172,7 @@ def test_live_sentence_shapes_and_loose_model_json():
     assert loaded["members"][0]["annual_income"]["yuan"] == Decimal("240000.00")
     assert loaded["household"]["mortgage_balance"]["yuan"] is None
     assert loaded["household"]["mortgage_balance"]["status"] == "confirmed_absent"
-    assert member(calculate(load_demo("dual-income")), "death", "成员甲")["gap_exact_yuan"] == "770000.00"
+    assert member(calculate(load_demo("dual-income")), "death", "张先生")["gap_exact_yuan"] == "770000.00"
 
 
 def test_nl_permissions_mock_and_limit(nl_server):
@@ -181,13 +181,13 @@ def test_nl_permissions_mock_and_limit(nl_server):
     assert anon.call("/api/gap/nl", {"text": "我35岁", "fictional": True})[0] == 401
     buyer = Session(base)
     assert buyer.call("/api/register", _stamp(base, {
-        "email": "nl-buyer@hengce-demo.org", "password": "Buyer-pass-123", "consent": True}))[0] == 200
+        "email": "nl-buyer@zhiquan-demo.org", "password": "Buyer-pass-123", "consent": True}))[0] == 200
     denied = buyer.call("/api/gap/nl", {"text": "我35岁年收30万", "fictional": True})
     assert denied[0] == 403
     assert "一句话生成需专业版" in denied[1]["message"]
     admin = Session(base)
     assert admin.call("/api/register", _stamp(base, {
-        "email": "nl-admin@hengce-demo.org", "password": "Admin-pass-123", "consent": True}))[0] == 200
+        "email": "nl-admin@zhiquan-demo.org", "password": "Admin-pass-123", "consent": True}))[0] == 200
     assert buyer.call("/api/pro-apply", {"plan": "pro", "period": "month"})[0] == 200
     inbox = admin.call("/api/admin/inbox")[1]
     aid = inbox["applications"][0]["id"]
@@ -214,4 +214,4 @@ def test_nl_permissions_mock_and_limit(nl_server):
     third = buyer.call("/api/gap/nl", {"text": "第三句", "fictional": True})
     assert third[0] == 429
     assert load_case(first[1]["case"])["input_hash"]
-    assert member(calculate(load_demo("dual-income")), "death", "成员甲")["gap_exact_yuan"] == "770000.00"
+    assert member(calculate(load_demo("dual-income")), "death", "张先生")["gap_exact_yuan"] == "770000.00"

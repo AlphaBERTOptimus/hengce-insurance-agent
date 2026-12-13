@@ -13,11 +13,11 @@ from tests.test_gap_workbench import load_demo, member
 from tests.test_org_pricing import _walk
 
 NOTICE = "产品库匹配参考，不构成投保建议，最终方案由持牌经纪人判断。"
-ADMIN = "desk-admin@hengce-demo.org"
-LEAD = "desk-lead@hengce-demo.org"
-INSIDE = "desk-inside@hengce-demo.org"
-OUTSIDE = "desk-outside@hengce-demo.org"
-SITE = "desk-site@hengce-demo.org"
+ADMIN = "desk-admin@zhiquan-demo.org"
+LEAD = "desk-lead@zhiquan-demo.org"
+INSIDE = "desk-inside@zhiquan-demo.org"
+OUTSIDE = "desk-outside@zhiquan-demo.org"
+SITE = "desk-site@zhiquan-demo.org"
 
 
 def _text(raw: bytes) -> str:
@@ -141,12 +141,12 @@ def test_org_desk_features(tmp_path):
         assert admin.call("/api/org/assign", {"email": INSIDE, "group_id": group_id, "role": "member"})[0] == 200
         assert lead.call("/api/org")[0] == 200
         assert inside.call("/org")[0] == 403
-        assert lead.call("/api/org/invite", {"email": "extra-seat@hengce-demo.org"})[0] == 403
+        assert lead.call("/api/org/invite", {"email": "extra-seat@zhiquan-demo.org"})[0] == 403
 
         case = load_demo("dual-income")
         code, body = inside.call("/api/gap/calculate", {"case": case})
         assert code == 200, body
-        assert member(body["result"], "death", "成员甲")["gap_exact_yuan"] == "770000.00"
+        assert member(body["result"], "death", "张先生")["gap_exact_yuan"] == "770000.00"
         death_cards = [
             card for block in body["result"]["product_refs"] if block["kind"] == "death" for card in block["products"]
         ]
@@ -159,7 +159,7 @@ def test_org_desk_features(tmp_path):
         fake = {
             "case": case,
             "draft": False,
-            "confirmation": {"input_hash": body["result"]["input_hash"], "operator_label": "岗位甲"},
+            "confirmation": {"input_hash": body["result"]["input_hash"], "operator_label": "王经理"},
             "brand": {"firm": "另一家经纪", "logo": _png()},
             "org_products": [{"product_name": "伪造产品", "insurer": "伪造公司", "category": "寿险", "sum_range": "999万", "note": "不该出现"}],
         }
@@ -211,7 +211,7 @@ def test_org_desk_features(tmp_path):
         trail = admin.call("/api/org/trail")
         assert trail[0] == 200, trail[1]
         row = trail[1]["rows"][0]
-        assert row["operator"] == "岗位甲"
+        assert row["operator"] == "王经理"
         assert row["assumption_version"] == "demo-2026.12-a"
         assert row["rule_version"] == "gap-wb-1"
         assert row["input_hash"] == body["result"]["input_hash"]

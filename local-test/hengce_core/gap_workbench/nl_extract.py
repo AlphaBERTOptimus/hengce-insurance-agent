@@ -116,7 +116,7 @@ def sanitize_extraction(raw: Any, *, fictional: bool) -> tuple[dict[str, Any], l
         if built:
             members.append(built)
     if not members:
-        members.append(_empty_member("m1", "self", "成员甲"))
+        members.append(_empty_member("m1", "self", "本人"))
     title = _title(raw.get("title"), members)
     case = {
         "schema": SCHEMA,

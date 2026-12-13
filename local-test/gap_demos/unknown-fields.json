@@ -1,41 +1,100 @@
 {
-  "schema": "hengce.gap.case.v1",
-  "title": "虚构案例丙 · 仍有未知",
+  "schema": "zhiquan.gap.case.v1",
+  "title": "陈先生一家 · 仍有未知",
   "fictional": true,
   "household": {
-    "living_expense": {"status": "confirmed", "amount": "10", "unit": "wan"},
+    "living_expense": {
+      "status": "confirmed",
+      "amount": "10",
+      "unit": "wan"
+    },
     "living_includes_education": "no",
     "living_includes_mortgage_payment": "unknown",
-    "mortgage_balance": {"status": "unknown"},
-    "mortgage_payment_monthly": {"status": "unknown"},
-    "other_debt": {"status": "confirmed_absent"},
-    "liquid_assets": {"status": "confirmed", "amount": "8", "unit": "wan"},
-    "liquid_earmarked": {"status": "confirmed_absent"}
+    "mortgage_balance": {
+      "status": "unknown"
+    },
+    "mortgage_payment_monthly": {
+      "status": "unknown"
+    },
+    "other_debt": {
+      "status": "confirmed_absent"
+    },
+    "liquid_assets": {
+      "status": "confirmed",
+      "amount": "8",
+      "unit": "wan"
+    },
+    "liquid_earmarked": {
+      "status": "confirmed_absent"
+    }
   },
   "members": [
     {
       "id": "m1",
       "role": "self",
-      "label": "成员甲",
+      "label": "陈先生",
       "age": 33,
-      "annual_income": {"status": "stated_pending", "amount": "20", "unit": "wan"},
-      "life": {"status": "confirmed", "amount": "10", "unit": "wan", "term_end_age": {"status": "unknown"}},
-      "critical": {"status": "unknown"},
-      "education_annual": {"status": "confirmed_absent"},
-      "medical": {"inpatient": "unknown", "outside_social": "unknown", "deductible_checked": "unknown", "term_12m": "unknown"},
-      "accident": {"death": "unknown", "disability": "unknown", "medical": "unknown", "term_covers": "unknown"}
+      "annual_income": {
+        "status": "stated_pending",
+        "amount": "20",
+        "unit": "wan"
+      },
+      "life": {
+        "status": "confirmed",
+        "amount": "10",
+        "unit": "wan",
+        "term_end_age": {
+          "status": "unknown"
+        }
+      },
+      "critical": {
+        "status": "unknown"
+      },
+      "education_annual": {
+        "status": "confirmed_absent"
+      },
+      "medical": {
+        "inpatient": "unknown",
+        "outside_social": "unknown",
+        "deductible_checked": "unknown",
+        "term_12m": "unknown"
+      },
+      "accident": {
+        "death": "unknown",
+        "disability": "unknown",
+        "medical": "unknown",
+        "term_covers": "unknown"
+      }
     },
     {
       "id": "m2",
       "role": "child",
-      "label": "成员丙",
+      "label": "陈小雨",
       "age": 8,
-      "annual_income": {"status": "confirmed_absent"},
-      "life": {"status": "confirmed_absent"},
-      "critical": {"status": "confirmed_absent"},
-      "education_annual": {"status": "unknown"},
-      "medical": {"inpatient": "confirmed", "outside_social": "unknown", "deductible_checked": "confirmed_absent", "term_12m": "unknown"},
-      "accident": {"death": "confirmed_absent", "disability": "confirmed_absent", "medical": "unknown", "term_covers": "unknown"}
+      "annual_income": {
+        "status": "confirmed_absent"
+      },
+      "life": {
+        "status": "confirmed_absent"
+      },
+      "critical": {
+        "status": "confirmed_absent"
+      },
+      "education_annual": {
+        "status": "unknown"
+      },
+      "medical": {
+        "inpatient": "confirmed",
+        "outside_social": "unknown",
+        "deductible_checked": "confirmed_absent",
+        "term_12m": "unknown"
+      },
+      "accident": {
+        "death": "confirmed_absent",
+        "disability": "confirmed_absent",
+        "medical": "unknown",
+        "term_covers": "unknown"
+      }
     }
   ],
   "assumptions": {
@@ -52,11 +111,16 @@
       "title": "还有哪些资料没有核实",
       "client_note": "房贷和教育还有未知项，先不要把未知当成没有。",
       "type": "顾虑",
-      "members": ["m1"],
+      "members": [
+        "m1"
+      ],
       "importance": "高",
       "urgency": "近期",
       "status": "待讨论",
-      "linked_scenarios": ["death", "medical"],
+      "linked_scenarios": [
+        "death",
+        "medical"
+      ],
       "visit_log": []
     }
   ]

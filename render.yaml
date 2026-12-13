@@ -14,6 +14,8 @@ services:
         value: https://open.bigmodel.cn/api/paas/v4
       - key: OPENAI_MODEL
         value: glm-5.3-flash
+      - key: ZHIQUAN_SECRET
+        sync: false
       - key: HENGCE_SECRET
         generateValue: true
       - key: ROUTER_TEMPERATURE
@@ -21,7 +23,9 @@ services:
       - key: ANSWER_TEMPERATURE
         value: "0.3"
       # 账号、额度库默认在容器本地。升级到付费实例后取消下面注释。
-      # HENGCE_SECRET 请在 Dashboard 自己生成，不要写进仓库。
+      # 优先使用 ZHIQUAN_SECRET。没填时仍读取已经在线上的 HENGCE_SECRET。
+      # - key: ZHIQUAN_DB
+      #   value: /var/data/zhiquan.db
       # - key: HENGCE_DB
       #   value: /var/data/hengce.db
     # disks:

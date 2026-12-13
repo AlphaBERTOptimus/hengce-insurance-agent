@@ -1,53 +1,151 @@
 {
-  "schema": "hengce.gap.case.v1",
-  "title": "虚构案例甲 · 双收入有孩",
+  "schema": "zhiquan.gap.case.v1",
+  "title": "张先生一家 · 双收入有孩",
   "fictional": true,
   "household": {
-    "living_expense": {"status": "confirmed", "amount": "16", "unit": "wan"},
+    "living_expense": {
+      "status": "confirmed",
+      "amount": "16",
+      "unit": "wan"
+    },
     "living_includes_education": "no",
     "living_includes_mortgage_payment": "no",
-    "mortgage_balance": {"status": "confirmed", "amount": "90", "unit": "wan"},
-    "mortgage_payment_monthly": {"status": "confirmed", "amount": "7000", "unit": "yuan"},
-    "other_debt": {"status": "confirmed_absent"},
-    "liquid_assets": {"status": "confirmed", "amount": "15", "unit": "wan"},
-    "liquid_earmarked": {"status": "confirmed_absent"}
+    "mortgage_balance": {
+      "status": "confirmed",
+      "amount": "90",
+      "unit": "wan"
+    },
+    "mortgage_payment_monthly": {
+      "status": "confirmed",
+      "amount": "7000",
+      "unit": "yuan"
+    },
+    "other_debt": {
+      "status": "confirmed_absent"
+    },
+    "liquid_assets": {
+      "status": "confirmed",
+      "amount": "15",
+      "unit": "wan"
+    },
+    "liquid_earmarked": {
+      "status": "confirmed_absent"
+    }
   },
   "members": [
     {
       "id": "m1",
       "role": "self",
-      "label": "成员甲",
+      "label": "张先生",
       "age": 35,
-      "annual_income": {"status": "confirmed", "amount": "18", "unit": "wan"},
-      "life": {"status": "confirmed", "amount": "30", "unit": "wan", "term_end_age": {"status": "confirmed", "value": 60}},
-      "critical": {"status": "confirmed", "amount": "10", "unit": "wan", "term_end_age": {"status": "confirmed", "value": 60}},
-      "education_annual": {"status": "confirmed_absent"},
-      "medical": {"inpatient": "confirmed", "outside_social": "confirmed", "deductible_checked": "confirmed", "term_12m": "confirmed"},
-      "accident": {"death": "confirmed", "disability": "confirmed", "medical": "confirmed_absent", "term_covers": "confirmed"}
+      "annual_income": {
+        "status": "confirmed",
+        "amount": "18",
+        "unit": "wan"
+      },
+      "life": {
+        "status": "confirmed",
+        "amount": "30",
+        "unit": "wan",
+        "term_end_age": {
+          "status": "confirmed",
+          "value": 60
+        }
+      },
+      "critical": {
+        "status": "confirmed",
+        "amount": "10",
+        "unit": "wan",
+        "term_end_age": {
+          "status": "confirmed",
+          "value": 60
+        }
+      },
+      "education_annual": {
+        "status": "confirmed_absent"
+      },
+      "medical": {
+        "inpatient": "confirmed",
+        "outside_social": "confirmed",
+        "deductible_checked": "confirmed",
+        "term_12m": "confirmed"
+      },
+      "accident": {
+        "death": "confirmed",
+        "disability": "confirmed",
+        "medical": "confirmed_absent",
+        "term_covers": "confirmed"
+      }
     },
     {
       "id": "m2",
       "role": "spouse",
-      "label": "成员乙",
+      "label": "张太太",
       "age": 36,
-      "annual_income": {"status": "confirmed", "amount": "12", "unit": "wan"},
-      "life": {"status": "confirmed_absent"},
-      "critical": {"status": "confirmed", "amount": "5", "unit": "wan", "term_end_age": {"status": "confirmed", "value": 55}},
-      "education_annual": {"status": "confirmed_absent"},
-      "medical": {"inpatient": "confirmed", "outside_social": "confirmed_absent", "deductible_checked": "confirmed", "term_12m": "confirmed"},
-      "accident": {"death": "confirmed_absent", "disability": "confirmed_absent", "medical": "confirmed_absent", "term_covers": "confirmed_absent"}
+      "annual_income": {
+        "status": "confirmed",
+        "amount": "12",
+        "unit": "wan"
+      },
+      "life": {
+        "status": "confirmed_absent"
+      },
+      "critical": {
+        "status": "confirmed",
+        "amount": "5",
+        "unit": "wan",
+        "term_end_age": {
+          "status": "confirmed",
+          "value": 55
+        }
+      },
+      "education_annual": {
+        "status": "confirmed_absent"
+      },
+      "medical": {
+        "inpatient": "confirmed",
+        "outside_social": "confirmed_absent",
+        "deductible_checked": "confirmed",
+        "term_12m": "confirmed"
+      },
+      "accident": {
+        "death": "confirmed_absent",
+        "disability": "confirmed_absent",
+        "medical": "confirmed_absent",
+        "term_covers": "confirmed_absent"
+      }
     },
     {
       "id": "m3",
       "role": "child",
-      "label": "成员丙",
+      "label": "张小明",
       "age": 6,
-      "annual_income": {"status": "confirmed_absent"},
-      "life": {"status": "confirmed_absent"},
-      "critical": {"status": "confirmed_absent"},
-      "education_annual": {"status": "confirmed", "amount": "2", "unit": "wan"},
-      "medical": {"inpatient": "confirmed", "outside_social": "confirmed_absent", "deductible_checked": "confirmed", "term_12m": "confirmed"},
-      "accident": {"death": "confirmed_absent", "disability": "confirmed_absent", "medical": "confirmed_absent", "term_covers": "confirmed_absent"}
+      "annual_income": {
+        "status": "confirmed_absent"
+      },
+      "life": {
+        "status": "confirmed_absent"
+      },
+      "critical": {
+        "status": "confirmed_absent"
+      },
+      "education_annual": {
+        "status": "confirmed",
+        "amount": "2",
+        "unit": "wan"
+      },
+      "medical": {
+        "inpatient": "confirmed",
+        "outside_social": "confirmed_absent",
+        "deductible_checked": "confirmed",
+        "term_12m": "confirmed"
+      },
+      "accident": {
+        "death": "confirmed_absent",
+        "disability": "confirmed_absent",
+        "medical": "confirmed_absent",
+        "term_covers": "confirmed_absent"
+      }
     }
   ],
   "assumptions": {
@@ -62,25 +160,41 @@
     {
       "id": "p1",
       "title": "主要收入中断后维持家庭生活",
-      "client_note": "成员甲在意收入中断后日常开支还能撑多久。",
+      "client_note": "张先生在意收入中断后日常开支还能撑多久。",
       "type": "目标",
-      "members": ["m1", "m2"],
+      "members": [
+        "m1",
+        "m2"
+      ],
       "importance": "高",
       "urgency": "近期",
       "status": "已讨论",
-      "linked_scenarios": ["death"],
-      "visit_log": [{"date": "2026-12-01", "conclusion": "先按 5 年支出讨论", "change": "记下成员甲的说明"}]
+      "linked_scenarios": [
+        "death"
+      ],
+      "visit_log": [
+        {
+          "date": "2026-12-01",
+          "conclusion": "先按 5 年支出讨论",
+          "change": "记下张先生的说明"
+        }
+      ]
     },
     {
       "id": "p2",
       "title": "房贷与子女教育责任",
       "client_note": "房贷本金和教育支出要分开看，不要算两遍。",
       "type": "目标",
-      "members": ["m1", "m3"],
+      "members": [
+        "m1",
+        "m3"
+      ],
       "importance": "高",
       "urgency": "一年内",
       "status": "跟进中",
-      "linked_scenarios": ["death"],
+      "linked_scenarios": [
+        "death"
+      ],
       "visit_log": []
     },
     {
@@ -88,11 +202,15 @@
       "title": "重疾期间的收入补偿",
       "client_note": "想先看重疾情景，不讨论具体产品。",
       "type": "顾虑",
-      "members": ["m1"],
+      "members": [
+        "m1"
+      ],
       "importance": "中",
       "urgency": "较远",
       "status": "待讨论",
-      "linked_scenarios": ["critical"],
+      "linked_scenarios": [
+        "critical"
+      ],
       "visit_log": []
     }
   ]

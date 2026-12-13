@@ -13,7 +13,8 @@ from pathlib import Path
 
 from fpdf import FPDF
 
-ENV_VAR = "HENGCE_PDF_FONT"
+ENV_VAR = "ZHIQUAN_PDF_FONT"
+LEGACY_ENV_VAR = "HENGCE_PDF_FONT"
 
 NO_FONT_MESSAGE = (
     "没有找到可用的中文字体，无法生成规划 PDF。"
@@ -21,7 +22,7 @@ NO_FONT_MESSAGE = (
     "Windows 可使用微软雅黑（msyh.ttc）或黑体（simhei.ttf）；"
     "macOS 可使用苹方（PingFang）或华文黑体（STHeiti）；"
     "Linux 可安装 fonts-wqy-microhei 或 fonts-noto-cjk。"
-    "也可以设置环境变量 HENGCE_PDF_FONT，指向本机的 .ttf、.otf 或 .ttc 字体文件。"
+    "也可以设置环境变量 ZHIQUAN_PDF_FONT，指向本机的 .ttf、.otf 或 .ttc 字体文件。"
 )
 
 # Windows names are tried in this order. Microsoft YaHei covers the demo's
@@ -149,7 +150,7 @@ def resolve_cjk_font(
     system = normalize_platform(sys.platform if platform is None else platform)
     file_ok = _is_file if is_file is None else is_file
     check = probe_cjk_font if probe is None else probe
-    override = _clean_override(env.get(ENV_VAR, ""))
+    override = _clean_override(env.get(ENV_VAR, "") or env.get(LEGACY_ENV_VAR, ""))
     injected = environ is not None or platform is not None or is_file is not None or probe is not None
     token = f"{system}|{override}"
     if not injected and _cache is not None and _cache_token == token:

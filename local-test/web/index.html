@@ -49,12 +49,12 @@
         <div class="cta">
           <a class="btn btn-primary" href="/gap/workbench?demo=dual-income">体验虚构家庭</a>
           <a class="btn btn-ghost" href="/gap#report">查看报告样例</a>
-          <a class="btn btn-ghost" href="/gap/workbench?demo=single-income">体验虚构案例乙</a>
+          <a class="btn btn-ghost" href="/gap/workbench?demo=single-income">体验李先生一家</a>
         </div>
       </div>
       <figure class="board" id="hero-board">
-        <p class="kicker">虚构案例甲 · 正在按规则计算</p>
-        <p>成员甲 · 成员乙 · 成员丙</p>
+        <p class="kicker">张先生一家 · 正在按规则计算</p>
+        <p>张先生 · 张太太 · 张小明</p>
         <div class="cols">
           <div><b>家庭责任</b><span class="amt" data-slot="need">—</span></div>
           <div><b>已有支持</b><span class="amt" data-slot="support">—</span></div>
@@ -80,9 +80,9 @@
     <div class="wrap">
       <h2>从客户问题开始</h2>
       <div class="questions">
-        <a class="q-card" href="/gap/workbench?demo=dual-income#scene-death"><span>问题 01</span><h3>主要收入来源中断，家庭生活怎么继续？</h3><p>打开虚构案例甲的身故情景。</p></a>
+        <a class="q-card" href="/gap/workbench?demo=dual-income#scene-death"><span>问题 01</span><h3>主要收入来源中断，家庭生活怎么继续？</h3><p>打开张先生一家的身故情景。</p></a>
         <a class="q-card" href="/gap/workbench?demo=dual-income#calc-detail"><span>问题 02</span><h3>房贷与教育责任如何分别计入？</h3><p>打开同一案例的计算明细，看房贷本金和教育支出各算一次。</p></a>
-        <a class="q-card" href="/gap/workbench?demo=unknown-fields#scene-pending"><span>问题 03</span><h3>哪些已有保障还没有核实？</h3><p>打开虚构案例丙，未知项留在待核实里，不会被当成 0。</p></a>
+        <a class="q-card" href="/gap/workbench?demo=unknown-fields#scene-pending"><span>问题 03</span><h3>哪些已有保障还没有核实？</h3><p>打开陈先生一家，未知项留在待核实里，不会被当成 0。</p></a>
       </div>
     </div>
   </section>
@@ -91,11 +91,11 @@
     <div class="wrap two">
       <div>
         <h2>看懂一张分析</h2>
-        <p>下面是虚构案例甲、成员甲身故这一个情景。需求、已有支持和缺口来自同一次计算，不把成员乙的身故缺口加进来。</p>
+        <p>下面是张先生一家、张先生身故这一个情景。需求、已有支持和缺口来自同一次计算，不把张太太的身故缺口加进来。</p>
         <div class="steps" id="read-steps"></div>
       </div>
       <div class="board">
-        <h3>成员甲 · 身故情景</h3>
+        <h3>张先生 · 身故情景</h3>
         <div class="bars" id="read-bars"><p>正在计算…</p></div>
         <p><a href="/gap/workbench?demo=dual-income#calc-detail">打开这一份的计算依据</a></p>
       </div>
@@ -106,18 +106,18 @@
     <div class="wrap two">
       <div>
         <h2>修改一个假设，看见变化</h2>
-        <p>虚构案例甲里，两位有收入的成员已经覆盖扣除本人消费后的日常支出，所以把保障年数从 5 年改成 3 年，日常支出准备仍是 0，缺口不变。这里改的是虚构案例乙：只有一份收入，年数会改变缺口。</p>
+        <p>张先生一家里，两位有收入的成员已经覆盖扣除本人消费后的日常支出，所以把保障年数从 5 年改成 3 年，日常支出准备仍是 0，缺口不变。这里改的是李先生一家：只有一份收入，年数会改变缺口。</p>
         <div class="switch" role="group" aria-label="保障年数">
           <button type="button" class="btn on" data-years="5">5 年</button>
           <button type="button" class="btn" data-years="3">3 年</button>
         </div>
         <p class="amt" id="change-out">正在计算…</p>
         <p id="change-why"></p>
-        <p><a href="/gap/workbench?demo=single-income">在工作台里继续调整案例乙</a></p>
+        <p><a href="/gap/workbench?demo=single-income">在工作台里继续调整李先生一家</a></p>
       </div>
       <div class="board">
-        <h3>为什么不用案例甲演示变化</h3>
-        <p id="case-a-flat">正在核对案例甲的 3 年与 5 年…</p>
+        <h3>为什么不用张先生一家演示变化</h3>
+        <p id="case-a-flat">正在核对张先生一家的 3 年与 5 年…</p>
       </div>
     </div>
   </section>
@@ -264,14 +264,14 @@ function bar(label, cls, exact, scale) {
   return '<div class="bar-row"><span>' + label + '</span><i class="' + cls + '" style="width:' + width + '%"></i><b class="amt">' + yuanTalk(exact) + '</b></div>';
 }
 function paintCase(result) {
-  var item = member(result, "death", "成员甲");
+  var item = member(result, "death", "张先生");
   var need = item.need_exact_yuan;
   var support = item.offset_exact_yuan;
   var gap = item.gap_exact_yuan;
   document.querySelector("[data-slot=need]").textContent = yuanTalk(need);
   document.querySelector("[data-slot=support]").textContent = yuanTalk(support);
   document.querySelector("[data-slot=gap]").textContent = yuanTalk(gap);
-  document.getElementById("hero-note").textContent = "成员甲身故情景 · " + item.gap_talk_yuan + " · 按当前假设计算";
+  document.getElementById("hero-note").textContent = "张先生身故情景 · " + item.gap_talk_yuan + " · 按当前假设计算";
   var scale = Math.max(Number(need), Number(support), Number(gap), 1);
   var over = Number(support) > Number(need) ? bar("超出", "over", String(Number(support) - Number(need)), scale) : "";
   var bars = bar("需求", "need", need, scale) + bar("已有支持", "support", support, scale) + bar("缺口", "gap", gap, scale) + over;
@@ -283,9 +283,9 @@ function paintCase(result) {
     ["缺口", item.gap_talk_yuan]
   ].map(function (pair) { return "<article><b>" + pair[0] + "</b><span class='amt'>" + pair[1] + "</span></article>"; }).join("");
   document.getElementById("home-report").innerHTML = [
-    "<h3>虚构案例甲 · 摘要</h3>",
-    "<p>家庭：成员甲、成员乙、成员丙。优先事项在工作台里，不在这里重排。</p>",
-    "<p>当前情景：成员甲家庭责任缺口 " + item.gap_talk_yuan + "。成员乙是另一个身故情景，不能与此相加。</p>",
+    "<h3>张先生一家 · 摘要</h3>",
+    "<p>家庭：张先生、张太太、张小明。优先事项在工作台里，不在这里重排。</p>",
+    "<p>当前情景：张先生家庭责任缺口 " + item.gap_talk_yuan + "。张太太是另一个身故情景，不能与此相加。</p>",
     "<p>待核实：以这次计算返回的列表为准。</p>",
     "<p>假设版本 demo-2026.12-a · 规则版本 " + result.rule_version + "</p>",
     "<p>经办人是否已确认：样例未在这台浏览器里确认。</p>",
@@ -293,10 +293,10 @@ function paintCase(result) {
   ].join("");
 }
 function paintYears(result, years, other) {
-  var item = member(result, "death", "成员甲");
-  var otherItem = member(other, "death", "成员甲");
-  document.getElementById("change-out").textContent = "成员甲家庭责任缺口：" + item.gap_talk_yuan;
-  document.getElementById("change-why").textContent = years + " 年的沟通值是 " + item.gap_talk_yuan + "，另一档是 " + otherItem.gap_talk_yuan + "。案例乙的日常支出没有被第二份收入抵掉，缩短保障年数会减少要准备的支出，所以缺口变小。精确到分的数字在工作台明细里。";
+  var item = member(result, "death", "李先生");
+  var otherItem = member(other, "death", "李先生");
+  document.getElementById("change-out").textContent = "李先生家庭责任缺口：" + item.gap_talk_yuan;
+  document.getElementById("change-why").textContent = years + " 年的沟通值是 " + item.gap_talk_yuan + "，另一档是 " + otherItem.gap_talk_yuan + "。李先生一家的日常支出没有被第二份收入抵掉，缩短保障年数会减少要准备的支出，所以缺口变小。精确到分的数字在工作台明细里。";
 }
 fetch("/api/gap/demos/dual-income").then(function (r) { return r.json(); }).then(function (demo) {
   return fetch("/api/gap/calculate", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({case: demo.case})});
@@ -311,11 +311,11 @@ fetch("/api/gap/demos/dual-income").then(function (r) { return r.json(); }).then
     });
   }));
 }).then(function (pair) {
-  var a = member(pair[0].result, "death", "成员甲").gap_talk_yuan;
-  var b = member(pair[1].result, "death", "成员甲").gap_talk_yuan;
+  var a = member(pair[0].result, "death", "张先生").gap_talk_yuan;
+  var b = member(pair[1].result, "death", "张先生").gap_talk_yuan;
   document.getElementById("case-a-flat").textContent = a === b
-    ? "案例甲在 5 年和 3 年的成员甲身故缺口都是 " + a + "。日常支出准备没有随年数变化，所以不用它演示“改一个假设就看见变化”。"
-    : "案例甲的两个年数结果不同，页面会改用它。";
+    ? "张先生一家在 5 年和 3 年的张先生身故缺口都是 " + a + "。日常支出准备没有随年数变化，所以不用它演示“改一个假设就看见变化”。"
+    : "张先生一家的两个年数结果不同，页面会改用它。";
 }).catch(function () {
   document.getElementById("hero-note").textContent = "这次没有算出结果。请打开工作台重试。";
 });

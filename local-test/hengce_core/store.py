@@ -20,9 +20,21 @@ from pathlib import Path
 from urllib.parse import unquote, urlparse
 
 
+def environ_value(name: str) -> str:
+    """Prefer ``ZHIQUAN_*``. If it is unset, use the older ``HENGCE_*`` name."""
+    if name.startswith("HENGCE_"):
+        newer = os.environ.get("ZHIQUAN_" + name[len("HENGCE_"):])
+        if newer is not None and str(newer).strip():
+            return str(newer).strip()
+    found = os.environ.get(name)
+    if found is not None and str(found).strip():
+        return str(found).strip()
+    return ""
+
+
 def resolve_sqlite_path(default: str, ini_value: str = "") -> str:
-    """Pick the sqlite file. ``HENGCE_DB`` wins, then a sqlite ``DATABASE_URL``."""
-    explicit = (os.environ.get("HENGCE_DB") or "").strip()
+    """Pick the sqlite file. ``ZHIQUAN_DB`` wins, then ``HENGCE_DB``, then a sqlite ``DATABASE_URL``."""
+    explicit = environ_value("HENGCE_DB")
     if explicit:
         return explicit
     url = (os.environ.get("DATABASE_URL") or "").strip()
@@ -31,10 +43,16 @@ def resolve_sqlite_path(default: str, ini_value: str = "") -> str:
         return parsed
     if url:
         print("[store] DATABASE_URL is set but only sqlite URLs are used today. "
-              "Point HENGCE_DB at a sqlite file on a mounted disk, or add a driver "
+              "Point ZHIQUAN_DB or HENGCE_DB at a sqlite file on a mounted disk, or add a driver "
               "for this URL in hengce_core/store.py.", file=sys.stderr)
     ini = (ini_value or "").strip()
-    return ini or default
+    chosen = ini or default
+    path = Path(chosen)
+    if path.name == "zhiquan.db" and not path.exists():
+        legacy = path.with_name("hengce.db")
+        if legacy.is_file():
+            return str(legacy)
+    return chosen
 
 
 def sqlite_file_from_url(url: str) -> str:
@@ -64,21 +82,24 @@ def resolve_secret(db_file: str) -> str:
     the key is stored beside the sqlite file so a process-only restart on the
     same disk keeps signatures valid.
     """
-    env = (os.environ.get("HENGCE_SECRET") or "").strip()
+    env = environ_value("HENGCE_SECRET")
     if env:
         return env
-    path = Path(db_file).expanduser().parent / "hengce.secret"
+    folder = Path(db_file).expanduser().parent
+    new_path = folder / "zhiquan.secret"
+    old_path = folder / "hengce.secret"
     try:
-        if path.is_file():
-            text = path.read_text(encoding="utf-8").strip()
-            if text:
-                return text
-        path.parent.mkdir(parents=True, exist_ok=True)
+        for path in (new_path, old_path):
+            if path.is_file():
+                text = path.read_text(encoding="utf-8").strip()
+                if text:
+                    return text
+        new_path.parent.mkdir(parents=True, exist_ok=True)
         text = secrets.token_hex(32)
-        path.write_text(text + "\n", encoding="utf-8")
-        os.chmod(path, 0o600)
+        new_path.write_text(text + "\n", encoding="utf-8")
+        os.chmod(new_path, 0o600)
         return text
     except OSError:
-        print("[store] could not store the HMAC secret. Set HENGCE_SECRET so "
+        print("[store] could not store the HMAC secret. Set ZHIQUAN_SECRET or HENGCE_SECRET so "
               "signed sessions and captcha tokens survive a restart.", file=sys.stderr)
         return secrets.token_hex(32)

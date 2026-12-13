@@ -122,13 +122,13 @@ def test_unknown_is_not_zero_and_templates_are_labelled():
         assert case["fictional"] is True
         assert "真实客户" in case["priorities"][0]["client_note"]
     fresh = calculate(load_demo("dual-income"))
-    assert member(fresh, "death", "成员甲")["gap_exact_yuan"] == "770000.00"
-    assert member(fresh, "death", "成员乙")["gap_exact_yuan"] == "1070000.00"
-    assert member(fresh, "critical", "成员甲")["gap_exact_yuan"] == "740000.00"
-    assert member(fresh, "critical", "成员乙")["gap_exact_yuan"] == "610000.00"
-    assert member(fresh, "critical", "成员丙")["gap_exact_yuan"] == "300000.00"
+    assert member(fresh, "death", "张先生")["gap_exact_yuan"] == "770000.00"
+    assert member(fresh, "death", "张太太")["gap_exact_yuan"] == "1070000.00"
+    assert member(fresh, "critical", "张先生")["gap_exact_yuan"] == "740000.00"
+    assert member(fresh, "critical", "张太太")["gap_exact_yuan"] == "610000.00"
+    assert member(fresh, "critical", "张小明")["gap_exact_yuan"] == "300000.00"
     single = calculate(load_demo("single-income"))
-    assert member(single, "death", "成员甲")["gap_exact_yuan"] == "1050000.00"
+    assert member(single, "death", "李先生")["gap_exact_yuan"] == "1050000.00"
     assert single["compare"][0]["rows"][0]["gap_exact_yuan"] == "682000.00"
 
 
@@ -145,7 +145,7 @@ def know_server(tmp_path_factory):
         "HENGCE_DB": str(db_path),
         "HENGCE_PORT": str(port),
         "HENGCE_LLM": "off",
-        "HENGCE_ADMIN_EMAILS": "know-admin@hengce-demo.org",
+        "HENGCE_ADMIN_EMAILS": "know-admin@zhiquan-demo.org",
     })
     env.pop("PORT", None)
     proc = subprocess.Popen(
@@ -172,9 +172,9 @@ def _pro(base):
     user = Session(base)
     admin = Session(base)
     assert user.call("/api/register", _stamp(base, {
-        "email": "know-broker@hengce-demo.org", "password": "Broker-pass-123", "consent": True}))[0] == 200
+        "email": "know-broker@zhiquan-demo.org", "password": "Broker-pass-123", "consent": True}))[0] == 200
     assert admin.call("/api/register", _stamp(base, {
-        "email": "know-admin@hengce-demo.org", "password": "Admin-pass-123", "consent": True}))[0] == 200
+        "email": "know-admin@zhiquan-demo.org", "password": "Admin-pass-123", "consent": True}))[0] == 200
     assert user.call("/api/pro-apply", {"plan": "pro", "period": "month"})[0] == 200
     inbox = admin.call("/api/admin/inbox")[1]
     assert admin.call("/api/admin/pro-apply", {"id": inbox["applications"][0]["id"], "action": "approve"})[0] == 200
@@ -223,7 +223,7 @@ def test_sheet_permission_expiry_and_delete_on_import(know_server):
     assert anon.call("/api/gap/discoveries", {})[0] == 401
     basic = Session(base)
     assert basic.call("/api/register", _stamp(base, {
-        "email": "know-basic@hengce-demo.org", "password": "Basic-pass-123", "consent": True}))[0] == 200
+        "email": "know-basic@zhiquan-demo.org", "password": "Basic-pass-123", "consent": True}))[0] == 200
     denied = basic.call("/api/gap/discoveries", {})
     assert denied[0] == 403
     assert denied[1]["message"] == "了解客户需专业版。"
@@ -334,7 +334,7 @@ def _logged_in(session) -> bool:
 
 
 def _admin(base):
-    email = "know-admin@hengce-demo.org"
+    email = "know-admin@zhiquan-demo.org"
     admin = Session(base)
     code, _body = admin.call("/api/register", _stamp(base, {
         "email": email, "password": "Admin-pass-123", "consent": True}))
@@ -348,7 +348,7 @@ def _admin(base):
 
 def _pro_named(base, tag):
     user = Session(base)
-    email = f"{tag}-broker@hengce-demo.org"
+    email = f"{tag}-broker@zhiquan-demo.org"
     assert user.call("/api/register", _stamp(base, {
         "email": email, "password": "Broker-pass-123", "consent": True}))[0] == 200
     assert user.call("/api/pro-apply", {"plan": "pro", "period": "month"})[0] == 200
@@ -361,7 +361,7 @@ def _pro_named(base, tag):
 
 
 def _broker(base):
-    email = "know-broker@hengce-demo.org"
+    email = "know-broker@zhiquan-demo.org"
     user = Session(base)
     code, body = user.call("/api/login", _stamp(base, {"email": email, "password": "Broker-pass-123"}))
     if code == 200 and _logged_in(user):

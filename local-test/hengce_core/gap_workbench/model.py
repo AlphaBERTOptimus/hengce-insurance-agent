@@ -12,7 +12,8 @@ from typing import Any
 
 RULE_VERSION = "gap-wb-1"
 ASSUMPTION_VERSION = "demo-2026.12-a"
-SCHEMA = "hengce.gap.case.v1"
+SCHEMA = "zhiquan.gap.case.v1"
+LEGACY_SCHEMA = "hengce.gap.case.v1"
 
 PAGE_BANNER = "仅使用虚构案例进行验证"
 PAGE_PRIVACY = "案例保存在本机；计算时会发送至服务器处理。"
@@ -154,7 +155,7 @@ def load_case(data: Any) -> dict[str, Any]:
     unknown = sorted(set(data) - TOP_KEYS)
     if unknown:
         raise CaseError([f"不能识别的字段：{'、'.join(unknown)}。"])
-    if data.get("schema") != SCHEMA:
+    if data.get("schema") not in (SCHEMA, LEGACY_SCHEMA):
         raise CaseError(["案例版本不正确。请使用本工作台导出的文件。"])
     if not isinstance(data.get("fictional"), bool):
         raise CaseError(["请标明案例是虚构演示还是真实客户。"])

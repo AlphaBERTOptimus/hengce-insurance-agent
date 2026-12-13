@@ -179,7 +179,7 @@ def case_from_answers(clean: dict[str, Any], ages: dict | None = None) -> dict[s
             "visit_log": [],
         })
     case = {
-        "schema": "hengce.gap.case.v1",
+        "schema": "zhiquan.gap.case.v1",
         "title": title,
         "fictional": False,
         "household": {key: (_stored_money(value) if isinstance(value, dict) else value) for key, value in house.items()},
@@ -417,7 +417,7 @@ def _house(living: str, mortgage: str | None, payment: str | None = None) -> dic
 
 def _wrap(title: str, household: dict, members: list, note: str) -> dict:
     return {
-        "schema": "hengce.gap.case.v1",
+        "schema": "zhiquan.gap.case.v1",
         "title": title,
         "fictional": True,
         "household": household,

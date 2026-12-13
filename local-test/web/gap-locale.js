@@ -1,13 +1,30 @@
 /* 中英文。缺的英文键回退到中文。品牌名只从 brand.json 读。 */
 (function () {
-  const KEY = "hengce.gap.lang";
+  const KEY = "zhiquan.gap.lang";
+  const PREVIOUS = "hengce.gap.lang";
+  function remembered() {
+    try {
+      const current = localStorage.getItem(KEY);
+      if (current === "en" || current === "zh") return current;
+      const older = localStorage.getItem(PREVIOUS);
+      if (older === "en" || older === "zh") {
+        localStorage.setItem(KEY, older);
+        localStorage.removeItem(PREVIOUS);
+        return older;
+      }
+    } catch (err) { /* 记不住时按中文 */ }
+    return "zh";
+  }
   function initial() {
     const asked = new URLSearchParams(location.search).get("lang");
     if (asked === "en" || asked === "zh") {
-      try { localStorage.setItem(KEY, asked); } catch (err) { /* 记不住时仍按本次地址 */ }
+      try {
+        localStorage.setItem(KEY, asked);
+        localStorage.removeItem(PREVIOUS);
+      } catch (err) { /* 记不住时仍按本次地址 */ }
       return asked;
     }
-    try { return localStorage.getItem(KEY) === "en" ? "en" : "zh"; } catch (err) { return "zh"; }
+    return remembered();
   }
   let lang = initial();
   let zh = {};

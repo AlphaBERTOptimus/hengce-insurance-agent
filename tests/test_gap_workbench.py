@@ -43,7 +43,7 @@ def test_rules_document_matches_engine_notes():
 
 def test_unknown_is_not_treated_as_zero():
     result = calculate(load_demo("unknown-fields"))
-    death = member(result, "death", "成员甲")
+    death = member(result, "death", "陈先生")
     assert death["status"] == "blocked"
     assert death["gap_exact_yuan"] is None
     assert death["display"] == "待核实"
@@ -60,15 +60,15 @@ def test_yuan_and_wan_are_the_same_amount():
     left = calculate(wan)
     right = calculate(yuan)
     assert left["input_hash"] == right["input_hash"]
-    assert member(left, "death", "成员甲")["gap_exact_yuan"] == member(right, "death", "成员甲")["gap_exact_yuan"]
+    assert member(left, "death", "李先生")["gap_exact_yuan"] == member(right, "death", "李先生")["gap_exact_yuan"]
 
 
 def test_child_has_no_death_gap_and_no_income_multiple_for_critical_illness():
     case = load_demo("single-income")
     case["members"][2]["annual_income"] = {"status": "confirmed", "amount": "10", "unit": "wan"}
     result = calculate(case)
-    child_death = member(result, "death", "成员丙")
-    child_ci = member(result, "critical", "成员丙")
+    child_death = member(result, "death", "李小雨")
+    child_ci = member(result, "critical", "李小雨")
     assert child_death["status"] == "not_applicable"
     assert child_death["gap_exact_yuan"] is None
     assert child_ci["gap_exact_yuan"] == "300000.00"
@@ -77,8 +77,8 @@ def test_child_has_no_death_gap_and_no_income_multiple_for_critical_illness():
 
 def test_single_income_and_cover_expiring_before_the_horizon():
     result = calculate(load_demo("single-income"))
-    death = member(result, "death", "成员甲")
-    spouse = member(result, "death", "成员乙")
+    death = member(result, "death", "李先生")
+    spouse = member(result, "death", "李太太")
     assert spouse["status"] == "not_applicable"
     assert death["gap_exact_yuan"] == "1050000.00"
     assert death["gap_talk_yuan"] == "105万元"
@@ -89,7 +89,7 @@ def test_single_income_and_cover_expiring_before_the_horizon():
     assert by_year[3]["rows"][0]["gap_exact_yuan"] == "682000.00"
     assert by_year[3]["rows"][0]["gap_talk_yuan"] == "68万元"
     assert by_year[5]["rows"][0]["gap_exact_yuan"] == death["gap_exact_yuan"]
-    critical = member(result, "critical", "成员甲")
+    critical = member(result, "critical", "李先生")
     assert critical["gap_exact_yuan"] == "1050000.00"
     assert critical["offset_exact_yuan"] == "0.00"
 
@@ -103,7 +103,7 @@ def test_mortgage_principal_and_payment_are_not_both_counted():
     case["household"]["liquid_assets"] = {"status": "confirmed_absent"}
     case["members"][0]["life"] = {"status": "confirmed_absent"}
     result = calculate(case)
-    death = member(result, "death", "成员甲")
+    death = member(result, "death", "李先生")
     assert death["gap_exact_yuan"] == "1000000.00"
     assert any("不计入" in note and "月供" in note for note in death["notes"])
 
@@ -111,7 +111,7 @@ def test_mortgage_principal_and_payment_are_not_both_counted():
     overlapped["household"]["living_expense"] = {"status": "confirmed", "amount": "200000", "unit": "yuan"}
     overlapped["household"]["living_includes_mortgage_payment"] = "yes"
     overlapped = calculate(overlapped)
-    adjusted = member(overlapped, "death", "成员甲")
+    adjusted = member(overlapped, "death", "李先生")
     # 年供 60000 先从 200000 里扣除，再按 0.70 乘 5 年：140000 × 0.70 × 5 = 490000，加本金 1000000。
     assert adjusted["gap_exact_yuan"] == "1490000.00"
     assert any("先扣减年供" in note for note in adjusted["notes"])
@@ -124,7 +124,7 @@ def test_education_is_not_counted_twice():
     case["household"]["liquid_assets"] = {"status": "confirmed_absent"}
     case["members"][0]["life"] = {"status": "confirmed_absent"}
     result = calculate(case)
-    death = member(result, "death", "成员甲")
+    death = member(result, "death", "李先生")
     education = next(line for line in death["lines"] if line["label"] == "教育支出合计")
     assert education["exact_yuan"] == "0.00"
     assert any("不再单列" in note for note in death["notes"])
@@ -137,24 +137,24 @@ def test_stated_pending_is_provisional_and_cannot_be_confirmed():
     confirmed = calculate(case)
     case["members"][0]["annual_income"]["status"] = "stated_pending"
     result = calculate(case)
-    death = member(result, "death", "成员甲")
+    death = member(result, "death", "李先生")
     assert death["status"] == "provisional"
-    assert death["gap_exact_yuan"] == member(confirmed, "death", "成员甲")["gap_exact_yuan"]
+    assert death["gap_exact_yuan"] == member(confirmed, "death", "李先生")["gap_exact_yuan"]
     assert result["confirmation"]["eligible"] is False
-    verdict = review_confirmation(case, {"input_hash": result["input_hash"], "operator_label": "岗位甲"}, result)
+    verdict = review_confirmation(case, {"input_hash": result["input_hash"], "operator_label": "王经理"}, result)
     assert verdict["valid"] is False
 
 
 def test_changing_input_invalidates_confirmation():
     case = load_demo("single-income")
     result = calculate(case)
-    verdict = review_confirmation(case, {"input_hash": result["input_hash"], "operator_label": "岗位甲"}, result)
+    verdict = review_confirmation(case, {"input_hash": result["input_hash"], "operator_label": "王经理"}, result)
     assert verdict["valid"] is True
     changed = copy.deepcopy(case)
     changed["household"]["living_expense"]["amount"] = "120001"
     moved = calculate(changed)
     assert moved["input_hash"] != result["input_hash"]
-    stale = review_confirmation(changed, {"input_hash": result["input_hash"], "operator_label": "岗位甲"}, moved)
+    stale = review_confirmation(changed, {"input_hash": result["input_hash"], "operator_label": "王经理"}, moved)
     assert stale["valid"] is False
     assert "失效" in stale["reason"]
 
@@ -170,9 +170,9 @@ def test_import_failure_does_not_replace_the_current_case():
     exported = json.dumps(load_demo("single-income"), ensure_ascii=False)
     restored = apply_import(current, exported)
     assert restored["ok"] is True
-    assert restored["case"]["title"] == "虚构案例乙 · 单收入保障将到期"
+    assert restored["case"]["title"] == "李先生一家 · 单收入保障将到期"
     assert calculate(restored["case"])["input_hash"] == calculate(load_demo("single-income"))["input_hash"]
-    assert member(calculate(restored["case"]), "death", "成员甲")["gap_exact_yuan"] == "1050000.00"
+    assert member(calculate(restored["case"]), "death", "李先生")["gap_exact_yuan"] == "1050000.00"
 
 
 def test_medical_and_accident_do_not_calculate_a_sum_gap():
@@ -191,7 +191,7 @@ def test_pdf_uses_the_same_figures_as_the_result():
     document = "\n".join(result["document"]["summary"] + result["document"]["analysis"] + result["document"]["appendix"])
     for figure in result["figure_strings"]:
         assert figure in document
-    confirmed = build_pdf(result, confirmed=True, operator_label="岗位甲")
+    confirmed = build_pdf(result, confirmed=True, operator_label="王经理")
     confirmed_text = _pdf_text(confirmed)
     for figure in result["figure_strings"]:
         assert figure in confirmed_text
@@ -203,9 +203,9 @@ def test_pdf_uses_the_same_figures_as_the_result():
     assert "结论 不适用" in document
     assert "结论 complete" not in document
     assert "结论 not_applicable" not in document
-    assert member(result, "death", "成员甲")["status"] == "complete"
+    assert member(result, "death", "李先生")["status"] == "complete"
     assert result["input_hash"] in confirmed_text
-    assert build_pdf(result, confirmed=True, operator_label="岗位甲") == confirmed
+    assert build_pdf(result, confirmed=True, operator_label="王经理") == confirmed
     _assert_client_page(result, confirmed)
 
 
@@ -231,22 +231,22 @@ def _assert_client_page(result, raw: bytes) -> None:
     assert result["assumption_version"] in page1
     assert result["input_hash"][:8] in page1
     assert "仅使用虚构案例进行验证" in page1
-    death = member(result, "death", "成员甲")
+    death = member(result, "death", "李先生")
     assert death["gap_talk_yuan"][:-1] in page1
 
 
 def test_client_page_matches_engine_figures():
     dual = calculate(load_demo("dual-income"))
-    assert member(dual, "death", "成员甲")["gap_exact_yuan"] == "770000.00"
-    assert member(dual, "death", "成员乙")["gap_exact_yuan"] == "1070000.00"
-    assert member(dual, "death", "成员甲")["need_exact_yuan"] == "1220000.00"
-    assert member(dual, "death", "成员甲")["offset_exact_yuan"] == "450000.00"
-    assert member(dual, "critical", "成员甲")["gap_exact_yuan"] == "740000.00"
-    assert member(dual, "critical", "成员乙")["gap_exact_yuan"] == "610000.00"
-    assert member(dual, "critical", "成员丙")["gap_exact_yuan"] == "300000.00"
+    assert member(dual, "death", "张先生")["gap_exact_yuan"] == "770000.00"
+    assert member(dual, "death", "张太太")["gap_exact_yuan"] == "1070000.00"
+    assert member(dual, "death", "张先生")["need_exact_yuan"] == "1220000.00"
+    assert member(dual, "death", "张先生")["offset_exact_yuan"] == "450000.00"
+    assert member(dual, "critical", "张先生")["gap_exact_yuan"] == "740000.00"
+    assert member(dual, "critical", "张太太")["gap_exact_yuan"] == "610000.00"
+    assert member(dual, "critical", "张小明")["gap_exact_yuan"] == "300000.00"
     assert dual["compare"][0]["rows"][0]["gap_talk_yuan"] == "77万元"
     assert dual["compare"][1]["rows"][0]["gap_talk_yuan"] == "77万元"
-    raw = build_pdf(dual, confirmed=True, operator_label="岗位甲", branding={"firm": "示例经纪"}, fictional=True)
+    raw = build_pdf(dual, confirmed=True, operator_label="王经理", branding={"firm": "示例经纪"}, fictional=True)
     page1 = _pdf_text_page(raw, 1)
     later = _pdf_text_page(raw, None)
     for label in ("122万", "45万", "77万", "107万", "74万", "61万", "30万", "不适用"):
@@ -283,12 +283,12 @@ def test_client_page_matches_engine_figures():
     from hengce_core.gap_workbench.products import attach_products
     attach_products(bare)
     assert bare["input_hash"] == saved
-    assert member(bare, "death", "成员甲")["gap_exact_yuan"] == "770000.00"
+    assert member(bare, "death", "张先生")["gap_exact_yuan"] == "770000.00"
     assert "product_refs" not in calculate(load_demo("dual-income"))
     single = calculate(load_demo("single-income"))
-    assert member(single, "death", "成员甲")["gap_exact_yuan"] == "1050000.00"
+    assert member(single, "death", "李先生")["gap_exact_yuan"] == "1050000.00"
     assert single["compare"][0]["rows"][0]["gap_exact_yuan"] == "682000.00"
-    single_pdf = build_pdf(single, confirmed=True, operator_label="岗位甲", fictional=True)
+    single_pdf = build_pdf(single, confirmed=True, operator_label="王经理", fictional=True)
     single_page = _pdf_text_page(single_pdf, 1)
     single_all = _pdf_text_page(single_pdf, None)
     assert "105万" in single_page
@@ -296,8 +296,8 @@ def test_client_page_matches_engine_figures():
     assert "1050000.00" in single_all
     assert "682000.00" in single_all
     unknown = calculate(load_demo("unknown-fields"))
-    assert member(unknown, "death", "成员甲")["gap_exact_yuan"] is None
-    unknown_page = _pdf_text_page(build_pdf(unknown, confirmed=True, operator_label="岗位甲", fictional=True), 1)
+    assert member(unknown, "death", "陈先生")["gap_exact_yuan"] is None
+    unknown_page = _pdf_text_page(build_pdf(unknown, confirmed=True, operator_label="王经理", fictional=True), 1)
     assert "待核实，不当作 0" in unknown_page
     assert "缺口 0万" not in unknown_page
     english = calculate(load_demo("dual-income"), "en")
@@ -334,8 +334,8 @@ def _pdf_text_page(raw: bytes, index: int | None) -> str:
 def test_dual_income_demo_numbers_and_mutually_exclusive_deaths():
     result = calculate(load_demo("dual-income"))
     assert result["confirmation"]["eligible"] is True
-    assert member(result, "death", "成员甲")["gap_exact_yuan"] == "770000.00"
-    assert member(result, "death", "成员乙")["gap_exact_yuan"] == "1070000.00"
+    assert member(result, "death", "张先生")["gap_exact_yuan"] == "770000.00"
+    assert member(result, "death", "张太太")["gap_exact_yuan"] == "1070000.00"
     assert "不能相加" in result["death"]["exclusive"]
     assert "household_gap" not in result["death"]
 
@@ -348,15 +348,15 @@ def test_priorities_enter_the_hash_without_changing_amounts():
     without = calculate(bare)
     assert with_items["input_snapshot"]["priorities"][0]["title"] == "主要收入中断后维持家庭生活"
     assert with_items["input_hash"] != without["input_hash"]
-    assert member(with_items, "death", "成员甲")["gap_exact_yuan"] == member(without, "death", "成员甲")["gap_exact_yuan"] == "770000.00"
-    assert member(with_items, "death", "成员乙")["gap_exact_yuan"] == "1070000.00"
-    assert member(with_items, "critical", "成员甲")["gap_exact_yuan"] == "740000.00"
+    assert member(with_items, "death", "张先生")["gap_exact_yuan"] == member(without, "death", "张先生")["gap_exact_yuan"] == "770000.00"
+    assert member(with_items, "death", "张太太")["gap_exact_yuan"] == "1070000.00"
+    assert member(with_items, "critical", "张先生")["gap_exact_yuan"] == "740000.00"
     changed = copy.deepcopy(case)
     changed["priorities"][0]["importance"] = "低"
     moved = calculate(changed)
     assert moved["input_hash"] != with_items["input_hash"]
-    assert member(moved, "death", "成员甲")["gap_exact_yuan"] == "770000.00"
-    verdict = review_confirmation(changed, {"input_hash": with_items["input_hash"], "operator_label": "岗位甲"}, moved)
+    assert member(moved, "death", "张先生")["gap_exact_yuan"] == "770000.00"
+    verdict = review_confirmation(changed, {"input_hash": with_items["input_hash"], "operator_label": "王经理"}, moved)
     assert verdict["valid"] is False
     exported = json.dumps(case, ensure_ascii=False)
     restored = apply_import({"title": "旧"}, exported)
@@ -364,10 +364,10 @@ def test_priorities_enter_the_hash_without_changing_amounts():
     assert restored["case"]["priorities"][1]["title"] == "房贷与子女教育责任"
     assert calculate(restored["case"])["input_hash"] == with_items["input_hash"]
     single = calculate(load_demo("single-income"))
-    assert member(single, "death", "成员甲")["gap_exact_yuan"] == "1050000.00"
+    assert member(single, "death", "李先生")["gap_exact_yuan"] == "1050000.00"
     assert single["compare"][0]["rows"][0]["gap_exact_yuan"] == "682000.00"
     unknown = calculate(load_demo("unknown-fields"))
-    assert member(unknown, "death", "成员甲")["status"] == "blocked"
+    assert member(unknown, "death", "陈先生")["status"] == "blocked"
     assert unknown["priorities"][0]["status"] == "待讨论"
     assert "本次优先讨论事项" in "\n".join(with_items["document"]["summary"])
     assert "客户说明（经办人记录）" in "\n".join(with_items["document"]["summary"])
@@ -382,8 +382,8 @@ def test_priorities_enter_the_hash_without_changing_amounts():
     assert "770000.00" in landing
     fresh = calculate(load_demo("dual-income"))
     assert fresh["rule_version"] == "gap-wb-1"
-    assert member(fresh, "death", "成员甲")["gap_exact_yuan"] in landing
-    assert member(fresh, "death", "成员乙")["gap_exact_yuan"] in landing
+    assert member(fresh, "death", "张先生")["gap_exact_yuan"] in landing
+    assert member(fresh, "death", "张太太")["gap_exact_yuan"] in landing
     assert "demo-2026.12-a" in landing
     assert fresh["rule_version"] in landing
     assert "案例保存在本机，计算时发送至服务器处理" in page
@@ -439,7 +439,7 @@ def test_gap_messages_and_anonymous_chat(gap_server):
         except urllib.error.HTTPError as exc:
             return _Response(exc.code, dict(exc.headers), exc.read())
 
-    missing = post("/api/gap/message", {"email": "a@hengce-demo.org", "body": "你好", "consent": True})
+    missing = post("/api/gap/message", {"email": "a@zhiquan-demo.org", "body": "你好", "consent": True})
     assert missing.status == 400
     assert "人机校验" in missing.text
 
@@ -449,7 +449,7 @@ def test_gap_messages_and_anonymous_chat(gap_server):
     assert "只有留言" not in err_path.read_text(encoding="utf-8", errors="replace")
 
     token = "函件编号GAPMSG88421"
-    payload = {"name": "岗位甲", "email": "post@hengce-demo.org", "phone": "wx-demo",
+    payload = {"name": "王经理", "email": "post@zhiquan-demo.org", "phone": "wx-demo",
                "org_type": "保险经纪", "body": "想了解试用合作。" + token, "consent": True}
     first = post("/api/gap/message", {**payload, **captcha_fields()})
     assert first.status == 200, first.text
@@ -461,11 +461,11 @@ def test_gap_messages_and_anonymous_chat(gap_server):
 
     for index in range(8):
         extra = post("/api/gap/message", {
-            "email": f"n{index}@hengce-demo.org", "body": f"另一条留言{index}", "consent": True, **captcha_fields(),
+            "email": f"n{index}@zhiquan-demo.org", "body": f"另一条留言{index}", "consent": True, **captcha_fields(),
         })
         assert extra.status == 200, extra.text
     limited = post("/api/gap/message", {
-        "email": "late@hengce-demo.org", "body": "超过次数", "consent": True, **captcha_fields(),
+        "email": "late@zhiquan-demo.org", "body": "超过次数", "consent": True, **captcha_fields(),
     })
     assert limited.status == 429
 
@@ -536,10 +536,10 @@ def test_gap_messages_and_anonymous_chat(gap_server):
         assert status == 200, text
         return "; ".join(f"{item.name}={item.value}" for item in jar)
 
-    stranger = session_for("gap-guest@hengce-demo.org")
+    stranger = session_for("gap-guest@zhiquan-demo.org")
     forbidden = _get_cookie(base + "/api/admin/gap-messages", stranger)
     assert forbidden.status == 403
-    admin = session_for("gap-admin@hengce-demo.org")
+    admin = session_for("gap-admin@zhiquan-demo.org")
     page = _get_cookie(base + "/admin", admin)
     assert page.status == 200
     assert "家庭缺口页留言" in page.text
@@ -585,7 +585,7 @@ def test_http_gap_is_public_and_does_not_log_case_content(gap_server):
     calculated = _post(base + "/api/gap/calculate", {"case": case})
     assert calculated.status == 200, calculated.text[:300]
     body = json.loads(calculated.text)
-    death = member(body["result"], "death", "成员甲")
+    death = member(body["result"], "death", "李先生")
     assert death["gap_exact_yuan"]
     logs = err_path.read_text(encoding="utf-8", errors="replace")
     assert "87654321" not in logs
@@ -595,7 +595,7 @@ def test_http_gap_is_public_and_does_not_log_case_content(gap_server):
     assert draft.status == 410
     assert "不再提供草稿" in draft.text
     assert not (draft.headers.get("Content-Type") or "").startswith("application/pdf")
-    refused = _post(base + "/api/gap/pdf", {"case": load_demo("single-income"), "draft": False, "confirmation": {"input_hash": "0" * 64, "operator_label": "岗位甲"}})
+    refused = _post(base + "/api/gap/pdf", {"case": load_demo("single-income"), "draft": False, "confirmation": {"input_hash": "0" * 64, "operator_label": "王经理"}})
     assert refused.status == 401
 
     legacy = _post(base + "/api/advisor-gap", {"age": 35, "slots": {"annual_income": 50, "annual_expense": 20, "retire_age": 60}})
@@ -624,7 +624,7 @@ def gap_server(tmp_path_factory):
         "HENGCE_DB": str(tmp / "u.db"),
         "HENGCE_PORT": str(port),
         "HENGCE_LLM": "off",
-        "HENGCE_ADMIN_EMAILS": "gap-admin@hengce-demo.org",
+        "HENGCE_ADMIN_EMAILS": "gap-admin@zhiquan-demo.org",
     })
     env.pop("PORT", None)
     env.pop("ZHIPU_API_KEY", None)

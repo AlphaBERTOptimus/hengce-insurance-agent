@@ -118,7 +118,7 @@ def load_config() -> dict:
     cp.read(ROOT / "config.local.ini", encoding="utf-8")
 
     def get(section, key, env, default=""):
-        return (os.environ.get(env) or cp.get(section, key, fallback=default) or default).strip()
+        return (storemod.environ_value(env) or cp.get(section, key, fallback=default) or default).strip()
 
     admins = get("admin", "emails", "HENGCE_ADMIN_EMAILS")
     pro_emails = get("admin", "pro_emails", "HENGCE_PRO_EMAILS")
@@ -138,8 +138,8 @@ def load_config() -> dict:
         ),
         # Render 注入 PORT。有 PORT 时监听 0.0.0.0:$PORT；本机不设 PORT 时仍用 HENGCE_PORT，只听 127.0.0.1。
         "port": int((os.environ.get("PORT") or "").strip() or get("server", "port", "HENGCE_PORT", "8765")),
-        "host": (os.environ.get("HENGCE_HOST") or ("0.0.0.0" if (os.environ.get("PORT") or "").strip() else "127.0.0.1")).strip(),
-        "db": storemod.resolve_sqlite_path(str(ROOT / "data" / "hengce.db"), ini_db),
+        "host": (storemod.environ_value("HENGCE_HOST") or ("0.0.0.0" if (os.environ.get("PORT") or "").strip() else "127.0.0.1")).strip(),
+        "db": storemod.resolve_sqlite_path(str(ROOT / "data" / "zhiquan.db"), ini_db),
         "catalog": get("server", "catalog", "HENGCE_CATALOG", str(ROOT / "kb" / "catalog.db")),
     }
 
@@ -387,7 +387,7 @@ def login_clear(email: str) -> None:
 
 
 def _positive_int(env: str, default: int) -> int:
-    raw = (os.environ.get(env) or "").strip()
+    raw = storemod.environ_value(env)
     if raw.isdigit() and int(raw) > 0:
         return int(raw)
     return default
@@ -2834,7 +2834,7 @@ def main():
     print(f" 管理员邮箱：{'已配置 ' + str(len(CFG['admins'])) + ' 个' if CFG['admins'] else '未配置（/admin 无人可进）'}")
     print(" 关闭本窗口即可停止。" + ("只在本机可访问。" if host == "127.0.0.1" else f"监听 {host}:{port}，供线上部署。"))
     print("=" * 56, flush=True)
-    if os.environ.get("HENGCE_OPEN_BROWSER"):
+    if storemod.environ_value("HENGCE_OPEN_BROWSER"):
         import webbrowser
         threading.Timer(1.2, lambda: webbrowser.open(f"http://127.0.0.1:{port}/")).start()
     try:

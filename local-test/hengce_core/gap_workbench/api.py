@@ -10,7 +10,7 @@ from .model import RULE_NOTES, RULE_VERSION, ASSUMPTION_VERSION, PAGE_BANNER, PA
 from .pdf import PdfUnavailable, build_pdf
 from .variant import apply_hypothetical_life, comparison_table
 
-CONFIRMED_NAME = "hengce-gap-report.pdf"
+CONFIRMED_NAME = "zhiquan-gap-report.pdf"
 
 
 def unwrap_case(data: Any) -> Any:

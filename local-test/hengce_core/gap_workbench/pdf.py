@@ -47,7 +47,7 @@ def build_pdf(result: dict, *, confirmed: bool, operator_label: str = "", lang: 
 
     pdf = FPDF(format="A4")
     pdf.set_creation_date(FIXED_DATE)
-    pdf.set_creator("hengce-gap-workbench")
+    pdf.set_creator("zhiquan-gap-workbench")
     pdf.set_auto_page_break(auto=True, margin=18)
     _use_font(pdf)
     pdf.alias_nb_pages()
@@ -575,7 +575,7 @@ def _use_font(pdf) -> None:
 
 def _font_candidates() -> list[tuple[Path, int]]:
     found: list[tuple[Path, int]] = []
-    override = os.environ.get("HENGCE_PDF_FONT", "").strip()
+    override = (os.environ.get("ZHIQUAN_PDF_FONT") or os.environ.get("HENGCE_PDF_FONT") or "").strip()
     if override:
         found.append((Path(override), 0))
     for raw in (

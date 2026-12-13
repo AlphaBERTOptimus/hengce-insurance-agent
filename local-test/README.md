@@ -2,7 +2,7 @@
 
 线上由仓库根目录 Dockerfile 启动：工作目录 `/srv/local-test`，命令 `python server.py`。
 Render 注入 `PORT` 时监听 `0.0.0.0:$PORT`，健康检查是 `GET /api/meta`。
-本机不设 `PORT` 时仍只监听 `127.0.0.1`，端口默认 8765（`HENGCE_PORT` 可改）。
+本机不设 `PORT` 时仍只监听 `127.0.0.1`，端口默认 8765（`ZHIQUAN_PORT` 可改，没设时仍认 `HENGCE_PORT`）。
 
 ## 家庭缺口演示 `/gap`
 
@@ -14,20 +14,20 @@ python3 server.py                       # 本机 http://127.0.0.1:8765
 PORT=8000 python3 server.py             # 与容器一致：http://0.0.0.0:8000
 python3 tools/set_plan.py --email 某账号 --plan pro --months 1   # 还没接支付，先用命令开通专业版
 ```
-环境变量：`PORT`（有则监听 0.0.0.0）、`HENGCE_HOST`、`HENGCE_PORT`（仅本机）、`HENGCE_CATALOG`、`HENGCE_DB`、`DATABASE_URL`、`HENGCE_SECRET`、`HENGCE_LLM=off`、`HENGCE_ADMIN_EMAILS`、`HENGCE_PRO_EMAILS`、`ZHIPU_API_KEY`（或 `OPENAI_API_KEY`）。
-`HENGCE_PRO_EMAILS` 是逗号分隔的邮箱，忽略大小写和空格。名单里的邮箱在注册或登录后自动成为专业版。不设置时，注册和登录不会因此开通专业版。
-用户库默认在 `data/hengce.db`，本地配置在 `config.local.ini`，这两项不进仓库。知识库 `kb/`（含 `catalog.db`）在这个私密仓库里，线上问答要用。
+环境变量优先用 `ZHIQUAN_` 开头：`ZHIQUAN_HOST`、`ZHIQUAN_PORT`（仅本机）、`ZHIQUAN_CATALOG`、`ZHIQUAN_DB`、`ZHIQUAN_SECRET`、`ZHIQUAN_LLM=off`、`ZHIQUAN_ADMIN_EMAILS`、`ZHIQUAN_PRO_EMAILS`。同名的 `HENGCE_` 变量仍然有效，只有新名字没设时才用。另外还有 `PORT`（有则监听 0.0.0.0）、`DATABASE_URL`、`ZHIPU_API_KEY`（或 `OPENAI_API_KEY`）。
+`ZHIQUAN_PRO_EMAILS`（或仍在用的 `HENGCE_PRO_EMAILS`）是逗号分隔的邮箱，忽略大小写和空格。名单里的邮箱在注册或登录后自动成为专业版。不设置时，注册和登录不会因此开通专业版。
+用户库默认在 `data/zhiquan.db`。如果旁边已经有 `data/hengce.db` 而新文件还不存在，会继续用原来的文件。本地配置在 `config.local.ini`，这两项不进仓库。知识库 `kb/`（含 `catalog.db`）在这个私密仓库里，线上问答要用。
 
 ## 数据放在哪
 这是演示环境。账号、预约和开通申请写在一个 sqlite 文件里，路径由下面的规则决定（见 `hengce_core/store.py`）：
 
-1. 设了 `HENGCE_DB` 就用这个文件。以后如果挂上持久磁盘，把 `HENGCE_DB` 指到磁盘上的路径即可。
-2. 没设 `HENGCE_DB`、但 `DATABASE_URL` 是 `sqlite:` URL 时，用 URL 里的文件。
+1. 设了 `ZHIQUAN_DB` 就用这个文件；没设时再用 `HENGCE_DB`。以后如果挂上持久磁盘，把路径指到磁盘上即可。
+2. 两个都没设、但 `DATABASE_URL` 是 `sqlite:` URL 时，用 URL 里的文件。
 3. 其他 `DATABASE_URL`（例如 Postgres）现在不会连接，启动时在 stderr 说明。要接的话改 `hengce_core/store.py` 这一处。
 
 Render 免费 Web 服务没有持久磁盘，进程一重启，上面的 sqlite 文件会消失，注册、预约和开通申请一起没了。页面上写了这句话，隐私政策里也有。不要在这里填证件号、银行卡或详细财务信息。
 
-登录 Cookie（`hc_sess`）和人机校验不是进程内存里的表。Cookie 是 HMAC，内容是用户编号、口令代数和到期时间，不放密码。校验题编号是「到期时间.随机数.HMAC」，答案不在编号里。密钥是 `HENGCE_SECRET`。Render 上请设一个长随机串：环境变量会留下，磁盘不会。没设的时候，密钥写在 sqlite 旁边的 `hengce.secret`，磁盘清空后签名也失效。
+登录 Cookie（`hc_sess`）和人机校验不是进程内存里的表。Cookie 是 HMAC，内容是用户编号、口令代数和到期时间，不放密码。校验题编号是「到期时间.随机数.HMAC」，答案不在编号里。密钥优先是 `ZHIQUAN_SECRET`，没设时用 `HENGCE_SECRET`。Render 上请设一个长随机串：环境变量会留下，磁盘不会。两个都没设的时候，密钥写在 sqlite 旁边的 `zhiquan.secret`；如果那里还只有原来的 `hengce.secret`，会继续用它。磁盘清空后签名也失效。
 
 同一进程里一道校验题只能用一次。进程重启后，只要密钥没变而且题目还没过期（5 分钟），已经显示在页面上的题目仍能提交；那张图的地址会 404，因为图片字节只缓存在内存里。改密码或退出登录会增加口令代数，旧 Cookie 随之失效。账号行本身仍然在 sqlite 里，磁盘没了就得重新注册。
 
@@ -36,14 +36,14 @@ Render 免费 Web 服务没有持久磁盘，进程一重启，上面的 sqlite 
 
 - 登录失败：同一邮箱 15 分钟内 5 次，或同一 IP 15 分钟内 30 次，返回 429，提示 15 分钟后再试。成功登录会清掉这个邮箱的失败计数。
 - 注册成功：同一 IP、同一访客 24 小时内最多 5 次，记在 sqlite，返回 429。另外同一 IP 每小时最多 20 次注册尝试（含未成功的）。
-- 人机校验发题：同一 IP 10 分钟内 40 次，返回 429。可用 `HENGCE_CAPTCHA_PER_10MIN` 改成正整数，0 或空则用默认。
-- 找回密码：同一 IP、同一邮箱各 15 分钟内 5 次，返回 429。可用 `HENGCE_FORGOT_PER_15MIN` 调整。
+- 人机校验发题：同一 IP 10 分钟内 40 次，返回 429。可用 `ZHIQUAN_CAPTCHA_PER_10MIN` 改成正整数，0 或空则用默认。没设时仍认 `HENGCE_CAPTCHA_PER_10MIN`。
+- 找回密码：同一 IP、同一邮箱各 15 分钟内 5 次，返回 429。可用 `ZHIQUAN_FORGOT_PER_15MIN` 调整，没设时仍认 `HENGCE_FORGOT_PER_15MIN`。
 - 预约：同一 IP 每小时 10 次。
 
 发信配了才启用。两种方式，Resend 优先：
 
-- `RESEND_API_KEY` 和 `HENGCE_MAIL_FROM` 都有值时，用 Resend。可选 `HENGCE_MAIL_API_URL`、`HENGCE_PUBLIC_URL`（验证和重置链接的站点地址，默认 `https://hengce-assistant.onrender.com`）。
-- 否则若有 `SMTP_HOST`，再用 `SMTP_FROM` 或 `HENGCE_MAIL_FROM` 作为发件人。可选 `SMTP_PORT`（默认 587）、`SMTP_USER`、`SMTP_PASSWORD`、`SMTP_TLS`（默认开启，设为 `0` 则不 STARTTLS）。
+- `RESEND_API_KEY` 和 `ZHIQUAN_MAIL_FROM` 都有值时，用 Resend。没设发件名时仍认 `HENGCE_MAIL_FROM`。可选 `ZHIQUAN_MAIL_API_URL`、`ZHIQUAN_PUBLIC_URL`（验证和重置链接的站点地址，默认 `https://hengce-assistant.onrender.com`）。旧的 `HENGCE_MAIL_API_URL` 和 `HENGCE_PUBLIC_URL` 在新名字没设时继续生效。
+- 否则若有 `SMTP_HOST`，再用 `SMTP_FROM` 或上面的发件名。可选 `SMTP_PORT`（默认 587）、`SMTP_USER`、`SMTP_PASSWORD`、`SMTP_TLS`（默认开启，设为 `0` 则不 STARTTLS）。
 
 没配发信时：注册后可以直接登录，页面不写“已发送验证邮件”；找回密码页写明演示环境暂未开通邮件找回，请重新注册，或通过页面底部的预约方式联系管理员，提交也不会显示成发信成功。配了发信时：新注册要先打开邮件里的 `/verify?token=` 才能登录；找回密码会把重置链接发到邮箱。
 `python3 tools/import_free30.py` 可把现有 30 款重新导入 `kb/catalog.db`（仓库里已有建好的库，可重复执行）。

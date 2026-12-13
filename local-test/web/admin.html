@@ -98,7 +98,7 @@ td{border-bottom:1px solid var(--line);padding:9px 8px;color:var(--ink-2)}
   <div class="card" style="margin-top:16px"><h2>待处理事项 <small>开通申请、找回密码、预约</small></h2>
     <p class="note">记录在本机 SQLite。Render 免费档没有持久硬盘，服务重启后可能清空。专业版标价 ¥249 /月（签约 12 个月）。开通只改账号档位，不记一笔付款。在线支付尚未开通。</p>
     <h2 style="margin-top:14px">机构</h2>
-    <p class="note">机构、成员和用量计数写在同一份 SQLite。线上要配置 HENGCE_DB，并挂上持久硬盘，否则重启后这些记录会清空。用量只记次数，不记客户内容。</p>
+    <p class="note">机构、成员和用量计数写在同一份 SQLite。线上要配置 ZHIQUAN_DB，并挂上持久硬盘，否则重启后这些记录会清空。如果还在用原来的 HENGCE_DB，也会继续生效。用量只记次数，不记客户内容。</p>
     <form id="org-form">
       <input id="org-name" placeholder="机构名称" required maxlength="40">
       <input id="org-seats" type="number" min="1" max="500" placeholder="名额" required>
