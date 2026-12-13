@@ -252,9 +252,13 @@ def _cover_logo(pdf, branding: dict | None) -> None:
         box = _logo_mm(bytes(custom), high=22.0, max_wide=48.0)
         if box and _paint_logo(pdf, bytes(custom), (pdf.w - box[0]) / 2, 28, box):
             return
-    logo = Path(__file__).resolve().parents[2] / "web" / "brand" / "logo.png"
-    if logo.is_file():
-        pdf.image(str(logo), x=(pdf.w - 42) / 2, y=36, h=22)
+    firm = str((branding or {}).get("firm") or "").strip()
+    if not firm or firm == "未填写":
+        return
+    pdf.set_text_color(23, 53, 44)
+    pdf.set_font("hei", size=16)
+    pdf.set_xy(24, 38)
+    pdf.multi_cell(pdf.w - 48, 8, firm, align="C")
 
 
 def _paint_logo(pdf, blob: bytes, x: float, y: float, box: tuple[float, float]) -> bool:
@@ -395,10 +399,10 @@ def _cover_status(pdf, result: dict) -> None:
     pdf.set_font("hei", size=13)
     pdf.set_text_color(23, 53, 44)
     pdf.set_xy(28, y)
-    pdf.cell(0, 8, "全家保障状态", align="L")
+    pdf.cell(0, 8, "全家保障一览", align="L")
     pdf.set_font("hei", size=10)
     pdf.set_xy(28, y + 8)
-    pdf.cell(0, 6, f"{len(rows)} 位成员中 {death_gaps} 位有身故缺口。医疗和意外只显示核对状态。", align="L")
+    pdf.cell(0, 6, f"{len(rows)} 位成员中 {death_gaps} 位有身故缺口。医疗和意外只做核对，不计算缺口。", align="L")
     cursor = y + 18
     for label, badges in rows:
         pdf.set_xy(28, cursor)

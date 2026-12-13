@@ -1,6 +1,6 @@
 """案例结构、金额单位、输入快照和确认哈希。
 
-未知和口述待确认会保留状态，不会在这里被换成 0。
+未知和口述待确认会原样保留，不会在这里被换成 0。
 """
 
 from __future__ import annotations
@@ -290,7 +290,7 @@ def _money(raw: Any, label: str) -> dict[str, Any]:
         raise CaseError([f"{label}有不能识别的字段。"])
     status = raw.get("status")
     if status not in STATUSES:
-        raise CaseError([f"{label}的状态不正确。"])
+        raise CaseError([f"请重新选择{label}。"])
     if status in ("unknown", "confirmed_absent"):
         return {"status": status, "yuan": None}
     if "amount" not in raw or "unit" not in raw:
@@ -315,7 +315,7 @@ def _cover(raw: Any, label: str) -> dict[str, Any]:
         raise CaseError([f"{label}有不能识别的字段。"])
     status = raw.get("status")
     if status not in STATUSES:
-        raise CaseError([f"{label}的状态不正确。"])
+        raise CaseError([f"请重新选择{label}。"])
     if status in ("unknown", "confirmed_absent"):
         return {"status": status, "yuan": None, "term": {"status": "unknown", "lifelong": False, "end_age": None}}
     money = _money({"status": status, "amount": raw.get("amount"), "unit": raw.get("unit")}, label)
@@ -331,7 +331,7 @@ def _term(raw: Any, label: str) -> dict[str, Any]:
         raise CaseError([f"{label}有不能识别的字段。"])
     status = raw.get("status")
     if status not in ("unknown", "confirmed", "stated_pending"):
-        raise CaseError([f"{label}的状态不正确。"])
+        raise CaseError([f"请重新选择{label}。"])
     lifelong = raw.get("lifelong", False)
     if not isinstance(lifelong, bool):
         raise CaseError([f"{label}的期限标记不正确。"])
@@ -358,7 +358,7 @@ def _checklist(raw: Any, items: tuple, label: str) -> dict[str, str]:
     for key, title in items:
         status = raw[key]
         if status not in STATUSES:
-            raise CaseError([f"{label}中的{title}状态不正确。"])
+            raise CaseError([f"请重新选择{label}里的{title}。"])
         out[key] = status
     return out
 
@@ -442,7 +442,7 @@ def _priorities(raw: Any, member_ids: set[str]) -> list[dict[str, Any]]:
         urgency = item.get("urgency", "未设定")
         status = item.get("status", "待讨论")
         if importance not in IMPORTANCE or urgency not in URGENCY or status not in PRIORITY_STATUS:
-            raise CaseError([f"{where}的重要性、时间或状态不正确。"])
+            raise CaseError([f"请重新选择{where}的重要性和时间。"])
         links = item.get("linked_scenarios", [])
         if not isinstance(links, list) or any(link not in SCENARIO_LINKS for link in links):
             raise CaseError([f"{where}关联的测算不正确。"])

@@ -199,10 +199,10 @@ def test_pdf_uses_the_same_figures_as_the_result():
     assert "经办人已确认" in confirmed_text
     assert "682000.00" in confirmed_text
     assert "68万元" in confirmed_text
-    assert "状态 已完整" in document
-    assert "状态 不适用" in document
-    assert "状态 complete" not in document
-    assert "状态 not_applicable" not in document
+    assert "结论 已完整" in document
+    assert "结论 不适用" in document
+    assert "结论 complete" not in document
+    assert "结论 not_applicable" not in document
     assert member(result, "death", "成员甲")["status"] == "complete"
     assert result["input_hash"] in confirmed_text
     assert build_pdf(result, confirmed=True, operator_label="岗位甲") == confirmed

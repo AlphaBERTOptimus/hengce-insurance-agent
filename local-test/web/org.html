@@ -20,6 +20,17 @@ th, td { text-align: left; border-bottom: 1px solid var(--line); padding: 8px 6p
 .person-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .person-actions .btn { width: auto; min-width: 88px; }
 .hash { font-family: ui-monospace, monospace; font-size: 12px; overflow-wrap: anywhere; }
+main h2 { margin-top: 48px; }
+.field select {
+  min-height: 44px;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 8px 12px;
+  font: inherit;
+  background: #fff;
+  color: inherit;
+}
 @media (max-width: 800px) {
   .org-grid { grid-template-columns: 1fr; }
   .only-wide { display: none; }
@@ -120,7 +131,7 @@ th, td { text-align: left; border-bottom: 1px solid var(--line); padding: 8px 6p
         <label class="field">同事<select id="assign-email"></select></label>
         <label class="field">小组<select id="assign-group"></select></label>
         <label class="field">分工<select id="assign-role"><option value="supervisor">主管</option><option value="member">成员</option></select></label>
-        <button class="btn" type="submit">保存分工</button>
+        <button class="btn btn-primary" type="submit">保存分工</button>
       </form>
       <p id="assign-msg"></p>
     </article>
@@ -140,13 +151,16 @@ th, td { text-align: left; border-bottom: 1px solid var(--line); padding: 8px 6p
     <h2 id="month-heading">月度团队报告</h2>
     <p>按月导出团队用量。每人只列出提问次数、出报告份数和问卷导入数，不含客户内容。</p>
     <article class="card">
-      <label class="field">月份<input id="usage-month" type="month"></label>
+      <div class="row2">
+        <label class="field">年份<select id="usage-year"></select></label>
+        <label class="field">月份<select id="usage-month"></select></label>
+      </div>
       <button class="btn btn-primary" type="button" id="usage-pdf">导出本月团队报告</button>
       <p id="pdf-msg"></p>
     </article>
 
     <h2 id="trail-heading">合规留痕</h2>
-    <p>每份报告记下经办人、生成时间、称呼、假设版本、规则版本和输入哈希。管理员看全部，主管只看本组。这里不保存称呼以外的客户信息。</p>
+    <p>每导出一份报告，这里记下经办人、生成时间、客户称呼、测算假设和计算规则，以及和报告编号相同的前 12 位校验码。管理员看全部，主管只看本组。除了称呼，不保存其他客户信息。</p>
     <div id="trail"></div>
   </div>
 </main>
@@ -218,9 +232,10 @@ function paintTrail(rows) {
     document.getElementById("trail").innerHTML = "<p>还没有报告留痕。成员导出报告后，会出现在这里。</p>";
     return;
   }
-  const body = list.map((item) => `<tr><td>${esc(item.operator || "未填写")}</td><td>${esc(item.generated_at)}</td><td>${esc(item.appellation || "未填写称呼")}</td><td>${esc(item.assumption_version)}</td><td>${esc(item.rule_version)}</td><td class="hash">${esc(item.input_hash)}</td></tr>`).join("");
-  const cards = list.map((item) => `<article class="person-card"><p class="person-mail">${esc(item.operator || "未填写")} · ${esc(item.generated_at)}</p><p class="person-stat">称呼 ${esc(item.appellation || "未填写称呼")}</p><p class="person-stat">假设版本 ${esc(item.assumption_version)}</p><p class="person-stat">规则版本 ${esc(item.rule_version)}</p><p class="person-stat hash">输入哈希 ${esc(item.input_hash)}</p></article>`).join("");
-  document.getElementById("trail").innerHTML = `<div class="only-wide"><table><thead><tr><th>经办人</th><th>生成时间</th><th>称呼</th><th>假设版本</th><th>规则版本</th><th>输入哈希</th></tr></thead><tbody>${body}</tbody></table></div><div class="only-narrow">${cards}</div>`;
+  const code = (hash) => esc(String(hash || "").slice(0, 12));
+  const body = list.map((item) => `<tr><td>${esc(item.operator || "未填写")}</td><td>${esc(item.generated_at)}</td><td>${esc(item.appellation || "未填写称呼")}</td><td>${esc(item.assumption_version)}</td><td>${esc(item.rule_version)}</td><td class="hash">${code(item.input_hash)}</td></tr>`).join("");
+  const cards = list.map((item) => `<article class="person-card"><p class="person-mail">${esc(item.operator || "未填写")} · ${esc(item.generated_at)}</p><p class="person-stat">称呼 ${esc(item.appellation || "未填写称呼")}</p><p class="person-stat">测算假设 ${esc(item.assumption_version)}</p><p class="person-stat">计算规则 ${esc(item.rule_version)}</p><p class="person-stat hash">报告校验码 ${code(item.input_hash)}</p></article>`).join("");
+  document.getElementById("trail").innerHTML = `<div class="only-wide"><table><thead><tr><th>经办人</th><th>生成时间</th><th>称呼</th><th>测算假设</th><th>计算规则</th><th>报告校验码</th></tr></thead><tbody>${body}</tbody></table></div><div class="only-narrow">${cards}</div>`;
 }
 async function loadOrg() {
   const response = await fetch("/api/org");
@@ -244,14 +259,14 @@ async function loadOrg() {
     document.getElementById("logo-note").textContent = org.has_logo ? "已有机构标志。再选一张会换掉它。" : "还没有机构标志。";
     document.getElementById("template-contact").value = org.contact || "";
     document.getElementById("template-compliance").value = org.compliance || "";
-    document.getElementById("template-current").textContent = "当前封面联系方式是" + (org.contact || "未录入") + "。合规声明是" + (org.compliance || "未录入") + "。";
+    document.getElementById("template-current").textContent = "当前封面联系方式是" + oneSentence(org.contact, "未录入") + "合规声明是" + oneSentence(org.compliance, "未录入");
     const people = (org.members || []).filter((item) => item.role !== "admin");
     document.getElementById("assign-email").innerHTML = people.map((item) => `<option value="${esc(item.email)}">${esc(item.email)}</option>`).join("") || "<option value=\"\">还没有可分工的同事</option>";
     document.getElementById("assign-group").innerHTML = (org.groups || []).map((item) => `<option value="${item.id}">${esc(item.name)}</option>`).join("") || "<option value=\"\">请先建立小组</option>";
   } else {
     document.getElementById("org-seats").textContent = org.group ? "你负责的小组是" + org.group.name + "。你只能看本组的用量。" : "你还没有被指定到小组。";
     document.getElementById("profile-read").textContent = "机构名称是" + org.name + "。" + (org.has_logo ? "已有机构标志。" : "还没有机构标志。");
-    document.getElementById("template-current").textContent = "当前封面联系方式是" + (org.contact || "未录入") + "。合规声明是" + (org.compliance || "未录入") + "。封面由管理员统一设置。";
+    document.getElementById("template-current").textContent = "当前封面联系方式是" + oneSentence(org.contact, "未录入") + "合规声明是" + oneSentence(org.compliance, "未录入") + "封面由管理员统一设置。";
   }
   const rows = (org.members || []).map((m) => memberRow(m)).join("");
   const cards = (org.members || []).map((m) => memberCard(m)).join("");
@@ -346,8 +361,35 @@ document.querySelectorAll("#range button").forEach((button) => button.onclick = 
   document.querySelectorAll("#range button").forEach((item) => item.classList.toggle("on", item === button));
   loadUsage(button.dataset.range);
 });
+function oneSentence(text, empty) {
+  const value = String(text || "").trim() || empty;
+  return /[。！？.!?]$/.test(value) ? value : value + "。";
+}
+function fillUsageMonth() {
+  const now = new Date();
+  const yearBox = document.getElementById("usage-year");
+  const monthBox = document.getElementById("usage-month");
+  const year = now.getFullYear();
+  for (let y = year - 2; y <= year; y += 1) {
+    const option = document.createElement("option");
+    option.value = String(y);
+    option.textContent = y + " 年";
+    if (y === year) option.selected = true;
+    yearBox.appendChild(option);
+  }
+  for (let m = 1; m <= 12; m += 1) {
+    const option = document.createElement("option");
+    option.value = String(m).padStart(2, "0");
+    option.textContent = m + " 月";
+    if (m === now.getMonth() + 1) option.selected = true;
+    monthBox.appendChild(option);
+  }
+}
+function selectedMonth() {
+  return document.getElementById("usage-year").value + "-" + document.getElementById("usage-month").value;
+}
 document.getElementById("usage-pdf").onclick = async () => {
-  const month = document.getElementById("usage-month").value;
+  const month = selectedMonth();
   const response = await fetch("/api/org/usage-pdf?month=" + encodeURIComponent(month));
   if (!response.ok) {
     const data = await response.json().catch(() => ({}));
@@ -361,8 +403,7 @@ document.getElementById("usage-pdf").onclick = async () => {
   link.click();
   document.getElementById("pdf-msg").textContent = "已开始下载本月团队报告。";
 };
-const nowMonth = new Date();
-document.getElementById("usage-month").value = nowMonth.getFullYear() + "-" + String(nowMonth.getMonth() + 1).padStart(2, "0");
+fillUsageMonth();
 loadOrg();
 loadUsage("week");
 loadTrail();

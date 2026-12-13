@@ -355,7 +355,7 @@
       <p>相关成员</p>${memberBoxes}
       <label class="field"><span>客户认为的重要性</span><select data-priority="${index}" data-part="importance">${options([["高","高"],["中","中"],["低","低"],["未设定","未设定"]], item.importance)}</select></label>
       <label class="field"><span>时间</span><select data-priority="${index}" data-part="urgency">${options([["近期","近期"],["一年内","一年内"],["较远","较远"],["未设定","未设定"]], item.urgency)}</select></label>
-      <label class="field"><span>状态</span><select data-priority="${index}" data-part="status">${options([["待讨论","待讨论"],["已讨论","已讨论"],["跟进中","跟进中"],["已完成","已完成"]], item.status)}</select></label>
+      <label class="field"><span>进展</span><select data-priority="${index}" data-part="status">${options([["待讨论","待讨论"],["已讨论","已讨论"],["跟进中","跟进中"],["已完成","已完成"]], item.status)}</select></label>
       <p>关联测算</p>${links}
       <div class="toolbar">
         ${item.linked_scenarios.map((key) => `<button type="button" class="secondary" data-action="panel" data-panel="analysis" data-anchor="scene-${key}">${key === "death" ? "查看身故情景" : key === "critical" ? "查看重疾情景" : key === "medical" ? "查看医疗核对" : "查看意外核对"}</button>`).join("")}
@@ -551,7 +551,7 @@
       "<h3>意外责任核对</h3>",
       checkGrid(index, "accident", ACCIDENT, member.accident),
       "</details>",
-      '<p class="muted">医疗和意外只记录核对状态，本页不计算这两类的保额缺口。</p>',
+      '<p class="muted">医疗和意外只做核对，不计算缺口。</p>',
       "</article>"
     ].join("");
   }
@@ -751,7 +751,7 @@
       const talk = item.gap_talk_yuan ? `沟通值 ${item.gap_talk_yuan}` : "没有沟通值";
       return `<article class="result-card"><h3>${esc(item.label)} · ${esc(title)}</h3><p class="exact">${esc(exact)}</p><p class="exact">${esc(talk)}</p><p>${esc(statusText(item.status))}</p></article>`;
     }).join("");
-    return `<div class="only-wide scroll"><table><thead><tr><th>成员</th><th>情景</th><th>精确值</th><th>沟通值</th><th>状态</th></tr></thead><tbody>${rows}</tbody></table></div><div class="only-narrow cards">${cards}</div>`;
+    return `<div class="only-wide scroll"><table><thead><tr><th>成员</th><th>情景</th><th>精确值</th><th>沟通值</th><th>结论</th></tr></thead><tbody>${rows}</tbody></table></div><div class="only-narrow cards">${cards}</div>`;
   }
 
   function compareTable(blocks) {
@@ -1114,7 +1114,7 @@
       "<h2>了解客户</h2>",
       '<p class="muted">客户问卷由你自己发给客户，本站不代发。答案暂时存在服务器，导入后立即删除，最长 7 天。工作台里的案例仍保存在这台浏览器。</p>',
       '<p class="know-actions"><button type="button" class="secondary" data-action="sheet-new">生成客户问卷链接</button>',
-      '<button type="button" class="secondary" data-action="sheet-refresh">刷新状态</button>',
+      '<button type="button" class="secondary" data-action="sheet-refresh">刷新问卷</button>',
       '<button type="button" class="secondary" data-action="stencil-open">同类客户模板</button></p>',
       qrPanel(),
       rows ? `<ul class="know-list">${rows}</ul>` : '<p class="muted">还没有问卷链接。</p>',
@@ -1445,7 +1445,7 @@
     state.local_log = Array.isArray(state.local_log) ? state.local_log : [];
     state.local_log.push({ at: new Date().toISOString(), reason: "导入案例文件" });
     view = null;
-    note = "已导入。请重新计算。确认状态以导入文件里的记录为准，哈希不一致时会在计算后失效。";
+    note = "已导入。请重新计算。如果导入内容和现在的输入对不上，需要重新确认后才能导出。";
     persist();
     render();
   }

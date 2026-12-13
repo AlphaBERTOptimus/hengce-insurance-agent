@@ -108,7 +108,7 @@ def _priority_lines(index: int, item: dict[str, Any], en: bool) -> list[str]:
         _pair(en, f"{index}. Title", f"{index}. 标题", str(item.get("title") or "")),
         _pair(en, "Importance", "重要性", str(item.get("importance") or "")),
         _pair(en, "Urgency", "紧迫度", str(item.get("urgency") or "")),
-        _pair(en, "Status", "状态", str(item.get("status") or "")),
+        _pair(en, "Status", "进展", str(item.get("status") or "")),
         _pair(en, "Client note", "客户说明", str(note)),
     ]
     for visit in item.get("visit_log") or []:

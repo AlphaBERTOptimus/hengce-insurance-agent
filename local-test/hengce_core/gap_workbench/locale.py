@@ -158,7 +158,7 @@ def comparison_lines(rows: list[dict], lang: str) -> list[str]:
             f"已有支持 {row['support']} / {row['variant_support']} 元；"
             f"缺口 {row['gap']} / {row['variant_gap']} 元；差额 {row['gap_difference']} 元。"
         )
-    lines.append("医疗和意外仍只展示核对状态，不计算保额。")
+    lines.append("医疗和意外只做核对，不计算缺口。")
     return lines
 
 
