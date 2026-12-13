@@ -242,6 +242,50 @@ def card_for_pick(kind: str, mode: str, fields: dict[str, str], member: dict[str
     }
 
 
+def _blank(value: str) -> str:
+    text = " ".join(str(value or "").split())
+    return text or MISSING
+
+
+def _org_library_card(row: dict[str, Any]) -> dict[str, str]:
+    note = " ".join(str(row.get("note") or "").split())
+    return {
+        "product_name": _blank(str(row.get("product_name") or "")),
+        "insurer": _blank(str(row.get("insurer") or "")),
+        "category": _blank(str(row.get("category") or "")),
+        "issue_age": MISSING,
+        "cover_term": MISSING,
+        "waiting": MISSING,
+        "sum_cap": _blank(str(row.get("sum_range") or "")),
+        "why": note or "这是机构产品库里的参考。",
+        "source": "library",
+        "source_label": "机构产品库",
+        "source_url": "",
+        "checked": "",
+    }
+
+
+def prefer_org_library(refs: list[dict[str, Any]], org_rows: list[dict[str, Any]] | None) -> list[dict[str, Any]]:
+    """机构产品库里同一险种有条目时，用这些卡片替换目录自动匹配。没填的字段保持未录入。"""
+    if not org_rows:
+        return refs
+    grouped: dict[str, list[dict[str, Any]]] = {}
+    for row in org_rows:
+        grouped.setdefault(str(row.get("category") or ""), []).append(row)
+    changed = []
+    for block in refs:
+        category = "寿险" if block.get("kind") == "death" else "重疾"
+        owned = grouped.get(category) or []
+        if not owned:
+            changed.append(block)
+            continue
+        nxt = dict(block)
+        nxt["products"] = [_org_library_card(item) for item in owned[:2]]
+        nxt["notice"] = NOTICE
+        changed.append(nxt)
+    return changed
+
+
 def apply_picks(refs: list[dict[str, Any]], picks: list[dict[str, Any]] | None) -> list[dict[str, Any]]:
     if not picks:
         return refs
@@ -259,8 +303,9 @@ def apply_picks(refs: list[dict[str, Any]], picks: list[dict[str, Any]] | None) 
     return out
 
 
-def attach_products(result: dict[str, Any], picks: list[dict[str, Any]] | None = None, pro: bool = False) -> dict[str, Any]:
-    result["product_refs"] = apply_picks(match_refs(result), picks)
+def attach_products(result: dict[str, Any], picks: list[dict[str, Any]] | None = None, pro: bool = False,
+                    org_rows: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+    result["product_refs"] = apply_picks(prefer_org_library(match_refs(result), org_rows), picks)
     result["can_swap_products"] = bool(pro)
     if pro:
         result["catalog_choices"] = {"death": choices("death"), "critical": choices("critical")}

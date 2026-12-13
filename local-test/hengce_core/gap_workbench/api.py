@@ -99,7 +99,8 @@ def pdf_payload(data: Any) -> tuple[bytes | None, str, dict[str, Any] | None]:
     if not verdict["valid"]:
         return None, "", {"ok": False, "message": "确认与当前输入不一致，或仍有待核实项，未生成 PDF。", "confirmation": {"valid": False, "reason": verdict["reason"]}}
     picks = data.get("product_picks") if isinstance(data.get("product_picks"), list) else None
-    return build_pdf(result, confirmed=True, operator_label=verdict["operator_label"], lang=lang, branding=branding, fictional=fictional, product_picks=picks), CONFIRMED_NAME, None
+    org_products = data.get("org_products") if isinstance(data.get("org_products"), list) else None
+    return build_pdf(result, confirmed=True, operator_label=verdict["operator_label"], lang=lang, branding=branding, fictional=fictional, product_picks=picks, org_products=org_products), CONFIRMED_NAME, None
 
 
 def rules_payload() -> dict[str, Any]:

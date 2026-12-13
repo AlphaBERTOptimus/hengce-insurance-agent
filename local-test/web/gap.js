@@ -647,7 +647,7 @@
     if (!block || !block.products || !block.products.length) return "";
     const cards = block.products.map((card) => [
       '<article class="ref-card">',
-      card.source === "org" ? '<p class="ref-mark">机构自选</p>' : "",
+      card.source === "library" ? '<p class="ref-mark">机构产品库</p>' : (card.source === "org" ? '<p class="ref-mark">机构自选</p>' : ""),
       `<h4>${esc(card.product_name)}</h4>`,
       `<p>${esc(card.insurer)} · ${esc(card.category)}</p>`,
       `<p>投保年龄 ${esc(card.issue_age || "未录入")}</p>`,
@@ -821,7 +821,7 @@
       "<p>真实客户请只用称呼，不填姓名、证件号、电话。</p></fieldset>",
       `<p id="credit-line">${esc(creditsText)}</p>`,
       orgBrand
-        ? `<p>报告和问卷使用机构的名称和标志。当前机构是${esc(orgBrand.name)}。${orgBrand.role === "admin" ? '<a href="/org">打开机构页</a>' : ""}</p>`
+        ? `<p>报告封面由机构统一设置，成员不能修改。当前机构是${esc(orgBrand.name)}。${orgBrand.role === "admin" || orgBrand.role === "supervisor" ? '<a href="/org">打开机构页</a>' : ""}</p>${orgBrand.contact ? `<p>封面联系方式：${esc(orgBrand.contact)}</p>` : ""}${orgBrand.compliance ? `<p>${esc(orgBrand.compliance)}</p>` : ""}`
         : [
           '<label class="field"><span>报告上的公司名称（最多 30 字，可不填）</span><input id="brand-firm" maxlength="30" value="' + esc(brandPack.firm || "") + '"></label>',
           '<label class="field"><span>报告标志（PNG 或 JPG，不超过 120KB）</span><input id="brand-logo" type="file" accept="image/png,image/jpeg"></label>',
