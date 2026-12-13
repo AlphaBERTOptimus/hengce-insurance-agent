@@ -120,7 +120,7 @@ class Ops(unittest.TestCase):
         _, me = self.user.call("/api/me")
         self.assertEqual(me["plan"], "pro")
         self.assertEqual(me["plan_label"], "专业版")
-        self.assertEqual(me["daily_limit"], 500)
+        self.assertEqual(me["daily_limit"], 100)
         self.assertTrue(me["pro_fields"])
         self.assertTrue(me["pro_tools"])
         code, fields = self.user.call("/api/pro/fields")
@@ -151,7 +151,7 @@ class Ops(unittest.TestCase):
         set_plan("pro")
         _, standard = self.user.call("/api/me")
         self.assertEqual(standard["plan_label"], "专业版")
-        self.assertEqual(standard["daily_limit"], 500)
+        self.assertEqual(standard["daily_limit"], 100)
         set_plan("free")
 
     def test_z_forgot_does_not_return_a_link(self):

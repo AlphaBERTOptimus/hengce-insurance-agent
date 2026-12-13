@@ -65,7 +65,7 @@ TRIAL_DAYS = 7
 PLANS = {
     "free": {"label": "未开通", "daily": 0},
     "basic": {"label": "基础版（已停售）", "daily": 0},
-    "pro": {"label": "专业版", "daily": 500},
+    "pro": {"label": "专业版", "daily": 100},
 }
 PLAN_OFFER = "专业版 ¥249 /月（签约 12 个月）；家庭测算报告版 ¥39/份。在线支付尚未开通，不会自动扣款，付款后由管理员手动开通。"
 CONTACT_PATH = "/library#contact"
