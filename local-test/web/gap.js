@@ -1,6 +1,6 @@
 /* 家庭缺口工作台。页面只展示服务器返回的 gap_exact_yuan 与 gap_talk_yuan，不在浏览器里重算。 */
 (function () {
-  const KEY = "hengce.gap.workbench.v1";
+  const KEY = "zhiquan.gap.workbench.v1";
   const STATUSES = [
     ["confirmed_absent", "确认没有"],
     ["unknown", "未知"],
@@ -22,9 +22,9 @@
     ["term_covers", "保障期限是否覆盖要核对的期间"]
   ];
   const DEMOS = [
-    ["dual-income", "虚构案例甲"],
-    ["single-income", "虚构案例乙"],
-    ["unknown-fields", "虚构案例丙"]
+    ["dual-income", "张先生一家"],
+    ["single-income", "李先生一家"],
+    ["unknown-fields", "陈先生一家"]
   ];
 
   let state = load() || blank();
@@ -109,7 +109,7 @@
 
   function blank() {
     const created = {
-      schema: "hengce.gap.case.v1",
+      schema: "zhiquan.gap.case.v1",
       title: "未命名家庭案例",
       fictional: true,
       household: {
@@ -128,8 +128,8 @@
       local_log: [],
       confirmation: null
     };
-    created.members.push(newMember("self", "成员甲", 35, created.members));
-    created.members.push(newMember("child", "成员丙", 8, created.members));
+    created.members.push(newMember("self", defaultLabel("self", created.members), 35, created.members));
+    created.members.push(newMember("child", defaultLabel("child", created.members), 8, created.members));
     return created;
   }
 
@@ -142,6 +142,14 @@
       ci_treatment_reserve_yuan: "300000",
       final_expense_yuan: "0"
     };
+  }
+
+  function defaultLabel(role, existing) {
+    const prior = (existing || []).filter((item) => item.role === role).length + 1;
+    if (role === "self") return prior === 1 ? "本人" : "家庭成员 " + prior;
+    if (role === "spouse") return prior === 1 ? "配偶" : "配偶 " + prior;
+    if (role === "child") return prior === 1 ? "孩子" : "孩子 " + prior;
+    return "家庭成员 " + ((existing || []).length + 1);
   }
 
   function newMember(role, label, age, existing) {
@@ -171,7 +179,14 @@
 
   function readBrand() {
     try {
-      const raw = localStorage.getItem("hengce.gap.brand.v1");
+      let raw = localStorage.getItem("zhiquan.gap.brand.v1");
+      if (raw == null) {
+        raw = localStorage.getItem("hengce.gap.brand.v1");
+        if (raw != null) {
+          localStorage.setItem("zhiquan.gap.brand.v1", raw);
+          localStorage.removeItem("hengce.gap.brand.v1");
+        }
+      }
       const data = raw ? JSON.parse(raw) : {};
       return { firm: String(data.firm || "").slice(0, 30), logo: typeof data.logo === "string" ? data.logo : "" };
     } catch (err) {
@@ -181,7 +196,8 @@
 
   function saveBrand() {
     try {
-      localStorage.setItem("hengce.gap.brand.v1", JSON.stringify(brandPack));
+      localStorage.setItem("zhiquan.gap.brand.v1", JSON.stringify(brandPack));
+      localStorage.removeItem("hengce.gap.brand.v1");
     } catch (err) {
       note = "未能保存公司标志。";
     }
@@ -199,7 +215,8 @@
       const raw = window.GapStore.read();
       if (!raw) return null;
       const data = JSON.parse(raw);
-      if (!data || data.schema !== "hengce.gap.case.v1" || typeof data.fictional !== "boolean" || !Array.isArray(data.members)) return null;
+      if (!data || (data.schema !== "zhiquan.gap.case.v1" && data.schema !== "hengce.gap.case.v1") || typeof data.fictional !== "boolean" || !Array.isArray(data.members)) return null;
+      data.schema = "zhiquan.gap.case.v1";
       data.assumptions = Object.assign(defaults(), data.assumptions || {});
       data.priorities = Array.isArray(data.priorities) ? data.priorities : [];
       data.local_log = Array.isArray(data.local_log) ? data.local_log.slice(-40) : [];
@@ -355,7 +372,7 @@
       <p>相关成员</p>${memberBoxes}
       <label class="field"><span>客户认为的重要性</span><select data-priority="${index}" data-part="importance">${options([["高","高"],["中","中"],["低","低"],["未设定","未设定"]], item.importance)}</select></label>
       <label class="field"><span>时间</span><select data-priority="${index}" data-part="urgency">${options([["近期","近期"],["一年内","一年内"],["较远","较远"],["未设定","未设定"]], item.urgency)}</select></label>
-      <label class="field"><span>状态</span><select data-priority="${index}" data-part="status">${options([["待讨论","待讨论"],["已讨论","已讨论"],["跟进中","跟进中"],["已完成","已完成"]], item.status)}</select></label>
+      <label class="field"><span>进展</span><select data-priority="${index}" data-part="status">${options([["待讨论","待讨论"],["已讨论","已讨论"],["跟进中","跟进中"],["已完成","已完成"]], item.status)}</select></label>
       <p>关联测算</p>${links}
       <div class="toolbar">
         ${item.linked_scenarios.map((key) => `<button type="button" class="secondary" data-action="panel" data-panel="analysis" data-anchor="scene-${key}">${key === "death" ? "查看身故情景" : key === "critical" ? "查看重疾情景" : key === "medical" ? "查看医疗核对" : "查看意外核对"}</button>`).join("")}
@@ -536,7 +553,7 @@
       "</div>",
       '<div class="grid">',
       `<label class="field"><span>角色</span><select data-bind="members.${index}.role" data-label="角色">${options(ROLES, member.role)}</select></label>`,
-      textField(`members.${index}.label`, "称呼", member.label, "成员甲，不要填写真实姓名"),
+      textField(`members.${index}.label`, "称呼", member.label, "例如张先生，不要填写真实姓名"),
       `<label class="field"><span>年龄</span><input data-bind="members.${index}.age" data-label="年龄" inputmode="numeric" value="${esc(member.age)}"></label>`,
       moneyField(`members.${index}.annual_income`, "年收入", member.annual_income),
       "</div>",
@@ -551,7 +568,7 @@
       "<h3>意外责任核对</h3>",
       checkGrid(index, "accident", ACCIDENT, member.accident),
       "</details>",
-      '<p class="muted">医疗和意外只记录核对状态，本页不计算这两类的保额缺口。</p>',
+      '<p class="muted">医疗和意外只做核对，不计算缺口。</p>',
       "</article>"
     ].join("");
   }
@@ -647,7 +664,7 @@
     if (!block || !block.products || !block.products.length) return "";
     const cards = block.products.map((card) => [
       '<article class="ref-card">',
-      card.source === "org" ? '<p class="ref-mark">机构自选</p>' : "",
+      card.source === "library" ? '<p class="ref-mark">机构产品库</p>' : (card.source === "org" ? '<p class="ref-mark">机构自选</p>' : ""),
       `<h4>${esc(card.product_name)}</h4>`,
       `<p>${esc(card.insurer)} · ${esc(card.category)}</p>`,
       `<p>投保年龄 ${esc(card.issue_age || "未录入")}</p>`,
@@ -751,7 +768,7 @@
       const talk = item.gap_talk_yuan ? `沟通值 ${item.gap_talk_yuan}` : "没有沟通值";
       return `<article class="result-card"><h3>${esc(item.label)} · ${esc(title)}</h3><p class="exact">${esc(exact)}</p><p class="exact">${esc(talk)}</p><p>${esc(statusText(item.status))}</p></article>`;
     }).join("");
-    return `<div class="only-wide scroll"><table><thead><tr><th>成员</th><th>情景</th><th>精确值</th><th>沟通值</th><th>状态</th></tr></thead><tbody>${rows}</tbody></table></div><div class="only-narrow cards">${cards}</div>`;
+    return `<div class="only-wide scroll"><table><thead><tr><th>成员</th><th>情景</th><th>精确值</th><th>沟通值</th><th>结论</th></tr></thead><tbody>${rows}</tbody></table></div><div class="only-narrow cards">${cards}</div>`;
   }
 
   function compareTable(blocks) {
@@ -821,14 +838,14 @@
       "<p>真实客户请只用称呼，不填姓名、证件号、电话。</p></fieldset>",
       `<p id="credit-line">${esc(creditsText)}</p>`,
       orgBrand
-        ? `<p>报告和问卷使用机构的名称和标志。当前机构是${esc(orgBrand.name)}。${orgBrand.role === "admin" ? '<a href="/org">打开机构页</a>' : ""}</p>`
+        ? `<p>报告封面由机构统一设置，成员不能修改。当前机构是${esc(orgBrand.name)}。${orgBrand.role === "admin" || orgBrand.role === "supervisor" ? '<a href="/org">打开机构页</a>' : ""}</p>${orgBrand.contact ? `<p>封面联系方式：${esc(orgBrand.contact)}</p>` : ""}${orgBrand.compliance ? `<p>${esc(orgBrand.compliance)}</p>` : ""}`
         : [
           '<label class="field"><span>报告上的公司名称（最多 30 字，可不填）</span><input id="brand-firm" maxlength="30" value="' + esc(brandPack.firm || "") + '"></label>',
           '<label class="field"><span>报告标志（PNG 或 JPG，不超过 120KB）</span><input id="brand-logo" type="file" accept="image/png,image/jpeg"></label>',
           brandPack.logo ? '<p><button type="button" class="secondary" data-action="clear-brand">移除标志</button></p>' : "",
           brandPack.logo ? '<p><img alt="已选择的标志" src="' + esc(brandPack.logo) + '" style="height:40px;width:auto"></p>' : ""
         ].join(""),
-      '<label class="field"><span>经办人标记（岗位或化名，不要填写客户姓名）</span><input id="operator" maxlength="20" placeholder="例如：岗位甲"></label>',
+      '<label class="field"><span>经办人标记（岗位或化名，不要填写客户姓名）</span><input id="operator" maxlength="20" placeholder="例如：王经理"></label>',
       '<p class="muted">报告首页为一页客户版，后面是供经纪人核对的测算明细。</p>',
       '<div class="toolbar">',
       '<button type="button" class="primary" data-action="confirm">确认本次结果</button>',
@@ -1023,7 +1040,7 @@
       priorityFilter[button.dataset.key] = button.dataset.value;
       render();
     } else if (action === "add") {
-      state.members.push(newMember("spouse", "成员乙", 36, state.members));
+      state.members.push(newMember("spouse", defaultLabel("spouse", state.members), 36, state.members));
       dirty("成员名单", true);
       render();
     } else if (action === "remove") {
@@ -1114,7 +1131,7 @@
       "<h2>了解客户</h2>",
       '<p class="muted">客户问卷由你自己发给客户，本站不代发。答案暂时存在服务器，导入后立即删除，最长 7 天。工作台里的案例仍保存在这台浏览器。</p>',
       '<p class="know-actions"><button type="button" class="secondary" data-action="sheet-new">生成客户问卷链接</button>',
-      '<button type="button" class="secondary" data-action="sheet-refresh">刷新状态</button>',
+      '<button type="button" class="secondary" data-action="sheet-refresh">刷新问卷</button>',
       '<button type="button" class="secondary" data-action="stencil-open">同类客户模板</button></p>',
       qrPanel(),
       rows ? `<ul class="know-list">${rows}</ul>` : '<p class="muted">还没有问卷链接。</p>',
@@ -1396,7 +1413,7 @@
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
-    link.download = "hengce-gap-case.json";
+    link.download = "zhiquan-gap-case.json";
     link.click();
     URL.revokeObjectURL(link.href);
     note = "案例文件已导出。本机保存不会自动跨设备同步，请导出备份。";
@@ -1445,7 +1462,7 @@
     state.local_log = Array.isArray(state.local_log) ? state.local_log : [];
     state.local_log.push({ at: new Date().toISOString(), reason: "导入案例文件" });
     view = null;
-    note = "已导入。请重新计算。确认状态以导入文件里的记录为准，哈希不一致时会在计算后失效。";
+    note = "已导入。请重新计算。如果导入内容和现在的输入对不上，需要重新确认后才能导出。";
     persist();
     render();
   }
@@ -1614,7 +1631,7 @@
       const blob = await response.blob();
       const link = document.createElement("a");
       link.href = URL.createObjectURL(blob);
-      link.download = "hengce-gap-report.pdf";
+      link.download = "zhiquan-gap-report.pdf";
       link.click();
       URL.revokeObjectURL(link.href);
     } catch (err) {

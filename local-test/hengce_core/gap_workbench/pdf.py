@@ -12,7 +12,7 @@ from pathlib import Path
 from .brand import brand
 from .client_page import _coverage_badge, draw_client_page
 from .model import PAGE_BANNER
-from .products import NOTICE, apply_picks, match_refs
+from .products import NOTICE, apply_picks, match_refs, prefer_org_library
 
 FIXED_DATE = datetime(2026, 12, 10, tzinfo=timezone.utc)
 
@@ -38,7 +38,8 @@ class PdfUnavailable(Exception):
 
 
 def build_pdf(result: dict, *, confirmed: bool, operator_label: str = "", lang: str = "zh",
-              branding: dict | None = None, fictional: bool = True, product_picks: list | None = None) -> bytes:
+              branding: dict | None = None, fictional: bool = True, product_picks: list | None = None,
+              org_products: list | None = None) -> bytes:
     try:
         from fpdf import FPDF
     except ImportError as exc:
@@ -46,7 +47,7 @@ def build_pdf(result: dict, *, confirmed: bool, operator_label: str = "", lang: 
 
     pdf = FPDF(format="A4")
     pdf.set_creation_date(FIXED_DATE)
-    pdf.set_creator("hengce-gap-workbench")
+    pdf.set_creator("zhiquan-gap-workbench")
     pdf.set_auto_page_break(auto=True, margin=18)
     _use_font(pdf)
     pdf.alias_nb_pages()
@@ -95,7 +96,7 @@ def build_pdf(result: dict, *, confirmed: bool, operator_label: str = "", lang: 
     pdf.add_page()
     _heading(pdf, "计算附录" if lang != "en" else "Workings")
     _write_appendix(pdf, result["document"]["appendix"])
-    _product_section(pdf, result, lang, product_picks)
+    _product_section(pdf, result, lang, product_picks, org_products)
     pdf.add_page()
     _signature_page(pdf, lang)
     return bytes(pdf.output())
@@ -159,7 +160,7 @@ def _place_logo(pdf, branding: dict | None, x: float = 10, y: float = 5, fallbac
     return 0
 
 
-def _logo_mm(blob: bytes):
+def _logo_mm(blob: bytes, high: float = 8.0, max_wide: float = 40.0):
     try:
         from io import BytesIO
         from PIL import Image
@@ -167,11 +168,10 @@ def _logo_mm(blob: bytes):
         width, height = image.size
         if height <= 0 or width <= 0:
             return None
-        high = 8.0
         wide = high * width / height
-        if wide > 40:
-            wide = 40.0
-            high = 40.0 * height / width
+        if wide > max_wide:
+            wide = max_wide
+            high = max_wide * height / width
         return wide, high
     except Exception:
         return None
@@ -200,9 +200,7 @@ def _cover(pdf, result: dict, branding: dict | None, operator: str, fictional: b
     pdf.set_draw_color(201, 164, 92)
     pdf.set_line_width(0.4)
     pdf.rect(14, 14, pdf.w - 28, pdf.h - 28, style="D")
-    logo = Path(__file__).resolve().parents[2] / "web" / "brand" / "logo.png"
-    if logo.is_file():
-        pdf.image(str(logo), x=(pdf.w - 42) / 2, y=36, h=22)
+    _cover_logo(pdf, branding)
     pdf.set_text_color(23, 53, 44)
     pdf.set_font("hei", size=22)
     pdf.set_xy(24, 68)
@@ -216,24 +214,31 @@ def _cover(pdf, result: dict, branding: dict | None, operator: str, fictional: b
     pdf.ln(8)
     firm = (branding or {}).get("firm") or "未填写"
     broker = operator or "未填写"
+    contact = str((branding or {}).get("contact") or "").strip()
     rows = [
         ("报告编号", str(result.get("input_hash") or "")[:12]),
         ("出具日期", issued),
         ("经纪机构", firm),
         ("经纪人", broker),
     ]
+    if contact:
+        rows.append(("联系方式", contact))
     pdf.set_font("hei", size=12)
     for label, value in rows:
         pdf.set_x(46)
         pdf.set_text_color(107, 117, 112)
         pdf.cell(32, 9, label, align="L")
         pdf.set_text_color(23, 53, 44)
-        pdf.cell(90, 9, value, align="L")
+        pdf.cell(90, 9, value[:40], align="L")
         pdf.ln(8)
     _cover_status(pdf, result)
-    pdf.set_y(pdf.h - 48)
+    statement = str((branding or {}).get("compliance") or "").strip()
+    pdf.set_y(pdf.h - (64 if statement else 48))
     pdf.set_font("hei", size=9)
     pdf.set_text_color(23, 53, 44)
+    if statement:
+        pdf.set_x(24)
+        pdf.multi_cell(pdf.w - 48, 5, statement, align="C")
     pdf.set_x(24)
     pdf.multi_cell(pdf.w - 48, 5, "需求分析辅助，不构成投保建议。最终方案由持牌经纪人判断。", align="C")
     if fictional:
@@ -241,8 +246,42 @@ def _cover(pdf, result: dict, branding: dict | None, operator: str, fictional: b
         pdf.multi_cell(pdf.w - 48, 5, "仅使用虚构案例进行验证", align="C")
 
 
-def _product_section(pdf, result: dict, lang: str, product_picks: list | None = None) -> None:
-    refs = apply_picks(match_refs(result), product_picks)
+def _cover_logo(pdf, branding: dict | None) -> None:
+    custom = (branding or {}).get("logo")
+    if isinstance(custom, (bytes, bytearray)) and custom:
+        box = _logo_mm(bytes(custom), high=22.0, max_wide=48.0)
+        if box and _paint_logo(pdf, bytes(custom), (pdf.w - box[0]) / 2, 28, box):
+            return
+    firm = str((branding or {}).get("firm") or "").strip()
+    if not firm or firm == "未填写":
+        return
+    pdf.set_text_color(23, 53, 44)
+    pdf.set_font("hei", size=16)
+    pdf.set_xy(24, 38)
+    pdf.multi_cell(pdf.w - 48, 8, firm, align="C")
+
+
+def _paint_logo(pdf, blob: bytes, x: float, y: float, box: tuple[float, float]) -> bool:
+    import tempfile
+    suffix = ".png" if blob.startswith(b"\x89PNG") else ".jpg"
+    handle = tempfile.NamedTemporaryFile(suffix=suffix, delete=False)
+    try:
+        handle.write(blob)
+        handle.close()
+        pdf.image(handle.name, x=x, y=y, w=box[0], h=box[1])
+        return True
+    except Exception:
+        return False
+    finally:
+        try:
+            os.unlink(handle.name)
+        except OSError:
+            pass
+
+
+def _product_section(pdf, result: dict, lang: str, product_picks: list | None = None,
+                     org_products: list | None = None) -> None:
+    refs = apply_picks(prefer_org_library(match_refs(result), org_products), product_picks)
     pdf.add_page()
     title = "产品库匹配参考" if lang != "en" else "Catalog match reference"
     _heading(pdf, title)
@@ -293,7 +332,12 @@ def _product_pair(pdf, layouts: list[dict], width: float, gap: float, height: fl
 
 def _card_layout(pdf, card: dict, width: float) -> dict:
     inner = width - 4
-    mark = "机构自选 · " if card.get("source") == "org" else ""
+    if card.get("source") == "library":
+        mark = "机构产品库 · "
+    elif card.get("source") == "org":
+        mark = "机构自选 · "
+    else:
+        mark = ""
     pdf.set_font("hei", size=9)
     name = _wrap_width(pdf, f"{mark}{card.get('product_name') or ''}", inner)
     pdf.set_font("hei", size=8)
@@ -355,10 +399,10 @@ def _cover_status(pdf, result: dict) -> None:
     pdf.set_font("hei", size=13)
     pdf.set_text_color(23, 53, 44)
     pdf.set_xy(28, y)
-    pdf.cell(0, 8, "全家保障状态", align="L")
+    pdf.cell(0, 8, "全家保障一览", align="L")
     pdf.set_font("hei", size=10)
     pdf.set_xy(28, y + 8)
-    pdf.cell(0, 6, f"{len(rows)} 位成员中 {death_gaps} 位有身故缺口。医疗和意外只显示核对状态。", align="L")
+    pdf.cell(0, 6, f"{len(rows)} 位成员中 {death_gaps} 位有身故缺口。医疗和意外只做核对，不计算缺口。", align="L")
     cursor = y + 18
     for label, badges in rows:
         pdf.set_xy(28, cursor)
@@ -531,7 +575,7 @@ def _use_font(pdf) -> None:
 
 def _font_candidates() -> list[tuple[Path, int]]:
     found: list[tuple[Path, int]] = []
-    override = os.environ.get("HENGCE_PDF_FONT", "").strip()
+    override = (os.environ.get("ZHIQUAN_PDF_FONT") or os.environ.get("HENGCE_PDF_FONT") or "").strip()
     if override:
         found.append((Path(override), 0))
     for raw in (
@@ -562,3 +606,43 @@ def _font_candidates() -> list[tuple[Path, int]]:
         seen.add(key)
         unique.append((path, index))
     return unique
+
+
+def build_team_usage_pdf(org_name: str, month_label: str, rows: list[dict]) -> bytes:
+    """月度团队用量。只接收邮箱和三个次数，不接收客户内容。"""
+    from fpdf import FPDF
+
+    pdf = FPDF(format="A4")
+    pdf.set_auto_page_break(auto=True, margin=18)
+    _use_font(pdf)
+    pdf.add_page()
+    pdf.set_text_color(23, 53, 44)
+    pdf.set_font("hei", size=18)
+    pdf.set_x(pdf.l_margin)
+    pdf.multi_cell(pdf.epw, 10, f"{org_name} {month_label}团队用量", align="L")
+    pdf.set_font("hei", size=11)
+    pdf.set_text_color(24, 34, 30)
+    pdf.set_x(pdf.l_margin)
+    pdf.multi_cell(pdf.epw, 7, "本页只列出次数，不含客户称呼、金额或案例。", align="L")
+    pdf.ln(4)
+    pdf.set_font("hei", size=11)
+    pdf.set_fill_color(23, 53, 44)
+    pdf.set_text_color(255, 255, 255)
+    headers = ("邮箱", "提问次数", "出报告份数", "问卷导入数")
+    widths = (90, 32, 32, 32)
+    pdf.set_x(pdf.l_margin)
+    for text, width in zip(headers, widths):
+        pdf.cell(width, 9, text, border=0, align="L", fill=True)
+    pdf.ln(9)
+    pdf.set_text_color(24, 34, 30)
+    if not rows:
+        pdf.set_x(pdf.l_margin)
+        pdf.cell(pdf.epw, 9, "这个月还没有可列出的成员。", align="L")
+    for row in rows:
+        pdf.set_x(pdf.l_margin)
+        pdf.cell(widths[0], 8, str(row.get("email") or ""), align="L")
+        pdf.cell(widths[1], 8, str(int(row.get("questions") or 0)), align="L")
+        pdf.cell(widths[2], 8, str(int(row.get("reports") or 0)), align="L")
+        pdf.cell(widths[3], 8, str(int(row.get("imports") or 0)), align="L")
+        pdf.ln(8)
+    return bytes(pdf.output())

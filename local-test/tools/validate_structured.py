@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT))
 from hengce_core.clause_struct import STATUS_IN, file_magic_ok, sha256_file, validate_items  # noqa: E402
 
 BANNED = ("\u9ec4\u6e58\u5f71",) + tuple(
-    part.strip() for part in os.environ.get("HENGCE_BANNED_TERMS", "").split(",") if part.strip()
+    part.strip() for part in (os.environ.get("ZHIQUAN_BANNED_TERMS") or os.environ.get("HENGCE_BANNED_TERMS") or "").split(",") if part.strip()
 )
 
 

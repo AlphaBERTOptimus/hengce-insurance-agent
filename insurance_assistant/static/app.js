@@ -61,10 +61,31 @@ const input = document.querySelector("#input");
 const send = document.querySelector("#send");
 const inspector = document.querySelector("#inspector");
 const statusEl = document.querySelector("#status");
-let sessionId = sessionStorage.getItem("hengce-session") || "";
-let domain = sessionStorage.getItem("hengce-domain") || "auto";
-let market = sessionStorage.getItem("hengce-market") || "cn";
-let currency = sessionStorage.getItem("hengce-currency") || "HKD";
+function storeGet(name, fallback) {
+  const next = "zhiquan-" + name;
+  const prev = "hengce-" + name;
+  try {
+    const current = sessionStorage.getItem(next);
+    if (current) return current;
+    const older = sessionStorage.getItem(prev);
+    if (older) {
+      sessionStorage.setItem(next, older);
+      sessionStorage.removeItem(prev);
+      return older;
+    }
+  } catch (err) { /* 这台浏览器不让记会话时，按本次默认值 */ }
+  return fallback;
+}
+function storeSet(name, value) {
+  try {
+    sessionStorage.setItem("zhiquan-" + name, value);
+    sessionStorage.removeItem("hengce-" + name);
+  } catch (err) { /* 记不住时不影响这一次操作 */ }
+}
+let sessionId = storeGet("session", "");
+let domain = storeGet("domain", "auto");
+let market = storeGet("market", "cn");
+let currency = storeGet("currency", "HKD");
 let busy = false;
 let metaCache = null;
 
@@ -142,7 +163,7 @@ domainBar.addEventListener("click", (event) => {
   const button = event.target.closest("[data-domain]");
   if (!button) return;
   domain = button.dataset.domain;
-  sessionStorage.setItem("hengce-domain", domain);
+  storeSet("domain", domain);
   for (const item of domainBar.querySelectorAll("button")) item.classList.toggle("active", item.dataset.domain === domain);
   renderExamples();
 });
@@ -212,8 +233,8 @@ function setMarket(next) {
   if (next === market) return;
   market = next;
   if (market === "cn") currency = "HKD";
-  sessionStorage.setItem("hengce-market", market);
-  sessionStorage.setItem("hengce-currency", currency);
+  storeSet("market", market);
+  storeSet("currency", currency);
   thread.innerHTML = "";
   document.querySelector(".shell").classList.remove("showing-plan");
   applyChrome();
@@ -224,7 +245,7 @@ function setMarket(next) {
 
 async function setCurrency(next) {
   currency = next;
-  sessionStorage.setItem("hengce-currency", currency);
+  storeSet("currency", currency);
   applyChrome();
   const board = document.querySelector(".plan-board");
   const planId = board?.querySelector(".confirm-plan")?.dataset.plan;
@@ -372,7 +393,7 @@ document.querySelector("#sample-family").addEventListener("click", async () => {
       throw new Error(payload.error || planFailureText());
     }
     sessionId = payload.session_id;
-    sessionStorage.setItem("hengce-session", sessionId);
+    storeSet("session", sessionId);
     clearPendingTimers(pending);
     pending.remove();
     appendAssistant(payload);
@@ -394,7 +415,7 @@ document.querySelector("#reset").addEventListener("click", async () => {
   });
   const payload = await response.json();
   sessionId = payload.session_id;
-  sessionStorage.setItem("hengce-session", sessionId);
+  storeSet("session", sessionId);
   thread.innerHTML = "";
   document.querySelector(".shell").classList.remove("showing-plan");
   renderEmpty();
@@ -469,7 +490,7 @@ async function submit(raw) {
       throw new Error(payload.error || chatFailureText());
     }
     sessionId = payload.session_id;
-    sessionStorage.setItem("hengce-session", sessionId);
+    storeSet("session", sessionId);
     clearPendingTimers(pending);
     pending.remove();
     appendAssistant(payload);

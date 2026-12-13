@@ -31,7 +31,7 @@ class ResendMailer(Mailer):
             headers={
                 "Authorization": "Bearer " + self.api_key,
                 "Content-Type": "application/json",
-                "User-Agent": "hengce",
+                "User-Agent": "zhiquan",
             },
         )
         try:
@@ -85,9 +85,10 @@ def _with_display_name(sender: str) -> str:
 def configured_mailer() -> Mailer | None:
     """有发信配置才返回对象。Resend 优先，否则看 SMTP。缺任何必要项都返回 None。"""
     key = (os.environ.get("RESEND_API_KEY") or "").strip()
-    sender = _with_display_name((os.environ.get("HENGCE_MAIL_FROM") or "").strip())
+    from .store import environ_value
+    sender = _with_display_name(environ_value("HENGCE_MAIL_FROM"))
     if key and sender:
-        url = (os.environ.get("HENGCE_MAIL_API_URL") or RESEND_URL).strip() or RESEND_URL
+        url = (environ_value("HENGCE_MAIL_API_URL") or RESEND_URL).strip() or RESEND_URL
         return ResendMailer(key, sender, url)
     host = (os.environ.get("SMTP_HOST") or "").strip()
     smtp_from = _with_display_name((os.environ.get("SMTP_FROM") or sender).strip())
@@ -110,4 +111,5 @@ def configured_mailer() -> Mailer | None:
 
 
 def public_base() -> str:
-    return (os.environ.get("HENGCE_PUBLIC_URL") or DEFAULT_PUBLIC_URL).strip().rstrip("/")
+    from .store import environ_value
+    return (environ_value("HENGCE_PUBLIC_URL") or DEFAULT_PUBLIC_URL).strip().rstrip("/")

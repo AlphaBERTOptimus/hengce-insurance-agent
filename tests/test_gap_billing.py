@@ -36,7 +36,7 @@ def gap_server(tmp_path_factory):
         "HENGCE_DB": str(tmp / "u.db"),
         "HENGCE_PORT": str(port),
         "HENGCE_LLM": "off",
-        "HENGCE_ADMIN_EMAILS": "gap-admin@hengce-demo.org",
+        "HENGCE_ADMIN_EMAILS": "gap-admin@zhiquan-demo.org",
     })
     env.pop("PORT", None)
     env.pop("ZHIPU_API_KEY", None)
@@ -111,7 +111,7 @@ def _confirm(base, case, session):
     return {
         "case": case,
         "draft": False,
-        "confirmation": {"input_hash": result["input_hash"], "operator_label": "岗位甲"},
+        "confirmation": {"input_hash": result["input_hash"], "operator_label": "王经理"},
         "brand": {"firm": "示例经纪", "logo": _png()},
     }, result
 
@@ -122,7 +122,7 @@ def test_report_credit_rules(gap_server):
     demo = load_demo("dual-income")
     code, body = anon.call("/api/gap/calculate", {"case": demo})
     assert code == 200
-    assert member(body["result"], "death", "成员甲")["gap_exact_yuan"] == "770000.00"
+    assert member(body["result"], "death", "张先生")["gap_exact_yuan"] == "770000.00"
     assert "product_refs" not in body["result"]
     real = json.loads(json.dumps(demo))
     real["fictional"] = False
@@ -132,7 +132,7 @@ def test_report_credit_rules(gap_server):
 
     user = Session(base)
     assert user.call("/api/register", _stamp(base, {
-        "email": "buyer@hengce-demo.org", "password": "Buyer-pass-123", "consent": True}))[0] == 200
+        "email": "buyer@zhiquan-demo.org", "password": "Buyer-pass-123", "consent": True}))[0] == 200
     refused_pick = user.call("/api/gap/product-pick", {
         "member_id": "m1", "kind": "death", "mode": "manual",
         "product_name": "本机构示例定期寿", "insurer": "示例人寿", "category": "寿险",
@@ -152,8 +152,8 @@ def test_report_credit_rules(gap_server):
 
     admin = Session(base)
     assert admin.call("/api/register", _stamp(base, {
-        "email": "gap-admin@hengce-demo.org", "password": "Admin-pass-123", "consent": True}))[0] == 200
-    code, granted = admin.call("/api/admin/report-credit", {"email": "buyer@hengce-demo.org", "credits": 1, "paid_yuan": 39})
+        "email": "gap-admin@zhiquan-demo.org", "password": "Admin-pass-123", "consent": True}))[0] == 200
+    code, granted = admin.call("/api/admin/report-credit", {"email": "buyer@zhiquan-demo.org", "credits": 1, "paid_yuan": 39})
     assert code == 200 and granted["credits"] == 1
 
     code, pdf = user.call("/api/gap/pdf", payload)
@@ -168,7 +168,7 @@ def test_report_credit_rules(gap_server):
     changed["household"]["living_expense"]["amount"] = "160001"
     other, _other_result = _confirm(base, changed, user)
     assert user.call("/api/gap/pdf", other)[0] == 402
-    assert admin.call("/api/admin/report-credit", {"email": "buyer@hengce-demo.org", "credits": 1})[1]["credits"] == 1
+    assert admin.call("/api/admin/report-credit", {"email": "buyer@zhiquan-demo.org", "credits": 1})[1]["credits"] == 1
     assert user.call("/api/gap/pdf", other)[0] == 200
     assert user.call("/api/me")[1]["report_credits"] == 0
 
@@ -177,7 +177,7 @@ def test_report_credit_rules(gap_server):
     aid = inbox["applications"][0]["id"]
     assert admin.call("/api/admin/pro-apply", {"id": aid, "action": "approve"})[0] == 200
     pro_case = json.loads(json.dumps(demo))
-    pro_case["title"] = "虚构案例甲专业版"
+    pro_case["title"] = "张先生一家专业版"
     pro_payload, _pro_result = _confirm(base, pro_case, user)
     assert user.call("/api/gap/pdf", pro_payload)[0] == 200
     assert user.call("/api/me")[1]["report_credits"] == 0
@@ -220,7 +220,7 @@ def test_report_credit_rules(gap_server):
     blocked_code, blocked = user.call("/api/gap/pdf", {
         "case": pending,
         "draft": False,
-        "confirmation": {"input_hash": pending_body["result"]["input_hash"], "operator_label": "岗位甲"},
+        "confirmation": {"input_hash": pending_body["result"]["input_hash"], "operator_label": "王经理"},
     })
     assert blocked_code == 409
     assert "不能导出 PDF" in blocked["confirmation"]["reason"]

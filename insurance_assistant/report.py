@@ -137,7 +137,7 @@ def render_report(llm: dict | None = None) -> str:
 <main>
   <header>
     <div>
-      <p class="eyebrow">HENGCE EVAL</p>
+      <p class="eyebrow">知全</p>
       <h1>意图评测</h1>
     </div>
     <a href="/">返回对话</a>

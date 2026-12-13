@@ -16,9 +16,21 @@ th, td { text-align: left; border-bottom: 1px solid var(--line); padding: 8px 6p
 .only-narrow { display: none; }
 .person-card { border: 1px solid var(--line); border-radius: 12px; background: #fffefb; padding: 14px; margin: 0 0 12px; }
 .person-mail { margin: 0 0 6px; font-weight: 650; overflow-wrap: anywhere; }
-.person-meta, .person-stat { margin: 0 0 6px; }
+.person-meta, .person-stat { margin: 0 0 6px; overflow-wrap: anywhere; }
 .person-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .person-actions .btn { width: auto; min-width: 88px; }
+.hash { font-family: ui-monospace, monospace; font-size: 12px; overflow-wrap: anywhere; }
+main h2 { margin-top: 48px; }
+.field select {
+  min-height: 44px;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 8px 12px;
+  font: inherit;
+  background: #fff;
+  color: inherit;
+}
 @media (max-width: 800px) {
   .org-grid { grid-template-columns: 1fr; }
   .only-wide { display: none; }
@@ -41,11 +53,11 @@ th, td { text-align: left; border-bottom: 1px solid var(--line); padding: 8px 6p
 </header>
 <main class="screen">
   <div class="wrap">
-    <p class="kicker">机构管理员</p>
+    <p class="kicker" id="org-kicker">机构管理员</p>
     <h1 id="org-title">机构</h1>
     <p id="org-seats" class="note-pill">正在读取名额。</p>
     <div class="org-grid">
-      <article class="card">
+      <article class="card" id="profile-card">
         <h2>机构资料</h2>
         <form id="profile">
           <label class="field">机构名称<input id="org-name" maxlength="40" required></label>
@@ -53,9 +65,10 @@ th, td { text-align: left; border-bottom: 1px solid var(--line); padding: 8px 6p
           <p id="logo-note"></p>
           <button class="btn btn-primary" type="submit">保存机构资料</button>
         </form>
+        <p id="profile-read" hidden></p>
         <p id="profile-msg"></p>
       </article>
-      <article class="card">
+      <article class="card" id="invite-card">
         <h2>邀请成员</h2>
         <p>对方用这个邮箱注册或登录后，会自动加入，并享有专业版。名额用满后不能再邀请。</p>
         <form id="invite">
@@ -65,6 +78,65 @@ th, td { text-align: left; border-bottom: 1px solid var(--line); padding: 8px 6p
         <p id="invite-msg"></p>
       </article>
     </div>
+
+    <h2 id="library-heading">机构产品库</h2>
+    <p>管理员在这里维护本机构自选产品。成员工作台和 PDF 附录会优先使用这些产品。没填的项目显示为未录入，不会编造数据。</p>
+    <article class="card" id="product-form-card">
+      <form id="product-form">
+        <div class="row2">
+          <label class="field">保险公司<input id="prod-insurer" maxlength="40"></label>
+          <label class="field">产品名称<input id="prod-name" maxlength="40" required></label>
+        </div>
+        <div class="row2">
+          <label class="field">险种
+            <select id="prod-category">
+              <option value="寿险">寿险</option>
+              <option value="重疾">重疾</option>
+              <option value="医疗">医疗</option>
+              <option value="意外">意外</option>
+              <option value="年金">年金</option>
+            </select>
+          </label>
+          <label class="field">保额区间<input id="prod-range" maxlength="40" placeholder="可以留空"></label>
+        </div>
+        <label class="field">备注<input id="prod-note" maxlength="80" placeholder="可以留空"></label>
+        <button class="btn btn-primary" type="submit">加入产品库</button>
+      </form>
+      <p id="product-msg"></p>
+    </article>
+    <div id="products"></div>
+
+    <h2 id="template-heading">报告模板</h2>
+    <p>封面使用机构名称和标志，再加上联系方式和合规声明。机构成员导出的报告都用这一套，成员不能修改。</p>
+    <article class="card">
+      <p id="template-current">正在读取封面设置。</p>
+      <form id="template-form">
+        <label class="field">联系方式<input id="template-contact" maxlength="80" placeholder="例如：咨询台电话"></label>
+        <label class="field">合规声明<textarea id="template-compliance" maxlength="200"></textarea></label>
+        <button class="btn btn-primary" type="submit">保存报告模板</button>
+      </form>
+      <div id="template-read" hidden></div>
+      <p id="template-msg"></p>
+    </article>
+
+    <h2 id="group-heading">小组与主管</h2>
+    <p>管理员建立小组并指定主管。主管只能看本组成员用了多少次，看不到客户内容。成员只管理自己的案例。</p>
+    <article class="card" id="group-form-card">
+      <form id="group-form">
+        <label class="field">小组名称<input id="group-name" maxlength="20" required></label>
+        <button class="btn btn-primary" type="submit">建立小组</button>
+      </form>
+      <p id="group-msg"></p>
+      <form id="assign-form">
+        <label class="field">同事<select id="assign-email"></select></label>
+        <label class="field">小组<select id="assign-group"></select></label>
+        <label class="field">分工<select id="assign-role"><option value="supervisor">主管</option><option value="member">成员</option></select></label>
+        <button class="btn btn-primary" type="submit">保存分工</button>
+      </form>
+      <p id="assign-msg"></p>
+    </article>
+    <div id="groups"></div>
+
     <h2>成员</h2>
     <div id="members"></div>
     <h2>团队使用</h2>
@@ -75,6 +147,21 @@ th, td { text-align: left; border-bottom: 1px solid var(--line); padding: 8px 6p
       <button type="button" class="btn" data-range="all">全部</button>
     </div>
     <div id="usage"></div>
+
+    <h2 id="month-heading">月度团队报告</h2>
+    <p>按月导出团队用量。每人只列出提问次数、出报告份数和问卷导入数，不含客户内容。</p>
+    <article class="card">
+      <div class="row2">
+        <label class="field">年份<select id="usage-year"></select></label>
+        <label class="field">月份<select id="usage-month"></select></label>
+      </div>
+      <button class="btn btn-primary" type="button" id="usage-pdf">导出本月团队报告</button>
+      <p id="pdf-msg"></p>
+    </article>
+
+    <h2 id="trail-heading">合规留痕</h2>
+    <p>每导出一份报告，这里记下经办人、生成时间、客户称呼、测算假设和计算规则，以及和报告编号相同的前 12 位校验码。管理员看全部，主管只看本组。除了称呼，不保存其他客户信息。</p>
+    <div id="trail"></div>
   </div>
 </main>
 <script>
@@ -83,30 +170,72 @@ document.getElementById("nav-toggle").addEventListener("click", function () {
   this.setAttribute("aria-expanded", open ? "true" : "false");
 });
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
-function roleText(role) { return role === "admin" ? "管理员" : "成员"; }
+const shown = (value) => value ? esc(value) : "未录入";
+let isAdmin = false;
+function roleText(role) {
+  if (role === "admin") return "管理员";
+  if (role === "supervisor") return "主管";
+  return "成员";
+}
 function statusText(status) { return status === "active" ? "在用" : "已停用"; }
 function memberButtons(email, status) {
+  if (!isAdmin) return "";
   const main = status === "active"
     ? `<button type="button" class="btn" data-act="disable" data-email="${esc(email)}">停用</button>`
     : `<button type="button" class="btn" data-act="enable" data-email="${esc(email)}">恢复</button>`;
   return `${main} <button type="button" class="btn" data-act="remove" data-email="${esc(email)}">移除</button>`;
 }
 function memberRow(member) {
-  return `<tr><td>${esc(member.email)}</td><td>${roleText(member.role)}</td><td>${statusText(member.status)}</td><td>${esc(member.joined_at)}</td><td>${memberButtons(member.email, member.status)}</td></tr>`;
+  const group = member.group_name ? esc(member.group_name) : "未编入小组";
+  return `<tr><td>${esc(member.email)}</td><td>${roleText(member.role)}</td><td>${group}</td><td>${statusText(member.status)}</td><td>${esc(member.joined_at)}</td><td>${memberButtons(member.email, member.status)}</td></tr>`;
 }
 function memberCard(member) {
-  return `<article class="person-card"><p class="person-mail">${esc(member.email)}</p><p class="person-meta">${roleText(member.role)} · ${statusText(member.status)} · ${esc(member.joined_at)}</p><p class="person-actions">${memberButtons(member.email, member.status)}</p></article>`;
+  const group = member.group_name ? esc(member.group_name) : "未编入小组";
+  return `<article class="person-card"><p class="person-mail">${esc(member.email)}</p><p class="person-meta">${roleText(member.role)} · ${group} · ${statusText(member.status)} · ${esc(member.joined_at)}</p><p class="person-actions">${memberButtons(member.email, member.status)}</p></article>`;
 }
 function usageCard(row) {
   const last = row.last_used ? `最近使用 ${esc(row.last_used)}` : "最近还没有使用";
   return `<article class="person-card"><p class="person-mail">${esc(row.email)}</p><p class="person-stat">生成报告 ${row.report} 次</p><p class="person-stat">导出 PDF ${row.pdf} 次</p><p class="person-stat">一句话生成 ${row.nl} 次</p><p class="person-stat">发出问卷 ${row.sheet_out} 次</p><p class="person-stat">导入问卷 ${row.sheet_in} 次</p><p class="person-stat">条款问答 ${row.clause} 次</p><p class="person-stat">${last}</p></article>`;
 }
+function productCard(item) {
+  const remove = isAdmin ? `<p class="person-actions"><button type="button" class="btn" data-del="${item.id}">删除</button></p>` : "";
+  return `<article class="person-card"><p class="person-mail">${shown(item.product_name)}</p><p class="person-stat">${shown(item.insurer)} · ${shown(item.category)}</p><p class="person-stat">保额区间 ${shown(item.sum_range)}</p><p class="person-stat">备注 ${shown(item.note)}</p>${remove}</article>`;
+}
 let logoData = "";
-const labels = {report:"生成报告", pdf:"导出 PDF", nl:"一句话生成", sheet_out:"发出问卷", sheet_in:"导入问卷", clause:"条款问答"};
 async function post(path, body) {
   const response = await fetch(path, {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body)});
-  const data = await response.json();
-  return data;
+  return response.json();
+}
+function paintProducts(products) {
+  const list = products || [];
+  const rows = list.map((item) => `<tr><td>${shown(item.product_name)}</td><td>${shown(item.insurer)}</td><td>${shown(item.category)}</td><td>${shown(item.sum_range)}</td><td>${shown(item.note)}</td><td>${isAdmin ? `<button type="button" class="btn" data-del="${item.id}">删除</button>` : ""}</td></tr>`).join("");
+  const cards = list.map((item) => productCard(item)).join("");
+  const empty = list.length ? "" : "<p>产品库还是空的。加入之后，成员的参考卡会优先使用这里的产品。</p>";
+  document.getElementById("products").innerHTML = empty + (list.length ? `<div class="only-wide"><table><thead><tr><th>产品名称</th><th>保险公司</th><th>险种</th><th>保额区间</th><th>备注</th><th></th></tr></thead><tbody>${rows}</tbody></table></div><div class="only-narrow">${cards}</div>` : "");
+  document.querySelectorAll("[data-del]").forEach((button) => button.onclick = async () => {
+    const result = await post("/api/org/product-delete", {id: Number(button.dataset.del)});
+    document.getElementById("product-msg").textContent = result.message || "";
+    loadOrg();
+  });
+}
+function paintGroups(groups) {
+  const list = groups || [];
+  if (!list.length) {
+    document.getElementById("groups").innerHTML = "<p>还没有小组。</p>";
+    return;
+  }
+  document.getElementById("groups").innerHTML = list.map((group) => `<article class="person-card"><p class="person-mail">${esc(group.name)}</p><p class="person-stat">${group.supervisor ? "主管是 " + esc(group.supervisor) : "还没有指定主管"}</p></article>`).join("");
+}
+function paintTrail(rows) {
+  const list = rows || [];
+  if (!list.length) {
+    document.getElementById("trail").innerHTML = "<p>还没有报告留痕。成员导出报告后，会出现在这里。</p>";
+    return;
+  }
+  const code = (hash) => esc(String(hash || "").slice(0, 12));
+  const body = list.map((item) => `<tr><td>${esc(item.operator || "未填写")}</td><td>${esc(item.generated_at)}</td><td>${esc(item.appellation || "未填写称呼")}</td><td>${esc(item.assumption_version)}</td><td>${esc(item.rule_version)}</td><td class="hash">${code(item.input_hash)}</td></tr>`).join("");
+  const cards = list.map((item) => `<article class="person-card"><p class="person-mail">${esc(item.operator || "未填写")} · ${esc(item.generated_at)}</p><p class="person-stat">称呼 ${esc(item.appellation || "未填写称呼")}</p><p class="person-stat">测算假设 ${esc(item.assumption_version)}</p><p class="person-stat">计算规则 ${esc(item.rule_version)}</p><p class="person-stat hash">报告校验码 ${code(item.input_hash)}</p></article>`).join("");
+  document.getElementById("trail").innerHTML = `<div class="only-wide"><table><thead><tr><th>经办人</th><th>生成时间</th><th>称呼</th><th>测算假设</th><th>计算规则</th><th>报告校验码</th></tr></thead><tbody>${body}</tbody></table></div><div class="only-narrow">${cards}</div>`;
 }
 async function loadOrg() {
   const response = await fetch("/api/org");
@@ -114,13 +243,36 @@ async function loadOrg() {
   if (!response.ok) { document.getElementById("org-title").textContent = "不能打开机构页"; return; }
   const data = await response.json();
   const org = data.org;
+  isAdmin = org.viewer === "admin";
+  document.getElementById("org-kicker").textContent = isAdmin ? "机构管理员" : "主管";
   document.getElementById("org-title").textContent = org.name;
-  document.getElementById("org-name").value = org.name;
-  document.getElementById("org-seats").textContent = "已用 " + org.seats_used + " / 上限 " + org.seat_limit + (org.status === "active" ? "" : "。机构已停用");
-  document.getElementById("logo-note").textContent = org.has_logo ? "已有机构标志。再选一张会换掉它。" : "还没有机构标志。";
-  const rows = org.members.map((m) => memberRow(m)).join("");
-  const cards = org.members.map((m) => memberCard(m)).join("");
-  document.getElementById("members").innerHTML = `<div class="only-wide"><table><thead><tr><th>邮箱</th><th>角色</th><th>状态</th><th>加入时间</th><th></th></tr></thead><tbody>${rows}</tbody></table></div><div class="only-narrow">${cards}</div>`;
+  document.getElementById("profile-card").querySelector("form").hidden = !isAdmin;
+  document.getElementById("invite-card").hidden = !isAdmin;
+  document.getElementById("product-form-card").hidden = !isAdmin;
+  document.getElementById("template-form").hidden = !isAdmin;
+  document.getElementById("group-form-card").hidden = !isAdmin;
+  document.getElementById("template-read").hidden = isAdmin;
+  document.getElementById("profile-read").hidden = isAdmin;
+  if (isAdmin) {
+    document.getElementById("org-name").value = org.name;
+    document.getElementById("org-seats").textContent = "已用 " + org.seats_used + " / 上限 " + org.seat_limit + (org.status === "active" ? "" : "。机构已停用");
+    document.getElementById("logo-note").textContent = org.has_logo ? "已有机构标志。再选一张会换掉它。" : "还没有机构标志。";
+    document.getElementById("template-contact").value = org.contact || "";
+    document.getElementById("template-compliance").value = org.compliance || "";
+    document.getElementById("template-current").textContent = "当前封面联系方式是" + oneSentence(org.contact, "未录入") + "合规声明是" + oneSentence(org.compliance, "未录入");
+    const people = (org.members || []).filter((item) => item.role !== "admin");
+    document.getElementById("assign-email").innerHTML = people.map((item) => `<option value="${esc(item.email)}">${esc(item.email)}</option>`).join("") || "<option value=\"\">还没有可分工的同事</option>";
+    document.getElementById("assign-group").innerHTML = (org.groups || []).map((item) => `<option value="${item.id}">${esc(item.name)}</option>`).join("") || "<option value=\"\">请先建立小组</option>";
+  } else {
+    document.getElementById("org-seats").textContent = org.group ? "你负责的小组是" + org.group.name + "。你只能看本组的用量。" : "你还没有被指定到小组。";
+    document.getElementById("profile-read").textContent = "机构名称是" + org.name + "。" + (org.has_logo ? "已有机构标志。" : "还没有机构标志。");
+    document.getElementById("template-current").textContent = "当前封面联系方式是" + oneSentence(org.contact, "未录入") + "合规声明是" + oneSentence(org.compliance, "未录入") + "封面由管理员统一设置。";
+  }
+  const rows = (org.members || []).map((m) => memberRow(m)).join("");
+  const cards = (org.members || []).map((m) => memberCard(m)).join("");
+  document.getElementById("members").innerHTML = `<div class="only-wide"><table><thead><tr><th>邮箱</th><th>分工</th><th>小组</th><th>是否在用</th><th>加入时间</th><th></th></tr></thead><tbody>${rows}</tbody></table></div><div class="only-narrow">${cards}</div>`;
+  paintProducts(org.products);
+  paintGroups(org.groups);
   document.querySelectorAll("[data-act]").forEach((button) => button.onclick = async () => {
     const result = await post("/api/org/member", {email: button.dataset.email, action: button.dataset.act});
     document.getElementById("invite-msg").textContent = result.message || "";
@@ -135,6 +287,12 @@ async function loadUsage(span) {
   const body = (data.rows || []).map((row) => `<tr><td>${esc(row.email)}</td><td>${row.report}</td><td>${row.pdf}</td><td>${row.nl}</td><td>${row.sheet_out}</td><td>${row.sheet_in}</td><td>${row.clause}</td><td>${esc(row.last_used || "还没有")}</td></tr>`).join("");
   const cards = (data.rows || []).map((row) => usageCard(row)).join("");
   document.getElementById("usage").innerHTML = `<div class="only-wide"><table><thead>${head}</thead><tbody>${body}</tbody></table></div><div class="only-narrow">${cards}</div>`;
+}
+async function loadTrail() {
+  const response = await fetch("/api/org/trail");
+  if (!response.ok) return;
+  const data = await response.json();
+  paintTrail(data.rows);
 }
 document.getElementById("org-logo").addEventListener("change", () => {
   const file = document.getElementById("org-logo").files[0];
@@ -159,12 +317,96 @@ document.getElementById("invite").onsubmit = async (event) => {
   if (result.ok) document.getElementById("invite-email").value = "";
   loadOrg();
 };
+document.getElementById("product-form").onsubmit = async (event) => {
+  event.preventDefault();
+  const result = await post("/api/org/product", {
+    insurer: document.getElementById("prod-insurer").value,
+    product_name: document.getElementById("prod-name").value,
+    category: document.getElementById("prod-category").value,
+    sum_range: document.getElementById("prod-range").value,
+    note: document.getElementById("prod-note").value
+  });
+  document.getElementById("product-msg").textContent = result.message || "";
+  if (result.ok) document.getElementById("product-form").reset();
+  loadOrg();
+};
+document.getElementById("template-form").onsubmit = async (event) => {
+  event.preventDefault();
+  const result = await post("/api/org/profile", {
+    contact: document.getElementById("template-contact").value,
+    compliance: document.getElementById("template-compliance").value
+  });
+  document.getElementById("template-msg").textContent = result.message || "";
+  loadOrg();
+};
+document.getElementById("group-form").onsubmit = async (event) => {
+  event.preventDefault();
+  const result = await post("/api/org/group", {name: document.getElementById("group-name").value});
+  document.getElementById("group-msg").textContent = result.message || "";
+  if (result.ok) document.getElementById("group-name").value = "";
+  loadOrg();
+};
+document.getElementById("assign-form").onsubmit = async (event) => {
+  event.preventDefault();
+  const group = document.getElementById("assign-group").value;
+  const result = await post("/api/org/assign", {
+    email: document.getElementById("assign-email").value,
+    group_id: group ? Number(group) : null,
+    role: document.getElementById("assign-role").value
+  });
+  document.getElementById("assign-msg").textContent = result.message || "";
+  loadOrg();
+};
 document.querySelectorAll("#range button").forEach((button) => button.onclick = () => {
   document.querySelectorAll("#range button").forEach((item) => item.classList.toggle("on", item === button));
   loadUsage(button.dataset.range);
 });
+function oneSentence(text, empty) {
+  const value = String(text || "").trim() || empty;
+  return /[。！？.!?]$/.test(value) ? value : value + "。";
+}
+function fillUsageMonth() {
+  const now = new Date();
+  const yearBox = document.getElementById("usage-year");
+  const monthBox = document.getElementById("usage-month");
+  const year = now.getFullYear();
+  for (let y = year - 2; y <= year; y += 1) {
+    const option = document.createElement("option");
+    option.value = String(y);
+    option.textContent = y + " 年";
+    if (y === year) option.selected = true;
+    yearBox.appendChild(option);
+  }
+  for (let m = 1; m <= 12; m += 1) {
+    const option = document.createElement("option");
+    option.value = String(m).padStart(2, "0");
+    option.textContent = m + " 月";
+    if (m === now.getMonth() + 1) option.selected = true;
+    monthBox.appendChild(option);
+  }
+}
+function selectedMonth() {
+  return document.getElementById("usage-year").value + "-" + document.getElementById("usage-month").value;
+}
+document.getElementById("usage-pdf").onclick = async () => {
+  const month = selectedMonth();
+  const response = await fetch("/api/org/usage-pdf?month=" + encodeURIComponent(month));
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    document.getElementById("pdf-msg").textContent = data.message || "这次没有导出。";
+    return;
+  }
+  const blob = await response.blob();
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = "team-usage.pdf";
+  link.click();
+  document.getElementById("pdf-msg").textContent = "已开始下载本月团队报告。";
+};
+fillUsageMonth();
 loadOrg();
 loadUsage("week");
+loadTrail();
 </script>
 </body>
 </html>

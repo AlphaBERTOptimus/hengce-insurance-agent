@@ -67,6 +67,8 @@ a { color: var(--pine); }
   white-space: nowrap;
 }
 .btn-primary, a.btn-primary { background: var(--pine); color: #f4f1ea; }
+button.btn { border-color: var(--line); background: #fff; }
+button.btn.btn-primary, a.btn.btn-primary, .btn.btn-primary { background: var(--pine); color: #f4f1ea; border-color: transparent; }
 .btn-ghost, a.btn-ghost { background: transparent; border-color: var(--line-2); color: var(--ink); }
 .nav .btn { margin-left: 8px; }
 button.nav-toggle { display: none; }
@@ -165,6 +167,9 @@ footer.site .links a { white-space: nowrap; color: var(--ink-2); text-decoration
 .price-card ul { list-style: none; padding: 0; margin: 0 0 16px; }
 .price-card li { margin: 0 0 10px; }
 .price-card li strong { font-weight: 700; }
+.price-card .gift { margin: 2px 0 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+.price-card .gift-title { margin: 0 0 8px; font-size: 13px; font-weight: 650; }
+.price-card .gift ul { margin-bottom: 0; }
 .price-card .body .btn { margin-top: auto; }
 .price-note { margin: 18px 0 0; }
 .field { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; }

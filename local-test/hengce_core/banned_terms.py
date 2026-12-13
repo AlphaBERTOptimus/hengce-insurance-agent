@@ -1,4 +1,4 @@
-"""入库前扫描。词表只来自环境变量 HENGCE_BANNED_TERMS，仓库里不写这些词。"""
+"""入库前扫描。词表只来自环境变量 ZHIQUAN_BANNED_TERMS，没有时再用 HENGCE_BANNED_TERMS。仓库里不写这些词。"""
 
 from __future__ import annotations
 
@@ -12,8 +12,11 @@ _SKIP = {".git", ".venv", "venv", "__pycache__", ".pytest_cache", "node_modules"
 
 
 def terms_from_env(environ: dict | None = None) -> list[str]:
-    raw = (environ if environ is not None else os.environ).get("HENGCE_BANNED_TERMS", "")
-    return [part.strip() for part in raw.split(",") if part.strip()]
+    source = environ if environ is not None else os.environ
+    raw = source.get("ZHIQUAN_BANNED_TERMS", "")
+    if not str(raw).strip():
+        raw = source.get("HENGCE_BANNED_TERMS", "")
+    return [part.strip() for part in str(raw).split(",") if part.strip()]
 
 
 def derived_forms(term: str) -> list[str]:
@@ -113,4 +116,4 @@ def enforce_repo_scan() -> None:
     hits = scan_repo(terms)
     if hits:
         shown = "\n".join(hits[:30])
-        raise SystemExit(f"HENGCE_BANNED_TERMS 命中 {len(hits)} 个文件，停止入库。\n{shown}")
+        raise SystemExit(f"禁用词命中 {len(hits)} 个文件，停止入库。\n{shown}")

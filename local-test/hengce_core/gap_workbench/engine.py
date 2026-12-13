@@ -700,8 +700,8 @@ def _scenario_line(kind: str, item: dict[str, Any]) -> str:
     if item["gap_exact_yuan"]:
         return (
             f"{item['label']}{kind}缺口：{item['gap_talk_yuan']} · 按当前假设计算 · 查看明细；"
-            f"状态 {label}。"
+            f"结论 {label}。"
         )
-    return f"{item['label']}{kind}：{item['display']}；状态 {label}。"
+    return f"{item['label']}{kind}：{item['display']}；结论 {label}。"
 
 

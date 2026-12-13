@@ -47,7 +47,7 @@ from hengce_core.gap_workbench.api import (  # noqa: E402
     rules_payload as gap_rules,
     validate_payload as gap_validate,
 )
-from hengce_core.gap_workbench.model import CaseError as GapCaseError  # noqa: E402
+from hengce_core.gap_workbench.model import ASSUMPTION_VERSION, RULE_VERSION, CaseError as GapCaseError  # noqa: E402
 from hengce_core.gap_workbench.pdf import PdfUnavailable  # noqa: E402
 from hengce_core import benefit as benmod  # noqa: E402
 from hengce_core import compare_summary as summod  # noqa: E402
@@ -65,7 +65,7 @@ TRIAL_DAYS = 7
 PLANS = {
     "free": {"label": "未开通", "daily": 0},
     "basic": {"label": "基础版（已停售）", "daily": 0},
-    "pro": {"label": "专业版", "daily": 500},
+    "pro": {"label": "专业版", "daily": 100},
 }
 PLAN_OFFER = "专业版 ¥249 /月（签约 12 个月）；家庭测算报告版 ¥39/份。在线支付尚未开通，不会自动扣款，付款后由管理员手动开通。"
 CONTACT_PATH = "/library#contact"
@@ -118,7 +118,7 @@ def load_config() -> dict:
     cp.read(ROOT / "config.local.ini", encoding="utf-8")
 
     def get(section, key, env, default=""):
-        return (os.environ.get(env) or cp.get(section, key, fallback=default) or default).strip()
+        return (storemod.environ_value(env) or cp.get(section, key, fallback=default) or default).strip()
 
     admins = get("admin", "emails", "HENGCE_ADMIN_EMAILS")
     pro_emails = get("admin", "pro_emails", "HENGCE_PRO_EMAILS")
@@ -138,8 +138,8 @@ def load_config() -> dict:
         ),
         # Render 注入 PORT。有 PORT 时监听 0.0.0.0:$PORT；本机不设 PORT 时仍用 HENGCE_PORT，只听 127.0.0.1。
         "port": int((os.environ.get("PORT") or "").strip() or get("server", "port", "HENGCE_PORT", "8765")),
-        "host": (os.environ.get("HENGCE_HOST") or ("0.0.0.0" if (os.environ.get("PORT") or "").strip() else "127.0.0.1")).strip(),
-        "db": storemod.resolve_sqlite_path(str(ROOT / "data" / "hengce.db"), ini_db),
+        "host": (storemod.environ_value("HENGCE_HOST") or ("0.0.0.0" if (os.environ.get("PORT") or "").strip() else "127.0.0.1")).strip(),
+        "db": storemod.resolve_sqlite_path(str(ROOT / "data" / "zhiquan.db"), ini_db),
         "catalog": get("server", "catalog", "HENGCE_CATALOG", str(ROOT / "kb" / "catalog.db")),
     }
 
@@ -387,7 +387,7 @@ def login_clear(email: str) -> None:
 
 
 def _positive_int(env: str, default: int) -> int:
-    raw = (os.environ.get(env) or "").strip()
+    raw = storemod.environ_value(env)
     if raw.isdigit() and int(raw) > 0:
         return int(raw)
     return default
@@ -450,6 +450,7 @@ def looks_offtopic(question: str, hits) -> bool:
 def ensure_schema() -> None:
     db().executescript(SCHEMA)
     db().executescript(orgmod.SCHEMA)
+    orgmod.migrate(db())
     cols = {row[1] for row in db().execute("PRAGMA table_info(users)")}
     if "consent_at" not in cols:
         db().execute("ALTER TABLE users ADD COLUMN consent_at TEXT")
@@ -841,13 +842,17 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             if not u:
                 return self.redirect("/login?next=/org")
             asked = (parse_qs(urlparse(self.path).query).get("org_id") or [None])[0]
-            if orgmod.reject_foreign(db(), u["id"], asked):
+            if orgmod.reject_reader(db(), u["id"], asked):
                 return self.page("forbidden.html", 403)
             return self.page("org.html")
         if path == "/api/org":
             return self.org_get()
         if path == "/api/org/usage":
             return self.org_usage()
+        if path == "/api/org/usage-pdf":
+            return self.org_usage_pdf()
+        if path == "/api/org/trail":
+            return self.org_trail()
         if path == "/api/admin/orgs":
             adm = self.require_admin()
             if not adm:
@@ -935,6 +940,10 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
                   "/api/org/profile": self.org_profile_save,
                   "/api/org/invite": self.org_invite,
                   "/api/org/member": self.org_member,
+                  "/api/org/product": self.org_product_save,
+                  "/api/org/product-delete": self.org_product_delete,
+                  "/api/org/group": self.org_group_save,
+                  "/api/org/assign": self.org_assign,
                   "/api/trial-notice": self.dismiss_trial_notice}
         if path in PRO_POST:
             pu = self.pro_user()
@@ -980,7 +989,9 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         org = None
         if org_row:
             org = {"name": org_row["name"], "role": org_row["role"], "status": org_row["member_status"],
-                   "org_status": org_row["org_status"], "has_logo": bool(org_row["logo"])}
+                   "org_status": org_row["org_status"], "has_logo": bool(org_row["logo"]),
+                   "contact": org_row["contact"] or "", "compliance": org_row["compliance"] or "",
+                   "template_locked": org_row["member_status"] == "active" and org_row["org_status"] == "active"}
         return {"logged_in": True, "email": u["email"], "is_admin": self.is_admin(u), **st,
                 "report_credits": credits, "trial_notice": notice, "renewal": self.renewal(u, st), "org": org}
 
@@ -2122,6 +2133,10 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         payload = dict(data)
         payload["draft"] = False
         payload.pop("product_picks", None)
+        payload.pop("org_products", None)
+        library = orgmod.library_for_user(db(), user["id"])
+        if library:
+            payload["org_products"] = library
         if is_pro:
             payload["product_picks"] = self._load_pick_cards(user["id"])
         forced = orgmod.brand_pack(db(), user["id"]) if orgmod.grants_pro(db(), user["id"]) else None
@@ -2142,6 +2157,14 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             if not self._charge_report(user["id"], input_hash, is_pro, already):
                 return self.json(402, {"ok": False, "error": "report_required", "message": PLAN_OFFER, "offer": PLAN_OFFER})
             orgmod.bump(db(), user["id"], "pdf", today())
+            confirmation = data.get("confirmation") if isinstance(data.get("confirmation"), dict) else {}
+            operator = confirmation.get("operator_label") if isinstance(confirmation.get("operator_label"), str) else ""
+            case = self._gap_case(data)
+            appellation = case.get("title") if isinstance(case, dict) and isinstance(case.get("title"), str) else ""
+            orgmod.record_trail(
+                db(), user["id"], operator, appellation, now().isoformat(timespec="seconds"),
+                ASSUMPTION_VERSION, RULE_VERSION, input_hash,
+            )
         return self.send(200, body, "application/pdf", [("Content-Disposition", f'attachment; filename="{filename}"')])
 
     def _purge_sheets(self) -> None:
@@ -2158,20 +2181,31 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             return None
         return user
 
+    def _org_reader(self, asked):
+        user = self.user()
+        if not user:
+            self.json(401, {"ok": False, "error": "login_required", "message": "请先登录。"})
+            return None
+        reason = orgmod.reject_reader(db(), user["id"], asked)
+        if reason:
+            self.json(403, {"ok": False, "message": reason})
+            return None
+        return user
+
     def org_get(self):
         asked = (parse_qs(urlparse(self.path).query).get("org_id") or [None])[0]
-        user = self._org_gate(asked)
+        user = self._org_reader(asked)
         if not user:
             return
-        profile = orgmod.org_profile(db(), user["id"])
+        profile = orgmod.org_home(db(), user["id"])
         if not profile:
-            return self.json(403, {"ok": False, "message": "只有机构管理员可以打开这一页。"})
+            return self.json(403, {"ok": False, "message": "只有机构管理员或主管可以打开这一页。"})
         return self.json(200, {"ok": True, "org": profile})
 
     def org_usage(self):
         query = parse_qs(urlparse(self.path).query)
         asked = (query.get("org_id") or [None])[0]
-        user = self._org_gate(asked)
+        user = self._org_reader(asked)
         if not user:
             return
         span = (query.get("range") or ["week"])[0]
@@ -2179,6 +2213,34 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         if report is None:
             return self.json(400, {"ok": False, "message": "请选择本周、本月或全部。"})
         return self.json(200, report)
+
+    def org_usage_pdf(self):
+        query = parse_qs(urlparse(self.path).query)
+        asked = (query.get("org_id") or [None])[0]
+        user = self._org_reader(asked)
+        if not user:
+            return
+        month = (query.get("month") or [today()[:7]])[0]
+        if not re.fullmatch(r"20\d\d-(0[1-9]|1[0-2])", month):
+            return self.json(400, {"ok": False, "message": "请选择要导出的月份。"})
+        packed = orgmod.monthly_counts(db(), user["id"], month)
+        if packed is None:
+            return self.json(403, {"ok": False, "message": "只有机构管理员或主管可以导出团队用量。"})
+        org_name, rows = packed
+        year, mon = month.split("-")
+        from hengce_core.gap_workbench.pdf import build_team_usage_pdf
+        body = build_team_usage_pdf(org_name, f"{year}年{int(mon)}月", rows)
+        return self.send(200, body, "application/pdf", [("Content-Disposition", 'attachment; filename="team-usage.pdf"')])
+
+    def org_trail(self):
+        asked = (parse_qs(urlparse(self.path).query).get("org_id") or [None])[0]
+        user = self._org_reader(asked)
+        if not user:
+            return
+        rows = orgmod.trail_list(db(), user["id"])
+        if rows is None:
+            return self.json(403, {"ok": False, "message": "只有机构管理员或主管可以查看留痕。"})
+        return self.json(200, {"ok": True, "rows": rows})
 
     def org_profile_save(self, data):
         user = self._org_gate(data.get("org_id"))
@@ -2188,7 +2250,10 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         if name is not None and not isinstance(name, str):
             return self.json(400, {"ok": False, "message": "请填写机构名称。"})
         logo = data.get("logo") if isinstance(data.get("logo"), str) else None
-        ok, message = orgmod.save_org_profile(db(), user["id"], name, logo, data.get("clear_logo") is True)
+        contact = data.get("contact") if isinstance(data.get("contact"), str) else None
+        compliance = data.get("compliance") if isinstance(data.get("compliance"), str) else None
+        ok, message = orgmod.save_org_profile(
+            db(), user["id"], name, logo, data.get("clear_logo") is True, contact, compliance)
         return self.json(200 if ok else 400, {"ok": ok, "message": message})
 
     def org_invite(self, data):
@@ -2209,6 +2274,55 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         email = str(data.get("email") or "").strip().lower()
         action = str(data.get("action") or "").strip()
         ok, message = orgmod.member_action(db(), user["id"], email, action)
+        return self.json(200 if ok else 400, {"ok": ok, "message": message})
+
+    def org_product_save(self, data):
+        user = self._org_gate(data.get("org_id"))
+        if not user:
+            return
+        ok, message = orgmod.add_product(
+            db(), user["id"],
+            data.get("insurer") if isinstance(data.get("insurer"), str) else "",
+            data.get("product_name") if isinstance(data.get("product_name"), str) else "",
+            data.get("category") if isinstance(data.get("category"), str) else "",
+            data.get("sum_range") if isinstance(data.get("sum_range"), str) else "",
+            data.get("note") if isinstance(data.get("note"), str) else "",
+        )
+        return self.json(200 if ok else 400, {"ok": ok, "message": message})
+
+    def org_product_delete(self, data):
+        user = self._org_gate(data.get("org_id"))
+        if not user:
+            return
+        try:
+            product_id = int(data.get("id"))
+        except (TypeError, ValueError):
+            return self.json(400, {"ok": False, "message": "产品库里没有这一条。"})
+        ok, message = orgmod.remove_product(db(), user["id"], product_id)
+        return self.json(200 if ok else 400, {"ok": ok, "message": message})
+
+    def org_group_save(self, data):
+        user = self._org_gate(data.get("org_id"))
+        if not user:
+            return
+        name = data.get("name") if isinstance(data.get("name"), str) else ""
+        ok, message = orgmod.create_group(db(), user["id"], name, now().isoformat(timespec="seconds"))
+        return self.json(200 if ok else 400, {"ok": ok, "message": message})
+
+    def org_assign(self, data):
+        user = self._org_gate(data.get("org_id"))
+        if not user:
+            return
+        email = str(data.get("email") or "").strip().lower()
+        role = data.get("role") if isinstance(data.get("role"), str) else ""
+        group_id = data.get("group_id")
+        parsed = None
+        if group_id not in (None, "", 0):
+            try:
+                parsed = int(group_id)
+            except (TypeError, ValueError):
+                return self.json(400, {"ok": False, "message": "没有这个小组。"})
+        ok, message = orgmod.assign_member(db(), user["id"], email, parsed, role)
         return self.json(200 if ok else 400, {"ok": ok, "message": message})
 
     def admin_org_create(self, data):
@@ -2252,11 +2366,11 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             return self.json(401, {"ok": False, "error": "login_required", "message": "请先登录。"})
         if not self._pro_active(user):
             return self.json(403, {"ok": False, "error": "pro_required", "message": "问卷贴牌需专业版。"})
+        if orgmod.grants_pro(db(), user["id"]):
+            return self.json(403, {"ok": False, "message": "报告封面由机构管理员统一设置，成员不能修改。"})
         firm = data.get("firm") if isinstance(data.get("firm"), str) else ""
         logo = data.get("logo") if isinstance(data.get("logo"), str) else ""
         ok, message = orgmod.save_user_brand(db(), user["id"], firm, logo)
-        if orgmod.grants_pro(db(), user["id"]):
-            message = "已保存个人设置。你目前在机构里，报告和问卷仍使用机构的名称和标志。"
         return self.json(200 if ok else 400, {"ok": ok, "message": message})
 
     def gap_sheet_page(self, path: str):
@@ -2501,7 +2615,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
                     from hengce_core.gap_workbench.products import attach_products
                     pro = self._pro_active(user)
                     picks = self._load_pick_cards(user["id"]) if pro else []
-                    attach_products(payload["result"], picks, pro=pro)
+                    attach_products(payload["result"], picks, pro=pro, org_rows=orgmod.library_for_user(db(), user["id"]))
                 if user and isinstance(payload.get("result"), dict):
                     orgmod.bump(db(), user["id"], "report", today())
                 return self.json(200, payload)
@@ -2720,7 +2834,7 @@ def main():
     print(f" 管理员邮箱：{'已配置 ' + str(len(CFG['admins'])) + ' 个' if CFG['admins'] else '未配置（/admin 无人可进）'}")
     print(" 关闭本窗口即可停止。" + ("只在本机可访问。" if host == "127.0.0.1" else f"监听 {host}:{port}，供线上部署。"))
     print("=" * 56, flush=True)
-    if os.environ.get("HENGCE_OPEN_BROWSER"):
+    if storemod.environ_value("HENGCE_OPEN_BROWSER"):
         import webbrowser
         threading.Timer(1.2, lambda: webbrowser.open(f"http://127.0.0.1:{port}/")).start()
     try:

@@ -43,7 +43,7 @@ def apply_hypothetical_life(case: dict, adds: dict | None) -> dict:
                 "term_end_age": {"status": "confirmed", "lifelong": True},
             }
         else:
-            raise CaseError(["这份身故保障的状态不能加上假设保额。"])
+            raise CaseError(["这份身故保障还不能加上假设保额。"])
     return out
 
 

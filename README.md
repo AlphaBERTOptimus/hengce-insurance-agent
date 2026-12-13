@@ -124,7 +124,7 @@ python -m insurance_assistant
 | `ROUTER_TEMPERATURE` | 路由温度，默认 0 |
 | `ANSWER_TEMPERATURE` | 回答温度，默认 0.3 |
 | `APP_PORT` | 默认 `47231` |
-| `HENGCE_PDF_FONT` | 规划 PDF 的中文字体文件。不填则自动找系统字体 |
+| `ZHIQUAN_PDF_FONT` | 规划 PDF 的中文字体文件。不填则自动找系统字体。没设时仍认 `HENGCE_PDF_FONT` |
 
 ## Windows 本地运行
 
@@ -143,7 +143,7 @@ python -m insurance_assistant
 生成规划 PDF 时会自动查找系统中文字体。Windows 使用 `%WINDIR%\Fonts`，顺序是 `msyh.ttc`、`msyh.ttf`、`simhei.ttf`、`simsun.ttc`。也可以自己指定字体：
 
 ```powershell
-$env:HENGCE_PDF_FONT = "$env:WINDIR\Fonts\msyh.ttc"
+$env:ZHIQUAN_PDF_FONT = "$env:WINDIR\Fonts\msyh.ttc"
 python -m insurance_assistant
 ```
 
@@ -175,7 +175,7 @@ python eval/run_eval.py
 
 ## 线上自助站
 
-Render 上的演示站在 `local-test/`，说明见 `local-test/README.md`。账号、预约和开通申请保存在 sqlite 文件里。免费实例没有持久硬盘，重启后这些记录可能消失。登录 Cookie 和人机校验用 HMAC，密钥是环境变量 `HENGCE_SECRET`。`HENGCE_DB` 可以指向以后挂上的磁盘；`DATABASE_URL` 目前只接受 sqlite URL，其他数据库留在 `local-test/hengce_core/store.py` 里接。
+Render 上的演示站在 `local-test/`，说明见 `local-test/README.md`。账号、预约和开通申请保存在 sqlite 文件里。免费实例没有持久硬盘，重启后这些记录可能消失。登录 Cookie 和人机校验用 HMAC，密钥优先是 `ZHIQUAN_SECRET`，没设时用已经在线上的 `HENGCE_SECRET`。数据库路径优先 `ZHIQUAN_DB`，没设时用 `HENGCE_DB`；`DATABASE_URL` 目前只接受 sqlite URL，其他数据库留在 `local-test/hengce_core/store.py` 里接。
 
 ## 家庭保障规划
 
@@ -207,7 +207,7 @@ Render 注入 `PORT` 时，进程监听 `0.0.0.0:$PORT`。没注入 `PORT` 时�
 
 | 平台 | 操作 |
 |---|---|
-| **Render** | Dashboard → New → Blueprint → 连接本仓库，读取 `render.yaml`。填 `OPENAI_API_KEY`。模型名可以写 `OPENAI_MODEL` 或 `LLM_MODEL`，`server.py` 两个都读，`LLM_MODEL` 优先。`HENGCE_SECRET` 由 Blueprint 用 `generateValue` 生成。 |
+| **Render** | Dashboard → New → Blueprint → 连接本仓库，读取 `render.yaml`。填 `OPENAI_API_KEY`。模型名可以写 `OPENAI_MODEL` 或 `LLM_MODEL`，`server.py` 两个都读，`LLM_MODEL` 优先。`ZHIQUAN_SECRET` 可以自己填；没填时仍使用 Blueprint 里 `generateValue` 生成的 `HENGCE_SECRET`。 |
 | Railway、Koyeb、Fly.io | 使用同一份 `Dockerfile`。平台注入 `PORT`。 |
 
 免费档闲置后会休眠，冷启动时 `/api/meta` 会多等一会儿。没有模型密钥时，条款问答改为直接展示检索到的原文段落，服务仍然能启动。

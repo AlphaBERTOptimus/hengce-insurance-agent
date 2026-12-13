@@ -1,6 +1,13 @@
 /* 家庭缺口页的留言和自动回复。不采集案例，不调用外部模型。 */
 (function () {
-  const SEEN = "hengce.gap.message.seen.v1";
+  const SEEN = "zhiquan.gap.message.seen.v1";
+  const SEEN_OLD = "hengce.gap.message.seen.v1";
+  try {
+    if (localStorage.getItem(SEEN) == null && localStorage.getItem(SEEN_OLD) != null) {
+      localStorage.setItem(SEEN, localStorage.getItem(SEEN_OLD));
+      localStorage.removeItem(SEEN_OLD);
+    }
+  } catch (err) { /* 旧记录搬不过去时，新的留言仍可发送 */ }
   const QUICK = ["这个演示怎么用？", "案例数据存在哪里？", "怎么试用？", "等待期是什么意思？"];
 
   function esc(value) {

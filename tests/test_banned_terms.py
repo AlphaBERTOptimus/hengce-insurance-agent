@@ -13,14 +13,15 @@ from hengce_core.banned_terms import scan_paths, scan_repo, terms_from_env  # no
 
 
 def test_banned_terms_skip_when_unset(monkeypatch):
+    monkeypatch.delenv("ZHIQUAN_BANNED_TERMS", raising=False)
     monkeypatch.delenv("HENGCE_BANNED_TERMS", raising=False)
     assert terms_from_env() == []
 
 
 def test_banned_terms_repo_scan():
-    raw = os.environ.get("HENGCE_BANNED_TERMS", "").strip()
+    raw = (os.environ.get("ZHIQUAN_BANNED_TERMS") or os.environ.get("HENGCE_BANNED_TERMS") or "").strip()
     if not raw:
-        pytest.skip("HENGCE_BANNED_TERMS unset")
+        pytest.skip("banned-term list unset")
     hits = scan_repo()
     assert hits == []
 

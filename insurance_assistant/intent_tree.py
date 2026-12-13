@@ -166,7 +166,7 @@ def render_intent_html(catalog: Catalog | None = None) -> str:
   <div class="wrap">
     <header>
       <div>
-        <p class="eyebrow">HENGCE</p>
+        <p class="eyebrow">知全</p>
         <h1>意图树</h1>
       </div>
       <a class="back" href="/">返回对话</a>

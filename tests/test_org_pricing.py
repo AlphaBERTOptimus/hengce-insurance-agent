@@ -19,11 +19,11 @@ sys.path.insert(0, str(ROOT / "local-test"))
 
 from tests.test_gap_billing import Session, _stamp  # noqa: E402
 
-LISTED = "listed-pro@hengce-demo.org"
-PLAIN = "plain-user@hengce-demo.org"
-ORG_A = "a-admin@hengce-demo.org"
-MEMBER = "a-member@hengce-demo.org"
-ORG_B = "b-admin@hengce-demo.org"
+LISTED = "listed-pro@zhiquan-demo.org"
+PLAIN = "plain-user@zhiquan-demo.org"
+ORG_A = "a-admin@zhiquan-demo.org"
+MEMBER = "a-member@zhiquan-demo.org"
+ORG_B = "b-admin@zhiquan-demo.org"
 CLIENT_KEYS = {"title", "amount", "answers", "case", "label", "income", "household", "goals", "age", "yuan"}
 
 
@@ -72,7 +72,7 @@ def test_org_access_and_listed_pro(tmp_path):
         "HENGCE_PORT": str(port),
         "HENGCE_LLM": "off",
         "HENGCE_ADMIN_EMAILS": LISTED,
-        "HENGCE_PRO_EMAILS": "  Listed-Pro@Hengce-Demo.org ",
+        "HENGCE_PRO_EMAILS": "  Listed-Pro@Zhiquan-Demo.org ",
     })
     env.pop("PORT", None)
     proc = subprocess.Popen(
@@ -113,7 +113,7 @@ def test_org_access_and_listed_pro(tmp_path):
         assert admin_a.call("/api/me")[1]["plan"] == "pro"
         invited = admin_a.call("/api/org/invite", {"email": MEMBER})
         assert invited[0] == 200, invited[1]
-        full = admin_a.call("/api/org/invite", {"email": "full-seat@hengce-demo.org"})
+        full = admin_a.call("/api/org/invite", {"email": "full-seat@zhiquan-demo.org"})
         assert full[0] == 400
         assert "名额已满" in full[1]["message"]
         member = Session(base)
@@ -127,18 +127,18 @@ def test_org_access_and_listed_pro(tmp_path):
         admin_b = Session(base)
         assert admin_b.call("/api/register", _stamp(base, {
             "email": ORG_B, "password": "Broker-pass-123", "consent": True}))[0] == 200
-        created_b = listed.call("/api/admin/org-create", {"name": "乙机构示例", "seat_limit": 3, "email": ORG_B})
+        created_b = listed.call("/api/admin/org-create", {"name": "安和经纪", "seat_limit": 3, "email": ORG_B})
         assert created_b[0] == 200, created_b[1]
         org_b = created_b[1]["org"]["id"]
         crossed = admin_a.call(f"/api/org?org_id={org_b}")
         assert crossed[0] == 403
-        assert "乙机构" not in str(crossed[1])
+        assert "安和" not in str(crossed[1])
         own = admin_a.call("/api/org")
         assert own[0] == 200
         assert own[1]["org"]["id"] == org_a
         joined = own[1]["org"]["members"][0]["joined_at"]
         assert len(joined) == 16 and joined[10] == " " and "T" not in joined
-        assert "乙机构" not in str(own[1])
+        assert "安和" not in str(own[1])
         usage = admin_a.call("/api/org/usage?range=week&title=" + quote("阿强") + f"&amount=19.5&org_id={org_b}")
         assert usage[0] == 403
         clean = admin_a.call("/api/org/usage?range=month&title=" + quote("阿强") + "&amount=19.5")

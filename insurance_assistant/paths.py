@@ -7,14 +7,14 @@ from pathlib import Path
 
 
 def repo_root() -> Path:
-    env = os.getenv("HENGCE_ROOT")
+    env = os.getenv("ZHIQUAN_ROOT") or os.getenv("HENGCE_ROOT")
     if env:
         return Path(env).resolve()
     start = Path(__file__).resolve().parent
     for candidate in (start, *start.parents):
         if (candidate / "data" / "products.json").is_file():
             return candidate
-    raise FileNotFoundError("找不到演示数据目录。请在仓库根目录运行，或设置 HENGCE_ROOT。")
+    raise FileNotFoundError("找不到演示数据目录。请在仓库根目录运行，或设置 ZHIQUAN_ROOT。")
 
 
 def data_dir() -> Path:
