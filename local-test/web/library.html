@@ -21,6 +21,7 @@
       <a href="/gap#report">样例报告</a>
       <a href="/gap/guide">方法与数据</a>
       <a href="/institutions">机构</a>
+      <a href="/login">登录</a>
     </nav>
     <a class="btn btn-primary" href="/gap/workbench?demo=dual-income">体验示例</a>
   </div>
@@ -113,7 +114,7 @@
     </div>
     <h2 id="contact">留下想核对的条款</h2>
     <form id="book">
-      <p class="demo-note">这是演示环境。账号、预约和开通申请保存在运行服务的机器上；免费托管没有持久硬盘，重启后这些记录可能会被清空。请不要填写证件号、银行卡或详细财务信息。</p>
+      <p class="demo-note">这是演示环境。账号、预约和开通申请保存在运行网站的机器上。演示期间保存的账号和记录，在网站重新启动后可能会被清空。请不要填写证件号、银行卡或详细财务信息。</p>
       <div class="row2">
         <div class="field"><label for="f-name">怎么称呼你</label><input id="f-name" required></div>
         <div class="field"><label for="f-contact">手机或微信</label><input id="f-contact" required></div>
@@ -131,7 +132,7 @@
         <label for="book-cap-answer">人机校验</label>
         <span id="book-cap-status">验证码加载中…</span>
         <img id="book-cap" alt="" hidden width="148" height="52"/>
-        <button type="button" id="book-cap-new">换一张</button>
+        <button type="button" class="btn btn-ghost" id="book-cap-new">换一张</button>
         <input id="book-cap-answer" required>
       </div>
       <button class="btn btn-primary" type="submit">提交预约</button>

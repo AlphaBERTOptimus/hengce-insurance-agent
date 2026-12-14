@@ -16,16 +16,16 @@
 <meta name="twitter:image" content="__ORIGIN__/og.png"/>
 <link rel="icon" href="/favicon.ico" sizes="32x32"/>
 <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
-<style>:root{--pine:#17352c;--pine-2:#2b6b59;--pine-soft:#e6efea;--gold:#c9a45c;--brass:#8d6a32;--brass-soft:#f4ecdc;--clay:#8c4633;--paper:#f4f1ea;--card:#fffefb;--ink:#18221e;--ink-2:#39443f;--muted:#6b7570;--line:#e5dfd3;--line-2:#d5ccbb;--serif:"Songti SC","STSong","SimSun",serif;--sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Source Han Sans SC","Noto Sans CJK SC",sans-serif}
+<style>:root{--pine:#17352c;--pine-2:#2b6b59;--pine-soft:#e6efea;--gold:#c9a45c;--brass:#8d6a32;--brass-soft:#f4ecdc;--clay:#8c4633;--paper:#f4f1ea;--card:#fffefb;--ink:#18221e;--ink-2:#39443f;--muted:#6b7570;--line:#e5dfd3;--line-2:#d5ccbb;--serif:"Songti SC","Noto Serif CJK SC","Source Han Serif SC","STSong","SimSun",serif;--sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.65}
 a{color:var(--pine-2)}button,input,select,textarea{font:inherit;color:inherit}
 .seal{width:36px;height:36px;display:grid;place-items:center;border-radius:3px;background:var(--pine);color:var(--gold);box-shadow:inset 0 0 0 2px var(--pine),inset 0 0 0 3px var(--gold);font-family:var(--serif);font-weight:700;font-size:17px}
 .brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink)}.brand b{font-family:var(--serif);font-size:19px;display:block;line-height:1.2}.brand small{color:var(--muted);font-size:12px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 22px;border-radius:999px;font-weight:600;border:1px solid transparent;cursor:pointer;text-decoration:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 22px;border-radius:6px;font-weight:600;border:1px solid transparent;cursor:pointer;text-decoration:none}
 .btn-primary{background:var(--pine);color:#f1ecdf}.btn-primary:disabled{opacity:.6;cursor:wait}.btn-ghost{border-color:var(--line);background:transparent;color:var(--ink)}
-input,textarea,select{width:100%;border:1px solid var(--line);background:#fff;border-radius:10px;padding:11px 13px;outline:none}input:focus,textarea:focus{border-color:var(--pine-2);box-shadow:0 0 0 3px var(--pine-soft)}
+input,textarea,select{width:100%;border:1px solid var(--line);background:#fff;border-radius:4px;padding:11px 13px;outline:none}input:focus,textarea:focus{border-color:var(--pine-2);box-shadow:0 0 0 3px var(--pine-soft)}
 label{font-size:13px;color:var(--ink-2);font-weight:600;display:block;margin:0 0 6px}
-.msg{border-radius:10px;padding:10px 14px;font-size:14px;margin:12px 0;display:none}.msg.err{display:block;background:#f7e6e0;color:var(--clay)}.msg.ok{display:block;background:var(--pine-soft);color:var(--pine)}
+.msg{border-radius:4px;padding:10px 14px;font-size:14px;margin:12px 0;display:none}.msg.err{display:block;background:#f7e6e0;color:var(--clay)}.msg.ok{display:block;background:var(--pine-soft);color:var(--pine)}
 
 .wrap{min-height:100vh;display:grid;grid-template-columns:1.1fr 1fr}
 .side{background:var(--pine);color:#efe9da;padding:48px 56px;display:flex;flex-direction:column;justify-content:space-between}
@@ -34,9 +34,9 @@ label{font-size:13px;color:var(--ink-2);font-weight:600;display:block;margin:0 0
 .side ul{padding:0;list-style:none;margin:0;line-height:2.1;color:#dcd5c4}.side li::before{content:"✓";color:var(--gold);margin-right:10px}
 .side .foot{font-size:12.5px;color:#cfd8d1;line-height:1.7}
 .main{display:grid;place-items:center;padding:40px}
-.card{width:100%;max-width:420px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:32px 32px 28px;box-shadow:0 20px 50px -30px rgba(23,53,44,.35)}
-.tabs{display:grid;grid-template-columns:1fr 1fr;background:#efeadf;border-radius:999px;padding:4px;margin-bottom:22px}
-.tabs button{border:0;background:transparent;border-radius:999px;padding:9px;font-weight:600;color:var(--muted);cursor:pointer}.tabs button.on{background:var(--card);color:var(--pine);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.card{width:100%;max-width:420px;background:var(--card);border:1px solid var(--line);border-radius:4px;padding:32px 32px 28px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:#efeadf;border-radius:4px;padding:4px;margin-bottom:22px}
+.tabs button{border:0;background:transparent;border-radius:4px;padding:9px;font-weight:600;color:var(--muted);cursor:pointer}.tabs button.on{background:var(--card);color:var(--pine);box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .cap{display:flex;gap:8px;align-items:center}
 .cap img{height:52px;width:auto;max-width:70%;border:1px solid var(--line);border-radius:8px;background:#fff}
 .cap button{height:40px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:0 10px;white-space:nowrap}
@@ -60,7 +60,7 @@ label{font-size:13px;color:var(--ink-2);font-weight:600;display:block;margin:0 0
 .pw-eye:hover{color:var(--ink)}
 .alt .wx .wx-main{color:var(--ink);font-weight:600}
 .alt .wx .wx-soon{font-size:12px;color:var(--ink-2);border:1px solid var(--line-2,#d5ccbb);border-radius:999px;padding:2px 10px;background:var(--paper-2,#f7f4ec)}
-.demo-note{margin:0 0 14px;padding:10px 12px;border-radius:10px;background:var(--brass-soft);border:1px solid var(--line);color:var(--ink-2);font-size:12.5px;line-height:1.65}
+.demo-note{margin:0 0 14px;padding:10px 12px;border-radius:4px;background:var(--brass-soft);border:1px solid var(--line);color:var(--ink-2);font-size:12.5px;line-height:1.65}
 .field{margin:0 0 16px}
 .hint{margin-top:6px;font-size:12.5px;line-height:1.5;color:var(--muted);font-weight:400}
 .cap-status{display:flex;align-items:center;min-height:52px;max-width:70%;padding:6px 8px;border:1px dashed var(--line);border-radius:8px;background:#fff;color:var(--muted);font-size:12.5px;line-height:1.45}
@@ -76,7 +76,7 @@ h2.continue{font-family:var(--serif);font-size:22px;line-height:1.35;margin:0 0 
 <main class="main"><div class="card">
   <h2 class="continue" id="apply-next" hidden>登录后继续申请专业版</h2>
   <div class="tabs"><button type="button" id="t-login">登录</button><button type="button" id="t-reg">注册</button></div>
-  <p class="demo-note">这是演示环境。账号、预约和开通申请保存在运行服务的机器上；免费托管没有持久硬盘，重启后这些记录可能会被清空。请不要填写证件号、银行卡或详细财务信息。</p>
+  <p class="demo-note">这是演示环境。账号、预约和开通申请保存在运行网站的机器上。演示期间保存的账号和记录，在网站重新启动后可能会被清空。请不要填写证件号、银行卡或详细财务信息。</p>
   <form id="f" novalidate>
     <div class="field"><label for="email">邮箱</label><input id="email" type="email" autocomplete="email" placeholder="name@example.com" required/></div>
     <div class="field"><label for="pw">密码</label><div class="pw-box"><input id="pw" type="password" autocomplete="current-password" placeholder="至少 8 位" required/><button type="button" class="pw-eye" data-for="pw" aria-label="显示或隐藏密码">👁</button></div><div class="hint" id="pwhint"></div></div>
@@ -125,7 +125,7 @@ const dest = safeDest(next);
 function setMode(m){ mode = m; $('t-login').classList.toggle('on', m==='login'); $('t-reg').classList.toggle('on', m==='reg');
   $('go').textContent = m==='login' ? '登录' : '注册'; $('pw2wrap').style.display = m==='reg' ? 'block' : 'none';
   const consent = document.getElementById('consentwrap'); if (consent) consent.style.display = m==='reg' ? 'block' : 'none';
-  $('pw').autocomplete = m==='login' ? 'current-password' : 'new-password'; $('pwhint').textContent = m==='reg' ? '密码为 8 到 128 位，会加盐哈希保存，网站不保存明文。' : '';
+  $('pw').autocomplete = m==='login' ? 'current-password' : 'new-password'; $('pwhint').textContent = m==='reg' ? '密码为 8 到 128 位。密码不会以原文保存。' : '';
   $('msg').className='msg'; history.replaceState(null,'', (m==='login'?'/login':'/register') + location.search); }
 $('t-login').onclick = () => setMode('login'); $('t-reg').onclick = () => setMode('reg'); setMode(mode);
 if (dest === '/apply' || dest.indexOf('/apply?') === 0) { $('apply-next').hidden = false; document.title = '登录后继续申请专业版 · __BRAND_NAME__'; }

@@ -644,7 +644,7 @@
       appendix(result),
       `<p>规则版本 ${esc(result.rule_version)}</p>`,
       `<p>假设版本 ${esc(result.assumption_version)}</p>`,
-      `<p class="exact hash">输入哈希 ${esc(result.input_hash)}</p>`,
+      `<p class="exact hash fine-note">这份计算的校验码是 ${esc(result.input_hash)}。</p>`,
       "</details>",
       "</article>"
     ].join("");
@@ -827,10 +827,10 @@
       '<article class="card">',
       "<h2>确认与导出</h2>",
       box,
-      "<details class='fold'><summary>规则版本、假设版本和输入哈希</summary>",
+      "<details class='fold'><summary>规则版本、假设版本和校验码</summary>",
       `<p>规则版本 ${esc(view ? view.rule_version : "gap-wb-1")}</p>`,
       `<p>假设版本 ${esc(view ? view.assumption_version : "demo-2026.12-a")}</p>`,
-      `<p class="exact hash">输入哈希 ${esc(hash)}</p>`,
+      `<p class="exact hash fine-note">这份计算的校验码是 ${esc(hash)}。</p>`,
       "</details>",
       '<fieldset class="field"><span>案例类型</span>',
       `<label><input type="radio" name="fictional" value="true"${state.fictional !== false ? " checked" : ""}> 虚构演示（免费）</label>`,
