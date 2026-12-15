@@ -20,6 +20,7 @@ from .model import (
     talk_str,
     yuan_str,
 )
+from .report import build_report, report_lines
 from .snapshot_text import snapshot_lines
 
 
@@ -62,6 +63,9 @@ def calculate(case: dict, lang: str = "zh") -> dict[str, Any]:
         horizon["canonical"]["assumptions"]["living_years"] = years
         compare.append(_compare_view(evaluate(horizon), years))
     result = _pack(norm, evaluated, compare)
+    result["report"] = build_report(
+        norm, evaluated, compare, _sensitivity(norm, evaluated, compare), _crosscheck(norm, evaluated)
+    )
     _attach_document(result)
     if lang == "en":
         from .locale import apply_language
@@ -549,6 +553,81 @@ def _compare_view(evaluated: dict[str, Any], years: int) -> dict[str, Any]:
     return {"living_years": years, "rows": rows, "note": "对照列只用于比较保障年数，不是另一份确认。"}
 
 
+def _annuity_factor(years: int, rate: Decimal = Decimal("0.03")) -> Decimal:
+    if years <= 0:
+        return Decimal(0)
+    return (Decimal(1) - (Decimal(1) + rate) ** Decimal(-years)) / rate
+
+
+def _crosscheck(norm: dict[str, Any], evaluated: dict[str, Any]) -> list[dict[str, Any]]:
+    """三种口径对照：双十原则、生命价值法、遗属需求法（本报告口径）。"""
+    deaths = {item["member_id"]: item for item in evaluated["death"]}
+    rows = []
+    for member in norm["members"]:
+        item = deaths.get(member["id"])
+        if not item or not item.get("gap_exact_yuan") or _is_child(member):
+            continue
+        income_field = member["annual_income"]
+        if income_field["status"] not in ("confirmed", "stated_pending"):
+            continue
+        income = income_field["yuan"]
+        cover = Decimal(item.get("life_cover_exact_yuan") or "0")
+        age = member["age"] or 60
+        hlv = income * Decimal("0.70") * _annuity_factor(max(0, 60 - age))
+        values = {
+            "double_ten": max(Decimal(0), income * 10 - cover),
+            "human_life": max(Decimal(0), hlv - cover),
+            "survivor": Decimal(item["gap_exact_yuan"]),
+        }
+        median = sorted(values.values())[1]
+        rows.append({
+            "member_id": member["id"],
+            "label": member["label"],
+            "double_ten": talk_str(values["double_ten"]),
+            "human_life": talk_str(values["human_life"]),
+            "survivor": talk_str(values["survivor"]),
+            "median": talk_str(median),
+            "note": "双十原则按年收入 10 倍，生命价值法按 70% 收入折现到 60 岁（折现率 3%），遗属需求法按本报告的责任拆解；都已扣可计入的已有身故保障。",
+        })
+    return rows
+
+
+def _sensitivity(norm: dict[str, Any], evaluated: dict[str, Any],
+                 compare: list[dict[str, Any]]) -> dict[str, Any]:
+    rows = []
+    if len(compare) >= 2:
+        for index, row in enumerate(compare[0]["rows"]):
+            other = compare[1]["rows"][index]
+            if row["gap_talk_yuan"] and other["gap_talk_yuan"]:
+                same = row["gap_talk_yuan"] == other["gap_talk_yuan"]
+                rows.append({
+                    "label": f"{row['label']} · 保障年数",
+                    "detail": (
+                        f"保障 {compare[0]['living_years']} 年缺口 {row['gap_talk_yuan']}，"
+                        f"{compare[1]['living_years']} 年缺口 {other['gap_talk_yuan']}"
+                        + ("，一样。日常支出已被其他成员收入覆盖，年数不影响这笔准备。" if same else "。年数越长，要准备的日常支出越多。")
+                    ),
+                })
+    living = norm["household"]["living_expense"]
+    if living["status"] in ("confirmed", "stated_pending"):
+        variant = copy.deepcopy(norm)
+        variant["household"]["living_expense"] = dict(living)
+        variant["household"]["living_expense"]["yuan"] = fen(living["yuan"] * Decimal("1.2"))
+        variant_eval = evaluate(variant)
+        base = {item["member_id"]: item for item in evaluated["death"]}
+        for item in variant_eval["death"]:
+            before = base.get(item["member_id"])
+            if before and before.get("gap_talk_yuan") and item.get("gap_talk_yuan"):
+                rows.append({
+                    "label": f"{item['label']} · 日常支出高两成",
+                    "detail": (
+                        f"家庭年日常支出从 {float(living['yuan']) / 10000:g}万元 涨到 {float(variant['household']['living_expense']['yuan']) / 10000:g}万元 时，"
+                        f"身故缺口从 {before['gap_talk_yuan']} 变为 {item['gap_talk_yuan']}。"
+                    ),
+                })
+    return {"rows": rows}
+
+
 def _pack(norm: dict[str, Any], evaluated: dict[str, Any], compare: list[dict[str, Any]]) -> dict[str, Any]:
     pending = []
     for group in (evaluated["death"], evaluated["critical"]):
@@ -624,9 +703,6 @@ def _attach_document(result: dict[str, Any]) -> None:
         result["banner"],
         "本文件是需求分析的演算底稿，供经纪人审核。它不是投保建议。产品库匹配参考不构成投保建议，最终方案由持牌经纪人判断。",
         f"案例：{result['title']}",
-        f"规则版本：{result['rule_version']}",
-        f"假设版本：{result['assumption_version']}",
-        f"输入哈希：{result['input_hash']}",
         f"本次家庭支出保障年数：{result['death']['horizon_years']}（演示假设）",
     ]
     summary.append("这次先聊哪几件事：")
@@ -645,7 +721,7 @@ def _attach_document(result: dict[str, Any]) -> None:
     summary.append("重疾情景：")
     for item in result["critical"]["members"]:
         summary.append(_scenario_line("重疾", item))
-    analysis = list(result["rule_notes"])
+    analysis = report_lines(result["report"]) + list(result["rule_notes"])
     analysis.append("待核实：")
     if result["pending"]:
         analysis.extend(item["message"] for item in result["pending"])
@@ -677,8 +753,6 @@ def _attach_document(result: dict[str, Any]) -> None:
             appendix.append(f"{item['label']}最终缺口精确值 {item['gap_exact_yuan']} 元；沟通值 {item['gap_talk_yuan']}。")
         for note in item["notes"]:
             appendix.append(f"{item['label']}说明：{note}")
-    appendix.append(f"输入哈希：{result['input_hash']}")
-    appendix.append("输入哈希用于核对本报告与工作台输入是否一致。")
     appendix.extend(snapshot_lines(result["input_snapshot"], "zh"))
     result["document"] = {"summary": summary, "analysis": analysis, "appendix": appendix}
 

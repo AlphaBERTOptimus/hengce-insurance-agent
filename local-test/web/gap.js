@@ -624,6 +624,7 @@
       result.pending.length ? "<ul class='pending'>" + result.pending.map((item) => `<li>${esc(item.message)}</li>`).join("") + "</ul>" : "<p>没有待核实项。</p>",
       "<h2>责任、已有支持与缺口</h2>",
       composition(result),
+      reportHtml(result),
       '<div id="scene-compare"><h3>比较情景</h3>',
       compareTalk(result.compare),
       "</div>",
@@ -723,6 +724,48 @@
       ${over}
       <p class="muted">这一情景里，需求按同一尺度对照已有支持和缺口。不与其他成员的身故情景相加。</p>
     </div>`;
+  }
+
+  function reportHtml(result) {
+    const report = result.report;
+    if (!report) return "";
+    const rows = (items, cls) => (items || []).map((row) => {
+      const width = Math.max(2, parseInt(row.share, 10) || 0);
+      return `<div class="rpt-row"><span>${esc(row.label)}</span><i class="${cls}" style="width:${width}%"></i><b>${esc(row.talk)}</b><small>${esc(row.share)} · ${esc(row.note)}</small></div>`;
+    }).join("");
+    const scene = (row, kind) => [
+      `<article class="result-card rpt-scene"><h3>${esc(row.label)} · ${kind}情景</h3>`,
+      `<p>${esc(row.conclusion)}</p>`,
+      row.need_items.length ? `<h4>需求构成 ${esc(row.need_talk)}</h4>${rows(row.need_items, "need")}` : "",
+      row.support_items.length ? `<h4>可计支持 ${esc(row.support_talk)}（覆盖需求 ${esc(row.coverage_share)}）</h4>${rows(row.support_items, "support")}` : "",
+      "</article>"
+    ].join("");
+    const cross = (report.crosscheck || []).length ? [
+      "<h3>三种口径对照（身故）</h3>",
+      '<div class="scroll"><table><thead><tr><th>成员</th><th>双十原则</th><th>生命价值法</th><th>遗属需求法（本报告）</th><th>中位数</th></tr></thead><tbody>',
+      report.crosscheck.map((row) => `<tr><td>${esc(row.label)}</td><td>${esc(row.double_ten)}</td><td>${esc(row.human_life)}</td><td>${esc(row.survivor)}</td><td>${esc(row.median)}</td></tr>`).join(""),
+      "</tbody></table></div>",
+      `<p class="muted">${esc(report.crosscheck[0].note)}口径不同，差在假设，不是算错；选哪一档由经纪人和客户一起定。</p>`
+    ].join("") : "";
+    const sens = ((report.sensitivity || {}).rows || []).map((row) => `<li>${esc(row.detail)}</li>`).join("");
+    return [
+      '<section class="rpt" id="report-detail"><h2>报告解读</h2>',
+      '<div class="cards">',
+      report.death.map((row) => scene(row, "身故")).join(""),
+      report.critical.map((row) => scene(row, "重疾")).join(""),
+      "</div>",
+      cross,
+      "<h3>测算假设（都可以改）</h3><ul>",
+      report.assumptions.map((line) => `<li>${esc(line)}</li>`).join(""),
+      "</ul>",
+      sens ? `<h3>假设变了，缺口怎么变</h3><ul>${sens}</ul>` : "",
+      "<h3>这次没有计入的</h3><ul>",
+      report.not_counted.map((line) => `<li>${esc(line)}</li>`).join(""),
+      "</ul>",
+      "<h3>结论与下一步</h3><ol>",
+      report.next_steps.map((line) => `<li>${esc(line)}</li>`).join(""),
+      "</ol></section>"
+    ].join("");
   }
 
   function compareTalk(blocks) {

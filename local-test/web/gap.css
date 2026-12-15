@@ -220,6 +220,13 @@ th, td { border-bottom: 1px solid var(--line); text-align: left; padding: 8px 6p
 .bar .need { background: var(--pine); }
 .bar .support { background: #c9a45c; }
 .bar .gap { background: var(--clay); }
+.rpt { margin: 24px 0; }
+.rpt-scene h4 { margin: 12px 0 4px; }
+.rpt-row { display: grid; grid-template-columns: 128px minmax(40px, 1fr) auto; gap: 4px 10px; align-items: center; margin: 6px 0; }
+.rpt-row i { display: block; height: 8px; border-radius: 1px; min-width: 2px; }
+.rpt-row .need { background: var(--pine); }
+.rpt-row .support { background: #c9a45c; }
+.rpt-row small { grid-column: 1 / -1; color: var(--muted); font-size: 13px; }
 .more-menu { position: relative; }
 .more-menu summary { list-style: none; cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; padding: 0 16px; border: 1px solid var(--line); border-radius: var(--r-control); color: var(--pine); background: #fff; }
 .more-menu summary::-webkit-details-marker { display: none; }

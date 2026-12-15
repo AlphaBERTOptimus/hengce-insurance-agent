@@ -79,6 +79,13 @@ def build_pdf(result: dict, *, confirmed: bool, operator_label: str = "", lang: 
         place_logo=_place_logo,
     )
     pdf.set_auto_page_break(True, margin=18)
+    if lang != "en" and result.get("report"):
+        from .report import report_lines
+
+        pdf.add_page()
+        _heading(pdf, "报告解读")
+        for line in report_lines(result["report"])[1:]:
+            _body(pdf, line)
     pdf.add_page()
     _heading(pdf, "测算明细（供经纪人核对）" if lang != "en" else "Workings for the broker")
     _heading(pdf, "摘要" if lang != "en" else "Summary")

@@ -120,6 +120,12 @@ button.nav-toggle { display: none; }
 #change-out .nowrap { white-space: nowrap; }
 
 .report-card p { margin-bottom: 8px; }
+.steps .rpt-block { grid-column: 1 / -1; }
+.rpt-row { display: grid; grid-template-columns: 128px minmax(40px, 1fr) auto; gap: 4px 10px; align-items: center; margin: 6px 0; }
+.rpt-row i { display: block; height: 8px; border-radius: 1px; min-width: 2px; }
+.rpt-row .need { background: var(--pine); }
+.rpt-row .support { background: var(--gold); }
+.rpt-row small { grid-column: 1 / -1; color: var(--muted); font-size: 13px; }
 .limits { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 
 footer.site { border-top: 1px solid var(--line); padding: 28px 0 40px; color: var(--muted); font-size: 14px; }

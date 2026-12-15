@@ -177,6 +177,7 @@ document.getElementById("nav-toggle").addEventListener("click", function () {
   var open = document.getElementById("nav").classList.toggle("open");
   this.setAttribute("aria-expanded", open ? "true" : "false");
 });
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; }); }
 function yuanTalk(exact) {
   var n = Number(exact);
   if (!isFinite(n)) return "—";
@@ -203,18 +204,33 @@ function paintCase(result) {
   var bars = bar("需求", "need", need, scale) + bar("已有支持", "support", support, scale) + bar("缺口", "gap", gap, scale) + over;
   document.getElementById("hero-bars").innerHTML = bars;
   document.getElementById("read-bars").innerHTML = bars;
-  document.getElementById("read-steps").innerHTML = [
-    ["需求构成", yuanTalk(need)],
-    ["可计支持", yuanTalk(support)],
-    ["缺口", item.gap_talk_yuan]
-  ].map(function (pair) { return "<article><b>" + pair[0] + "</b><span class='amt'>" + pair[1] + "</span></article>"; }).join("");
+  var report = result.report || {};
+  var scene = (report.death || []).filter(function (row) { return row.label === "张先生"; })[0];
+  function itemRows(items, cls) {
+    return (items || []).map(function (row) {
+      var width = Math.max(2, parseInt(row.share, 10) || 0);
+      return "<div class='rpt-row'><span>" + esc(row.label) + "</span><i class='" + cls + "' style='width:" + width + "%'></i><b class='amt'>" + esc(row.talk) + "</b><small>" + esc(row.share) + " · " + esc(row.note) + "</small></div>";
+    }).join("");
+  }
+  document.getElementById("read-steps").innerHTML = scene ? [
+    "<article class='rpt-block'><b>需求构成 " + esc(scene.need_talk) + "</b>" + itemRows(scene.need_items, "need") + "</article>",
+    "<article class='rpt-block'><b>可计支持 " + esc(scene.support_talk) + "（覆盖需求 " + esc(scene.coverage_share) + "）</b>" + itemRows(scene.support_items, "support") + "</article>",
+    "<article class='rpt-block'><b>缺口 " + esc(scene.gap_talk_yuan) + "</b><p>" + esc(scene.conclusion) + "</p></article>"
+  ].join("") : "";
+  var cross = (report.crosscheck || []).filter(function (row) { return row.label === "张先生"; })[0];
+  var critical = (report.critical || []).map(function (row) {
+    return "<li>" + esc(row.label) + "重疾：" + esc(row.conclusion) + "</li>";
+  }).join("");
+  var sens = ((report.sensitivity || {}).rows || []).filter(function (row) { return row.label.indexOf("张先生") === 0; })
+    .map(function (row) { return "<li>" + esc(row.detail) + "</li>"; }).join("");
   document.getElementById("home-report").innerHTML = [
-    "<h3>张先生一家 · 摘要</h3>",
-    "<p>家庭：张先生、张太太、张小明。优先事项在工作台里，不在这里重排。</p>",
-    "<p>当前情景：张先生家庭责任缺口 " + item.gap_talk_yuan + "。张太太是另一个身故情景，不能与此相加。</p>",
-    "<p>待核实：以这次计算返回的列表为准。</p>",
-    "<p>经办人是否已确认：样例未在这台浏览器里确认。</p>",
-    "<p><a href='/gap#report'>计算附录在报告样例后面</a></p>"
+    "<h3>张先生一家 · 报告摘要</h3>",
+    "<p>张先生 35 岁年收入 18万元，张太太 36 岁年收入 12万元，张小明 6 岁。房贷本金 90万元，家庭年日常支出 16万元，可变现资产 15万元。</p>",
+    cross ? "<p>张先生身故缺口三种口径对照：双十原则 " + esc(cross.double_ten) + "，生命价值法 " + esc(cross.human_life) + "，遗属需求法（本报告拆解）" + esc(cross.survivor) + "，中位数 " + esc(cross.median) + "。口径不同，差在假设，不是算错。</p>" : "",
+    "<p><b>重疾情景</b></p><ul>" + critical + "</ul>",
+    sens ? "<p><b>假设变了会怎样</b></p><ul>" + sens + "</ul>" : "",
+    "<p><b>下一步</b></p><ol>" + (report.next_steps || []).map(function (line) { return "<li>" + esc(line) + "</li>"; }).join("") + "</ol>",
+    "<p>医疗和意外只核对责任，不算缺口；失能、赡养父母和社保遗属待遇这次没有计入。完整拆解、假设清单和计算附录在工作台与报告样例里。</p>"
   ].join("");
 }
 function paintYears(result, years, other) {
