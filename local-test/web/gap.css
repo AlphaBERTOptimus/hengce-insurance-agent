@@ -112,7 +112,10 @@ a.secondary { background: #fff; color: var(--pine); border: 1px solid var(--line
 fieldset.field { align-items: flex-start; }
 fieldset.field label { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 8px; margin: 6px 0; width: auto; }
 fieldset.field input[type="radio"] { width: 16px; height: 16px; min-height: 16px; flex: 0 0 16px; padding: 0; margin: 0; }
-.toolbar { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pane { min-width: 0; }
+.pane.detail h2 { font-size: 24px; line-height: 1.35; margin: 0 0 14px; }
+.pane .result-card button[data-action="focus"] { white-space: normal; text-align: left; line-height: 1.4; height: auto; padding-top: 8px; padding-bottom: 8px; }
 .toolbar > .primary, .toolbar > .secondary, .toolbar > .more-menu { flex: 0 0 auto; width: auto; }
 .toolbar button, .toolbar summary { white-space: nowrap; width: auto; }
 .toolbar > .more-menu { flex: 0 0 auto; }

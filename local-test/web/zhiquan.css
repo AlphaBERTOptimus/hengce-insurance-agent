@@ -126,7 +126,7 @@ footer.site { border-top: 1px solid var(--line); padding: 28px 0 40px; color: va
 footer.site .links { display: flex; flex-wrap: wrap; gap: 12px 18px; }
 footer.site .links a { white-space: nowrap; color: var(--ink-2); text-decoration: none; }
 
-.marquee { overflow: hidden; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: #fffefb; padding: 22px 0; }
+.marquee { overflow: hidden; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: #fffefb; padding: 26px 0; }
 .marquee p { margin: 0 0 8px; text-align: center; color: var(--muted); font-size: 13px; }
 .marquee-window { overflow: hidden; position: relative; }
 .marquee-window::before, .marquee-window::after {
@@ -140,12 +140,11 @@ footer.site .links a { white-space: nowrap; color: var(--ink-2); text-decoration
 }
 .marquee-window::before { left: 0; background: linear-gradient(90deg, #fffefb, rgba(255, 254, 251, 0)); }
 .marquee-window::after { right: 0; background: linear-gradient(270deg, #fffefb, rgba(255, 254, 251, 0)); }
-.marquee-track { display: flex; gap: 48px; width: max-content; animation: marquee 42s linear infinite; }
-.marquee-track .insurer-name { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; color: var(--pine); white-space: nowrap; font-weight: 500; }
-.marquee-track img { height: 32px; width: auto; display: block; filter: grayscale(1); opacity: .92; }
-.marquee-track .insurer-name:hover img { filter: none; opacity: 1; }
-.marquee-track img.plate { background: #17352c; border-radius: 4px; padding: 3px 6px; box-sizing: content-box; filter: none; opacity: 1; }
-.marquee-legal { margin: 10px 0 0; text-align: center; color: var(--muted); font-size: 12px; padding: 0 22px; }
+.marquee-track { display: flex; align-items: center; gap: 56px; width: max-content; padding: 6px 28px; animation: marquee 42s linear infinite; }
+.marquee-window:hover .marquee-track { animation-play-state: paused; }
+.marquee-track .insurer-name { display: inline-flex; align-items: center; gap: 10px; font-size: 15px; color: var(--ink-2, #3d4a44); white-space: nowrap; font-weight: 500; }
+.marquee-track img { height: 36px; width: auto; max-width: 190px; object-fit: contain; display: block; }
+.marquee-track img.plate { background: #17352c; border-radius: 6px; padding: 4px 8px; box-sizing: content-box; }
 @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
@@ -204,7 +203,7 @@ footer.site .links a { white-space: nowrap; color: var(--ink-2); text-decoration
   .hero-grid, .two, .board .cols, .steps, .limits, .price-grid, .row2, .mini-row { grid-template-columns: 1fr; }
   #read-steps, #read .board, #hero-bars { display: none; }
   .screen { padding: 48px 0; }
-  .marquee-track img { height: 24px; }
+  .marquee-track img { height: 28px; max-width: 150px; }
 }
 
 .addons { margin-top: 22px; border: 1px solid var(--line); border-radius: 4px; padding: 16px 18px; background: var(--card); }

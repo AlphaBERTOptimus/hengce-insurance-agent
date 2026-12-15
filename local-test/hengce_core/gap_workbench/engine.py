@@ -351,7 +351,7 @@ def _death_member(norm: dict[str, Any], member: dict[str, Any]) -> dict[str, Any
                 f"再乘 {horizon} 年。未折现。"
             ),
         },
-        {"label": "身故一次性费用", "exact_yuan": yuan_str(final_expense), "note": "演示假设，不是监管标准。"},
+        {"label": "身故一次性费用", "exact_yuan": yuan_str(final_expense), "note": "演示用的默认数字，可以改。"},
         {"label": "需求合计", "exact_yuan": yuan_str(need), "note": "以上需求相加，分项已按分四舍五入。"},
         {"label": "可计入的可变现资产", "exact_yuan": yuan_str(ready["liquid"]), "note": "已减去指定用于教育、不能再抵扣的部分。"},
         {"label": "可计入的身故保障", "exact_yuan": yuan_str(cover), "note": "只计入覆盖情景期限的本人身故保障。"},
@@ -387,7 +387,7 @@ def _critical_member(norm: dict[str, Any], member: dict[str, Any]) -> dict[str, 
     years = norm["assumptions"]["ci_income_years"]
     if _is_child(member):
         need = treatment
-        formula = "子女不按收入倍数估算重疾，只计演示治疗储备。治疗储备是演示假设，不是监管标准。"
+        formula = "子女的重疾不按收入倍数算，只预留一笔治疗费用。这个数字可以改。"
     else:
         income = member["annual_income"]
         if income["status"] == "unknown":
@@ -629,7 +629,7 @@ def _attach_document(result: dict[str, Any]) -> None:
         f"输入哈希：{result['input_hash']}",
         f"本次家庭支出保障年数：{result['death']['horizon_years']}（演示假设）",
     ]
-    summary.append("本次优先讨论事项：")
+    summary.append("这次先聊哪几件事：")
     if result.get("priorities"):
         for index, item in enumerate(result["priorities"], start=1):
             links = "、".join(SCENARIO_LABELS[key] for key in item["linked_scenarios"]) or "未关联测算"

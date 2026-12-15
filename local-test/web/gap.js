@@ -39,6 +39,7 @@
   let priorityFilter = { importance: "", urgency: "" };
   let mobilePane = "summary";
   let sceneAnchor = "";
+  let yearsFeedback = 0;
   let note = "";
   let know = { sheets: [], review: null, reviewToken: "", picker: false, link: "", qrToken: "", stencils: [] };
   let knowTimer = 0;
@@ -292,12 +293,12 @@
 
   function priorityReport(result) {
     const items = result.priorities || [];
-    if (!items.length) return "<h2>本次优先讨论事项</h2><p>本次没有记录优先事项。</p>";
+    if (!items.length) return "<h2>这次先聊哪几件事</h2><p>这次还没有记录要先聊的事。</p>";
     const rows = items.map((item, index) => {
       const links = (item.linked_scenarios || []).map((key) => SCENE_LABELS[key] || key).join("、") || "未关联测算";
       return `<li>${index + 1}. ${esc(item.title)}｜重要性${esc(item.importance)}｜${esc(item.urgency)}｜${esc(item.status)}｜关联：${esc(links)}<br>客户说明（经办人记录）：${esc(item.client_note || "未记录")}</li>`;
     }).join("");
-    return `<h2>本次优先讨论事项</h2><ul class="pending">${rows}</ul>`;
+    return `<h2>这次先聊哪几件事</h2><ul class="pending">${rows}</ul>`;
   }
 
   function prioritiesHtml() {
@@ -585,7 +586,7 @@
     return [
       '<article class="card" id="assumptions">',
       "<h2>情景参数</h2>",
-      '<p><span class="tag">演示假设</span> 这些默认值不是监管标准。公式是常见家庭责任思路的示例，未折现。</p>',
+      '<p><span class="tag">可以改</span> 下面是默认数字，按客户情况改。算出来的是参考缺口，不是必须买到的保额。</p>',
       '<div class="grid">',
       numberField("assumptions.living_years", "家庭支出保障年数", assumptions.living_years),
       textField("assumptions.consumption_ratio", "身故成员消费占比", assumptions.consumption_ratio, "0.30"),
@@ -594,7 +595,7 @@
       textField("assumptions.ci_treatment_reserve_yuan", "重疾治疗储备（元）", assumptions.ci_treatment_reserve_yuan, "300000"),
       textField("assumptions.final_expense_yuan", "身故一次性费用（元）", assumptions.final_expense_yuan, "0"),
       "</div>",
-      '<p class="cta-row"><button type="button" class="secondary" data-action="years" data-years="3">改成 3 年并重算</button><button type="button" class="secondary" data-action="years" data-years="5">改成 5 年并重算</button><button type="button" class="primary" data-action="calc">按当前资料重新计算</button></p>',
+      '<p class="cta-row"><button type="button" class="secondary" data-action="years" data-years="3" aria-pressed="' + (Number(assumptions.living_years) === 3) + '">改成 3 年并重算</button><button type="button" class="secondary" data-action="years" data-years="5" aria-pressed="' + (Number(assumptions.living_years) === 5) + '">改成 5 年并重算</button><button type="button" class="primary" data-action="calc">按当前资料重新计算</button></p>',
       "</article>"
     ].join("");
   }
@@ -642,9 +643,6 @@
       checklistTable(result.accident.members),
       "<h3>计算附录</h3>",
       appendix(result),
-      `<p>规则版本 ${esc(result.rule_version)}</p>`,
-      `<p>假设版本 ${esc(result.assumption_version)}</p>`,
-      `<p class="exact hash fine-note">这份计算的校验码是 ${esc(result.input_hash)}。</p>`,
       "</details>",
       "</article>"
     ].join("");
@@ -821,17 +819,11 @@
     if (view && matched) box = `<p class="ok">确认仍然有效。经办人标记：${esc(state.confirmation.operator_label)}。这不是防篡改审计。</p>`;
     else if (view && !eligible) box = `<p class="bad">${esc(view.confirmation.reason)}</p>`;
     else if (view) box = "<p class=\"warn\">计算已完成。页面上的结果可以直接看。核对无误后，由经办人确认，才能导出 PDF。</p>";
-    const hash = view ? view.input_hash : "尚未计算";
     const logs = (state.local_log || []).slice().reverse().map((item) => `<li>${esc(item.at)} ${esc(item.reason)}</li>`).join("");
     return [
       '<article class="card">',
       "<h2>确认与导出</h2>",
       box,
-      "<details class='fold'><summary>规则版本、假设版本和校验码</summary>",
-      `<p>规则版本 ${esc(view ? view.rule_version : "gap-wb-1")}</p>`,
-      `<p>假设版本 ${esc(view ? view.assumption_version : "demo-2026.12-a")}</p>`,
-      `<p class="exact hash fine-note">这份计算的校验码是 ${esc(hash)}。</p>`,
-      "</details>",
       '<fieldset class="field"><span>案例类型</span>',
       `<label><input type="radio" name="fictional" value="true"${state.fictional !== false ? " checked" : ""}> 虚构演示（免费）</label>`,
       `<label><input type="radio" name="fictional" value="false"${state.fictional === false ? " checked" : ""}> 真实客户（需登录）</label>`,
@@ -1068,6 +1060,7 @@
       if (node) node.scrollIntoView({ block: "start" });
     } else if (action === "years") {
       state.assumptions.living_years = Number(button.dataset.years);
+      yearsFeedback = state.assumptions.living_years;
       persist();
       calculate();
     } else if (action === "assumptions") {
@@ -1501,6 +1494,20 @@
         note = "确认仍然有效。";
       } else {
         note = view.confirmation.eligible ? "计算完成。可以在下一步确认。" : view.confirmation.reason;
+      }
+      if (yearsFeedback) {
+        const first = (view.death.members || []).filter((row) => row.gap_talk_yuan)[0];
+        const other = (view.compare || []).filter((row) => row.living_years !== yearsFeedback)[0];
+        const otherRow = other && first ? (other.rows || []).filter((row) => row.label === first.label)[0] : null;
+        note = "已改成 " + yearsFeedback + " 年并重新计算。" + (first
+          ? first.label + "家庭责任缺口 " + first.gap_talk_yuan + (otherRow && otherRow.gap_talk_yuan
+            ? (otherRow.gap_talk_yuan === first.gap_talk_yuan
+              ? "，和 " + other.living_years + " 年时一样（日常支出已被另一份收入覆盖，改年数不影响这一项）。"
+              : "，" + other.living_years + " 年时是 " + otherRow.gap_talk_yuan + "。")
+            : "。")
+          : "");
+        yearsFeedback = 0;
+        sceneAnchor = "result";
       }
       persist();
       panel = "analysis";

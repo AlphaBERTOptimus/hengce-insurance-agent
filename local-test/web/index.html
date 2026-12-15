@@ -72,9 +72,7 @@
   </section>
 
   <section class="marquee" id="insurers" aria-label="insurers">
-    <p><span>已收录保险公司产品</span> · <span>收录其公开条款，不代表合作或背书</span></p>
     <div class="marquee-window"><div class="marquee-track" id="insurer-track"></div></div>
-    <p class="marquee-legal">商标归各公司所有，仅用于标示所覆盖的公司，不代表合作或背书。</p>
   </section>
 
   <section class="screen" id="questions">
@@ -146,7 +144,7 @@
       <div class="limits">
         <article class="limit"><h3>案例范围</h3><p>虚构案例可免费体验。真实客户案例只用称呼，不收姓名、证件号、电话。公开页面不列产品。登录后的工作台可看产品库匹配参考，不构成投保建议，最终方案由持牌经纪人判断。不承诺收益。</p></article>
         <article class="limit"><h3>数据放在哪里</h3><p>案例保存在本机；计算时会发送至服务器处理。日志、网址和统计不记录案例正文。</p></article>
-        <article class="limit"><h3>规则</h3><p>身故与重疾计算缺口。医疗和意外只做清单。未知不当成 0。</p><p class="fine-note">测算沿用规则版本 gap-wb-1，假设版本 demo-2026.12-a。</p></article>
+        <article class="limit"><h3>规则</h3><p>身故与重疾计算缺口。医疗和意外只做清单。未知不当成 0。</p></article>
         <article class="limit"><h3>还没开放的</h3><p>在线支付、会前问题清单的单独页面，标为计划中。条款资料库在<a href="/library">单独一页</a>。机构版开通后，机构管理员从<a href="/org">机构页</a>管理成员。</p></article>
       </div>
       <div class="cta">
@@ -215,7 +213,6 @@ function paintCase(result) {
     "<p>家庭：张先生、张太太、张小明。优先事项在工作台里，不在这里重排。</p>",
     "<p>当前情景：张先生家庭责任缺口 " + item.gap_talk_yuan + "。张太太是另一个身故情景，不能与此相加。</p>",
     "<p>待核实：以这次计算返回的列表为准。</p>",
-    "<p class=\"fine-note\">假设版本 demo-2026.12-a · 规则版本 " + result.rule_version + "</p>",
     "<p>经办人是否已确认：样例未在这台浏览器里确认。</p>",
     "<p><a href='/gap#report'>计算附录在报告样例后面</a></p>"
   ].join("");
