@@ -77,8 +77,8 @@ td{border-bottom:1px solid var(--line);padding:9px 8px;color:var(--ink-2)}
   <div class="kpis">
     <div class="kpi"><div class="l">累计注册</div><div class="v" id="k-users">0</div><div class="d" id="k-users-d">所选范围新增 0</div></div>
     <div class="kpi"><div class="l">今日访问人数</div><div class="v" id="k-vis">0</div><div class="d">含未注册访客（按浏览器）</div></div>
-    <div class="kpi"><div class="l">试用中（免费版）</div><div class="v" id="k-trial">0</div><div class="d">注册 7 天内</div></div>
-    <div class="kpi"><div class="l">试用已到期</div><div class="v" id="k-exp">0</div><div class="d">未付费</div></div>
+    <div class="kpi"><div class="l">免费体验（注册 7 天内）</div><div class="v" id="k-trial">0</div><div class="d">注册 7 天内</div></div>
+    <div class="kpi"><div class="l">免费体验（注册超 7 天）</div><div class="v" id="k-exp">0</div><div class="d">未付费</div></div>
     <div class="kpi"><div class="l">付费用户（专业版）</div><div class="v" id="k-paid">0</div><div class="d">支付未开放</div></div>
     <div class="kpi"><div class="l">累计收入</div><div class="v" id="k-rev">¥0</div><div class="d">支付未开放</div></div>
   </div>
@@ -94,15 +94,17 @@ td{border-bottom:1px solid var(--line);padding:9px 8px;color:var(--ink-2)}
       <p class="note">只统计问的是哪款产品、哪类问题，不保存用户输入的问题原文和家庭收入、负债等信息。</p></div>
   </div>
   <div class="card" style="margin-top:16px"><h2>注册用户明细 <small>邮箱已打码</small></h2>
-    <table><thead><tr><th>用户</th><th>注册时间</th><th>注册方式</th><th>套餐</th><th>试用到期</th><th>今日调用</th><th>最近浏览</th><th>付费</th></tr></thead><tbody id="users"></tbody></table></div>
+    <table><thead><tr><th>用户</th><th>注册时间</th><th>注册方式</th><th>套餐</th><th>注册满 7 天</th><th>今日调用</th><th>最近浏览</th><th>付费</th></tr></thead><tbody id="users"></tbody></table></div>
   <div class="card" style="margin-top:16px"><h2>待处理事项 <small>开通申请、找回密码、预约</small></h2>
-    <p class="note">记录在本机 SQLite。Render 免费档没有持久硬盘，服务重启后可能清空。专业版标价 ¥249 /月（签约 12 个月）。开通只改账号档位，不记一笔付款。在线支付尚未开通。</p>
+    <p class="note">记录在本机 SQLite。Render 免费档没有持久硬盘，服务重启后可能清空。专业版年付 ¥1,999/年、月付 ¥249/月；报告 ¥39/份、10 份包 ¥299（充值 10 份默认 12 个月有效）。开通只改账号档位，不记一笔付款。在线支付尚未开通。</p>
     <h2 style="margin-top:14px">机构</h2>
     <p class="note">机构、成员和用量计数写在同一份 SQLite。线上要配置 ZHIQUAN_DB，并挂上持久硬盘，否则重启后这些记录会清空。如果还在用原来的 HENGCE_DB，也会继续生效。用量只记次数，不记客户内容。</p>
     <form id="org-form">
       <input id="org-name" placeholder="机构名称" required maxlength="40">
       <input id="org-seats" type="number" min="1" max="500" placeholder="名额" required>
       <input id="org-email" type="email" placeholder="首位机构管理员的邮箱" required>
+      <input id="org-days" type="number" min="1" max="3650" placeholder="开通天数（试点填 14）">
+      <label><input id="org-pilot" type="checkbox"> 试点</label>
       <button type="submit">新建机构</button>
       <span id="org-msg"></span>
     </form>
@@ -112,6 +114,7 @@ td{border-bottom:1px solid var(--line);padding:9px 8px;color:var(--ink-2)}
       <input id="credit-email" type="email" placeholder="账号邮箱" required>
       <input id="credit-delta" type="number" min="-100" max="100" placeholder="份数 ±1..100" required>
       <input id="credit-paid" type="number" min="0" placeholder="实收元，可空">
+      <input id="credit-days" type="number" min="1" max="3650" placeholder="有效天数（10 份包默认 365）">
       <button type="submit">调整额度</button>
       <span id="credit-msg"></span>
     </form>
@@ -145,7 +148,7 @@ async function load(r){ const res = await fetch('/api/admin/stats?range=' + r); 
   const reg = d.funnel[2].n, pay = d.funnel[5].n; $('conv').textContent = '注册 → 付费转化率：' + (reg ? (pay/reg*100).toFixed(1) + '%' : '—（还没有注册）');
   const pmax = Math.max(1, ...d.pages.map(p=>p.n)); $('pages').innerHTML = d.pages.length ? d.pages.map(p=>'<div class="hb"><span>'+esc(p.name)+'</span><div class="b" style="width:'+(p.n/pmax*100)+'%"></div><span>'+p.n+'</span></div>').join('') : '<div class="empty">所选范围内还没有浏览记录（0）。</div>';
   $('hot').innerHTML = d.hot.length ? d.hot.map(h=>'<tr><td>'+esc(h.name)+'</td><td>'+h.n+'</td></tr>').join('') : '<tr><td colspan="2" class="empty">还没有问答或测算记录（0）。</td></tr>';
-  const tag = {free:'<span class="tag t-free">免费试用</span>', pro:'<span class="tag t-pro">专业版</span>', expired:'<span class="tag t-exp">试用已到期</span>'};
+  const tag = {free:'<span class="tag t-free">免费体验</span>', pro:'<span class="tag t-pro">专业版</span>', expired:'<span class="tag t-exp">免费体验</span>'};
   $('users').innerHTML = d.users.length ? d.users.map(u=>'<tr><td>'+esc(u.email)+(u.admin?' <small style="color:var(--brass)">管理员</small>':'')+'</td><td>'+esc(u.created)+'</td><td>'+esc(u.method)+'</td><td>'+tag[u.plan]+'</td><td>'+esc(u.trial_ends)+'</td><td>'+u.used+' / '+u.limit+'</td><td>'+esc(u.last)+'</td><td>'+(u.paid?'¥'+u.paid.toLocaleString():'—')+'</td></tr>').join('') : '<tr><td colspan="8" class="empty">还没有注册用户（0）。</td></tr>'; }
 document.querySelectorAll('#range button').forEach(b => b.onclick = () => { document.querySelectorAll('#range button').forEach(x=>x.classList.toggle('on', x===b)); load(b.dataset.r); });
 async function postAdmin(path, body){ const r = await fetch(path, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)}); return r.json(); }
@@ -154,7 +157,8 @@ document.getElementById('credit-form').onsubmit = async (e) => {
   const d = await postAdmin('/api/admin/report-credit', {
     email: document.getElementById('credit-email').value,
     credits: Number(document.getElementById('credit-delta').value),
-    paid_yuan: document.getElementById('credit-paid').value
+    paid_yuan: document.getElementById('credit-paid').value,
+    valid_days: document.getElementById('credit-days').value || null
   });
   document.getElementById('credit-msg').textContent = d.message || '没有调整。';
 };
@@ -196,7 +200,9 @@ document.getElementById('org-form').onsubmit = async (e) => {
   const d = await postAdmin('/api/admin/org-create', {
     name: document.getElementById('org-name').value,
     seat_limit: Number(document.getElementById('org-seats').value),
-    email: document.getElementById('org-email').value
+    email: document.getElementById('org-email').value,
+    days: document.getElementById('org-days').value || null,
+    pilot: document.getElementById('org-pilot').checked
   });
   document.getElementById('org-msg').textContent = d.message || '没有建成。';
   if (d.ok) loadOrgs();
@@ -206,9 +212,10 @@ async function loadOrgs(){
   if (r.status === 401 || r.status === 403) return;
   const d = await r.json();
   const box = $('orgs');
-  box.innerHTML = d.orgs && d.orgs.length ? d.orgs.map(org => '<article><p><strong>' + esc(org.name) + '</strong> · ' + (org.status === 'active' ? '启用' : '停用') + ' · 已用 ' + org.seats_used + ' / 上限 ' + org.seat_limit + '</p><p>' + org.members.map(m => esc(m.email) + ' · ' + (m.role === 'admin' ? '管理员' : '成员') + ' · ' + (m.status === 'active' ? '在用' : '已停用')).join('<br>') + '</p><p><button type="button" data-org-status="' + org.id + '" data-next="' + (org.status === 'active' ? 'disabled' : 'active') + '">' + (org.status === 'active' ? '停用机构' : '启用机构') + '</button> <input data-seat="' + org.id + '" type="number" min="1" max="500" value="' + org.seat_limit + '"> <button type="button" data-org-seats="' + org.id + '">改名额</button></p></article>').join('') : '<div class="empty">还没有机构。</div>';
+  box.innerHTML = d.orgs && d.orgs.length ? d.orgs.map(org => '<article><p><strong>' + esc(org.name) + '</strong> · ' + (org.status === 'active' ? '启用' : '停用') + ' · 已用 ' + org.seats_used + ' / 上限 ' + org.seat_limit + '</p><p>' + org.members.map(m => esc(m.email) + ' · ' + (m.role === 'admin' ? '管理员' : '成员') + ' · ' + (m.status === 'active' ? '在用' : '已停用')).join('<br>') + '</p><p><button type="button" data-org-status="' + org.id + '" data-next="' + (org.status === 'active' ? 'disabled' : 'active') + '">' + (org.status === 'active' ? '停用机构' : '启用机构') + '</button> <input data-seat="' + org.id + '" type="number" min="1" max="500" value="' + org.seat_limit + '"> <button type="button" data-org-seats="' + org.id + '">改名额</button> <input data-extend="' + org.id + '" type="number" min="1" max="3650" placeholder="延期天数"> <button type="button" data-org-extend="' + org.id + '">叠加延期</button></p></article>').join('') : '<div class="empty">还没有机构。</div>';
   box.querySelectorAll('[data-org-status]').forEach(b => b.onclick = async () => { const d = await postAdmin('/api/admin/org-update', {id:+b.dataset.orgStatus, status:b.dataset.next}); document.getElementById('org-msg').textContent = d.message || ''; loadOrgs(); });
   box.querySelectorAll('[data-org-seats]').forEach(b => b.onclick = async () => { const input = box.querySelector('[data-seat="' + b.dataset.orgSeats + '"]'); const d = await postAdmin('/api/admin/org-update', {id:+b.dataset.orgSeats, seat_limit:Number(input.value)}); document.getElementById('org-msg').textContent = d.message || ''; loadOrgs(); });
+  box.querySelectorAll('[data-org-extend]').forEach(b => b.onclick = async () => { const input = box.querySelector('[data-extend="' + b.dataset.orgExtend + '"]'); const d = await postAdmin('/api/admin/org-update', {id:+b.dataset.orgExtend, extend_days:Number(input.value)}); document.getElementById('org-msg').textContent = d.message || ''; loadOrgs(); });
 }
 fetch('/api/me').then(r=>r.json()).then(me => { if (me.email) $('who').textContent = '管理员：' + me.email; });
 load('7d');

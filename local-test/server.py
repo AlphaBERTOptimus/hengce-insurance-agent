@@ -61,13 +61,21 @@ from hengce_core.citations import review_citations  # noqa: E402
 from hengce_core.rag import KnowledgeIndex, asked_fields, question_type  # noqa: E402
 
 CST = timezone(timedelta(hours=8))  # 北京时间（固定偏移，Windows 无需 tzdata）
-TRIAL_DAYS = 7
+TRIAL_DAYS = 7  # 仅保留旧字段兼容，不再作为试用门控
+FREE_DAILY = 5
+PRO_DAILY = 100
+PRO_REPORT_MONTHLY_LIMIT = 60
 PLANS = {
-    "free": {"label": "未开通", "daily": 0},
-    "basic": {"label": "基础版（已停售）", "daily": 0},
-    "pro": {"label": "专业版", "daily": 100},
+    "free": {"label": "免费体验", "daily": FREE_DAILY},
+    "basic": {"label": "基础版（已停售）", "daily": FREE_DAILY},
+    "pro": {"label": "专业版", "daily": PRO_DAILY},
 }
-PLAN_OFFER = "专业版 ¥249 /月（签约 12 个月）；家庭测算报告版 ¥39/份。在线支付尚未开通，不会自动扣款，付款后由管理员手动开通。"
+PLAN_OFFER = ("免费体验每天可问条款 5 次（免费库 30 款），注册送 1 份报告额度；"
+              "报告版 ¥39/份、10 份包 ¥299（12 个月有效）；"
+              "专业版年付 ¥1,999/年（主推，报告不限份，公平使用 60 份/月）、月付 ¥249/月；"
+              "机构版 3–9 人 ¥149/人/月、10–29 人 ¥119/人/月、30 人起 ¥99/人/月，年付预付。"
+              "在线支付尚未开通，不会自动扣款，付款后由管理员手动开通。")
+UPGRADE_HINT = "升级专业版年付 ¥1,999（约 ¥167/月）可报告不限份、问答全库、问卷二维码和一句话出报告；或先买 10 份报告包 ¥299。"
 CONTACT_PATH = "/library#contact"
 CONTACT_LABEL = "回复邮件或联系我们开通"
 SESSION_DAYS = 14
@@ -202,7 +210,7 @@ def _published_benefit() -> dict:
 
 
 BENEFIT = _published_benefit()
-PRO_ONLY_MSG = "这是专业版功能，免费版暂不提供。"
+PRO_ONLY_MSG = "这是专业版功能。" + "升级专业版年付 ¥1,999（约 ¥167/月）可报告不限份、问答全库、问卷二维码和一句话出报告。"
 
 
 def field_groups(pid: str, m) -> dict:
@@ -267,6 +275,10 @@ CREATE TABLE IF NOT EXISTS trial_notices(
   PRIMARY KEY (user_id, notice_key, channel));
 CREATE TABLE IF NOT EXISTS report_credits(
   user_id INTEGER PRIMARY KEY, credits INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS report_credit_batches(
+  id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, credits INTEGER NOT NULL DEFAULT 0,
+  expires_at TEXT, source TEXT NOT NULL DEFAULT 'admin', created_at TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS report_credit_batches_user ON report_credit_batches(user_id, expires_at);
 CREATE TABLE IF NOT EXISTS report_log(
   user_id INTEGER NOT NULL, input_hash TEXT NOT NULL, ts TEXT NOT NULL,
   PRIMARY KEY (user_id, input_hash));
@@ -308,6 +320,13 @@ def _accepted_brand(raw) -> dict | None:
     return {"firm": firm, "logo": logo}
 
 
+def _name_only_brand(pack: dict | None) -> dict | None:
+    """报告版贴牌仅名称：无论新上传还是已保存的 logo 都不采用，logo 贴牌仅专业版/机构版。"""
+    if not pack:
+        return pack
+    return {**pack, "logo": None}
+
+
 def now() -> datetime:
     return datetime.now(CST)
 
@@ -320,6 +339,53 @@ def hash_pw(password: str, salt: bytes | None = None) -> tuple[str, str]:
     salt = salt or secrets.token_bytes(16)
     digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 240_000)
     return salt.hex(), digest.hex()
+
+
+def credit_balance(conn, user_id: int) -> int:
+    row = conn.execute(
+        "SELECT COALESCE(SUM(credits),0) FROM report_credit_batches WHERE user_id=? AND credits>0 "
+        "AND (expires_at IS NULL OR expires_at>=?)",
+        (user_id, now().isoformat(timespec="seconds"))).fetchone()
+    return int(row[0] or 0)
+
+
+def _sync_credit_cache(conn, user_id: int) -> int:
+    bal = credit_balance(conn, user_id)
+    conn.execute("INSERT INTO report_credits(user_id, credits) VALUES(?,?) "
+                 "ON CONFLICT(user_id) DO UPDATE SET credits=excluded.credits", (user_id, bal))
+    return bal
+
+
+def add_report_credits(conn, user_id: int, delta: int, expires_at: str | None = None,
+                       source: str = "admin") -> int:
+    """报告额度按批次记账：正数新增批次（可带有效期），负数按最早到期先扣。"""
+    if delta > 0:
+        conn.execute(
+            "INSERT INTO report_credit_batches(user_id,credits,expires_at,source,created_at) VALUES(?,?,?,?,?)",
+            (user_id, delta, expires_at, source, now().isoformat(timespec="seconds")))
+    elif delta < 0:
+        left = -delta
+        rows = conn.execute(
+            "SELECT id, credits FROM report_credit_batches WHERE user_id=? AND credits>0 "
+            "AND (expires_at IS NULL OR expires_at>=?) "
+            "ORDER BY (expires_at IS NULL), expires_at, id",
+            (user_id, now().isoformat(timespec="seconds"))).fetchall()
+        for r in rows:
+            if left <= 0:
+                break
+            take = min(left, int(r["credits"]))
+            conn.execute("UPDATE report_credit_batches SET credits=credits-? WHERE id=?", (take, r["id"]))
+            left -= take
+    return _sync_credit_cache(conn, user_id)
+
+
+def next_credit_source(conn, user_id: int) -> str | None:
+    row = conn.execute(
+        "SELECT source FROM report_credit_batches WHERE user_id=? AND credits>0 "
+        "AND (expires_at IS NULL OR expires_at>=?) "
+        "ORDER BY (expires_at IS NULL), expires_at, id LIMIT 1",
+        (user_id, now().isoformat(timespec="seconds"))).fetchone()
+    return row["source"] if row else None
 
 
 def event(visitor, user_id, kind, name, detail=""):
@@ -463,6 +529,13 @@ def ensure_schema() -> None:
     acols = {row[1] for row in db().execute("PRAGMA table_info(pro_applications)")}
     if acols and "plan" not in acols:
         db().execute("ALTER TABLE pro_applications ADD COLUMN plan TEXT NOT NULL DEFAULT 'pro'")
+    # 旧版 report_credits 单表额度迁成无有效期批次，只迁一次
+    for r in db().execute("SELECT user_id, credits FROM report_credits WHERE credits>0").fetchall():
+        has = db().execute("SELECT 1 FROM report_credit_batches WHERE user_id=?", (r["user_id"],)).fetchone()
+        if not has:
+            db().execute(
+                "INSERT INTO report_credit_batches(user_id,credits,expires_at,source,created_at) VALUES(?,?,NULL,'legacy',?)",
+                (r["user_id"], int(r["credits"]), now().isoformat(timespec="seconds")))
     bcols = {row[1] for row in db().execute("PRAGMA table_info(bookings)")}
     if "ip" not in bcols:
         db().execute("ALTER TABLE bookings ADD COLUMN ip TEXT")
@@ -654,6 +727,8 @@ class Handler(BaseHTTPRequestHandler):
             forgot_lead = FORGOT_NO_MAIL_MSG + "这个页面不会发送邮件，提交也不会显示成发送成功。"
             verify_note = ""
         text = text.replace("__FORGOT_LEAD__", forgot_lead).replace("__VERIFY_NOTE__", verify_note)
+        if "__PRICING_CARDS__" in text:
+            text = text.replace("__PRICING_CARDS__", (WEB / "pricing-cards.html").read_text(encoding="utf-8"))
         for key, value in (extra or {}).items():
             text = text.replace(key, value)
         asked = (parse_qs(urlparse(self.path).query).get("lang") or ["zh"])[0]
@@ -731,7 +806,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             proto = "https" if self.https() else "http"
             base = f"{proto}://{host}"
             # 只列匿名访客打开就是 200 的页面。/apply、/app、/admin 会跳到登录，不放进来。
-            urls = ["/", "/privacy", "/terms", "/gap", "/gap/workbench", "/gap/guide", "/gap/data", "/institutions", "/library"]
+            urls = ["/", "/privacy", "/terms", "/refund", "/gap", "/gap/workbench", "/gap/guide", "/gap/data", "/institutions", "/library"]
             xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">" + "".join(
                 f"<url><loc>{base}{u}</loc></url>" for u in urls) + "</urlset>"
             return self.send(200, xml.encode("utf-8"), "application/xml; charset=utf-8")
@@ -796,9 +871,10 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             if ctype.startswith("text/") or ctype.startswith("image/svg") or "json" in ctype or "javascript" in ctype:
                 raw = apply_brand(raw.decode("utf-8")).encode("utf-8")
             return self.send(200, raw, ctype)
-        if path in ("/privacy", "/terms", "/disclaimer"):
+        if path in ("/privacy", "/terms", "/disclaimer", "/refund"):
             # /disclaimer 是 /terms 的别名（同一份《用户服务与免责说明》），老链接不 404
-            return self.page("privacy.html" if path == "/privacy" else "terms.html")
+            page_name = {"privacy": "privacy.html", "refund": "refund.html"}.get(path.strip("/"), "terms.html")
+            return self.page(page_name)
         if path in ("/gap", "/gap/workbench", "/gap/guide", "/gap/data", "/gap/questions", "/gap.js", "/gap-store.js", "/gap-q.js", "/gap.css", "/gap-contact.js", "/gap-insurers.json") or path.startswith("/gap/q/") or path.startswith("/gap-i18n/") or path.startswith("/gap-media/") or path.startswith("/api/gap/"):
             return self.gap_get(path)
         u = self.user()
@@ -981,19 +1057,22 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         st = self.status(u)
         notice = self.trial_notice(u, st)
         self.maybe_trial_email(u, notice)
-        credits = 0
-        row = db().execute("SELECT credits FROM report_credits WHERE user_id=?", (u["id"],)).fetchone()
-        if row:
-            credits = int(row["credits"] or 0)
+        credits = credit_balance(db(), u["id"])
         org_row = orgmod.membership(db(), u["id"])
         org = None
         if org_row:
             org = {"name": org_row["name"], "role": org_row["role"], "status": org_row["member_status"],
                    "org_status": org_row["org_status"], "has_logo": bool(org_row["logo"]),
                    "contact": org_row["contact"] or "", "compliance": org_row["compliance"] or "",
-                   "template_locked": org_row["member_status"] == "active" and org_row["org_status"] == "active"}
+                   "expires_at": org_row["expires_at"], "is_pilot": bool(org_row["is_pilot"]),
+                   "template_locked": org_row["member_status"] == "active" and org_row["org_status"] == "active"
+                   and orgmod.grants_pro(db(), u["id"])}
+        hint = None
+        if st["plan"] != "pro" and credits <= 2:
+            hint = {"message": f"报告额度还剩 {credits} 份。{UPGRADE_HINT}", "href": "/library#pricing"}
         return {"logged_in": True, "email": u["email"], "is_admin": self.is_admin(u), **st,
-                "report_credits": credits, "trial_notice": notice, "renewal": self.renewal(u, st), "org": org}
+                "report_credits": credits, "trial_notice": notice, "renewal": self.renewal(u, st),
+                "org": org, "upgrade_hint": hint}
 
     def _notice_key(self, u, st) -> str | None:
         """免费试用：剩 2 天、剩 1 天、到期当天各对应一个提醒。专业版不提醒。"""
@@ -1080,22 +1159,13 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         if u["plan"] == "pro" and st["plan"] != "pro":
             return {
                 "title": "专业版期限已到",
-                "message": "你仍然可以登录并查看工作台，问答和测算已暂停。",
+                "message": "你仍然可以登录并查看工作台，免费体验每天可问条款 5 次（免费库 30 款）。",
                 "offer": "",
                 "cta": CONTACT_LABEL,
                 "href": CONTACT_PATH,
                 "note": "在线支付尚未开通，不会自动扣款。",
             }
-        if st["plan"] != "free" or not st["trial_expired"]:
-            return None
-        return {
-            "title": "条款问答尚未开通",
-            "message": "你仍然可以登录并查看工作台，问答和测算已暂停。",
-            "offer": PLAN_OFFER,
-            "cta": CONTACT_LABEL,
-            "href": CONTACT_PATH,
-            "note": "在线支付尚未开通，不会自动扣款。管理员确认后才会开通。",
-        }
+        return None
 
     def status(self, u) -> dict:
         plan = u["plan"] if u["plan"] in PLANS else "free"
@@ -1104,11 +1174,9 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         if orgmod.grants_pro(db(), u["id"]):
             plan = "pro"
         trial_ends = datetime.fromisoformat(u["trial_ends"])
-        expired = plan == "free" and now() >= trial_ends
         used = db().execute("SELECT COUNT(*) FROM usage WHERE user_id=? AND day=?", (u["id"], today())).fetchone()[0]
-        left_days = max(0, (trial_ends - now()).total_seconds()) / 86400
         return {"plan": plan, "plan_label": PLANS[plan]["label"], "trial_ends": trial_ends.strftime("%Y-%m-%d %H:%M"),
-                "trial_days_left": int(left_days + 0.999) if not expired else 0, "trial_expired": expired,
+                "trial_days_left": 0, "trial_expired": False,
                 "used_today": used, "daily_limit": PLANS[plan]["daily"],
                 "product_count": len(self.allowed(u)), "pro_fields": plan == "pro", "pro_tools": plan == "pro"}
 
@@ -1174,6 +1242,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
                 db().execute("INSERT INTO signup_log(ip,visitor,ts) VALUES(?,?,?)",
                              (ip, vid, created.isoformat(timespec="seconds")))
                 user_id = cur.lastrowid
+                add_report_credits(db(), user_id, 1, source="signup")  # 注册送 1 份报告额度
             except sqlite3.IntegrityError:
                 if mailer:
                     row = db().execute("SELECT id, email_verified FROM users WHERE email=?", (email,)).fetchone()
@@ -1363,16 +1432,15 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         u = self.user()
         if not u:
             return self.json(401, {"ok": False, "error": "login_required", "message": "请先登录后再申请内测。"})
-        if self.plan_of(u) == "pro":
-            return self.json(400, {"ok": False, "message": "这个账号已经是专业版。"})
+        # 已是专业版也允许申请续费，批准后叠加延期
         period = str(d.get("period", "month")).strip() or "month"
         plan = str(d.get("plan", "pro")).strip()
         if plan == "basic":
             plan = "pro"
         if plan != "pro":
             return self.json(400, {"ok": False, "message": "目前只接受专业版申请。"})
-        if period != "month":
-            return self.json(400, {"ok": False, "message": "目前只接受按月申请，没有年付价格。"})
+        if period not in ("month", "year"):
+            return self.json(400, {"ok": False, "message": "请选择月付（¥249/月）或年付（¥1,999/年）。"})
         note = str(d.get("note", "")).strip()[:300]
         with _write_lock:
             pending = db().execute("SELECT id FROM pro_applications WHERE user_id=? AND status='pending'", (u["id"],)).fetchone()
@@ -1406,17 +1474,28 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
                 return self.json(400, {"ok": False, "message": "付款金额请填整数元。"})
             if amount < 0 or amount > 100000:
                 return self.json(400, {"ok": False, "message": "付款金额超出范围。"})
+        valid_days = d.get("valid_days")
+        expires_at = None
+        if delta > 0:
+            if valid_days in (None, ""):
+                valid_days = 365 if delta == 10 else None  # 10 份包默认 12 个月有效
+            if valid_days is not None:
+                try:
+                    valid_days = int(valid_days)
+                except (TypeError, ValueError):
+                    return self.json(400, {"ok": False, "message": "有效天数请填整数。"})
+                if valid_days < 1 or valid_days > 3650:
+                    return self.json(400, {"ok": False, "message": "有效天数请填 1 到 3650。"})
+                expires_at = (now() + timedelta(days=valid_days)).isoformat(timespec="seconds")
         with _write_lock:
-            db().execute("INSERT OR IGNORE INTO report_credits(user_id, credits) VALUES(?,0)", (user["id"],))
-            db().execute(
-                "UPDATE report_credits SET credits = MAX(0, credits + ?) WHERE user_id=?",
-                (delta, user["id"]))
-            left = db().execute("SELECT credits FROM report_credits WHERE user_id=?", (user["id"],)).fetchone()["credits"]
+            left = add_report_credits(db(), user["id"], delta, expires_at=expires_at, source="admin")
             if amount is not None:
                 db().execute(
                     "INSERT INTO payments(user_id, amount_cny, period, ts) VALUES(?,?,?,?)",
                     (user["id"], amount, "report", now().isoformat(timespec="seconds")))
-        return self.json(200, {"ok": True, "credits": left, "message": f"报告额度现为 {left} 份。"})
+        note = f"，本批有效期至 {expires_at[:10]}" if expires_at else ""
+        return self.json(200, {"ok": True, "credits": left, "expires_at": expires_at,
+                               "message": f"报告额度现为 {left} 份{note}。"})
 
     def forgot(self, d):
         """不向请求者返回重置链接，也不说明邮箱是否已注册。没配发信时不说邮件会发出。"""
@@ -1554,11 +1633,20 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             return self.json(200, {"ok": True, "message": "已拒绝，未开通，也没有记一笔付款。"})
         if action != "approve":
             return self.json(400, {"ok": False, "message": "请选择开通或拒绝。"})
-        days = 30
-        until = (now() + timedelta(days=days)).isoformat(timespec="seconds")
+        days = 365 if row["period"] == "year" else 30
         chosen = row["plan"] if "plan" in row.keys() and row["plan"] in ("basic", "pro") else "pro"
         label = PLANS[chosen]["label"]
         with _write_lock:
+            cur = db().execute("SELECT plan, plan_until FROM users WHERE id=?", (row["user_id"],)).fetchone()
+            base = now()
+            if cur and cur["plan"] == chosen and cur["plan_until"]:
+                try:
+                    existing = datetime.fromisoformat(cur["plan_until"])
+                    if existing > base:
+                        base = existing  # 未到期续费从到期日叠加，不吃剩余天数
+                except ValueError:
+                    pass
+            until = (base + timedelta(days=days)).isoformat(timespec="seconds")
             db().execute("UPDATE users SET plan=?, plan_until=? WHERE id=?", (chosen, until, row["user_id"]))
             db().execute("UPDATE pro_applications SET status='approved', handled_at=?, handled_by=? WHERE id=?",
                          (now().isoformat(timespec="seconds"), adm["id"], aid))
@@ -1592,26 +1680,30 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             event(self.visitor(), u["id"] if u else None, "page", name)
         return self.json(200, {"ok": True})
 
-    # ---- gate: login + trial + daily quota (server side)
+    # ---- gate: login + daily quota (server side). 免费档每天 5 次（免费库），专业版 100 次合计。
     def gate(self, kind: str):
         u = self.user()
         if not u:
-            self.json(401, {"ok": False, "error": "login_required", "message": "请先登录或注册后再使用问答和测算。"})
+            self.json(401, {"ok": False, "error": "login_required", "message": "请先登录或注册后再使用问答和测算。注册送 1 份报告额度。"})
             return None
         with _write_lock:
             st = self.status(u)
-            if st["plan"] != "pro":
-                if u["plan"] == "pro":
-                    message = "专业版期限已到。你仍然可以登录并查看工作台，问答和测算已暂停。续用请回复邮件或联系我们开通。在线支付尚未开通，不会自动扣款。"
-                else:
-                    message = f"条款问答和测算需要专业版。你仍然可以登录并查看工作台。{PLAN_OFFER}"
-                self.json(403, {"ok": False, "error": "paid_required", "message": message, "offer": PLAN_OFFER,
-                                "contact_path": CONTACT_PATH, "contact_label": CONTACT_LABEL})
+            if kind == "benefit" and st["plan"] != "pro":
+                self.json(403, {"ok": False, "error": "pro_only",
+                                "message": "利益演示是专业版功能。" + UPGRADE_HINT,
+                                "offer": PLAN_OFFER, "contact_path": "/library#pricing",
+                                "contact_label": "查看专业版"})
                 return None
             if st["used_today"] >= st["daily_limit"]:
-                self.json(429, {"ok": False, "error": "daily_limit",
-                                "message": f"今天的 {st['daily_limit']} 次已用完（问答和测算合计），明天 00:00（北京时间）恢复。",
-                                "used_today": st["used_today"], "daily_limit": st["daily_limit"]})
+                if st["plan"] == "pro":
+                    message = f"今天的 {st['daily_limit']} 次已用完（问答和测算合计），明天 00:00（北京时间）恢复。"
+                else:
+                    message = (f"免费体验今天的 {st['daily_limit']} 次已用完（免费库 30 款），明天 00:00（北京时间）恢复。"
+                               + UPGRADE_HINT)
+                self.json(429, {"ok": False, "error": "daily_limit", "message": message,
+                                "used_today": st["used_today"], "daily_limit": st["daily_limit"],
+                                "upgrade_hint": None if st["plan"] == "pro" else UPGRADE_HINT,
+                                "contact_path": "/library#pricing"})
                 return None
             db().execute("INSERT INTO usage(user_id,day,kind,ts) VALUES(?,?,?,?)", (u["id"], today(), kind, now().isoformat()))
             if kind == "chat":
@@ -1663,7 +1755,11 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         if not res["product"]:
             notes.append(f"没有识别到具体产品名称。{PLANS[self.plan_of(u)]['label']}可查询 {len(allowed)} 款产品，可在左侧列表点选产品名后再问。")
         if self.plan_of(u) == "free" and asked_fields(q):
-            notes.append("专业版工作台另有「责任免除 / 给付比例」要点入口，按产品整理并附出处。")
+            notes.append("专业版工作台另有「责任免除 / 给付比例」要点入口（已整理要点覆盖部分产品），按产品整理并附出处。")
+        if self.plan_of(u) == "free":
+            outside = [name for name in CAT.by_name if name and name in q and name not in allowed]
+            if outside:
+                notes.append(f"「{outside[0]}」不在免费库 30 款内，专业版可查全库。" + UPGRADE_HINT)
         answer = llm_answer(q, hits)
         mode = "llm" if answer else "excerpt"
         if answer:
@@ -1879,8 +1975,8 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
                          [("Referrer-Policy", "no-referrer"), ("X-Robots-Tag", "noindex")])
 
     def data_overview(self, u):
-        rate_links = sum(1 for m in CAT.rows.values() if (m.get("rate_url") or "").startswith("http"))
-        return self.json(200, {"ok": True, **datamod.overview(rate_links, len(CAT.rows))})
+        # 数据栏目六项尚无可靠来源，入口已下线，不再展示「尚未收录」空壳
+        return self.json(200, {"ok": True, "items": [], "disclaimer": "数据栏目暂未开放。"})
 
     def client_list(self, u):
         return self.json(200, {"ok": True, "clients": wb.list_clients(db(), u["id"]), "statuses": list(wb.CLIENT_STATUS)})
@@ -2097,18 +2193,14 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             row and row["plan"] == "pro" and (not row["plan_until"] or row["plan_until"] >= now().isoformat()))
         paid = db().execute(
             "SELECT 1 FROM report_log WHERE user_id=? AND input_hash=?", (user_id, input_hash)).fetchone()
-        credits_row = db().execute("SELECT credits FROM report_credits WHERE user_id=?", (user_id,)).fetchone()
-        credits = int(credits_row["credits"]) if credits_row else 0
-        return active, bool(paid), credits
+        return active, bool(paid), credit_balance(db(), user_id)
 
     def _charge_report(self, user_id: int, input_hash: str, is_pro: bool, already: bool) -> bool:
         if is_pro or already:
             return True
-        cur = db().execute(
-            "UPDATE report_credits SET credits = credits - 1 WHERE user_id=? AND credits > 0",
-            (user_id,))
-        if cur.rowcount != 1:
+        if credit_balance(db(), user_id) < 1:
             return False
+        add_report_credits(db(), user_id, -1, source="consume")
         db().execute(
             "INSERT OR IGNORE INTO report_log(user_id, input_hash, ts) VALUES(?,?,?)",
             (user_id, input_hash, now().isoformat(timespec="seconds")))
@@ -2128,7 +2220,18 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         input_hash = load_case(self._gap_case(data))["input_hash"]
         is_pro, already, credits = self._report_state(user["id"], input_hash)
         if not is_pro and not already and credits < 1:
-            return self.json(402, {"ok": False, "error": "report_required", "message": PLAN_OFFER, "offer": PLAN_OFFER})
+            return self.json(402, {"ok": False, "error": "report_required",
+                                   "message": "报告额度已用完。" + UPGRADE_HINT,
+                                   "offer": PLAN_OFFER, "upgrade_hint": UPGRADE_HINT,
+                                   "contact_path": "/library#pricing"})
+        if is_pro and not already:
+            month = now().strftime("%Y-%m")
+            used_month = db().execute(
+                "SELECT COALESCE(SUM(count),0) FROM usage_counts WHERE user_id=? AND kind='pdf' AND substr(day,1,7)=?",
+                (user["id"], month)).fetchone()[0]
+            if int(used_month or 0) >= PRO_REPORT_MONTHLY_LIMIT:
+                return self.json(429, {"ok": False, "error": "fair_use_limit",
+                                       "message": f"专业版报告不限份，公平使用上限 {PRO_REPORT_MONTHLY_LIMIT} 份/月，本月已达上限。如需更高额度请联系我们。"})
         brand_pack = _accepted_brand(data.get("brand"))
         payload = dict(data)
         payload["draft"] = False
@@ -2142,20 +2245,27 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         forced = orgmod.brand_pack(db(), user["id"]) if orgmod.grants_pro(db(), user["id"]) else None
         if forced:
             payload["branding"] = forced
+        elif not is_pro and not already and next_credit_source(db(), user["id"]) == "signup":
+            payload["branding"] = {"firm": brand()["name"], "logo": None}  # 注册赠送额度带知全标识
         elif brand_pack:
-            orgmod.save_user_brand(db(), user["id"], str((data.get("brand") or {}).get("firm") or ""), str((data.get("brand") or {}).get("logo") or ""))
+            if not is_pro:
+                brand_pack = _name_only_brand(brand_pack)
+            orgmod.save_user_brand(db(), user["id"], str((data.get("brand") or {}).get("firm") or ""),
+                                   str((data.get("brand") or {}).get("logo") or "") if is_pro else "")
             payload["branding"] = brand_pack
         else:
             saved = orgmod.brand_pack(db(), user["id"])
             if saved:
-                payload["branding"] = saved
+                # 非专业版（含已保存 logo）统一只采用名称贴牌，不保留存量兼容
+                payload["branding"] = saved if is_pro else _name_only_brand(saved)
         body, filename, err = gap_pdf(payload)
         if err:
             return self.json(409, err)
         with _write_lock:
             is_pro, already, _credits = self._report_state(user["id"], input_hash)
             if not self._charge_report(user["id"], input_hash, is_pro, already):
-                return self.json(402, {"ok": False, "error": "report_required", "message": PLAN_OFFER, "offer": PLAN_OFFER})
+                return self.json(402, {"ok": False, "error": "report_required",
+                                       "message": "报告额度已用完。" + UPGRADE_HINT, "offer": PLAN_OFFER})
             orgmod.bump(db(), user["id"], "pdf", today())
             confirmation = data.get("confirmation") if isinstance(data.get("confirmation"), dict) else {}
             operator = confirmation.get("operator_label") if isinstance(confirmation.get("operator_label"), str) else ""
@@ -2165,7 +2275,13 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
                 db(), user["id"], operator, appellation, now().isoformat(timespec="seconds"),
                 ASSUMPTION_VERSION, RULE_VERSION, input_hash,
             )
-        return self.send(200, body, "application/pdf", [("Content-Disposition", f'attachment; filename="{filename}"')])
+        headers = [("Content-Disposition", f'attachment; filename="{filename}"')]
+        if not is_pro:
+            left = credit_balance(db(), user["id"])
+            exported = db().execute("SELECT COUNT(*) FROM report_log WHERE user_id=?", (user["id"],)).fetchone()[0]
+            if left <= 2 or exported >= 2:
+                headers.append(("X-Upgrade-Hint", "report-credits-low"))
+        return self.send(200, body, "application/pdf", headers)
 
     def _purge_sheets(self) -> None:
         db().execute("DELETE FROM client_sheets WHERE expires_at < ?", (now().isoformat(timespec="seconds"),))
@@ -2337,7 +2453,15 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         problem = email_problem(email)
         if problem:
             return self.json(400, {"ok": False, "message": problem})
-        created, message = orgmod.create_org(db(), str(data.get("name") or ""), seats, email, now().isoformat(timespec="seconds"))
+        try:
+            days = int(data["days"]) if data.get("days") not in (None, "") else None
+        except (TypeError, ValueError):
+            return self.json(400, {"ok": False, "message": "开通天数请填整数。"})
+        if days is not None and not (1 <= days <= 3650):
+            return self.json(400, {"ok": False, "message": "开通天数请填 1 到 3650。"})
+        created, message = orgmod.create_org(db(), str(data.get("name") or ""), seats, email,
+                                             now().isoformat(timespec="seconds"),
+                                             days=days, pilot=data.get("pilot") is True)
         if not created:
             return self.json(400, {"ok": False, "message": message})
         return self.json(200, {"ok": True, "message": "已新建机构。首位管理员用这个邮箱注册或登录后即可进入机构页。", "org": created})
@@ -2357,7 +2481,16 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
                 seats = int(data.get("seat_limit"))
             except (TypeError, ValueError):
                 return self.json(400, {"ok": False, "message": "名额请填 1 到 500。"})
-        ok, message = orgmod.update_org_admin(db(), org_id, status if isinstance(status, str) else None, seats)
+        try:
+            extend_days = int(data["extend_days"]) if data.get("extend_days") not in (None, "") else None
+        except (TypeError, ValueError):
+            return self.json(400, {"ok": False, "message": "延期天数请填整数。"})
+        if extend_days is not None and not (1 <= extend_days <= 3650):
+            return self.json(400, {"ok": False, "message": "延期天数请填 1 到 3650。"})
+        ok, message = orgmod.update_org_admin(db(), org_id, status if isinstance(status, str) else None, seats,
+                                              extend_days=extend_days,
+                                              pilot=data.get("pilot") if isinstance(data.get("pilot"), bool) else None,
+                                              now_iso=now().isoformat(timespec="seconds"))
         return self.json(200 if ok else 400, {"ok": ok, "message": message})
 
     def gap_brand(self, data):
@@ -2808,7 +2941,7 @@ def admin_stats(rng: str) -> dict:
                      "method": "邮箱" if u["method"] == "email" else u["method"],
                      "plan": "pro" if u["plan"] == "pro" else ("expired" if expired else "free"),
                      "trial_ends": u["trial_ends"][5:10].replace("-", "/"), "used": used,
-                     "limit": 0 if expired else PLANS.get(u["plan"], PLANS["free"])["daily"],
+                     "limit": PLANS.get(u["plan"], PLANS["free"])["daily"],
                      "last": last[0] if last else "—", "paid": total_paid,
                      "admin": u["email"].lower() in admins})
     return {"ok": True, "range": rng, "generated": t.strftime("%Y-%m-%d %H:%M"),

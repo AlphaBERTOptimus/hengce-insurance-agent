@@ -101,9 +101,9 @@ td.r,th.r{text-align:right}
 </style></head><body>
 <header class="top">
   <a class="brand" href="/"><img class="logo-lockup" style="height:40px;width:auto" src="__BRAND_LOGO__" width="166" height="102" alt="__BRAND_NAME__"></a>
-  <div class="right"><span class="pill" id="plan">…</span><span class="pill gold" id="quota">…</span><span id="who"></span><a class="btn btn-ghost hidden" id="adminlink" href="/admin">运营页</a><a class="btn btn-ghost" id="upg" href="/apply">申请内测</a><button class="btn btn-ghost" id="logout">退出</button></div>
+  <div class="right"><span class="pill" id="plan">…</span><span class="pill gold" id="quota">…</span><span id="who"></span><a class="btn btn-ghost hidden" id="adminlink" href="/admin">运营页</a><a class="btn btn-ghost" id="upg" href="/apply">升级专业版</a><button class="btn btn-ghost" id="logout">退出</button></div>
 </header>
-<nav class="tabs"><button id="tab-chat" class="on">条款问答</button><button id="tab-gap">保障缺口测算</button><button id="tab-pro" class="hidden">责任免除 / 给付比例</button><button id="tab-cmp" class="hidden">产品对比</button><button id="tab-ben" class="hidden">利益演示</button><button id="tab-data" class="hidden">数据</button><button id="tab-acq" class="hidden">获客</button></nav>
+<nav class="tabs"><button id="tab-chat" class="on">条款问答</button><button id="tab-gap">保障缺口测算</button><button id="tab-pro" class="hidden">责任免除 / 给付比例</button><button id="tab-cmp" class="hidden">产品对比</button><button id="tab-ben" class="hidden">利益演示</button><button id="tab-acq" class="hidden">获客</button></nav>
 <div class="renewal" id="renewal"></div>
 <div class="banner" id="banner"></div>
 
@@ -157,10 +157,6 @@ td.r,th.r{text-align:right}
   </div>
 </section>
 
-<section id="v-data" style="padding:16px 28px 28px" class="hidden">
-  <div class="panel"><b style="font-size:17px">数据</b><p class="note" id="dnote"></p><div class="cards" id="dcards"></div></div>
-</section>
-
 <section id="v-acq" style="padding:16px 28px 28px" class="hidden">
   <div class="panel">
     <div class="sub"><button id="s-plans" class="on">计划书 · 分享链接</button><button id="s-needs">需求大厅</button><button id="s-clients">客户管理</button><button id="s-dash">业绩看板</button></div>
@@ -206,7 +202,7 @@ td.r,th.r{text-align:right}
   <div class="panel" id="gres"><div class="empty" style="margin:60px auto"><div class="seal">__BRAND_SEAL__</div><b>原有单人测算接口</b><p style="font-size:13px">这一页仍调用原来的单人接口，口径与家庭缺口演示不同。家庭缺口演示在 /gap，不计入资料库套餐，本版不标价。这里的结果按接口原样显示。测算仅供参考，不构成投保建议，具体以保险合同和保险公司核保结果为准。</p></div></div>
 </section>
 
-<footer style="padding:8px 28px 22px;font-size:12px;color:#6b7570"><a href="/privacy">隐私政策</a> · <a href="/terms">服务与免责说明</a></footer>
+<footer style="padding:8px 28px 22px;font-size:12px;color:#6b7570"><a href="/privacy">隐私政策</a> · <a href="/terms">服务与免责说明</a> · <a href="/refund">退款说明</a></footer>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -218,7 +214,7 @@ function renderMe(){ if (!me) return;
   const p = $('plan');
   renderRenewal(me.renewal);
   if (me.renewal) { p.className = 'pill warn'; p.textContent = me.renewal.title; }
-  else { p.className = 'pill'; p.textContent = me.plan_label + (me.plan === 'free' ? ' · 剩 ' + me.trial_days_left + ' 天（到 ' + me.trial_ends.slice(5,10).replace('-','/') + '）' : ''); banner(''); }
+  else { p.className = 'pill'; p.textContent = me.plan_label + (me.plan === 'free' ? ' · 报告额度 ' + me.report_credits + ' 份' : ''); banner(me.upgrade_hint ? me.upgrade_hint.message : ''); }
   if (me.trial_notice) { showNotice(me.trial_notice); api('/api/trial-notice', {key: me.trial_notice.key}); }
   setQuota(me.used_today, me.daily_limit); }
 function setQuota(u, l){ const q = $('quota'); q.textContent = '今日 ' + u + ' / ' + l + ' 次'; q.className = 'pill ' + (u >= l ? 'warn' : 'gold'); if (me){ me.used_today = u; } }
@@ -232,8 +228,8 @@ function trialStopped(d){ if (d.error !== 'trial_expired') return false;
   const offer = d.offer ? '<p class="offer">' + esc(d.offer) + '</p>' : '';
   const link = d.contact_path ? '<p><a class="btn btn-primary" href="' + esc(d.contact_path) + '">' + esc(d.contact_label || '回复邮件或联系我们开通') + '</a></p>' : '';
   return '<div class="renewal show" style="margin:0"><h3>先续用，再继续</h3><p>' + esc(d.message || '') + '</p>' + offer + link + '</div>'; }
-function tab(name){ ['chat','gap','pro','cmp','ben','data','acq'].forEach(n => { $('tab-'+n).classList.toggle('on', n===name); $('v-'+n).classList.toggle('hidden', n!==name); }); }
-$('tab-chat').onclick = () => tab('chat'); $('tab-gap').onclick = () => tab('gap'); $('tab-pro').onclick = () => { tab('pro'); loadFieldList(); }; $('tab-cmp').onclick = () => { tab('cmp'); loadCmpList(); }; $('tab-ben').onclick = () => { tab('ben'); loadBen(); }; $('tab-data').onclick = () => { tab('data'); loadData(); }; $('tab-acq').onclick = () => { tab('acq'); acq('plans'); };
+function tab(name){ ['chat','gap','pro','cmp','ben','acq'].forEach(n => { $('tab-'+n).classList.toggle('on', n===name); $('v-'+n).classList.toggle('hidden', n!==name); }); }
+$('tab-chat').onclick = () => tab('chat'); $('tab-gap').onclick = () => tab('gap'); $('tab-pro').onclick = () => { tab('pro'); loadFieldList(); }; $('tab-cmp').onclick = () => { tab('cmp'); loadCmpList(); }; $('tab-ben').onclick = () => { tab('ben'); loadBen(); }; $('tab-acq').onclick = () => { tab('acq'); acq('plans'); };
 $('logout').onclick = async () => { await api('/api/logout', {}); location.href = '/'; };
 
 let products = [];
@@ -329,11 +325,6 @@ $('bgo').onclick = async () => { const m = $('bmsg'); m.className = 'msg'; if (!
 $('bsave').onclick = async () => { const m = $('bmsg'); const d = await api('/api/pro/plans', {...benArgs(), title: $('b-title').value});
   m.className = 'msg ' + (d.ok ? 'ok' : 'err'); m.textContent = d.ok ? '已存成计划书，可在「获客 → 计划书 · 分享链接」里生成分享链接。' : (d.message || '保存失败'); };
 
-// ---- 数据
-async function loadData(){ const d = await api('/api/pro/data'); if (!d.ok) { $('dcards').innerHTML = '<b style="color:var(--clay)">' + esc(d.message || '出错了') + '</b>'; return; }
-  $('dnote').textContent = d.disclaimer;
-  $('dcards').innerHTML = d.items.map(it => '<div class="card"><h4>' + esc(it.name) + '</h4><span class="tag' + (it.records.length ? ' ok' : '') + '">' + esc(it.status) + '</span><p class="note">缺什么：' + esc(it.missing) + '</p>' + (it.note ? '<p class="note">' + esc(it.note) + '</p>' : '') + '</div>').join(''); }
-
 // ---- 获客（本地数据）
 let clients = [];
 function acq(name){ ['plans','needs','clients','dash'].forEach(n => { $('s-'+n).classList.toggle('on', n===name); $('acq-'+n).classList.toggle('hidden', n!==name); });
@@ -413,7 +404,7 @@ $('gcalc').onclick = async () => { const m = $('gmsg'); m.className = 'msg'; con
   const rows = Object.values(d.result.items).map(it => '<tr><td><b>' + esc(it.label) + '</b></td><td>' + it.need + '</td><td>' + it.have + '</td><td><div class="bar"><i style="width:' + Math.min(100, it.ratio) + '%"></i></div><small>' + it.ratio + '%</small></td>' + (it.gap > 0 ? '<td class="g">' + it.gap + '</td><td>' + it.suggest + '</td>' : '<td class="ok">缺口 0</td><td>—</td>') + '</tr>').join('');
   $('gres').innerHTML = '<b>测算结果</b> <small style="color:var(--muted)">' + esc(d.result.age) + ' 岁 · 单位：万元</small><table style="margin-top:10px"><thead><tr><th>险种</th><th>应备</th><th>已备</th><th>已备占比</th><th>缺口</th><th>取整到10万</th></tr></thead><tbody>' + rows + '</tbody></table><p class="note">测算仅供参考，不构成投保建议，具体以保险合同和保险公司核保结果为准。</p>' + (d.warnings?.length ? '<p class="note" style="color:var(--clay)">' + esc(d.warnings.join('；')) + '</p>' : '') + '<pre style="margin-top:14px">' + esc(d.text) + '</pre>'; };
 
-(async () => { me = await api('/api/me'); if (!me.logged_in) return; renderMe(); $('tab-pro').classList.toggle('hidden', !me.pro_fields); $('tab-cmp').classList.toggle('hidden', !me.pro_fields); ['ben','data','acq'].forEach(n => $('tab-'+n).classList.toggle('hidden', !me.pro_tools)); $('upg').classList.toggle('hidden', !!me.pro_fields);
+(async () => { me = await api('/api/me'); if (!me.logged_in) return; renderMe(); $('tab-pro').classList.toggle('hidden', !me.pro_fields); $('tab-cmp').classList.toggle('hidden', !me.pro_fields); ['ben','acq'].forEach(n => $('tab-'+n).classList.toggle('hidden', !me.pro_tools)); $('upg').classList.toggle('hidden', !!me.pro_fields);
   const p = await api('/api/products'); products = p.products || []; $('pcount').textContent = products.length + ' 款'; renderProducts();
   const q = new URLSearchParams(location.search).get('q');
   if (q) { if (/测算|缺口/.test(q) && /收入/.test(q)) { tab('gap'); $('g-text').value = q.replace(/^.*?[:：]/, ''); } else $('qbox').value = q; } })();

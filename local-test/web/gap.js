@@ -95,9 +95,9 @@
   });
   fetch("/api/me").then((r) => r.json()).then((me) => {
     sessionPlan = me.logged_in && me.plan === "pro" ? "pro" : "";
-    orgBrand = me.org && me.org.status === "active" && me.org.org_status === "active" ? me.org : null;
+    orgBrand = me.org && me.org.template_locked ? me.org : null;
     creditsText = me.logged_in
-      ? ("报告额度：" + (me.report_credits || 0) + " 份" + (me.plan === "pro" ? "。专业版导出 PDF 不限份数。" : "。"))
+      ? ("报告额度：" + (me.report_credits || 0) + " 份" + (me.plan === "pro" ? "。专业版报告不限份（公平使用 60 份/月）。" : (me.upgrade_hint ? "。" + me.upgrade_hint.message : "。")))
       : "未登录。真实客户案例和导出 PDF 需要登录。";
     if (sessionPlan === "pro") {
       loadSheets();

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>退款说明 · __BRAND_NAME__</title>
+<meta name="description" content="__BRAND_NAME__报告额度、专业版与机构版订阅、增值服务的退款口径。"/>
+<link rel="canonical" href="__CANONICAL__"/>
+<link rel="icon" href="/favicon.ico" sizes="32x32"/>
+<link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+<link rel="stylesheet" href="/zhiquan.css"/>
+</head>
+<body>
+<header class="nav" id="nav">
+  <div class="wrap">
+    <a class="logo" href="/"><img src="__BRAND_LOGO__" width="166" height="102" alt="__BRAND_NAME__"></a>
+    <button type="button" class="btn btn-ghost nav-toggle" id="nav-toggle" aria-expanded="false">菜单</button>
+    <nav id="site-nav">
+      <a href="/">家庭分析</a>
+      <a href="/library">条款资料库</a>
+      <a href="/gap#report">样例报告</a>
+      <a href="/gap/guide">方法与数据</a>
+      <a href="/institutions">机构</a>
+      <a href="/login">登录</a>
+    </nav>
+    <a class="btn btn-primary" href="/gap/workbench?demo=dual-income">体验示例</a>
+  </div>
+</header>
+<main class="screen">
+  <div class="wrap">
+    <h1>退款说明</h1>
+    <p class="fine-note">版本 2026-12-15。在线支付尚未开通，付款与退款目前由管理员人工确认处理，不会自动扣款。</p>
+    <h2>报告额度</h2>
+    <ul>
+      <li>报告版 ¥39/份、10 份包 ¥299（12 个月有效）。未使用的报告额度在购买后 14 天内可全额退；已导出报告消耗的额度不退。</li>
+      <li>同一输入再次导出不重复扣额度。额度过期未使用不退、不自动延期。</li>
+      <li>注册赠送的 1 份额度为免费权益，不可退款、不可转让。</li>
+    </ul>
+    <h2>专业版与机构版订阅</h2>
+    <ul>
+      <li>专业版年付 ¥1,999/年、月付 ¥249/月；机构版按席位年付预付。首次开通后 14 天内、且未使用付费功能（未导出报告、未用问卷与一句话生成）的，可全额退。</li>
+      <li>已使用的订阅周期不按天折算退款；到期不自动续费，续费需再次确认付款，续费天数叠加延期。</li>
+      <li>机构版席位减少不退已付周期差价，下一周期按新席位数计价。</li>
+    </ul>
+    <h2>增值服务</h2>
+    <ul>
+      <li>获客短视频、机构上线配置与培训、产品库代录入为单独购买的人工服务，确认范围并开始制作或录入后不退；未开始的可全额退。</li>
+    </ul>
+    <h2>怎么申请</h2>
+    <p>通过<a href="/library#contact">联系方式</a>留下账号邮箱和付款记录，我们核对额度与使用记录后原路退回。结果是需求分析辅助，不构成投保建议，也不推荐产品。</p>
+    <p><a href="/">返回首页</a> · <a href="/terms">服务与免责说明</a> · <a href="/privacy">隐私政策</a></p>
+  </div>
+</main>
+<script>
+document.getElementById("nav-toggle").addEventListener("click", function () {
+  var open = document.getElementById("nav").classList.toggle("open");
+  this.setAttribute("aria-expanded", open ? "true" : "false");
+});
+</script>
+</body>
+</html>
