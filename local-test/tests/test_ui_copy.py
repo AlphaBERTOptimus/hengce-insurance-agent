@@ -30,6 +30,20 @@ class UiCopy(unittest.TestCase):
         self.assertIn(".toolbar { display: flex; flex-wrap: wrap;", css)
         self.assertIn(".pane { min-width: 0; }", css)
 
+    def test_pricing_cards_aligned(self):
+        css = read("zhiquan.css")
+        # 四列等高、头部各行定高、按钮底部对齐
+        self.assertIn(".price-grid { display: grid; grid-template-columns: repeat(4, 1fr);", css)
+        self.assertIn("align-items: stretch", css)
+        self.assertIn(".price-card .fine {", css)
+        self.assertIn("min-height: calc(13px * 1.55 * 3)", css)
+        self.assertIn("min-height: calc(16px * 1.55 * 2)", css)
+        self.assertIn(".price-card .body .btn { margin-top: auto; }", css)
+        # 平板两列、手机单列
+        self.assertIn("@media (max-width: 1080px)", css)
+        self.assertIn(".price-grid { grid-template-columns: repeat(2, 1fr); }", css)
+        self.assertIn("@media (max-width: 640px)", css)
+
     def test_years_button_feedback(self):
         js = read("gap.js")
         self.assertIn("yearsFeedback", js)
