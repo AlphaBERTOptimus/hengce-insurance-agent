@@ -367,3 +367,13 @@ body:has(#gap-chat:not([hidden])) .gap-launcher { display: none; }
   .know-list .secondary { width: calc(100% - 72px); max-width: 320px; }
   #app { padding-bottom: 88px; }
 }
+.donut-wrap { display: flex; gap: 16px; align-items: center; margin: 8px 0; }
+.donut { width: 96px; height: 96px; border-radius: 50%; flex: none; -webkit-mask: radial-gradient(circle, transparent 58%, #000 59%); mask: radial-gradient(circle, transparent 58%, #000 59%); }
+.donut-legend { display: grid; gap: 4px; font-size: 13px; }
+.donut-legend i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; }
+.timeline li { margin: 8px 0; }
+.agent-chat { border: 1px solid var(--line, #ddd); border-radius: 8px; padding: 14px; margin: 14px 0; }
+.agent-log { display: grid; gap: 8px; margin: 10px 0; }
+.agent-log .q { background: #f1ecdf; border-radius: 8px; padding: 8px 12px; }
+.agent-log .a { text-align: right; color: var(--pine); font-weight: 600; }
+.agent-opts { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }

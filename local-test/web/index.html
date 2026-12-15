@@ -227,6 +227,8 @@ function paintCase(result) {
     "<h3>张先生一家 · 报告摘要</h3>",
     "<p>张先生 35 岁年收入 18万元，张太太 36 岁年收入 12万元，张小明 6 岁。房贷本金 90万元，家庭年日常支出 16万元，可变现资产 15万元。</p>",
     cross ? "<p>张先生身故缺口三种口径对照：双十原则 " + esc(cross.double_ten) + "，生命价值法 " + esc(cross.human_life) + "，遗属需求法（本报告拆解）" + esc(cross.survivor) + "，中位数 " + esc(cross.median) + "。口径不同，差在假设，不是算错。</p>" : "",
+    report.cashflow ? "<p><b>现金流与保费预算</b>：家庭年收入 " + esc(report.cashflow.income_talk) + "，年结余约 " + esc(report.cashflow.surplus_talk) + "；保费预算按年收入 10% 约 " + esc(report.cashflow.premium_budget_10) + "/年。应急金约够 " + esc((report.balance_sheet || {}).emergency_months || "待核实") + " 日常支出，负债约是年收入的 " + esc((report.balance_sheet || {}).debt_to_income || "待核实") + "。</p>" : "",
+    (report.action_plan || []).length ? "<p><b>先做哪一步</b>：" + esc(report.action_plan[0].title) + "（" + esc(report.action_plan[0].amount) + "）。" + esc(report.action_plan[0].detail) + "</p>" : "",
     "<p><b>重疾情景</b></p><ul>" + critical + "</ul>",
     sens ? "<p><b>假设变了会怎样</b></p><ul>" + sens + "</ul>" : "",
     "<p><b>下一步</b></p><ol>" + (report.next_steps || []).map(function (line) { return "<li>" + esc(line) + "</li>"; }).join("") + "</ol>",

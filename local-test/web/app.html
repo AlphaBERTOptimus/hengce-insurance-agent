@@ -363,7 +363,9 @@ $('n-save').onclick = async () => { const d = await api('/api/pro/needs', {id: $
 async function loadDash(){ const d = await api('/api/pro/dashboard'); const box = $('acq-dash'); if (!d.ok) { box.innerHTML = '<b style="color:var(--clay)">' + esc(d.message || '出错了') + '</b>'; return; }
   const k = (label, v) => '<div><small class="note">' + esc(label) + '</small><b>' + esc(v) + '</b></div>';
   box.innerHTML = '<div class="kpi">' + k('客户', d.clients_total) + k('已成交客户', d.clients_by_status['已成交']) + k('成交率', d.conversion == null ? '—' : d.conversion + '%') + k('成交保费合计（自填）', Number(d.deal_premium_sum).toLocaleString() + ' 元') + k('需求', d.needs_total) + k('待跟进需求', d.needs_by_status['待跟进']) + k('计划书', d.plans) + k('分享链接打开次数', d.share_views) + '</div>'
-    + '<p class="note">客户进展：' + Object.entries(d.clients_by_status).map(([a, b]) => esc(a) + ' ' + b).join(' · ') + '；需求进展：' + Object.entries(d.needs_by_status).map(([a, b]) => esc(a) + ' ' + b).join(' · ') + '</p><p class="note">' + esc(d.note) + '</p>'; }
+    + '<p class="note">客户进展：' + Object.entries(d.clients_by_status).map(([a, b]) => esc(a) + ' ' + b).join(' · ') + '；需求进展：' + Object.entries(d.needs_by_status).map(([a, b]) => esc(a) + ' ' + b).join(' · ') + '</p>'
+    + ((d.followup_suggestions || []).length ? '<h4>智能体跟进建议</h4><ul>' + d.followup_suggestions.map(s => '<li>' + esc(s) + '</li>').join('') + '</ul>' : '')
+    + '<p class="note">' + esc(d.note) + '</p>'; }
 
 const EX = ['中英人寿爱守护C款重大疾病保险的保障计划是什么？','中英人寿爱守护C款重大疾病保险轻症的给付比例是多少？','中意一生容安重大疾病保险的等待期是多久？','中信保诚「爱满分」两全保险哪些情况不赔？','中意e外保意外伤害保险（2026）的投保年龄？'];
 $('chips').innerHTML = EX.map(e => '<button>' + esc(e) + '</button>').join('');

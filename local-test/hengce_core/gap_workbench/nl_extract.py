@@ -427,3 +427,30 @@ _SYSTEM = (
     "月薪示例：annual_income 为 {\"status\":\"confirmed\",\"amount\":\"2\",\"unit\":\"wan\",\"period\":\"month\"}。"
     "有保额但没说期限：life 为 {\"status\":\"confirmed\",\"amount\":\"100\",\"unit\":\"wan\"}。"
 )
+
+
+def followup_questions(case: dict[str, Any]) -> list[str]:
+    """抽取后还缺什么，就追问什么。答不上来保持 unknown，不猜。"""
+    questions: list[str] = []
+    household = case.get("household") or {}
+    labels = {
+        "living_expense": "这个家一年日常支出大概多少？",
+        "mortgage_balance": "家里有房贷吗？有的话本金还剩多少？",
+        "mortgage_payment_monthly": "每月房贷月供多少？",
+        "other_debt": "房贷之外还有其他借款吗？",
+        "liquid_assets": "能马上动用的存款大概多少？",
+    }
+    for key, question in labels.items():
+        if (household.get(key) or {}).get("status") == "unknown":
+            questions.append(question)
+    for member in case.get("members") or []:
+        label = member.get("label") or "这位成员"
+        if member.get("role") != "child" and (member.get("annual_income") or {}).get("status") == "unknown":
+            questions.append(f"{label}一年收入大概多少？")
+        if (member.get("life") or {}).get("status") == "unknown":
+            questions.append(f"{label}现在有寿险吗？身故保额多少？")
+        if (member.get("critical") or {}).get("status") == "unknown":
+            questions.append(f"{label}现在有重疾险吗？保额多少？")
+        if member.get("age") is None:
+            questions.append(f"{label}今年多大？")
+    return questions[:12]

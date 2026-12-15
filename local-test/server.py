@@ -2158,7 +2158,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         if len(text) > 500:
             return self.json(400, {"ok": False, "message": "请把描述写在 500 字以内。"})
         fictional = data.get("fictional") is True
-        from hengce_core.gap_workbench.nl_extract import ExtractError, NotConfigured, fill_from_text
+        from hengce_core.gap_workbench.nl_extract import ExtractError, NotConfigured, fill_from_text, followup_questions
         try:
             case, highlights = fill_from_text(text, fictional=fictional)
         except NotConfigured:
@@ -2168,7 +2168,8 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         if not self._count_nl(user["id"]):
             return self.json(429, {"ok": False, "message": "今天的一句话生成次数已用完。"})
         orgmod.bump(db(), user["id"], "nl", today())
-        return self.json(200, {"ok": True, "case": case, "highlights": highlights})
+        return self.json(200, {"ok": True, "case": case, "highlights": highlights,
+                               "followup_questions": followup_questions(case)})
 
     def _count_nl(self, user_id: int) -> bool:
         try:

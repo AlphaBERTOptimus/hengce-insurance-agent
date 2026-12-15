@@ -67,3 +67,36 @@ class ReportStructureTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ReportBenchmarkTest(unittest.TestCase):
+    def test_balance_cashflow_matrix_timeline(self):
+        report = demo_result()["report"]
+        self.assertEqual(report["cashflow"]["income_talk"], "30万元")
+        self.assertEqual(report["cashflow"]["premium_budget_10"], "3万元")
+        self.assertEqual(report["balance_sheet"]["emergency_months"], "11.3个月")
+        self.assertEqual(report["balance_sheet"]["debt_to_income"], "3.0倍")
+        matrix = {row["label"]: row for row in report["coverage_matrix"]}
+        self.assertEqual(matrix["张先生"]["life_gap"], "77万元")
+        self.assertIn("意外医疗责任", matrix["张先生"]["accident"]["absent"])
+        self.assertTrue(any("22 岁" in row["title"] for row in report["timeline"]))
+        self.assertTrue(report["action_plan"])
+        self.assertTrue(any("面谈" in row["step"] or row["step"] == "开场对齐" for row in report["meeting_guide"]))
+        self.assertTrue(any("太贵" in row["q"] for row in report["objections"]))
+        self.assertTrue(any("年检" in line for line in report["follow_up"]))
+
+    def test_agent_collection_and_followup_questions(self):
+        from hengce_core.gap_workbench.nl_extract import followup_questions
+        questions = followup_questions({
+            "household": {"living_expense": {"status": "unknown"}},
+            "members": [{"label": "先生", "role": "self", "age": None,
+                         "annual_income": {"status": "unknown"},
+                         "life": {"status": "unknown"},
+                         "critical": {"status": "confirmed_absent"}}],
+        })
+        self.assertTrue(any("日常支出" in q for q in questions))
+        self.assertTrue(any("年收入" in q for q in questions))
+        gap_js = (ROOT / "web" / "gap.js").read_text(encoding="utf-8")
+        self.assertIn("智能体提问采集", gap_js)
+        self.assertIn("不清楚，先跳过", gap_js)
+        self.assertIn("agentBuildQueue", gap_js)

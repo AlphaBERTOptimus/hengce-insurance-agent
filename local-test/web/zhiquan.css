@@ -229,3 +229,7 @@ footer.site .links a { white-space: nowrap; color: var(--ink-2); text-decoration
 .addons h3 { margin: 0 0 10px; }
 .addons ul { margin: 0 0 8px; padding-left: 18px; }
 .addons li { margin-bottom: 6px; }
+.donut-wrap { display: flex; gap: 16px; align-items: center; margin: 8px 0; }
+.donut { width: 96px; height: 96px; border-radius: 50%; flex: none; -webkit-mask: radial-gradient(circle, transparent 58%, #000 59%); mask: radial-gradient(circle, transparent 58%, #000 59%); }
+.donut-legend { display: grid; gap: 4px; font-size: 13px; }
+.donut-legend i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; }
