@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>条款资料库 · __BRAND_NAME__</title>
 <meta name="description" content="知全条款资料库：免费体验每天问条款 5 次（免费库 30 款），回答附条款原文出处。不构成投保建议，不推荐产品。"/>
-<link rel="icon" href="/favicon.ico" sizes="32x32"/>
-<link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+<link rel="icon" href="/favicon.ico?v=20261220c" sizes="32x32"/>
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=20261220c"/>
 <link rel="canonical" href="__CANONICAL__"/>
-<link rel="stylesheet" href="/zhiquan.css?v=20261220b"/>
+<link rel="stylesheet" href="/zhiquan.css?v=20261220c"/>
 </head>
 <body>
 <header class="nav" id="nav">
@@ -58,10 +58,7 @@
       <div class="field"><label for="f-note">补充（选填）</label><textarea id="f-note"></textarea></div>
       <div class="field">
         <label for="book-cap-answer">人机校验</label>
-        <span id="book-cap-status">验证码加载中…</span>
-        <img id="book-cap" alt="" hidden width="148" height="52"/>
-        <button type="button" class="btn btn-ghost" id="book-cap-new">换一张</button>
-        <input id="book-cap-answer" required>
+        <div class="cap-row"><span class="cap-status" id="book-cap-status">验证码加载中…</span><img id="book-cap" alt="" hidden width="120" height="44"/><input id="book-cap-answer" required placeholder="图中字符" autocomplete="off" autocapitalize="characters"><button type="button" class="btn btn-ghost" id="book-cap-new">换一张</button></div>
       </div>
       <button class="btn btn-primary" type="submit">提交预约</button>
       <p id="book-done-text" hidden>预约已收到。</p>

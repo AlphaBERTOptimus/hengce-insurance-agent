@@ -259,9 +259,18 @@ th, td { border-bottom: 1px solid var(--line); text-align: left; padding: 8px 6p
 .gap-pop-card label, .gap-chat form { display: grid; gap: 6px; margin: 10px 0; }
 .gap-pop-card input, .gap-pop-card select, .gap-pop-card textarea, .gap-chat input { min-height: 44px; border: 1px solid var(--line); border-radius: var(--r-control); padding: 8px 12px; font: inherit; }
 .gap-pop-card textarea { min-height: 96px; }
-.gap-consent { display: flex; gap: 8px; align-items: flex-start; }
-.gap-captcha img { max-width: 100%; }
+.gap-pop-card label.gap-consent { display: flex; flex-direction: row; gap: 8px; align-items: center; text-align: left; }
+.gap-pop-card label.gap-consent input[type="checkbox"] { width: 18px; height: 18px; min-height: 0; flex: none; margin: 0; padding: 0; }
+.gap-pop-card label.gap-consent span { flex: 1 1 auto; min-width: 0; line-height: 1.55; }
+.gap-captcha { display: grid; gap: 6px; margin: 10px 0; }
+.gap-captcha-row { display: flex; align-items: center; gap: 8px; }
+.gap-captcha-row img { height: 44px; width: auto; flex: none; border: 1px solid var(--line); border-radius: var(--r-control); }
+.gap-captcha-row img[hidden], .gap-captcha-status[hidden] { display: none; }
+.gap-captcha-status { display: flex; align-items: center; min-height: 44px; padding: 6px 8px; border: 1px dashed var(--line); border-radius: var(--r-control); background: #fff; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.gap-captcha-row input { flex: 1 1 auto; min-width: 0; letter-spacing: .12em; }
+.gap-captcha-row button { flex: none; min-height: 44px; }
 .gap-pop-actions, .gap-quick { display: flex; flex-wrap: wrap; gap: 8px; }
+.gap-pop-actions button { flex: 1 1 0; min-height: 44px; }
 .gap-note, .gap-disclaimer { color: var(--muted); font-size: 13px; }
 .gap-launcher { position: fixed; right: 8px; bottom: 8px; z-index: 60; width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 4px; padding: 0; background: #fffefb; }
 .gap-launcher img, .gap-pop-card h2 .logo-mark, .gap-chat header .logo-mark { width: 40px; height: 40px; display: block; }
