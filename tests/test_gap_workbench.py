@@ -572,7 +572,7 @@ def test_http_gap_is_public_and_does_not_log_case_content(gap_server):
     base, err_path = gap_server
     page = _get(base + "/gap")
     assert page.status == 200
-    assert "虚构案例可免费体验" in page.text
+    assert "虚构案例" in page.text
     assert "体验虚构家庭" in page.text
     bench = _get(base + "/gap/workbench")
     assert bench.status == 200

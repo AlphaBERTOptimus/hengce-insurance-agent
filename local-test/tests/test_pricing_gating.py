@@ -129,7 +129,7 @@ class PricingGating(unittest.TestCase):
         self.assertEqual(me["plan"], "pro")
 
     def test_05_pricing_copy_and_refund_page(self):
-        for path in ("/", "/library"):
+        for path in ("/pricing", "/library"):  # 2026-12-20 拆多页：完整定价在 /pricing，首页只留摘要
             html = urllib.request.urlopen(self.base + path, timeout=5).read().decode()
             for want in ("¥1,999", "报告不限份", "10 份包 ¥299", "¥149", "增值服务",
                          "客户管理", "计划书分享", "同类客户模板", "每天 5 次"):
