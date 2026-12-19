@@ -7,7 +7,7 @@
 <meta name="description" content="张先生一家虚构案例的完整示例报告：需求拆解、三口径对照、情景与敏感性。不构成投保建议，不推荐产品。"/>
 <link rel="icon" href="/favicon.ico?v=20261220c" sizes="32x32"/>
 <link rel="stylesheet" href="/zhiquan.css?v=20261220f"/>
-<link rel="stylesheet" href="/gap.css?v=20261220d"/>
+<link rel="stylesheet" href="/gap.css?v=20261220e"/>
 </head>
 <body>
 <header class="nav" id="nav">
@@ -81,42 +81,130 @@
 
   <section id="report">
     <h2>示例报告：张先生一家</h2>
-    <p>以下文字摘自张先生一家、保障年数 5 年的计算结果，与工作台和 PDF 使用同一套数字。</p>
-    <article class="report-block">
-      <h3>摘要</h3>
-      <h4>这次先聊哪几件事</h4>
-      <p>1. 主要收入中断后维持家庭生活｜重要性高｜近期｜已讨论｜关联：身故（家庭责任）</p>
-      <p>客户说明（经办人记录）：张先生在意收入中断后日常开支还能撑多久。</p>
-      <p>张先生家庭责任缺口：77万元 · 按当前假设计算 · <button type="button" class="secondary" data-open="basis-a">查看明细</button></p>
-      <p>张太太家庭责任缺口：107万元 · 按当前假设计算 · <button type="button" class="secondary" data-open="basis-b">查看明细</button></p>
-      <p>张小明身故：不适用。</p>
-      <p>张先生重疾缺口：74万元。张太太重疾缺口：61万元。张小明重疾缺口：30万元。都按当前假设计算。</p>
+    <p class="sample-lead">下面就是客户在面谈时看到的报告样子（虚构案例，保障年数按 5 年算）。先看结论，再看每个数字怎么来的。</p>
+
+    <article class="report-block sample-report">
+      <div class="sample-head"><h3>摘要</h3><span class="sample-tag">虚构案例</span></div>
+
+      <h4 class="sample-h">这次先聊哪几件事</h4>
+      <ol class="sample-priorities">
+        <li>
+          <span class="sample-no" aria-hidden="true">1</span>
+          <div class="sample-pri-body">
+            <p class="sample-pri-title">主要收入中断后维持家庭生活</p>
+            <p class="sample-tags"><span class="tag st-blocked">重要性高</span><span class="tag st-stated_pending">近期</span><span class="tag st-confirmed">已讨论</span><span class="tag st-confirmed_absent">身故 · 家庭责任</span></p>
+            <p class="sample-note">客户在意：收入中断后，日常开支还能撑多久。</p>
+          </div>
+        </li>
+      </ol>
+
+      <h4 class="sample-h">家庭责任缺口（身故情景，夫妻分开看）</h4>
+      <div class="sample-kpis">
+        <div class="sample-kpi sample-kpi-wide">
+          <small>张先生 · 家庭责任缺口</small>
+          <b class="amt">77万元</b>
+          <p>需求 122万元，已有支持 45万元，覆盖 37%</p>
+          <div class="sample-cover" role="img" aria-label="已有支持覆盖需求的37%，还差63%"><i style="width:37%"></i></div>
+          <button type="button" class="secondary sample-detail-btn" data-open="basis-a">查看明细</button>
+        </div>
+        <div class="sample-kpi sample-kpi-wide">
+          <small>张太太 · 家庭责任缺口</small>
+          <b class="amt">107万元</b>
+          <p>按当前假设计算，完整分项在明细里</p>
+          <button type="button" class="secondary sample-detail-btn" data-open="basis-b">查看明细</button>
+        </div>
+      </div>
+      <p class="sample-note">张小明是孩子，身故情景不适用，不算缺口。</p>
+
+      <h4 class="sample-h">重疾缺口（治疗储备 + 3 年收入）</h4>
+      <div class="sample-kpis">
+        <div class="sample-kpi"><small>张先生 · 重疾缺口</small><b class="amt">74万元</b><p>需求 84万元，已有 10万元</p></div>
+        <div class="sample-kpi"><small>张太太 · 重疾缺口</small><b class="amt">61万元</b><p>需求 66万元，已有 5万元</p></div>
+        <div class="sample-kpi"><small>张小明 · 重疾缺口</small><b class="amt">30万元</b><p>只预留治疗储备 30万元，暂无已有保障</p></div>
+      </div>
     </article>
-    <article class="report-block">
-      <h3>情景分析</h3>
-      <p>夫妻两人的身故情景分开看，不能相加。配偶的收入够日常开支，所以 3 年和 5 年都不用再单独准备日常支出（0 万元）。房贷本金 90万元和教育支出仍计入。张先生已有的 30 万元寿险还在有效期，能抵掉一部分；15 万元可变现资产也能抵。</p>
-      <h4>张先生身故情景拆解</h4>
-      <p>需求 122万元：房贷本金 90万元（占 74%），张小明教育支出 32万元（2万元/年，准备到 22 岁，占 26%），日常支出准备 0万元（张太太年收入 12万元已覆盖扣除张先生本人消费后的日常支出），其他负债和一次性费用确认没有。已有支持 45万元：可变现资产 15万元加已有身故保障 30万元，覆盖需求的 37%。缺口 77万元。</p>
-      <h4>三种口径对照（张先生身故）</h4>
-      <p>双十原则（年收入 10 倍扣已有保障）150万元；生命价值法（70% 收入折现到 60 岁）189万元；遗属需求法（上面的责任拆解）77万元；中位数 150万元。口径不同，差在假设，不是算错，选哪一档由经纪人和客户一起定。</p>
-      <h4>重疾情景</h4>
-      <p>按治疗储备 30万元加 3 年收入：张先生需求 84万元，已有 10万元，缺口 74万元；张太太需求 66万元，已有 5万元，缺口 61万元；张小明只预留治疗储备 30万元，没有已有保障，缺口 30万元。重疾不抵扣寿险、医疗和意外保障。</p>
-      <h4>假设变了会怎样</h4>
-      <p>保障年数 3 年和 5 年，张先生缺口都是 77万元，因为日常支出已被张太太收入覆盖。若家庭年日常支出从 16万元涨到 19.2万元，张先生缺口变为 84万元。</p>
-      <h4>这次没有计入的</h4>
-      <p>医疗和意外只核对责任，不算保额缺口；失能收入损失、赡养父母、社保遗属待遇和年金没有计入。</p>
-      <h4>结论与下一步</h4>
-      <p>先讨论定期寿险和重疾险这两类保障的额度思路，参照上面的缺口和三种口径，不必一次补满。已有保单不要先退保，先核对责任、等待期和现金价值。</p>
+
+    <article class="report-block sample-report">
+      <div class="sample-head"><h3>情景分析</h3><span class="sample-tag">数字怎么来的</span></div>
+      <p class="sample-note">夫妻两人的身故情景分开看，不能相加。配偶收入够日常开支，所以 3 年和 5 年都不用再单独准备日常支出。</p>
+
+      <div class="sample-grid">
+        <div class="sample-sub">
+          <h4 class="sample-h">张先生身故 · 需求构成</h4>
+          <div class="donut-wrap">
+            <div class="donut" style="background:conic-gradient(var(--pine) 0 74%, #c9a45c 74% 100%)" role="img" aria-label="需求122万元：房贷本金占74%，孩子教育占26%"></div>
+            <div class="donut-legend">
+              <span><i style="background:var(--pine)"></i>房贷本金 90万元 · 74%</span>
+              <span><i style="background:#c9a45c"></i>张小明教育 32万元 · 26%（2万元/年，准备到 22 岁）</span>
+              <span>日常支出准备 0万元（张太太年收入 12万元已抵上）</span>
+              <span>其他负债和一次性费用：确认没有</span>
+            </div>
+          </div>
+          <div class="sample-bars">
+            <div class="sample-bar"><span>需求</span><i class="need" style="width:100%"></i><b class="amt">122万元</b></div>
+            <div class="sample-bar"><span>已有支持</span><i class="support" style="width:37%"></i><b class="amt">45万元</b></div>
+            <div class="sample-bar"><span>缺口</span><i class="gap" style="width:63%"></i><b class="amt">77万元</b></div>
+          </div>
+          <p class="sample-note">已有支持 = 可变现资产 15万元 + 已有身故保障 30万元（还在有效期），覆盖需求的 37%。</p>
+        </div>
+
+        <div class="sample-sub">
+          <h4 class="sample-h">三种口径对照（张先生身故）</h4>
+          <div class="sample-bars">
+            <div class="sample-bar"><span>遗属需求法</span><i class="need" style="width:41%"></i><b class="amt">77万元</b></div>
+            <div class="sample-bar"><span>双十原则</span><i class="support" style="width:79%"></i><b class="amt">150万元</b></div>
+            <div class="sample-bar"><span>生命价值法</span><i class="support" style="width:100%"></i><b class="amt">189万元</b></div>
+            <div class="sample-bar sample-bar-median"><span>建议参照中位数</span><i class="gap" style="width:79%"></i><b class="amt">150万元</b></div>
+          </div>
+          <p class="sample-note">双十原则是年收入 10 倍扣已有保障；生命价值法是 70% 收入折现到 60 岁；遗属需求法就是左边的责任拆解。口径不同，差在假设，不是算错，选哪一档由经纪人和客户一起定。</p>
+        </div>
+
+        <div class="sample-sub">
+          <h4 class="sample-h">重疾情景</h4>
+          <div class="sample-bars">
+            <div class="sample-bar"><span>张先生</span><i class="gap" style="width:88%"></i><b class="amt">缺口 74万元</b></div>
+            <div class="sample-bar"><span>张太太</span><i class="gap" style="width:92%"></i><b class="amt">缺口 61万元</b></div>
+            <div class="sample-bar"><span>张小明</span><i class="gap" style="width:100%"></i><b class="amt">缺口 30万元</b></div>
+          </div>
+          <p class="sample-note">按治疗储备 30万元加 3 年收入算需求；条形是缺口占各自需求的比例。重疾不抵扣寿险、医疗和意外保障。</p>
+        </div>
+
+        <div class="sample-sub">
+          <h4 class="sample-h">假设变了会怎样</h4>
+          <div class="sample-stats">
+            <div class="sample-stat"><small>保障年数 3 年 / 5 年</small><b class="amt">缺口都是 77万元</b><p>日常支出已被张太太收入覆盖，年数变了也不变。</p></div>
+            <div class="sample-stat"><small>年日常支出 16万 → 19.2万元</small><b class="amt">缺口变 84万元</b><p>支出涨两成，缺口跟着涨，当场改给客户看。</p></div>
+          </div>
+          <h4 class="sample-h">这次没有计入的</h4>
+          <p class="sample-tags"><span class="tag st-unknown">医疗 · 只核对责任</span><span class="tag st-unknown">意外 · 只核对责任</span><span class="tag st-unknown">失能收入损失</span><span class="tag st-unknown">赡养父母</span><span class="tag st-unknown">社保遗属待遇</span><span class="tag st-unknown">年金</span></p>
+        </div>
+      </div>
+
+      <div class="sample-next">
+        <h4 class="sample-h">结论与下一步</h4>
+        <p>先讨论定期寿险和重疾险这两类保障的额度思路，参照上面的缺口和三种口径，不必一次补满。已有保单不要先退保，先核对责任、等待期和现金价值。</p>
+      </div>
     </article>
-    <article class="report-block">
-      <h3>计算依据</h3>
-      <details id="basis-a" open>
-        <summary>张先生</summary>
-        <p>张先生 · 房贷本金 · 90万元（精确值 900000.00 元）。张先生 · 教育支出合计 · 32万元（精确值 320000.00 元）。张先生 · 可计入的身故保障 · 30万元（精确值 300000.00 元）。张先生 · 可计入的可变现资产 · 15万元（精确值 150000.00 元）。缺口 = 122万元 − 45万元 = 77万元（精确值 1220000.00 − 450000.00 = 770000.00 元）。</p>
+
+    <article class="report-block sample-report">
+      <div class="sample-head"><h3>计算依据</h3><span class="sample-tag">明细保留到分</span></div>
+      <details id="basis-a" class="sample-basis" open>
+        <summary>张先生 · 缺口 77万元</summary>
+        <dl class="sample-rows">
+          <div><dt>房贷本金</dt><dd class="amt">90万元</dd><dd class="sample-exact">900,000.00 元</dd></div>
+          <div><dt>教育支出合计</dt><dd class="amt">32万元</dd><dd class="sample-exact">320,000.00 元</dd></div>
+          <div><dt>需求合计</dt><dd class="amt">122万元</dd><dd class="sample-exact">1,220,000.00 元</dd></div>
+          <div><dt>可计入的身故保障</dt><dd class="amt">30万元</dd><dd class="sample-exact">300,000.00 元</dd></div>
+          <div><dt>可计入的可变现资产</dt><dd class="amt">15万元</dd><dd class="sample-exact">150,000.00 元</dd></div>
+          <div class="sample-rows-total"><dt>缺口 = 需求 − 已有支持</dt><dd class="amt">77万元</dd><dd class="sample-exact">770,000.00 元</dd></div>
+        </dl>
       </details>
-      <details id="basis-b">
-        <summary>张太太</summary>
-        <p>张太太家庭责任缺口是 107万元（精确值 1070000.00 元）。完整分项在工作台明细和 PDF 附录里。</p>
+      <details id="basis-b" class="sample-basis">
+        <summary>张太太 · 缺口 107万元</summary>
+        <dl class="sample-rows">
+          <div class="sample-rows-total"><dt>家庭责任缺口</dt><dd class="amt">107万元</dd><dd class="sample-exact">1,070,000.00 元</dd></div>
+        </dl>
+        <p class="sample-note">完整分项在工作台明细和 PDF 附录里。</p>
       </details>
       <p class="muted">上面的缺口四舍五入到万元，方便沟通；明细里保留到分。</p>
     </article>

@@ -253,6 +253,30 @@ class SitePages(unittest.TestCase):
                        ("#e3c07f", phone), ("#18221e", "#f4f1ea"), ("#57635c", "#f4f1ea")]:
             self.assertGreaterEqual(contrast(fg, bg), 4.5, f"{fg} on {bg}")
 
+    def test_sample_report_visual_layout(self):
+        # 示例报告正文与上方工作卡片同一视觉语言：KPI 卡/清单卡/环图条形，
+        # 不再纯文字堆叠、不用竖线拼标签、按钮不飘在文字中间
+        text = read("gap.html")
+        report = text.split('id="report"', 1)[1].split('class="boundary"', 1)[0]
+        for marker in ["sample-priorities", "sample-kpis", "sample-kpi-wide",
+                       "sample-cover", "donut-wrap", "sample-bars",
+                       "sample-basis", "sample-rows", "虚构案例",
+                       "77万元", "107万元", "74万元", "61万元", "30万元",
+                       "122万元", "45万元", "覆盖 37%", "房贷本金 90万元 · 74%",
+                       "建议参照中位数", "150万元", "189万元",
+                       'data-open="basis-a"', 'data-open="basis-b"']:
+            self.assertIn(marker, report, marker)
+        for gone in ["以下文字摘自", "同一套数字", "重要性高｜", "· 按当前假设计算 ·"]:
+            self.assertNotIn(gone, report, gone)
+        css = read("gap.css")
+        for marker in [".sample-kpis { display: grid;",
+                       ".sample-kpi b { font-size: clamp(30px, 4vw, 42px);",
+                       ".sample-detail-btn { margin-top: auto;",
+                       ".sample-grid { display: grid; grid-template-columns: 1fr 1fr;",
+                       ".sample-kpi, .sample-kpi-wide { grid-column: span 6; }"]:
+            self.assertIn(marker, css, marker)
+        self.assertIn("/gap.css?v=20261220e", text)
+
     def test_cache_busting_and_no_banned_terms(self):
         for name in PAGES:
             text = read(name)
