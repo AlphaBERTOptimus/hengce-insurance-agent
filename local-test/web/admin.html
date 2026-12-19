@@ -69,7 +69,23 @@ td{border-bottom:1px solid var(--line);padding:9px 8px;color:var(--ink-2)}
   <div class="right"><span class="lock">仅管理员可进入</span><span id="who">管理员</span><a href="/app">工作台</a><a href="/">首页</a></div>
 </header>
 <div class="wrap">
-  <div class="banner" id="banner">本地测试数据：下面的数字全部来自这台电脑上的真实注册、浏览和调用记录（SQLite），没有示例数据；没有记录时显示 0。生成时间：<span id="gen">—</span>（北京时间）</div>
+  <div class="banner" id="disk-reminder" hidden></div>
+  <div class="grid3">
+    <div class="card"><h2>待确认收款</h2><div id="pending-orders"><div class="empty">加载中…</div></div></div>
+    <div class="card"><h2>7 天内到期</h2><div id="expiring"><div class="empty">加载中…</div></div></div>
+  </div>
+  <div class="card" style="margin-top:16px"><h2>付款方式</h2>
+    <p class="note">这里保存的收款码和说明会显示在下单页。没有设置时，下单页会请用户先留言。</p>
+    <form id="pay-form">
+      <textarea id="pay-text" rows="4" maxlength="800" placeholder="付款说明，例如收款户名和备注要求" style="width:100%;margin:8px 0"></textarea>
+      <input id="pay-file" type="file" accept="image/png,image/jpeg">
+      <button type="submit">保存付款方式</button>
+      <span id="pay-msg"></span>
+    </form>
+    <p id="pay-preview"></p>
+  </div>
+  <div class="card" style="margin-top:16px"><h2>订单</h2><div id="all-orders"><div class="empty">加载中…</div></div></div>
+  <div class="banner" id="banner">下面的数字来自这台网站上的注册、浏览和调用记录，没有示例数据；没有记录时显示 0。生成时间：<span id="gen">—</span>（北京时间）</div>
   <div class="head">
     <h1>运营总览</h1>
     <div class="range" id="range"><button data-r="today">今天</button><button data-r="7d" class="on">近 7 天</button><button data-r="30d">近 30 天</button><button data-r="all">全部</button></div>
@@ -96,9 +112,9 @@ td{border-bottom:1px solid var(--line);padding:9px 8px;color:var(--ink-2)}
   <div class="card" style="margin-top:16px"><h2>注册用户明细 <small>邮箱已打码</small></h2>
     <table><thead><tr><th>用户</th><th>注册时间</th><th>注册方式</th><th>套餐</th><th>注册满 7 天</th><th>今日调用</th><th>最近浏览</th><th>付费</th></tr></thead><tbody id="users"></tbody></table></div>
   <div class="card" style="margin-top:16px"><h2>待处理事项 <small>开通申请、找回密码、预约</small></h2>
-    <p class="note">记录在本机 SQLite。Render 免费档没有持久硬盘，服务重启后可能清空。专业版年付 ¥1,999/年、月付 ¥249/月；报告 ¥39/份、10 份包 ¥299（充值 10 份默认 12 个月有效）。开通只改账号档位，不记一笔付款。在线支付尚未开通。</p>
+    <p class="note">专业版年付 ¥1,999/年、月付 ¥249/月；报告 ¥39/份、10 份包 ¥299（充值 10 份默认 12 个月有效）。在线支付尚未开通，核对到账后才会开通。</p>
     <h2 style="margin-top:14px">机构</h2>
-    <p class="note">机构、成员和用量计数写在同一份 SQLite。线上要配置 ZHIQUAN_DB，并挂上持久硬盘，否则重启后这些记录会清空。如果还在用原来的 HENGCE_DB，也会继续生效。用量只记次数，不记客户内容。</p>
+    <p class="note">机构、成员和用量只记次数，不记客户内容。如果上面出现磁盘提醒，请先把数据库放到持久磁盘上。</p>
     <form id="org-form">
       <input id="org-name" placeholder="机构名称" required maxlength="40">
       <input id="org-seats" type="number" min="1" max="500" placeholder="名额" required>
@@ -126,7 +142,7 @@ td{border-bottom:1px solid var(--line);padding:9px 8px;color:var(--ink-2)}
     <h2 style="margin-top:14px">预约</h2>
     <div id="books"><div class="empty">加载中…</div></div>
     <h2 style="margin-top:14px">家庭缺口页留言</h2>
-    <p class="note">留言存在这台服务器的 SQLite。免费实例没有持久磁盘，重新部署后可能丢失。这里可以查看和删除。</p>
+    <p class="note">留言只用来回复。这里可以查看和删除。请不要在留言里保存客户的身份或健康情况。</p>
     <div id="gap-messages"><div class="empty">加载中…</div></div>
   </div>
   <p class="note">权限：这个页面在 /admin，只有配置为管理员的邮箱登录后才能打开，网站导航里没有入口；普通用户访问会看到 403。</p>
@@ -218,9 +234,59 @@ async function loadOrgs(){
   box.querySelectorAll('[data-org-extend]').forEach(b => b.onclick = async () => { const input = box.querySelector('[data-extend="' + b.dataset.orgExtend + '"]'); const d = await postAdmin('/api/admin/org-update', {id:+b.dataset.orgExtend, extend_days:Number(input.value)}); document.getElementById('org-msg').textContent = d.message || ''; loadOrgs(); });
 }
 fetch('/api/me').then(r=>r.json()).then(me => { if (me.email) $('who').textContent = '管理员：' + me.email; });
+function orderLine(row) {
+  const pending = row.pay_status === '待核对';
+  const actions = pending ? ' <label>实收<input data-amt="'+row.id+'" type="number" min="0" value="'+row.amount_cny+'" style="width:80px"></label> <select data-method="'+row.id+'"><option value="qr">收款码</option><option value="transfer">银行转账</option><option value="other">其他</option></select> <input data-when="'+row.id+'" type="datetime-local"> <button type="button" data-confirm="'+row.id+'">确认收款</button> <button type="button" data-cancel="'+row.id+'">取消订单</button>' : '';
+  return '<p>' + esc(row.created_at) + ' · ' + esc(row.email || '') + ' · ' + esc(row.order_no) + ' · ' + esc(row.kind) + ' × ' + row.quantity + ' · ¥' + row.amount_cny + ' · ' + esc(row.pay_status) + actions + '</p>';
+}
+function bindOrders(root) {
+  root.querySelectorAll('[data-confirm]').forEach(b => b.onclick = async () => {
+    const id = b.dataset.confirm;
+    const when = root.querySelector('[data-when="'+id+'"]').value;
+    const d = await postAdmin('/api/admin/order', {id:+id, action:'confirm', amount:Number(root.querySelector('[data-amt="'+id+'"]').value), method:root.querySelector('[data-method="'+id+'"]').value, paid_at: when ? when : ''});
+    alert(d.message || '');
+    loadOrders();
+  });
+  root.querySelectorAll('[data-cancel]').forEach(b => b.onclick = async () => {
+    const d = await postAdmin('/api/admin/order', {id:+b.dataset.cancel, action:'cancel'});
+    alert(d.message || '');
+    loadOrders();
+  });
+}
+async function loadOrders() {
+  const r = await fetch('/api/admin/orders');
+  if (r.status === 401) return location.href = '/login?next=/admin';
+  if (r.status === 403) return;
+  const d = await r.json();
+  const disk = $('disk-reminder');
+  if (d.disk_reminder) { disk.hidden = false; disk.textContent = d.disk_reminder; } else disk.hidden = true;
+  const pending = $('pending-orders');
+  pending.innerHTML = d.pending.length ? d.pending.map(orderLine).join('') : '<div class="empty">没有待确认收款。</div>';
+  bindOrders(pending);
+  $('expiring').innerHTML = d.expiring.length ? d.expiring.map(u => '<p>' + esc(u.email) + ' · ' + esc(u.plan_until) + '</p>').join('') : '<div class="empty">7 天内没有到期的专业版。</div>';
+  const all = $('all-orders');
+  all.innerHTML = d.orders.length ? d.orders.map(orderLine).join('') : '<div class="empty">还没有订单。</div>';
+  bindOrders(all);
+  if (d.payment) {
+    $('pay-text').value = d.payment.instructions || '';
+    $('pay-preview').innerHTML = d.payment.has_qr ? '<img alt="当前收款码" src="/payment-qr" style="max-width:180px">' : '还没有收款码。';
+  }
+}
+document.getElementById('pay-form').onsubmit = async (e) => {
+  e.preventDefault();
+  const file = document.getElementById('pay-file').files[0];
+  const body = {instructions: document.getElementById('pay-text').value};
+  if (file) {
+    body.qr = await new Promise(resolve => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result||'')); reader.readAsDataURL(file); });
+  }
+  const d = await postAdmin('/api/admin/payment', body);
+  $('pay-msg').textContent = d.message || '';
+  loadOrders();
+};
 load('7d');
 loadInbox();
 loadOrgs();
+loadOrders();
 </script>
 </body>
 </html>

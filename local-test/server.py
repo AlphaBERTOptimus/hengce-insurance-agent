@@ -36,8 +36,10 @@ from urllib.parse import parse_qs, quote, urlparse
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
+from hengce_core import billing as billmod  # noqa: E402
 from hengce_core import catalog as catmod  # noqa: E402
 from hengce_core import gap as gapmod  # noqa: E402
+from hengce_core import google_auth as googlemod  # noqa: E402
 from hengce_core.gap_workbench.brand import apply_brand, brand  # noqa: E402
 from hengce_core import orgs as orgmod  # noqa: E402
 from hengce_core.gap_workbench.api import (  # noqa: E402
@@ -109,7 +111,7 @@ BAD_TLDS = {"invalid", "localhost", "test", "example"}
 REGISTER_MSG = "请直接登录。新邮箱会完成注册；如果这个邮箱以前用过，请登录或使用找回密码。页面不会说明这个邮箱是否已经注册。"
 VERIFY_MSG = "如果这是新邮箱，验证邮件会发到该邮箱。验证完成前不能登录。页面不会说明这个邮箱是否已经注册，也不会在未配置发信时声称已经验证。"
 FORGOT_MAIL_MSG = "如果这个邮箱已注册，重置链接会发到该邮箱，24 小时内有效、用过即失效。页面不会显示链接。如果没有收到邮件，可以通过条款页的预约方式联系管理员。"
-FORGOT_NO_MAIL_MSG = "试运行期间暂未开通邮件找回，请重新注册，或通过条款页的预约方式联系管理员。"
+FORGOT_NO_MAIL_MSG = "请留言告诉我们你的注册邮箱，管理员会给你发一条重置链接，24 小时内有效。"
 _login_fails: dict[str, list[float]] = {}
 _login_guard = threading.Lock()
 
@@ -295,6 +297,17 @@ CREATE TABLE IF NOT EXISTS client_sheets(
   token TEXT PRIMARY KEY, user_id INTEGER NOT NULL, created_at TEXT NOT NULL, expires_at TEXT NOT NULL,
   submitted_at TEXT, answers TEXT);
 CREATE INDEX IF NOT EXISTS client_sheets_user ON client_sheets(user_id);
+CREATE TABLE IF NOT EXISTS orders(
+  id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, order_no TEXT UNIQUE NOT NULL,
+  kind TEXT NOT NULL, quantity INTEGER NOT NULL, amount_cny INTEGER NOT NULL,
+  pay_status TEXT NOT NULL DEFAULT 'pending', created_at TEXT NOT NULL,
+  paid_at TEXT, paid_by INTEGER, pay_method TEXT, paid_amount INTEGER);
+CREATE TABLE IF NOT EXISTS payment_settings(
+  id INTEGER PRIMARY KEY CHECK (id = 1), instructions TEXT NOT NULL DEFAULT '',
+  image_ext TEXT NOT NULL DEFAULT '', updated_at TEXT);
+CREATE TABLE IF NOT EXISTS expiry_notices(
+  user_id INTEGER NOT NULL, notice_key TEXT NOT NULL, channel TEXT NOT NULL, created_at TEXT NOT NULL,
+  PRIMARY KEY (user_id, notice_key, channel));
 """ + wb.SCHEMA
 
 
@@ -628,6 +641,75 @@ def llm_answer(question: str, hits) -> str | None:
 
 # ---------------------------------------------------------------- handler
 
+_backed_day = {"day": ""}
+
+
+def _db_env_set() -> bool:
+    return bool(storemod.environ_value("HENGCE_DB"))
+
+
+def maybe_backup() -> None:
+    day = today()
+    if _backed_day["day"] == day:
+        return
+    _backed_day["day"] = day
+    try:
+        billmod.backup_database(CFG["db"], day, _db_env_set())
+    except Exception:
+        print("[backup] 今天的备份没有完成", file=sys.stderr)
+
+
+def _payment_file(ext: str) -> Path:
+    safe = "png" if ext == "png" else "jpg"
+    return Path(CFG["db"]).resolve().parent / f"payment-qr.{safe}"
+
+
+def _payment_image(value) -> tuple[bytes, str] | None:
+    if not isinstance(value, str) or ";base64," not in value:
+        return None
+    header, encoded = value.split(";base64,", 1)
+    if header not in ("data:image/png", "data:image/jpeg"):
+        return None
+    try:
+        blob = base64.b64decode(encoded, validate=True)
+    except Exception:
+        return None
+    if not blob or len(blob) > 200 * 1024:
+        return None
+    if header == "data:image/png" and blob.startswith(b"\x89PNG\r\n\x1a\n"):
+        return blob, "png"
+    if header == "data:image/jpeg" and blob.startswith(b"\xff\xd8"):
+        return blob, "jpg"
+    return None
+
+
+def _safe_next(raw: str) -> str:
+    if raw in ("/account", "/app", "/order", "/order?plan=report", "/order?plan=pro"):
+        return raw
+    return "/account"
+
+
+def _read_oauth_cookie(raw: str) -> dict | None:
+    payload, sep, sig = raw.rpartition(".")
+    if not sep or not payload:
+        return None
+    expect = hmac.new(CFG["secret"].encode("utf-8"), payload.encode("utf-8"), hashlib.sha256).hexdigest()
+    if len(expect) != len(sig) or not hmac.compare_digest(expect, sig):
+        return None
+    parts = payload.split("|", 3)
+    if len(parts) != 4:
+        return None
+    state, nonce, exp, nxt = parts
+    try:
+        if int(exp) < int(time.time()):
+            return None
+    except ValueError:
+        return None
+    if not state or not nonce:
+        return None
+    return {"state": state, "nonce": nonce, "next": _safe_next(nxt)}
+
+
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.0"
 
@@ -733,9 +815,10 @@ class Handler(BaseHTTPRequestHandler):
                            "页面不会显示链接，也不会说明邮箱是否已注册。如果没有收到邮件，可以通过条款页的预约方式联系管理员。")
             verify_note = "<p class=\"demo-note\">已配置发信。新注册要先打开邮件里的验证链接才能登录。</p>"
         else:
-            forgot_lead = FORGOT_NO_MAIL_MSG + "这个页面不会发送邮件，提交也不会显示成发送成功。"
+            forgot_lead = FORGOT_NO_MAIL_MSG + ' <a href="/library#contact">去留言</a>'
             verify_note = ""
         text = text.replace("__FORGOT_LEAD__", forgot_lead).replace("__VERIFY_NOTE__", verify_note)
+        text = text.replace("__GOOGLE_BUTTON__", googlemod.button_html())
         if "__PRICING_CARDS__" in text:
             text = text.replace("__PRICING_CARDS__", (WEB / "pricing-cards.html").read_text(encoding="utf-8"))
         for key, value in (extra or {}).items():
@@ -789,6 +872,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         self.do_GET()
 
     def do_GET(self):
+        maybe_backup()
         path = urlparse(self.path).path.rstrip("/") or "/"
         if path == "/api/meta":
             return self.meta()
@@ -828,6 +912,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             "/gap-locale.js": ("gap-locale.js", "text/javascript; charset=utf-8"),
             "/brand.json": ("brand.json", "application/json; charset=utf-8"),
             "/zhiquan.css": ("zhiquan.css", "text/css; charset=utf-8"),
+            "/account-nav.js": ("account-nav.js", "text/javascript; charset=utf-8"),
         }
         if path.startswith("/insurers/"):
             name = path[len("/insurers/"):]
@@ -909,12 +994,27 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         if path == "/library":
             return self.page("library.html")
         if path == "/apply":
+            plan = (parse_qs(urlparse(self.path).query).get("plan") or [""])[0]
+            dest = "/order?plan=pro" if plan in ("basic", "pro") else "/order"
+            if not u:
+                return self.redirect("/login?next=" + quote(dest, safe=""))
+            return self.redirect(dest)
+        if path == "/order":
             if not u:
                 plan = (parse_qs(urlparse(self.path).query).get("plan") or [""])[0]
-                dest = "/apply?plan=" + plan if plan in ("basic", "pro") else "/apply"
-                nxt = quote(dest, safe="") if "?" in dest else dest
-                return self.redirect("/login?next=" + nxt)
-            return self.page("apply.html")
+                dest = "/order?plan=" + plan if plan in ("report", "pro") else "/order"
+                return self.redirect("/login?next=" + quote(dest, safe=""))
+            return self.page("order.html")
+        if path == "/account":
+            if not u:
+                return self.redirect("/login?next=/account")
+            return self.page("account.html")
+        if path == "/auth/google/start":
+            return self.google_start()
+        if path == "/auth/google/callback":
+            return self.google_callback()
+        if path == "/payment-qr":
+            return self.payment_qr(u)
         if path == "/app":
             if not u:
                 return self.redirect("/login?next=" + quote(app_login_next(self.path), safe=""))
@@ -979,6 +1079,10 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             if not adm:
                 return
             return self.json(200, admin_inbox())
+        if path == "/api/orders":
+            return self.my_orders(u)
+        if path == "/api/admin/orders":
+            return self.admin_orders()
         if path == "/api/admin/gap-messages":
             adm = self.require_admin()
             if not adm:
@@ -1032,7 +1136,10 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
                   "/api/org/product-delete": self.org_product_delete,
                   "/api/org/group": self.org_group_save,
                   "/api/org/assign": self.org_assign,
-                  "/api/trial-notice": self.dismiss_trial_notice}
+                  "/api/trial-notice": self.dismiss_trial_notice,
+                  "/api/orders": self.create_order,
+                  "/api/admin/order": self.admin_order_action,
+                  "/api/admin/payment": self.admin_payment_save}
         if path in PRO_POST:
             pu = self.pro_user()
             if not pu:
@@ -1081,9 +1188,13 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
                    and orgmod.grants_pro(db(), u["id"])}
         hint = None
         if st["plan"] != "pro" and credits <= 2:
-            hint = {"message": f"报告额度还剩 {credits} 份。{UPGRADE_HINT}", "href": "/pricing"}
+            hint = {"message": f"报告额度还剩 {credits} 份。{UPGRADE_HINT}", "href": "/order"}
+        expiry = self.expiry_notice(u, st)
+        self.maybe_expiry_email(u, expiry)
         return {"logged_in": True, "email": u["email"], "is_admin": self.is_admin(u), **st,
+                "plan_until": (u["plan_until"] or "")[:16].replace("T", " "),
                 "report_credits": credits, "trial_notice": notice, "renewal": self.renewal(u, st),
+                "expiry_notice": expiry, "usage_notice": self.usage_notice(u, st),
                 "org": org, "upgrade_hint": hint}
 
     def _notice_key(self, u, st) -> str | None:
@@ -1171,11 +1282,11 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         if u["plan"] == "pro" and st["plan"] != "pro":
             return {
                 "title": "专业版期限已到",
-                "message": "你仍然可以登录并查看工作台，免费体验每天可问条款 5 次（免费库 30 款）。",
+                "message": "你仍然可以登录并查看工作台，免费体验每天可问条款 5 次（免费库 30 款）。续费之后可以继续使用专业版。",
                 "offer": "",
-                "cta": CONTACT_LABEL,
-                "href": CONTACT_PATH,
-                "note": "在线支付尚未开通，不会自动扣款。",
+                "cta": "去续费",
+                "href": "/order?plan=pro",
+                "note": "目前没有在线支付。下单后由管理员核对到账再开通。",
             }
         return None
 
@@ -1698,6 +1809,319 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         return self.json(200, {"ok": True, "reset_path": "/reset?token=" + raw, "expires": expires,
                                "message": "链接只显示这一次。请由管理员交给该用户，24 小时内有效，用过即失效。"})
 
+    def usage_notice(self, u, st) -> dict | None:
+        if not u:
+            return None
+        if st["plan"] != "pro" and st["daily_limit"] and st["used_today"] >= st["daily_limit"]:
+            return {"message": f"免费体验今天的 {st['daily_limit']} 次已用完，明天零点恢复。想继续用，可以开通专业版或购买报告。", "href": "/order", "cta": "去开通"}
+        if st["plan"] == "pro" and st["used_today"] >= st["daily_limit"]:
+            return {"message": "今天的 100 次提问已经用完，明天零点恢复。", "href": "/account", "cta": "查看账户"}
+        return None
+
+    def expiry_notice(self, u, st) -> dict | None:
+        if not u or st["plan"] != "pro" or not u["plan_until"]:
+            return None
+        try:
+            until = datetime.fromisoformat(u["plan_until"])
+        except ValueError:
+            return None
+        days = billmod.reminder_days(until, now().date())
+        if days is None:
+            return None
+        label = until.strftime("%Y-%m-%d")
+        return {"days": days, "message": billmod.reminder_text(days, label), "href": "/order?plan=pro", "cta": "去续费"}
+
+    def maybe_expiry_email(self, u, notice: dict | None) -> None:
+        if not notice or not u or not u["plan_until"]:
+            return
+        mailer = mailmod.configured_mailer()
+        if mailer is None:
+            return
+        key = f"pro-{(u['plan_until'] or '')[:10]}-d{notice['days']}"
+        with _write_lock:
+            cur = db().execute(
+                "INSERT OR IGNORE INTO expiry_notices(user_id,notice_key,channel,created_at) VALUES(?,?,?,?)",
+                (u["id"], key, "email", now().isoformat(timespec="seconds")))
+            if cur.rowcount == 0:
+                return
+        link = mailmod.public_base() + "/order?plan=pro"
+        body = "\n".join(("你好，", "", notice["message"], "", "续费请打开：", link, "", brand()["signature"]))
+        try:
+            mailer.send(u["email"], brand()["name"] + "专业版即将到期", body)
+        except Exception as exc:
+            print(f"[mail] 到期提醒未发出：{type(exc).__name__}", file=sys.stderr)
+
+    def _payment_public(self) -> dict:
+        row = db().execute("SELECT instructions, image_ext FROM payment_settings WHERE id=1").fetchone()
+        instructions = (row["instructions"] if row else "") or ""
+        has_qr = bool(row and row["image_ext"] and _payment_file(row["image_ext"]).is_file())
+        return {"configured": bool(instructions.strip() or has_qr), "instructions": instructions, "has_qr": has_qr}
+
+    def _order_row(self, row) -> dict:
+        labels = {"pending": "待核对", "paid": "已核对到账", "cancelled": "已取消"}
+        methods = {"qr": "收款码", "transfer": "银行转账", "other": "其他"}
+        return {
+            "id": row["id"],
+            "order_no": row["order_no"],
+            "kind": "报告版" if row["kind"] == "report" else ("专业版年付" if row["quantity"] == 12 else "专业版月付"),
+            "kind_code": row["kind"],
+            "quantity": row["quantity"],
+            "amount_cny": row["amount_cny"],
+            "pay_status": labels.get(row["pay_status"], "待核对"),
+            "paid": row["pay_status"] == "paid",
+            "created_at": (row["created_at"] or "")[:16].replace("T", " "),
+            "paid_at": ((row["paid_at"] or "")[:16].replace("T", " ")),
+            "pay_method": methods.get(row["pay_method"] or "", ""),
+        }
+
+    def create_order(self, d):
+        u = self.user()
+        if not u:
+            return self.json(401, {"ok": False, "error": "login_required", "message": "请先登录后再下单。"})
+        kind = str(d.get("kind", "")).strip()
+        try:
+            quantity = int(d.get("quantity", 1))
+        except (TypeError, ValueError):
+            quantity = 0
+        amount = billmod.order_amount(kind, quantity)
+        if amount is None:
+            return self.json(400, {"ok": False, "message": "请选择报告份数，或专业版的月付、年付。"})
+        created = now()
+        order_no = billmod.order_number(created)
+        with _write_lock:
+            db().execute(
+                "INSERT INTO orders(user_id,order_no,kind,quantity,amount_cny,created_at) VALUES(?,?,?,?,?,?)",
+                (u["id"], order_no, kind, quantity, amount, created.isoformat(timespec="seconds")))
+        pay = self._payment_public()
+        return self.json(200, {"ok": True, "message": billmod.ORDER_RECEIVED, "order_no": order_no,
+                                "amount_cny": amount, "payment": pay})
+
+    def my_orders(self, u):
+        if not u:
+            return self.json(401, {"ok": False, "error": "login_required", "message": "请先登录。"})
+        rows = db().execute(
+            "SELECT * FROM orders WHERE user_id=? ORDER BY id DESC LIMIT 50", (u["id"],)).fetchall()
+        return self.json(200, {"ok": True, "orders": [self._order_row(row) for row in rows], "payment": self._payment_public()})
+
+    def admin_orders(self):
+        adm = self.require_admin()
+        if not adm:
+            return
+        pending = db().execute(
+            """SELECT o.*, u.email FROM orders o JOIN users u ON u.id=o.user_id
+               WHERE o.pay_status='pending' ORDER BY o.id DESC LIMIT 100""").fetchall()
+        horizon = (now() + timedelta(days=7)).isoformat(timespec="seconds")
+        current = now().isoformat(timespec="seconds")
+        expiring = db().execute(
+            """SELECT email, plan_until FROM users
+               WHERE plan='pro' AND plan_until IS NOT NULL AND plan_until>=? AND plan_until<=?
+               ORDER BY plan_until LIMIT 100""",
+            (current, horizon)).fetchall()
+        recent = db().execute(
+            """SELECT o.*, u.email FROM orders o JOIN users u ON u.id=o.user_id
+               ORDER BY o.id DESC LIMIT 80""").fetchall()
+        def pack(row):
+            item = self._order_row(row)
+            item["email"] = row["email"]
+            return item
+        return self.json(200, {
+            "ok": True,
+            "pending": [pack(row) for row in pending],
+            "expiring": [{"email": row["email"], "plan_until": (row["plan_until"] or "")[:16].replace("T", " ")} for row in expiring],
+            "orders": [pack(row) for row in recent],
+            "payment": self._payment_public(),
+            "disk_reminder": billmod.disk_reminder(CFG["db"], _db_env_set()),
+        })
+
+    def admin_order_action(self, d):
+        adm = self.require_admin()
+        if not adm:
+            return
+        try:
+            oid = int(d.get("id"))
+        except (TypeError, ValueError):
+            return self.json(400, {"ok": False, "message": "没有这笔订单。"})
+        action = str(d.get("action", "")).strip()
+        row = db().execute("SELECT * FROM orders WHERE id=?", (oid,)).fetchone()
+        if not row or row["pay_status"] != "pending":
+            return self.json(404, {"ok": False, "message": "没有待核对的订单。"})
+        if action == "cancel":
+            with _write_lock:
+                db().execute("UPDATE orders SET pay_status='cancelled' WHERE id=? AND pay_status='pending'", (oid,))
+            return self.json(200, {"ok": True, "message": "订单已取消，没有开通。"})
+        if action != "confirm":
+            return self.json(400, {"ok": False, "message": "请确认收款或取消订单。"})
+        method = str(d.get("method", "")).strip()
+        if method not in ("qr", "transfer", "other"):
+            return self.json(400, {"ok": False, "message": "请选择收款码、银行转账或其他。"})
+        try:
+            amount = int(d.get("amount"))
+        except (TypeError, ValueError):
+            return self.json(400, {"ok": False, "message": "请填写实收金额。"})
+        if amount < 0 or amount > 100000:
+            return self.json(400, {"ok": False, "message": "实收金额超出范围。"})
+        paid_at = str(d.get("paid_at") or "").strip()
+        if paid_at:
+            try:
+                moment = datetime.fromisoformat(paid_at)
+                if moment.tzinfo is None:
+                    moment = moment.replace(tzinfo=CST)
+            except ValueError:
+                return self.json(400, {"ok": False, "message": "到账时间无法识别。"})
+        else:
+            moment = now()
+        stamp = moment.isoformat(timespec="seconds")
+        with _write_lock:
+            fresh = db().execute("SELECT * FROM orders WHERE id=? AND pay_status='pending'", (oid,)).fetchone()
+            if not fresh:
+                return self.json(404, {"ok": False, "message": "没有待核对的订单。"})
+            user = db().execute("SELECT * FROM users WHERE id=?", (fresh["user_id"],)).fetchone()
+            if fresh["kind"] == "pro":
+                base = moment
+                if user and user["plan"] == "pro" and user["plan_until"]:
+                    try:
+                        current_until = datetime.fromisoformat(user["plan_until"])
+                        if current_until.tzinfo is None:
+                            current_until = current_until.replace(tzinfo=CST)
+                        if current_until > moment:
+                            base = current_until
+                    except ValueError:
+                        base = moment
+                months = 12 if fresh["quantity"] == 12 else 1
+                until = billmod.add_months(base, months).isoformat(timespec="seconds")
+                db().execute("UPDATE users SET plan='pro', plan_until=? WHERE id=?", (until, fresh["user_id"]))
+            else:
+                expires = None
+                if fresh["quantity"] == 10:
+                    expires = billmod.add_months(moment, 12).isoformat(timespec="seconds")
+                add_report_credits(db(), fresh["user_id"], fresh["quantity"], expires_at=expires, source="order")
+                until = ""
+            db().execute(
+                """UPDATE orders SET pay_status='paid', paid_at=?, paid_by=?, pay_method=?, paid_amount=?
+                   WHERE id=?""",
+                (stamp, adm["id"], method, amount, oid))
+            db().execute(
+                "INSERT INTO payments(user_id, amount_cny, period, ts) VALUES(?,?,?,?)",
+                (fresh["user_id"], amount, fresh["kind"], stamp))
+        return self.json(200, {"ok": True, "message": "已核对到账并开通。", "plan_until": until[:16].replace("T", " ")})
+
+    def admin_payment_save(self, d):
+        adm = self.require_admin()
+        if not adm:
+            return
+        instructions = str(d.get("instructions", "")).strip()[:800]
+        image = d.get("qr")
+        ext = None
+        blob = None
+        if image:
+            parsed = _payment_image(image)
+            if parsed is None:
+                return self.json(400, {"ok": False, "message": "收款码请上传 PNG 或 JPEG，不超过 200KB。"})
+            blob, ext = parsed
+        with _write_lock:
+            current = db().execute("SELECT image_ext FROM payment_settings WHERE id=1").fetchone()
+            keep = current["image_ext"] if current else ""
+            if blob is not None:
+                path = _payment_file(ext)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(blob)
+                if keep and keep != ext:
+                    old = _payment_file(keep)
+                    if old != path and old.is_file():
+                        old.unlink()
+                keep = ext
+            elif d.get("clear_qr") is True and keep:
+                old = _payment_file(keep)
+                if old.is_file():
+                    old.unlink()
+                keep = ""
+            db().execute(
+                """INSERT INTO payment_settings(id, instructions, image_ext, updated_at) VALUES(1,?,?,?)
+                   ON CONFLICT(id) DO UPDATE SET instructions=excluded.instructions, image_ext=excluded.image_ext,
+                   updated_at=excluded.updated_at""",
+                (instructions, keep, now().isoformat(timespec="seconds")))
+        return self.json(200, {"ok": True, "message": "付款方式已保存。", "payment": self._payment_public()})
+
+    def payment_qr(self, u):
+        if not u:
+            return self.json(401, {"ok": False, "message": "请先登录。"})
+        row = db().execute("SELECT image_ext FROM payment_settings WHERE id=1").fetchone()
+        if not row or not row["image_ext"]:
+            return self.error_page(404, "还没有收款码", "管理员还没有放上收款码。")
+        path = _payment_file(row["image_ext"])
+        if not path.is_file():
+            return self.error_page(404, "还没有收款码", "管理员还没有放上收款码。")
+        kind = "image/png" if row["image_ext"] == "png" else "image/jpeg"
+        return self.send(200, path.read_bytes(), kind)
+
+    def google_start(self):
+        creds = googlemod.credentials()
+        if not creds:
+            return self.redirect("/login")
+        client_id, _secret = creds
+        state = secrets.token_urlsafe(24)
+        nonce = secrets.token_urlsafe(24)
+        nxt = _safe_next((parse_qs(urlparse(self.path).query).get("next") or ["/account"])[0])
+        exp = int(time.time()) + 600
+        payload = f"{state}|{nonce}|{exp}|{nxt}"
+        signed = payload + "." + hmac.new(CFG["secret"].encode("utf-8"), payload.encode("utf-8"), hashlib.sha256).hexdigest()
+        redirect_uri = self.origin() + "/auth/google/callback"
+        url = googlemod.authorize_url(redirect_uri, state, nonce, client_id)
+        return self.redirect_cookie(url, self.cookie("gq_oauth", signed, 600))
+
+    def google_callback(self):
+        creds = googlemod.credentials()
+        if not creds:
+            return self.redirect("/login")
+        query = parse_qs(urlparse(self.path).query)
+        code = (query.get("code") or [""])[0]
+        state = (query.get("state") or [""])[0]
+        jar = self.cookies()
+        raw = jar["gq_oauth"].value if "gq_oauth" in jar else ""
+        parsed = _read_oauth_cookie(raw)
+        clear = self.cookie("gq_oauth", "", 0)
+        if not parsed or not code or not state or not hmac.compare_digest(parsed["state"], state):
+            return self.redirect_cookie("/login?google=state", clear)
+        client_id, client_secret = creds
+        try:
+            identity = googlemod.exchange_code(code, self.origin() + "/auth/google/callback", parsed["nonce"], client_id, client_secret)
+        except googlemod.GoogleAuthError as exc:
+            code_name = exc.code if exc.code in ("unverified", "state") else "failed"
+            print(f"[google] 登录没有完成：{code_name}", file=sys.stderr)
+            return self.redirect_cookie("/login?google=" + code_name, clear)
+        email = identity["email"]
+        row = db().execute("SELECT * FROM users WHERE email=?", (email,)).fetchone()
+        if row:
+            if int(row["email_verified"] if "email_verified" in row.keys() else 1) == 0:
+                with _write_lock:
+                    db().execute("UPDATE users SET email_verified=1 WHERE id=?", (row["id"],))
+            user_id = row["id"]
+        else:
+            salt, hashed = hash_pw(secrets.token_urlsafe(32))
+            created = now()
+            with _write_lock:
+                cur = db().execute(
+                    """INSERT INTO users(email,pw_salt,pw_hash,created_at,trial_ends,consent_at,consent_version,email_verified,method)
+                       VALUES(?,?,?,?,?,?,?,?,?)""",
+                    (email, salt, hashed, created.isoformat(timespec="seconds"),
+                     (created + timedelta(days=TRIAL_DAYS)).isoformat(timespec="seconds"),
+                     created.isoformat(timespec="seconds"), POLICY_VERSION, 1, "google"))
+                user_id = cur.lastrowid
+                add_report_credits(db(), user_id, 1, source="signup")
+            event(self.visitor(), user_id, "funnel", "完成注册")
+        orgmod.attach_user(db(), email, user_id)
+        self._grant_listed_pro(email, user_id)
+        return self.redirect_cookie(parsed["next"], clear, self.start_session(user_id))
+
+    def redirect_cookie(self, to: str, *cookie_headers: str | list):
+        extra = []
+        for item in cookie_headers:
+            if isinstance(item, list):
+                extra.extend(item)
+            elif item:
+                extra.append(("Set-Cookie", item))
+        self.send(302, b"", "text/plain", [("Location", to), *extra])
+
     def track(self, d):
         names = {"pricing_view": "定价区", "pro_click": "付费页（点击开通专业版）", "free_cta": "点击免费注册"}
         name = names.get(str(d.get("name")))
@@ -1717,8 +2141,8 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             if kind == "benefit" and st["plan"] != "pro":
                 self.json(403, {"ok": False, "error": "pro_only",
                                 "message": "利益演示是专业版功能。" + UPGRADE_HINT,
-                                "offer": PLAN_OFFER, "contact_path": "/pricing",
-                                "contact_label": "查看专业版"})
+                                "offer": PLAN_OFFER, "contact_path": "/order",
+                                "contact_label": "去开通"})
                 return None
             if st["used_today"] >= st["daily_limit"]:
                 if st["plan"] == "pro":
@@ -1729,7 +2153,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
                 self.json(429, {"ok": False, "error": "daily_limit", "message": message,
                                 "used_today": st["used_today"], "daily_limit": st["daily_limit"],
                                 "upgrade_hint": None if st["plan"] == "pro" else UPGRADE_HINT,
-                                "contact_path": "/pricing"})
+                                "href": "/order", "contact_path": "/order", "contact_label": "去开通"})
                 return None
             db().execute("INSERT INTO usage(user_id,day,kind,ts) VALUES(?,?,?,?)", (u["id"], today(), kind, now().isoformat()))
             if kind == "chat":
@@ -2250,7 +2674,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             return self.json(402, {"ok": False, "error": "report_required",
                                    "message": "报告额度已用完。" + UPGRADE_HINT,
                                    "offer": PLAN_OFFER, "upgrade_hint": UPGRADE_HINT,
-                                   "contact_path": "/pricing"})
+                                   "href": "/order", "contact_path": "/order"})
         if is_pro and not already:
             month = now().strftime("%Y-%m")
             used_month = db().execute(
@@ -2985,6 +3409,7 @@ def admin_stats(rng: str) -> dict:
 
 def main():
     ensure_schema()
+    maybe_backup()
     port = CFG["port"]
     host = CFG["host"]
     srv = ThreadingHTTPServer((host, port), Handler)

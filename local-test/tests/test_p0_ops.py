@@ -93,7 +93,7 @@ class Ops(unittest.TestCase):
         self.assertIn("虚构案例可免费体验", home)
         self.assertIn("captcha_answer", html)
         forgot = urllib.request.urlopen(self.base + "/forgot", timeout=10).read().decode()
-        self.assertIn("暂未开通邮件找回", forgot)
+        self.assertIn("请留言告诉我们你的注册邮箱，管理员会给你发一条重置链接，24 小时内有效。", forgot)
         self.assertIn("预约方式", forgot)
         self.assertNotIn("重置链接会发到", forgot)
         self.assertNotIn("目前不能发信", forgot)
