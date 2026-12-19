@@ -129,13 +129,17 @@ class PricingGating(unittest.TestCase):
         self.assertEqual(me["plan"], "pro")
 
     def test_05_pricing_copy_and_refund_page(self):
-        for path in ("/pricing", "/library"):  # 2026-12-20 拆多页：完整定价在 /pricing，首页只留摘要
-            html = urllib.request.urlopen(self.base + path, timeout=5).read().decode()
-            for want in ("¥1,999", "报告不限份", "10 份包 ¥299", "¥149", "增值服务",
-                         "客户管理", "计划书分享", "同类客户模板", "每天 5 次"):
-                self.assertIn(want, html, path)
-            for gone in ("签约 12 个月", "季度实战训练营", "上门演示", "专人陪跑", "按人数报价"):
-                self.assertNotIn(gone, html, path)
+        # 2026-12-20 拆多页：完整定价只在 /pricing，首页与条款资料库只留摘要/链接
+        html = urllib.request.urlopen(self.base + "/pricing", timeout=5).read().decode()
+        for want in ("¥1,999", "报告不限份", "10 份包 ¥299", "¥149", "增值服务",
+                     "客户管理", "计划书分享", "同类客户模板", "每天 5 次"):
+            self.assertIn(want, html, "/pricing")
+        for gone in ("签约 12 个月", "季度实战训练营", "上门演示", "专人陪跑", "按人数报价"):
+            self.assertNotIn(gone, html, "/pricing")
+        library = urllib.request.urlopen(self.base + "/library", timeout=5).read().decode()
+        self.assertIn('href="/pricing"', library)
+        self.assertIn("每天可问条款 5 次", library)
+        self.assertNotIn("price-card", library)  # 不再整段重复四档定价卡
         html = urllib.request.urlopen(self.base + "/refund", timeout=5).read().decode()
         self.assertIn("退款说明", html)
         self.assertIn("14 天", html)

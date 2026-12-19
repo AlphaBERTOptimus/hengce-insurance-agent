@@ -117,9 +117,10 @@ class Limits(unittest.TestCase):
             except urllib.error.HTTPError as e:
                 self.assertEqual(e.code, 302)
                 loc = e.headers.get("Location") or ""
-                self.assertIn("/login?next=/apply", loc)
-            page = urllib.request.urlopen(base + "/login?next=/apply", timeout=10).read().decode()
-            self.assertIn("登录后继续申请", page)
+                self.assertIn("/login?next=", loc)
+                self.assertIn("order", loc)
+            page = urllib.request.urlopen(base + "/login?next=/order", timeout=10).read().decode()
+            self.assertIn("登录后继续下单", page)
             self.assertIn(f'href="{base}/login"', page)
             self.assertNotIn(f'href="{base}/apply"', page)
             code, reg, hdr = call(base, "/api/register", stamp(base, {
@@ -129,12 +130,17 @@ class Limits(unittest.TestCase):
             cookie = "\n".join(hdr.get_all("Set-Cookie") or [])
             self.assertIn("hc_sess=", cookie)
             sess = cookie.split("hc_sess=", 1)[1].split(";", 1)[0]
-            code, html, _ = call(base, "/apply", cookie="hc_sess=" + sess)
+            opener = urllib.request.build_opener(NoRedirect)
+            try:
+                opener.open(urllib.request.Request(base + "/apply", headers={"Cookie": "hc_sess=" + sess}), timeout=10)
+                self.fail("logged-in /apply should redirect to the order page")
+            except urllib.error.HTTPError as e:
+                self.assertEqual(e.code, 302)
+                self.assertIn("/order", e.headers.get("Location") or "")
+            code, html, _ = call(base, "/order", cookie="hc_sess=" + sess)
             self.assertEqual(code, 200, html if isinstance(html, str) else html)
             text = html if isinstance(html, str) else json.dumps(html)
-            self.assertIn("申请专业版", text)
-            self.assertIn("演示环境", text)
-            self.assertIn("提交开通申请", text)
+            self.assertIn("订单", text)
             code, done, _ = call(base, "/api/pro-apply", {"period": "month", "note": "演示"}, cookie="hc_sess=" + sess)
             self.assertEqual(code, 200, done)
             self.assertTrue(done["ok"])

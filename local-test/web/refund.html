@@ -8,7 +8,7 @@
 <link rel="canonical" href="__CANONICAL__"/>
 <link rel="icon" href="/favicon.ico" sizes="32x32"/>
 <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
-<link rel="stylesheet" href="/zhiquan.css"/>
+<link rel="stylesheet" href="/zhiquan.css?v=20261220b"/>
 </head>
 <body>
 <header class="nav" id="nav">
@@ -16,14 +16,15 @@
     <a class="logo" href="/"><img src="__BRAND_LOGO__" width="166" height="102" alt="__BRAND_NAME__"></a>
     <button type="button" class="btn btn-ghost nav-toggle" id="nav-toggle" aria-expanded="false">菜单</button>
     <nav id="site-nav">
-      <a href="/">家庭分析</a>
+      <a href="/">首页</a>
+      <a href="/gap#report">示例报告</a>
+      <a href="/gap/guide">测算方法</a>
+      <a href="/pricing">定价</a>
       <a href="/library">条款资料库</a>
-      <a href="/gap#report">样例报告</a>
-      <a href="/gap/guide">方法与数据</a>
-      <a href="/institutions">机构</a>
       <a href="/login">登录</a>
+      <a href="/register">注册</a>
     </nav>
-    <a class="btn btn-primary" href="/gap/workbench?demo=dual-income">体验示例</a>
+    <a class="btn btn-primary" href="/gap/workbench">免费开始分析</a>
   </div>
 </header>
 <main class="screen">
@@ -57,5 +58,6 @@ document.getElementById("nav-toggle").addEventListener("click", function () {
   this.setAttribute("aria-expanded", open ? "true" : "false");
 });
 </script>
+<script src="/account-nav.js"></script>
 </body>
 </html>

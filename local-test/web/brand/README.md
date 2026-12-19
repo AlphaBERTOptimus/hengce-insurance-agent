@@ -1,15 +1,10 @@
 # 知全标志
 
-字标由开放字体的字形轮廓描出，运行时不再读取字体文件。
+新图标是一个「缺口环」：米白圆环是已有的保障，金色一截是算出的缺口、正在被补上——知全就是看全家庭保障全貌、把缺口补全。极简几何符号，小尺寸可辨，单色可复用，深绿 + 金延续品牌色。
 
-- 「矢」和「全」来自 Zen Maru Gothic Bold（思源风格的圆体日文哥特，SIL Open Font License）。许可全文见 `OFL-ZenMaruGothic.txt`。
-- 「知」的右半边不是「口」的轮廓，而是金色半圆太阳、短弧和七道圆头光线，画在原来「口」的位置上。
-- 下面的 ZHIQUAN 用同一套字体的大写拉丁字母，字距拉开。
-- `logo-mark.svg` 是深绿色底上的太阳。32 像素时整字「知」挤在一起不好认，所以图标只用太阳。
-
-文件：
-
-- `logo-horizontal.svg` 浅色背景用的横版字标
-- `logo-horizontal-on-dark.svg` 深色背景用的浅色字标，太阳仍是金色
-- `logo-mark.svg` 方形图标
-- `favicon.ico`、`logo-mark-32.png`、`logo-mark-180.png`、`logo-mark-512.png`、`apple-touch-icon.png`
+- `logo-mark.svg` 深绿底方形图标（favicon / app 图标同源）
+- `logo-mark-on-light.svg` 浅色背景用的无底图标（深绿环 + 金色缺口段）
+- `logo-horizontal.svg` 浅色背景横版：图标 + 「知全」字标 + ZHIQUAN
+- `logo-horizontal-on-dark.svg` 深色背景横版（登录页左栏等）
+- `logo.png` 页眉横版（664×408，显示 166×102）；PDF 品牌位读同一文件
+- `favicon.ico`、`logo-mark-16/32/180/512.png`、`apple-touch-icon.png` 由同一标记导出
