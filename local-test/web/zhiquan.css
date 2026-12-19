@@ -203,6 +203,14 @@ th, td { border-bottom: 1px solid var(--line); text-align: left; padding: 8px 6p
 .demo-note { background: #f4ecdc; border: 1px solid var(--line); border-radius: 4px; padding: 10px 12px; font-size: 14px; }
 .q-list a { display: block; border: 1px solid var(--line); border-radius: 4px; padding: 12px; margin: 8px 0; text-decoration: none; }
 .fine-note { font-size: 13px; color: var(--muted); }
+.cap-row { display: flex; align-items: center; gap: 8px; }
+.cap-row img { height: 44px; width: auto; flex: none; border: 1px solid var(--line); border-radius: 4px; background: #fff; }
+.cap-row img[hidden], .cap-row .cap-status[hidden] { display: none; }
+.cap-row .cap-status { display: flex; align-items: center; min-height: 44px; padding: 6px 8px; border: 1px dashed var(--line); border-radius: 4px; background: #fff; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.cap-row input { flex: 1 1 auto; min-width: 0; letter-spacing: .12em; }
+.cap-row button { flex: none; min-height: 44px; }
+.field label:has(> input[type="checkbox"]) { display: flex; align-items: center; gap: 8px; }
+.field label > input[type="checkbox"] { width: 18px; height: 18px; min-height: 0; flex: none; margin: 0; padding: 0; }
 
 /* 平板两列：卡变宽，副标题至多 2 行、标语 1 行，头部定高相应收紧 */
 @media (max-width: 1080px) {

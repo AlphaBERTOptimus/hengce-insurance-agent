@@ -111,17 +111,51 @@ class SitePages(unittest.TestCase):
             self.assertNotIn("样例报告", text, name)
             self.assertNotIn("体验虚构家庭", text, name)
 
-    def test_new_gap_ring_logo(self):
-        # 缺口环标记：米白环 + 金色缺口段，全站资产同源，旧太阳标记清零
+    def test_original_sun_logo_everywhere(self):
+        # 原版标志（主人设计）：「知」的口是金色半圆太阳+七道光线，全站只用这一版
         mark = (WEB / "brand" / "logo-mark.svg").read_text(encoding="utf-8")
         self.assertIn("#c9a45c", mark)
-        self.assertIn("#f4f1ea", mark)
-        self.assertNotIn("<line", mark)
+        self.assertIn("<line", mark)  # 七道圆头光线
+        self.assertIn("A 108.0 108.0", mark)  # 金色半圆太阳
         for name in ["logo.png", "logo-mark-512.png", "logo-mark-32.png",
                      "apple-touch-icon.png", "favicon.ico", "logo-horizontal.svg",
                      "logo-horizontal-on-dark.svg"]:
             self.assertTrue((WEB / "brand" / name).is_file(), name)
-        self.assertIn("缺口环", (WEB / "brand" / "README.md").read_text(encoding="utf-8"))
+        readme = (WEB / "brand" / "README.md").read_text(encoding="utf-8")
+        self.assertIn("金色半圆太阳", readme)
+        # 页眉统一走 brand.json 的原版 logo.png（带版本号防旧图缓存），
+        # 登录页深底用同一图形的浅色字标版
+        brand = (WEB / "brand.json").read_text(encoding="utf-8")
+        self.assertIn("/brand/logo.png?v=", brand)
+        for name in PAGES + ["library.html", "privacy.html", "terms.html",
+                             "refund.html", "forgot.html", "gap-workbench.html",
+                             "institutions.html", "org.html", "app.html"]:
+            self.assertIn("__BRAND_LOGO__", read(name), name)
+        self.assertIn("/brand/logo-horizontal-on-dark.svg?v=", read("login.html"))
+        # favicon / OG 引用带版本号，避免浏览器留着上一版图标
+        for name in PAGES + ["login.html"]:
+            self.assertIn("/favicon.ico?v=", read(name), name)
+        # 上一版试验图标不得再出现在任何用户页面与品牌文件里
+        for path in list(WEB.glob("*.html")) + list(WEB.glob("*.js")) + \
+                list((WEB / "brand").glob("*.svg")) + [WEB / "brand" / "README.md"]:
+            self.assertNotIn("缺口环", path.read_text(encoding="utf-8"), str(path))
+
+    def test_chat_header_and_message_form_layout(self):
+        # 助手头部只留原版图标+「知全助手」，不再叠字标重复「知全」
+        contact = (WEB / "gap-contact.js").read_text(encoding="utf-8")
+        self.assertNotIn("logo-lockup", contact)
+        self.assertIn('class="logo-mark" src="/brand/logo-mark-32.png?v=', contact)
+        self.assertIn("<b>__BRAND_ASSISTANT__</b><span>自动回复</span>", contact)
+        # 留言表单：同意勾选同行左对齐、验证码一行对齐（防 label grid 盖掉 flex）
+        css = (WEB / "gap.css").read_text(encoding="utf-8")
+        self.assertIn(".gap-pop-card label.gap-consent { display: flex;", css)
+        self.assertIn('.gap-pop-card label.gap-consent input[type="checkbox"]', css)
+        self.assertIn(".gap-captcha-row { display: flex; align-items: center;", css)
+        self.assertIn('class="gap-captcha-row"', contact)
+        # 同类验证码行：资料库预约、找回密码
+        self.assertIn('class="cap-row"', read("library.html"))
+        self.assertIn(".cap-row { display: flex; align-items: center;",
+                      (WEB / "zhiquan.css").read_text(encoding="utf-8"))
 
     def test_login_page_compact_and_consistent(self):
         text = (WEB / "login.html").read_text(encoding="utf-8")
@@ -157,7 +191,7 @@ class SitePages(unittest.TestCase):
     def test_cache_busting_and_no_banned_terms(self):
         for name in PAGES:
             text = read(name)
-            self.assertIn("zhiquan.css?v=20261220b", text, name)
+            self.assertIn("zhiquan.css?v=20261220c", text, name)
             for banned in ["工小财", "工商银行"]:
                 self.assertNotIn(banned, text, f"{banned} in {name}")
 

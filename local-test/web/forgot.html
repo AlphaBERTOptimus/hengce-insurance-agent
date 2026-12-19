@@ -6,23 +6,25 @@
 <meta property="og:description" content="找回__BRAND_NAME__登录密码。"/>
 <meta property="og:type" content="website"/>
 <meta property="og:url" content="__CANONICAL__"/>
-<meta property="og:image" content="__ORIGIN__/og.png"/>
+<meta property="og:image" content="__ORIGIN__/og.png?v=20261220c"/>
 <meta property="og:image:width" content="1200"/>
 <meta property="og:image:height" content="630"/>
 <meta property="og:image:alt" content="__BRAND_SIGNATURE__"/>
 <meta name="twitter:card" content="summary_large_image"/>
-<meta name="twitter:image" content="__ORIGIN__/og.png"/>
-<link rel="icon" href="/favicon.ico" sizes="32x32"/>
-<link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
-<link rel="stylesheet" href="/zhiquan.css?v=20261220b"/>
+<meta name="twitter:image" content="__ORIGIN__/og.png?v=20261220c"/>
+<link rel="icon" href="/favicon.ico?v=20261220c" sizes="32x32"/>
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=20261220c"/>
+<link rel="stylesheet" href="/zhiquan.css?v=20261220c"/>
 <style>
 .auth { max-width: 480px; }
 .auth label { display: block; font-size: 13px; font-weight: 600; margin: 12px 0 6px; }
 .auth input { width: 100%; min-height: 44px; border: 1px solid var(--line); border-radius: 4px; padding: 8px 12px; font: inherit; background: #fff; }
 .auth .btn { margin-top: 8px; }
-.cap { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
-.cap img { height: 52px; border: 1px solid var(--line); border-radius: 4px; background: #fff; }
-.cap-status { display: flex; align-items: center; min-height: 52px; padding: 6px 8px; border: 1px dashed var(--line); border-radius: 4px; background: #fff; color: var(--muted); font-size: 13px; }
+.cap { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+.cap input { flex: 1 1 auto; min-width: 0; width: auto; letter-spacing: .12em; }
+.cap button { flex: none; min-height: 44px; }
+.cap img { height: 44px; border: 1px solid var(--line); border-radius: 4px; background: #fff; }
+.cap-status { display: flex; align-items: center; min-height: 44px; padding: 6px 8px; border: 1px dashed var(--line); border-radius: 4px; background: #fff; color: var(--muted); font-size: 13px; }
 .cap-status[hidden], .cap img[hidden] { display: none; }
 .msg { border-radius: 4px; padding: 10px 14px; font-size: 14px; margin-top: 12px; display: none; }
 .msg.ok { display: block; background: #e6efea; color: var(--pine); }
@@ -52,8 +54,7 @@
 <p id="forgot-lead">__FORGOT_LEAD__</p>
 <label for="email">邮箱</label><input id="email" type="email" autocomplete="email" required placeholder="name@example.com"/>
 <label for="cap-answer" style="margin-top:12px">人机校验</label>
-<div class="cap"><span class="cap-status" id="cap-status">验证码加载中…服务可能正在唤醒，约30秒</span><img id="cap" alt="" hidden width="148" height="52"/><button type="button" class="btn btn-ghost" id="cap-new">换一张</button></div>
-<input id="cap-answer" autocomplete="off" inputmode="latin" autocapitalize="characters" placeholder="输入图中字符"/>
+<div class="cap"><span class="cap-status" id="cap-status">验证码加载中…服务可能正在唤醒，约30秒</span><img id="cap" alt="" hidden width="120" height="44"/><input id="cap-answer" autocomplete="off" inputmode="latin" autocapitalize="characters" placeholder="图中字符"/><button type="button" class="btn btn-ghost" id="cap-new">换一张</button></div>
 <div class="msg" id="msg"></div>
 <button class="btn btn-primary" id="go" type="submit">提交找回申请</button>
 <p class="foot">联系不上时，可以通过<a href="/library#contact">条款资料库页的预约方式</a>联系管理员，写清你的注册邮箱。</p>
