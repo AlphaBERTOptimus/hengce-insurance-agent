@@ -271,7 +271,8 @@ th, td { border-bottom: 1px solid var(--line); text-align: left; padding: 8px 6p
 .gap-captcha-row button { flex: none; min-height: 44px; }
 .gap-pop-actions, .gap-quick { display: flex; flex-wrap: wrap; gap: 8px; }
 .gap-pop-actions button { flex: 1 1 0; min-height: 44px; }
-.gap-note, .gap-disclaimer { color: var(--muted); font-size: 13px; }
+.gap-note, .gap-disclaimer { color: var(--muted); font-size: 13px; line-height: 1.55; overflow-wrap: anywhere; }
+.gap-disclaimer { margin: 8px 0 0; }
 .gap-launcher { position: fixed; right: 8px; bottom: 8px; z-index: 60; width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 4px; padding: 0; background: #fffefb; }
 .gap-launcher img, .gap-pop-card h2 .logo-mark, .gap-chat header .logo-mark { width: 40px; height: 40px; display: block; }
 .gap-pop-card h2 { display: flex; align-items: center; gap: 8px; }
@@ -282,9 +283,13 @@ body:has(#gap-chat:not([hidden])) .gap-launcher { display: none; }
 .gap-chat header { display: flex; align-items: center; gap: 8px; }
 .gap-chat header span { color: var(--muted); font-size: 13px; }
 .gap-chat header button { margin-left: auto; min-height: 44px; }
-.gap-log { overflow: auto; display: grid; gap: 8px; margin: 8px 0; min-height: 120px; }
-.gap-log .mine { justify-self: end; background: var(--green-bg); border-radius: var(--r-card); padding: 8px 10px; }
+.gap-chat > * { flex: none; min-width: 0; }
+.gap-log { flex: 1 1 120px; min-height: 0; overflow: auto; display: grid; align-content: start; gap: 8px; margin: 8px 0; }
+.gap-log .mine, .gap-log .theirs, .gap-log .src { max-width: 100%; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.gap-log .mine { justify-self: end; max-width: 88%; background: var(--green-bg); border-radius: var(--r-card); padding: 8px 10px; }
 .gap-log .theirs, .gap-log .src { background: #f4f1ea; border-radius: var(--r-card); padding: 8px 10px; white-space: pre-wrap; }
+.gap-quick button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: left; }
+.gap-chat form input { min-width: 0; }
 
 @media (max-width: 800px) {
   .grid { grid-template-columns: 1fr; }

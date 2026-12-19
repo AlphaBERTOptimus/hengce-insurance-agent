@@ -153,6 +153,13 @@ class SitePages(unittest.TestCase):
         self.assertIn(".gap-captcha-row { display: flex; align-items: center;", css)
         self.assertIn('class="gap-captcha-row"', contact)
         # 同类验证码行：资料库预约、找回密码
+        # 聊天窗免责声明不得被 flex 压扁溢出窗外（「健康信息」突出来）：
+        # 只有消息区可收缩，免责声明/气泡完整换行
+        self.assertIn(".gap-chat > * { flex: none;", css)
+        self.assertIn(".gap-log { flex: 1 1 120px; min-height: 0;", css)
+        self.assertIn(".gap-disclaimer { margin: 8px 0 0; }", css)
+        self.assertIn("overflow-wrap: anywhere; }", css)
+        self.assertIn("请勿输入客户身份或健康信息", contact)
         self.assertIn('class="cap-row"', read("library.html"))
         self.assertIn(".cap-row { display: flex; align-items: center;",
                       (WEB / "zhiquan.css").read_text(encoding="utf-8"))
