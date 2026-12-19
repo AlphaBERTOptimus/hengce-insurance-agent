@@ -37,7 +37,7 @@
     '    </form>',
     '  </div>',
     '</div>',
-    '<button type="button" class="gap-launcher" id="gap-launcher" aria-label="打开自动回复"><img src="/brand/logo-mark-32.png?v=20261220c" alt=""></button>',
+    '<button type="button" class="gap-launcher" id="gap-launcher" aria-label="联系知全客服，打开自动回复" title="联系知全客服"><span class="gap-launcher-avatar" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false"><path d="M12 25v-3a12 12 0 0 1 24 0v3" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/><rect x="8" y="23" width="7" height="12" rx="3.5" fill="currentColor"/><rect x="33" y="23" width="7" height="12" rx="3.5" fill="currentColor"/><circle cx="24" cy="23" r="7" fill="currentColor"/><path d="M13 42c2.4-5 6.2-7.5 11-7.5S32.6 37 35 42" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/><path d="M36.5 34.5c0 3.4-2.8 5.5-7 5.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="28" cy="40" r="2.2" fill="currentColor"/></svg></span><span class="gap-launcher-label">问知全</span></button>',
     '<section class="gap-chat" id="gap-chat" hidden>',
     '  <header><img class="logo-mark" src="/brand/logo-mark-32.png?v=20261220c" width="32" height="32" alt=""><b>__BRAND_ASSISTANT__</b><span>自动回复</span><button type="button" id="gap-chat-close" aria-label="关闭自动回复">关闭</button></header>',
     '  <div class="gap-log" id="gap-log"></div>',

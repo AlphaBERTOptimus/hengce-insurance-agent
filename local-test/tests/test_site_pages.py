@@ -146,8 +146,22 @@ class SitePages(unittest.TestCase):
         self.assertNotIn("logo-lockup", contact)
         self.assertIn('class="logo-mark" src="/brand/logo-mark-32.png?v=', contact)
         self.assertIn("<b>__BRAND_ASSISTANT__</b><span>自动回复</span>", contact)
+        # 悬浮入口用圆形客服头像+「问知全」标签，不再拿太阳 logo 当联系按钮
+        launcher = contact.split('id="gap-launcher"', 1)[1].split("</button>", 1)[0]
+        self.assertIn('aria-label="联系知全客服，打开自动回复"', contact)
+        self.assertIn('class="gap-launcher-avatar"', launcher)
+        self.assertIn('class="gap-launcher-label">问知全</span>', launcher)
+        self.assertNotIn("logo-mark", launcher)
         # 留言表单：同意勾选同行左对齐、验证码一行对齐（防 label grid 盖掉 flex）
         css = (WEB / "gap.css").read_text(encoding="utf-8")
+        for marker in [".gap-launcher { position: fixed; right: 20px;",
+                       "height: 56px;", "border-radius: 999px;",
+                       "background: var(--pine); color: #fff8e8;",
+                       ".gap-launcher-avatar { width: 44px; height: 44px;",
+                       "border-radius: 50%; background: #f4f1ea;",
+                       ".gap-launcher:focus-visible { outline: 3px solid #c9a45c;",
+                       ".gap-launcher { right: 12px;"]:
+            self.assertIn(marker, css, marker)
         self.assertIn(".gap-pop-card label.gap-consent { display: flex;", css)
         self.assertIn('.gap-pop-card label.gap-consent input[type="checkbox"]', css)
         self.assertIn(".gap-captcha-row { display: flex; align-items: center;", css)
@@ -252,6 +266,30 @@ class SitePages(unittest.TestCase):
                        ("#f4f1ea", broker_bg), ("#e3c07f", broker_bg),
                        ("#e3c07f", phone), ("#18221e", "#f4f1ea"), ("#57635c", "#f4f1ea")]:
             self.assertGreaterEqual(contrast(fg, bg), 4.5, f"{fg} on {bg}")
+
+    def test_sample_report_visual_layout(self):
+        # 示例报告正文与上方工作卡片同一视觉语言：KPI 卡/清单卡/环图条形，
+        # 不再纯文字堆叠、不用竖线拼标签、按钮不飘在文字中间
+        text = read("gap.html")
+        report = text.split('id="report"', 1)[1].split('class="boundary"', 1)[0]
+        for marker in ["sample-priorities", "sample-kpis", "sample-kpi-wide",
+                       "sample-cover", "donut-wrap", "sample-bars",
+                       "sample-basis", "sample-rows", "虚构案例",
+                       "77万元", "107万元", "74万元", "61万元", "30万元",
+                       "122万元", "45万元", "覆盖 37%", "房贷本金 90万元 · 74%",
+                       "建议参照中位数", "150万元", "189万元",
+                       'data-open="basis-a"', 'data-open="basis-b"']:
+            self.assertIn(marker, report, marker)
+        for gone in ["以下文字摘自", "同一套数字", "重要性高｜", "· 按当前假设计算 ·"]:
+            self.assertNotIn(gone, report, gone)
+        css = read("gap.css")
+        for marker in [".sample-kpis { display: grid;",
+                       ".sample-kpi b { font-size: clamp(30px, 4vw, 42px);",
+                       ".sample-detail-btn { margin-top: auto;",
+                       ".sample-grid { display: grid; grid-template-columns: 1fr 1fr;",
+                       ".sample-kpi, .sample-kpi-wide { grid-column: span 6; }"]:
+            self.assertIn(marker, css, marker)
+        self.assertIn("/gap.css?v=20261220g", text)
 
     def test_cache_busting_and_no_banned_terms(self):
         for name in PAGES:
