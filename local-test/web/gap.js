@@ -917,7 +917,7 @@
     let box = note.includes("失效")
       ? '<p class="bad">输入已改，确认已失效。请重新计算。</p>'
       : '<p class="warn">请先在「情景分析」里计算。修改输入后，旧的确认会失效。</p>';
-    if (view && matched) box = `<p class="ok">确认仍然有效。经办人标记：${esc(state.confirmation.operator_label)}。这不是防篡改审计。</p>`;
+    if (view && matched) box = `<p class="ok">确认仍然有效。经办人标记：${esc(state.confirmation.operator_label)}。记录留在这台浏览器里。</p>`;
     else if (view && !eligible) box = `<p class="bad">${esc(view.confirmation.reason)}</p>`;
     else if (view) box = "<p class=\"warn\">计算已完成。页面上的结果可以直接看。核对无误后，由经办人确认，才能导出 PDF。</p>";
     const logs = (state.local_log || []).slice().reverse().map((item) => `<li>${esc(item.at)} ${esc(item.reason)}</li>`).join("");
@@ -945,7 +945,7 @@
       '<button type="button" data-action="export-pdf">导出 PDF</button>',
       "</div>",
       "<h3>本机修改记录</h3>",
-      "<p class=\"muted\">只用于复盘，不是防篡改审计。记录留在这台浏览器里，不会单独上传。</p>",
+      "<p class=\"muted\">只方便你复盘，记录留在这台浏览器里，不会单独上传。</p>",
       `<ul class="log">${logs || "<li>还没有记录。</li>"}</ul>`,
       "</article>"
     ].join("");

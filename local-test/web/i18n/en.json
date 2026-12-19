@@ -9,7 +9,7 @@
   "nav.analysis": "Scenarios",
   "nav.compare": "Comparison",
   "nav.confirm": "Report",
-  "hero.kicker": "Demo build. Fictional cases only.",
+  "hero.kicker": "Fictional cases, free to try.",
   "hero.title": "See the family responsibility before discussing the gap.",
   "hero.sub": "Keep the household facts, existing cover and scenario assumptions together. Review the workings, change a parameter, and produce a report the broker confirms.",
   "hero.try": "Try a fictional household",
@@ -179,6 +179,6 @@
   "home.tease.std": "Plain-language clause answers, 100 questions a day",
   "home.tease.firm": "Teams of 3 or more. A 14-day pilot from ¥9,800",
   "home.cta.title": "Start with a fictional case",
-  "home.cta.body": "This is a personal demo. The sample figures are fictional. It is for reference only, not advice to buy, and it does not sell insurance.",
+  "home.cta.body": "The sample figures are fictional. It is for reference only, not advice to buy, and it does not sell insurance.",
   "home.cta.book": "Leave the clause or the figure you want checked"
 }

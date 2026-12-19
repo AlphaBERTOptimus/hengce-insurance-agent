@@ -16,7 +16,7 @@
 <meta name="twitter:card" content="summary_large_image"/>
 <link rel="icon" href="/favicon.ico" sizes="32x32"/>
 <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
-<link rel="stylesheet" href="/zhiquan.css?v=20261220"/>
+<link rel="stylesheet" href="/zhiquan.css?v=20261220b"/>
 </head>
 <body>
 <header class="nav" id="nav">
@@ -32,7 +32,7 @@
       <a href="/login">登录</a>
       <a href="/register">注册</a>
     </nav>
-    <a class="btn btn-primary" href="/gap/workbench?demo=dual-income">体验示例</a>
+    <a class="btn btn-primary" href="/gap/workbench">免费开始分析</a>
   </div>
 </header>
 
@@ -43,7 +43,7 @@
       <h1>客户听不懂缺口，<br/>面谈就推不动。</h1>
       <p class="hero-sub">知全用智能体一问一答问出家庭情况，算清身故、重疾缺口，生成一份客户看得懂、经纪人讲得顺的报告。虚构案例可免费体验，真实客户只用称呼。</p>
       <div class="cta cta-center">
-        <a class="btn btn-primary" href="/gap/workbench?demo=dual-income">体验虚构家庭</a>
+        <a class="btn btn-primary" href="/gap/workbench">免费开始分析</a>
         <a class="btn btn-ghost" href="/gap#report">看示例报告</a>
       </div>
       <figure class="browser" aria-label="知全报告界面示例（虚构案例）">
@@ -125,43 +125,49 @@
         </div>
         <button type="button" class="btn btn-ghost btn-light" id="demo-toggle" aria-pressed="false">暂停演示</button>
       </div>
-      <div class="demo-stage" id="demo-stage">
-        <article class="demo-step" data-step="0">
-          <p class="demo-tag">第一步 · 提问采集</p>
-          <div class="chat">
-            <p class="chat-q">家里房贷还剩多少本金？</p>
-            <p class="chat-a">90 万左右</p>
-            <p class="chat-q">已有寿险保额多少？答不上来可以先标记待核实。</p>
-            <p class="chat-a">30 万，保单在家里，回去拍给你</p>
+      <p class="sr-only">演示内容：智能体一问一答采集家庭情况，生成需求 122 万元、已有支持 45 万元、缺口 77 万元的报告，并给经纪人面谈提纲与异议应答。以下对话为虚构示例。</p>
+      <div class="stream-wrap" id="demo-stream">
+        <ol class="stream-stages" aria-label="演示三步">
+          <li data-stage-dot="0" class="on"><button type="button" data-goto="0"><b>第一步 · 提问采集</b><span>不用填表，缺什么问什么，一次一问，选项化回答。</span></button></li>
+          <li data-stage-dot="1"><button type="button" data-goto="1"><b>第二步 · 生成报告</b><span>问完自动算，数字同源，PDF 一键导出。</span></button></li>
+          <li data-stage-dot="2"><button type="button" data-goto="2"><b>第三步 · 面谈讲解</b><span>提纲和异议应答随报告生成，数字引用本报告。</span></button></li>
+        </ol>
+        <div class="stream-phone" aria-label="智能体流式问答演示（虚构示例）">
+          <div class="stream-bar"><i></i><span>知全智能体 · 张先生一家（虚构示例）</span><em id="stream-live">演示中</em></div>
+          <div class="stream-view" id="stream-view">
+            <div class="stream-feed" id="stream-feed">
+              <p class="msg-divider" data-stage="0">第一步 · 提问采集</p>
+              <p class="msg msg-agent" data-stage="0"><small>知全智能体</small><span class="msg-text">先问家里几口人？孩子多大了？</span><span class="msg-chips"><i>两口之家</i><i class="picked">三口之家 · 孩子 6 岁</i><i>四口之家</i></span></p>
+              <p class="msg msg-user" data-stage="0"><small>客户</small><span class="msg-text">三口之家，孩子 6 岁</span></p>
+              <p class="msg msg-agent" data-stage="0"><small>知全智能体</small><span class="msg-text">两人年收入大概多少？给个范围就行，不用精确。</span></p>
+              <p class="msg msg-user" data-stage="0"><small>客户</small><span class="msg-text">我 18 万，太太 12 万</span></p>
+              <p class="msg msg-agent" data-stage="0"><small>知全智能体</small><span class="msg-text">房贷还剩多少本金？</span></p>
+              <p class="msg msg-user" data-stage="0"><small>客户</small><span class="msg-text">90 万左右</span></p>
+              <p class="msg msg-agent" data-stage="0"><small>知全智能体</small><span class="msg-text">家里能随时动用的钱大概多少？已有寿险保额呢？</span></p>
+              <p class="msg msg-user" data-stage="0"><small>客户</small><span class="msg-text">存款 15 万，寿险 30 万，保单照片发你</span></p>
+              <p class="msg msg-agent" data-stage="0"><small>知全智能体</small><span class="msg-text">重疾险买过吗？</span><span class="msg-chips"><i>买过</i><i class="picked">不记得了</i><i>没买</i></span></p>
+              <p class="msg msg-user" data-stage="0"><small>客户</small><span class="msg-text">不记得了</span></p>
+              <p class="msg msg-agent" data-stage="0"><small>知全智能体</small><span class="msg-text">没关系，先标待核实，不当成 0。信息够了，开始算。</span></p>
+              <p class="msg-divider" data-stage="1">第二步 · 生成报告</p>
+              <div class="msg msg-report" data-stage="1">
+                <small>张先生身故情景 · 报告生成中</small>
+                <p class="stream-line"><span>需求：房贷 90 万 + 教育 32 万 + 日常准备 0（配偶收入已抵上）</span><b class="amt">122万元</b></p>
+                <p class="stream-line"><span>已有支持：资产 15 万 + 已有寿险 30 万</span><b class="amt">45万元</b></p>
+                <p class="stream-line stream-gap"><span>缺口</span><b class="amt">77万元</b></p>
+                <p class="stream-line"><span>三口径对照：遗属需求 77 万 · 双十原则 150 万 · 生命价值 189 万，建议参照中位数</span><b class="amt">150万元</b></p>
+                <p class="stream-line fine-note">重疾已有保障待核实，未计入。虚构示例，假设可改、改完重算。</p>
+              </div>
+              <p class="msg-divider" data-stage="2">第三步 · 面谈讲解</p>
+              <p class="msg msg-broker" data-stage="2"><small>面谈助手 · 给经纪人</small><span class="msg-text">提纲：先讲底线 77 万怎么来的，再讲中位数 150 万，分两步补，不用一次到位。</span></p>
+              <p class="msg msg-user" data-stage="2"><small>客户</small><span class="msg-text">为什么要补到 150 万？太贵了。</span></p>
+              <p class="msg msg-broker" data-stage="2"><small>面谈助手 · 异议应答</small><span class="msg-text">可以这样答：77 万只算房贷和教育，是底线；150 万是三种口径的中位数。预算紧先补底线，额度思路先定下来。</span></p>
+              <p class="msg msg-user" data-stage="2"><small>客户</small><span class="msg-text">甲状腺癌赔不赔？</span></p>
+              <p class="msg msg-agent" data-stage="2"><small>知全智能体</small><span class="msg-text">我查条款原文回答，附出处页码，你点开就能核对。</span></p>
+            </div>
           </div>
-          <p class="demo-note">不用填表。缺什么问什么，一次一问，选项化回答。</p>
-        </article>
-        <article class="demo-step" data-step="1">
-          <p class="demo-tag">第二步 · 生成报告</p>
-          <div class="demo-report">
-            <p><span>需求</span><b class="amt">122万元</b></p>
-            <p><span>已有支持</span><b class="amt">45万元</b></p>
-            <p class="demo-gap"><span>缺口</span><b class="amt">77万元</b></p>
-            <p class="fine-note">三口径对照、敏感性、未计入清单，自动成页。</p>
-          </div>
-          <p class="demo-note">问完自动算，数字同源，PDF 一键导出。</p>
-        </article>
-        <article class="demo-step" data-step="2">
-          <p class="demo-tag">第三步 · 面谈讲解</p>
-          <div class="chat">
-            <p class="chat-q">客户问：为什么要补到 150 万？</p>
-            <p class="chat-a">77 万是只算房贷和教育的底线，150 万是三种口径的中位数。先补底线也可以，分两步走。</p>
-            <p class="chat-q">甲状腺癌赔不赔？</p>
-            <p class="chat-a">查条款原文，回答附出处页码。</p>
-          </div>
-          <p class="demo-note">面谈提纲和异议应答随报告生成，数字引用本报告。</p>
-        </article>
+        </div>
       </div>
-      <div class="demo-dots" role="tablist" aria-label="演示步骤">
-        <button type="button" data-goto="0" class="on" aria-label="第一步 提问采集"></button>
-        <button type="button" data-goto="1" aria-label="第二步 生成报告"></button>
-        <button type="button" data-goto="2" aria-label="第三步 面谈讲解"></button>
-      </div>
+      <p class="demo-note">对话为虚构示例，数字与示例报告一致。结论只讲保障类型和额度思路，不推荐具体产品。</p>
     </div>
   </section>
 
@@ -209,8 +215,8 @@
         <p><a href="/gap/workbench?demo=single-income">在工作台里继续调整李先生一家 →</a></p>
       </div>
       <figure class="photo">
-        <img src="/media/photo-desk-report.webp?v=20261220" width="1400" height="934" alt="经纪人在办公桌前对着笔记本电脑整理报告" loading="lazy"/>
-        <figcaption>照片来源：Mikhail Nilov / Pexels</figcaption>
+        <img src="/media/photo-advisor-talk.webp?v=20261220b" width="1400" height="934" alt="顾问拿着文件与一对客户交谈，桌边放着笔记本电脑" loading="lazy"/>
+        <figcaption>照片来源：Kampus Production / Pexels</figcaption>
       </figure>
     </div>
   </section>
@@ -230,13 +236,15 @@
   </section>
 
   <section class="screen" id="faq">
-    <div class="wrap narrow">
-      <h2>常见问题</h2>
+    <div class="wrap">
+      <div class="faq-head"><p class="kicker">常见问题</p><h2>先说清，再开始</h2></div>
+      <div class="faq-grid">
       <details><summary>知全会推荐具体产品吗？</summary><p>不会。知全只做需求分析：算清缺口、讲清依据、给出保障类型和额度思路。最终方案由持牌经纪人判断，报告不构成投保建议，也不承诺收益。</p></details>
       <details><summary>客户信息安全吗？</summary><p>真实客户只用称呼，不收姓名、证件号、电话。案例保存在本机，计算时发送至服务器处理，日志和统计不记录案例正文。</p></details>
       <details><summary>客户答不上来的信息怎么办？</summary><p>标记待核实，不当成 0，也不会硬算出一个缺口。核实后补上，报告自动重算；待核实项没清完，不能导出正式 PDF。</p></details>
       <details><summary>条款问答的答案靠谱吗？</summary><p>回答附条款原文出处，可以点开核对。资料库已入库 969 款产品、97,016 段条款原文；没收录的会明说，不编造。</p></details>
-      <details><summary>怎么开始？</summary><p>先免登录体验虚构家庭，再注册领取 1 份免费报告额度。专业版和机构版开通方式见<a href="/pricing">定价页</a>。</p></details>
+      <details><summary>怎么开始？</summary><p>点「免费开始分析」免登录先算一遍，再注册领取 1 份免费报告额度。专业版和机构版开通方式见<a href="/pricing">定价页</a>。</p></details>
+      </div>
     </div>
   </section>
 
@@ -245,7 +253,7 @@
       <h2>下一场面谈，带一份客户看得懂的报告去。</h2>
       <p>虚构案例免登录体验，注册送 1 份报告额度。</p>
       <div class="cta cta-center">
-        <a class="btn btn-gold" href="/gap/workbench?demo=dual-income">体验虚构家庭</a>
+        <a class="btn btn-gold" href="/gap/workbench">免费开始分析</a>
         <a class="btn btn-ghost btn-light" href="/pricing">看定价</a>
       </div>
     </div>
@@ -346,35 +354,141 @@ document.querySelectorAll("[data-years]").forEach(function (btn) {
   btn.addEventListener("click", function () { runYears(Number(btn.getAttribute("data-years"))); });
 });
 runYears(5);
-/* 演示动画：三步轮播，可暂停、可点选；尊重减少动态偏好 */
+/* 流式问答演示：逐字输出、循环播放、离屏暂停；减少动态偏好下静态展示完整对话 */
 (function () {
-  var steps = document.querySelectorAll(".demo-step");
-  var dots = document.querySelectorAll("[data-goto]");
+  var feed = document.getElementById("stream-feed");
+  var view = document.getElementById("stream-view");
   var toggle = document.getElementById("demo-toggle");
-  var current = 0, timer = null;
+  var live = document.getElementById("stream-live");
+  var stageDots = document.querySelectorAll("[data-stage-dot]");
+  if (!feed || !view || !toggle) return;
+  var steps = Array.prototype.slice.call(feed.children);
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  function show(i) {
-    current = i;
-    steps.forEach(function (s, j) { s.classList.toggle("on", j === i); });
-    dots.forEach(function (d, j) { d.classList.toggle("on", j === i); });
+  var timer = null, pending = null, playing = false, userPaused = false, autoPaused = false;
+  var idx = 0, charIdx = 0;
+
+  function scrollDown() { view.scrollTop = view.scrollHeight; }
+  function setStage(n) {
+    stageDots.forEach(function (d, j) { d.classList.toggle("on", j === n); });
   }
-  function play() {
-    if (reduced || timer) return;
-    timer = setInterval(function () { show((current + 1) % steps.length); }, 4200);
+  function schedule(fn, delay) {
+    pending = fn;
+    clearTimeout(timer);
+    timer = setTimeout(function () { pending = null; fn(); }, delay);
+  }
+  function textEl(step) { return step.querySelector(".msg-text"); }
+  function fullText(step) { var t = textEl(step); return t ? t.getAttribute("data-full") : ""; }
+
+  function prepare() {
+    steps.forEach(function (step) {
+      var t = textEl(step);
+      if (t && !t.getAttribute("data-full")) t.setAttribute("data-full", t.textContent);
+    });
+  }
+  function reset(fromStage) {
+    feed.classList.add("anim");
+    feed.setAttribute("aria-hidden", "true");
+    steps.forEach(function (step) {
+      step.classList.remove("shown", "typing");
+      var t = textEl(step); if (t) t.textContent = "";
+      step.querySelectorAll(".stream-line, .msg-chips").forEach(function (el) { el.classList.remove("shown"); });
+    });
+    idx = 0;
+    if (fromStage) {
+      while (idx < steps.length && Number(steps[idx].getAttribute("data-stage")) < fromStage) idx++;
+    }
+    charIdx = 0;
+    view.scrollTop = 0;
+  }
+  function finishStep(step, done) {
+    var chips = step.querySelector(".msg-chips");
+    var lines = step.querySelectorAll(".stream-line");
+    if (lines.length) {
+      var i = 0;
+      (function nextLine() {
+        if (i >= lines.length) { schedule(done, 700); return; }
+        lines[i].classList.add("shown"); i++; scrollDown();
+        schedule(nextLine, 620);
+      })();
+    } else if (chips) {
+      schedule(function () { chips.classList.add("shown"); scrollDown(); schedule(done, 650); }, 350);
+    } else {
+      schedule(done, step.classList.contains("msg-divider") ? 500 : 620);
+    }
+  }
+  function runStep() {
+    if (!playing) return;
+    if (idx >= steps.length) {
+      schedule(function () {
+        feed.classList.add("resetting");
+        schedule(function () {
+          feed.classList.remove("resetting");
+          reset(0); runStep();
+        }, 480);
+      }, 3800);
+      return;
+    }
+    var step = steps[idx];
+    setStage(Number(step.getAttribute("data-stage")) || 0);
+    step.classList.add("shown");
+    scrollDown();
+    var text = fullText(step);
+    if (!text) { finishStep(step, advance); return; }
+    step.classList.add("typing");
+    var t = textEl(step);
+    var speed = step.classList.contains("msg-user") ? 46 : 30;
+    (function type() {
+      if (!playing) return;
+      charIdx = Math.min(text.length, charIdx + 1);
+      t.textContent = text.slice(0, charIdx);
+      scrollDown();
+      if (charIdx < text.length) { schedule(type, speed); }
+      else { step.classList.remove("typing"); finishStep(step, advance); }
+    })();
+  }
+  function advance() { idx++; charIdx = 0; runStep(); }
+  function play(fromStage) {
+    prepare();
+    if (fromStage !== undefined) reset(fromStage);
+    playing = true; userPaused = false; autoPaused = false;
     toggle.textContent = "暂停演示";
     toggle.setAttribute("aria-pressed", "false");
+    if (live) live.textContent = "演示中";
+    if (pending) { var fn = pending; schedule(fn, 80); }
+    else if (fromStage !== undefined) runStep();
   }
-  function pause() {
-    clearInterval(timer); timer = null;
+  function pause(byUser) {
+    playing = false;
+    clearTimeout(timer);
+    if (byUser) userPaused = true; else autoPaused = true;
     toggle.textContent = "继续演示";
     toggle.setAttribute("aria-pressed", "true");
+    if (live) live.textContent = "已暂停";
   }
-  toggle.addEventListener("click", function () { timer ? pause() : play(); });
-  dots.forEach(function (d) {
-    d.addEventListener("click", function () { pause(); show(Number(d.getAttribute("data-goto"))); });
+  toggle.addEventListener("click", function () {
+    if (playing) pause(true);
+    else if (!feed.classList.contains("anim")) play(0);
+    else play();
   });
-  show(0);
-  if (reduced) { toggle.textContent = "继续演示"; } else { play(); }
+  document.querySelectorAll("[data-goto]").forEach(function (btn) {
+    btn.addEventListener("click", function () { play(Number(btn.getAttribute("data-goto"))); });
+  });
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting && playing) pause(false);
+        else if (entry.isIntersecting && autoPaused && !userPaused) play();
+      });
+    }, {threshold: 0.15}).observe(document.getElementById("demo"));
+  }
+  if (reduced) {
+    toggle.textContent = "播放演示";
+    toggle.setAttribute("aria-pressed", "true");
+    if (live) live.textContent = "静态展示";
+    view.scrollTop = 0;
+  } else {
+    play(0);
+  }
 })();
 </script>
 <script>

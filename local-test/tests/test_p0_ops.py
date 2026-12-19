@@ -67,11 +67,15 @@ class Ops(unittest.TestCase):
 
     def test_pages_and_prices_stay(self):
         html = urllib.request.urlopen(self.base + "/library", timeout=10).read().decode()
+        # 完整四档定价只在 /pricing，条款资料库只留一句 + 链接，不再整段重复
         self.assertIn("¥39", html)
-        self.assertIn("¥249", html)
-        self.assertNotIn("¥69", html)
-        self.assertIn("¥299", html)
-        self.assertIn("¥1,999", html)
+        self.assertIn('href="/pricing"', html)
+        self.assertNotIn("price-card", html)
+        pricing = urllib.request.urlopen(self.base + "/pricing", timeout=10).read().decode()
+        self.assertIn("¥249", pricing)
+        self.assertNotIn("¥69", pricing)
+        self.assertIn("¥299", pricing)
+        self.assertIn("¥1,999", pricing)
         self.assertNotIn("签约 12 个月", html)
         self.assertNotIn("最受欢迎", html)
         self.assertNotIn("2,299", html)
@@ -85,7 +89,7 @@ class Ops(unittest.TestCase):
         self.assertIn('href="/forgot"', login)
         self.assertIn('id="book-cap"', html)
         home = urllib.request.urlopen(self.base + "/", timeout=10).read().decode()
-        self.assertIn("体验虚构家庭", home)
+        self.assertIn("免费开始分析", home)
         self.assertIn("虚构案例可免费体验", home)
         self.assertIn("captcha_answer", html)
         forgot = urllib.request.urlopen(self.base + "/forgot", timeout=10).read().decode()

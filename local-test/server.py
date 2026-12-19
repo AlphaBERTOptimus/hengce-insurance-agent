@@ -108,8 +108,8 @@ DISPOSABLE_DOMAINS = {
 BAD_TLDS = {"invalid", "localhost", "test", "example"}
 REGISTER_MSG = "请直接登录。新邮箱会完成注册；如果这个邮箱以前用过，请登录或使用找回密码。页面不会说明这个邮箱是否已经注册。"
 VERIFY_MSG = "如果这是新邮箱，验证邮件会发到该邮箱。验证完成前不能登录。页面不会说明这个邮箱是否已经注册，也不会在未配置发信时声称已经验证。"
-FORGOT_MAIL_MSG = "如果这个邮箱已注册，重置链接会发到该邮箱，24 小时内有效、用过即失效。页面不会显示链接。如果没有收到邮件，可以通过页面底部的预约方式联系管理员。"
-FORGOT_NO_MAIL_MSG = "演示环境暂未开通邮件找回，请重新注册，或通过页面底部的预约方式联系管理员。"
+FORGOT_MAIL_MSG = "如果这个邮箱已注册，重置链接会发到该邮箱，24 小时内有效、用过即失效。页面不会显示链接。如果没有收到邮件，可以通过条款资料库页的预约方式联系管理员。"
+FORGOT_NO_MAIL_MSG = "试运行期间暂未开通邮件找回，请重新注册，或通过条款资料库页的预约方式联系管理员。"
 _login_fails: dict[str, list[float]] = {}
 _login_guard = threading.Lock()
 
@@ -721,7 +721,7 @@ class Handler(BaseHTTPRequestHandler):
         mailer = mailmod.configured_mailer()
         if mailer:
             forgot_lead = ("填写注册邮箱并通过人机校验。如果这个邮箱已注册，重置链接会发到该邮箱，24 小时内有效、用过即失效。"
-                           "页面不会显示链接，也不会说明邮箱是否已注册。如果没有收到邮件，可以通过页面底部的预约方式联系管理员。")
+                           "页面不会显示链接，也不会说明邮箱是否已注册。如果没有收到邮件，可以通过条款资料库页的预约方式联系管理员。")
             verify_note = "<p class=\"demo-note\">已配置发信。新注册要先打开邮件里的验证链接才能登录。</p>"
         else:
             forgot_lead = FORGOT_NO_MAIL_MSG + "这个页面不会发送邮件，提交也不会显示成发送成功。"
@@ -1072,7 +1072,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
                    and orgmod.grants_pro(db(), u["id"])}
         hint = None
         if st["plan"] != "pro" and credits <= 2:
-            hint = {"message": f"报告额度还剩 {credits} 份。{UPGRADE_HINT}", "href": "/library#pricing"}
+            hint = {"message": f"报告额度还剩 {credits} 份。{UPGRADE_HINT}", "href": "/pricing"}
         return {"logged_in": True, "email": u["email"], "is_admin": self.is_admin(u), **st,
                 "report_credits": credits, "trial_notice": notice, "renewal": self.renewal(u, st),
                 "org": org, "upgrade_hint": hint}
@@ -1534,7 +1534,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             f"有人用这个邮箱在{brand()['name']}注册。如果是你本人，请在 24 小时内打开下面的链接完成验证，之后才能登录。\n\n"
             f"{link}\n\n"
             "如果不是你本人，忽略这封邮件即可。\n\n"
-            f"{brand()['name']} · 个人演示\n"
+            f"{brand()['name']}\n"
         )
         mailer.send(email, brand()["name"] + "邮箱验证", body)
 
@@ -1694,7 +1694,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             if kind == "benefit" and st["plan"] != "pro":
                 self.json(403, {"ok": False, "error": "pro_only",
                                 "message": "利益演示是专业版功能。" + UPGRADE_HINT,
-                                "offer": PLAN_OFFER, "contact_path": "/library#pricing",
+                                "offer": PLAN_OFFER, "contact_path": "/pricing",
                                 "contact_label": "查看专业版"})
                 return None
             if st["used_today"] >= st["daily_limit"]:
@@ -1706,7 +1706,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
                 self.json(429, {"ok": False, "error": "daily_limit", "message": message,
                                 "used_today": st["used_today"], "daily_limit": st["daily_limit"],
                                 "upgrade_hint": None if st["plan"] == "pro" else UPGRADE_HINT,
-                                "contact_path": "/library#pricing"})
+                                "contact_path": "/pricing"})
                 return None
             db().execute("INSERT INTO usage(user_id,day,kind,ts) VALUES(?,?,?,?)", (u["id"], today(), kind, now().isoformat()))
             if kind == "chat":
@@ -2227,7 +2227,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             return self.json(402, {"ok": False, "error": "report_required",
                                    "message": "报告额度已用完。" + UPGRADE_HINT,
                                    "offer": PLAN_OFFER, "upgrade_hint": UPGRADE_HINT,
-                                   "contact_path": "/library#pricing"})
+                                   "contact_path": "/pricing"})
         if is_pro and not already:
             month = now().strftime("%Y-%m")
             used_month = db().execute(

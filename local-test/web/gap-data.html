@@ -6,7 +6,7 @@
 <title>__BRAND_NAME__ · 数据处理说明</title>
 <meta name="robots" content="noindex"/>
 <link rel="icon" href="/favicon.ico"/>
-<link rel="stylesheet" href="/zhiquan.css"/>
+<link rel="stylesheet" href="/zhiquan.css?v=20261220b"/>
 <link rel="stylesheet" href="/gap.css"/>
 </head>
 <body>
@@ -15,14 +15,15 @@
     <a class="logo" href="/"><img src="__BRAND_LOGO__" width="166" height="102" alt="__BRAND_NAME__"></a>
     <button type="button" class="btn btn-ghost nav-toggle" id="nav-toggle" aria-expanded="false">菜单</button>
     <nav id="site-nav">
-      <a href="/">家庭分析</a>
+      <a href="/">首页</a>
+      <a href="/gap#report">示例报告</a>
+      <a href="/gap/guide">测算方法</a>
+      <a href="/pricing">定价</a>
       <a href="/library">条款资料库</a>
-      <a href="/gap#report">样例报告</a>
-      <a href="/gap/guide">方法与数据</a>
-      <a href="/institutions">机构</a>
       <a href="/login">登录</a>
+      <a href="/register">注册</a>
     </nav>
-    <a class="btn btn-primary" href="/gap/workbench?demo=dual-income">体验示例</a>
+    <a class="btn btn-primary" href="/gap/workbench">免费开始分析</a>
   </div>
 </header>
 <main class="landing">
@@ -31,7 +32,7 @@
   <article class="sample">
     <h2>保存在哪里</h2>
     <p>案例保存在你正在用的这台浏览器里，不会自动同步到另一台电脑或另一部手机。请自己导出一份备份。换浏览器、清除网站数据或换电脑之后，如果没有导出文件，就找不回这份案例。优先事项和家庭资料存在同一份本机案例里。导入、导出和清除都会带上优先事项。计算时会一并发到服务器，但这些事项不参与缺口金额。</p>
-    <p>浏览器里的保存可以被同一浏览器中的脚本读到。它不是加密保险库，也不能代替机构的客户资料系统。</p>
+    <p>案例保存在这台浏览器里，能打开这个浏览器的人也能看到；重要资料请另行备份，它代替不了机构的客户资料系统。</p>
   </article>
   <article class="sample">
     <h2>计算时会发送到服务器</h2>
@@ -40,7 +41,7 @@
   </article>
   <article class="sample">
     <h2>确认和修改记录</h2>
-    <p>经办人确认只保存在本机，并写进当次下载的 PDF。服务端不保存确认记录。本机修改记录只用于复盘，不是防篡改审计。家庭资料、假设或优先事项一改，这次确认就失效。</p>
+    <p>经办人确认只保存在本机，并写进当次下载的 PDF。服务端不保存确认记录。修改记录只留在这台浏览器里，方便你复盘。家庭资料、假设或优先事项一改，这次确认就失效。</p>
   </article>
   <article class="sample">
     <h2>和资料库账号的关系</h2>
@@ -50,13 +51,13 @@
   <article class="sample">
     <h2>留言</h2>
     <p>称呼、邮箱、手机或微信、机构类型和留言正文会保存在服务器上，供管理员查看和删除。联系方式只用于回复这条留言和沟通试用合作。留言正文不会写进运行记录、网址或报错信息。</p>
-    <p>如果网站配置了发信，会另发一封通知到管理员邮箱；没有配置就只保存在服务器上，页面不会因此报错。演示期间保存的账号和记录，在网站重新启动后可能会被清空，留言也一样。</p>
+    <p>如果网站配置了发信，会另发一封通知到管理员邮箱；没有配置就只保存在服务器上，页面不会因此报错。试运行期间保存的账号和记录，在系统重启后可能清空，留言也一样。</p>
     <p>请不要在留言里写客户的真实身份、证件或健康情况。如需删除，可以用同一邮箱再留一条说明，由管理员在后台删除。</p>
   </article>
   <p><a href="/gap/workbench">返回工作台</a></p>
   <p class="leave-row"><button type="button" class="secondary" id="gap-leave">给我留言</button></p>
 </main>
-<footer class="site-foot"><a href="/">资料库站点</a></footer>
+<footer class="site-foot"><a href="/">返回首页</a> · <a href="/gap#report">示例报告</a> · <a href="/gap/guide">测算方法</a> · <a href="/pricing">定价</a></footer>
 <script src="/captcha.js"></script>
 <script src="/gap-contact.js"></script>
 </body>
