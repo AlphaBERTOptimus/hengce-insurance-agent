@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>__BRAND_NAME__ · 家庭缺口测算操作说明</title>
-<meta name="robots" content="noindex"/>
+<title>__BRAND_NAME__ · 测算方法</title>
+<meta name="description" content="知全测算方法：遗属需求法拆解、双十原则与生命价值法对照、假设与合规边界。不构成投保建议。"/>
 <link rel="icon" href="/favicon.ico"/>
-<link rel="stylesheet" href="/zhiquan.css"/>
+<link rel="stylesheet" href="/zhiquan.css?v=20261220"/>
 <link rel="stylesheet" href="/gap.css"/>
 </head>
 <body>
@@ -15,18 +15,20 @@
     <a class="logo" href="/"><img src="__BRAND_LOGO__" width="166" height="102" alt="__BRAND_NAME__"></a>
     <button type="button" class="btn btn-ghost nav-toggle" id="nav-toggle" aria-expanded="false">菜单</button>
     <nav id="site-nav">
-      <a href="/">家庭分析</a>
+      <a href="/">首页</a>
+      <a href="/gap#report">示例报告</a>
+      <a href="/gap/guide" aria-current="page" class="on">测算方法</a>
+      <a href="/pricing">定价</a>
       <a href="/library">条款资料库</a>
-      <a href="/gap#report">样例报告</a>
-      <a href="/gap/guide">方法与数据</a>
-      <a href="/institutions">机构</a>
       <a href="/login">登录</a>
+      <a href="/register">注册</a>
     </nav>
     <a class="btn btn-primary" href="/gap/workbench?demo=dual-income">体验示例</a>
   </div>
 </header>
 <main class="panel">
-  <h1>家庭保险缺口测算操作说明</h1>
+  <h1>测算方法</h1>
+  <p>缺口不是拍出来的。下面写清三种口径怎么算、假设怎么定、哪些不算。看不懂的地方，面谈时经纪人可以逐项打开依据。</p>
   <p class="banner">仅使用虚构案例进行验证</p>
   <article class="card">
     <p>这是给保险经纪人试算用的演示验证版。请只用虚构数字，不要填写真实姓名、证件、地址或健康情况。</p>
@@ -34,6 +36,21 @@
     <p>专业版可以生成客户问卷链接，由经纪人自己发给客户。客户不登录即可填写称呼、年龄、收入、负债和已有保障。不清楚的项保持不清楚，不会被当成 0。答案暂时保存在服务器上，导入工作台后立即删除，最长保留 7 天，只用于这位经纪人的保障缺口分析。同类客户模板是示例假设，不是真实客户资料。</p>
     <p>演示期间保存的账号和记录，在网站重新启动后可能会被清空，不能当作长期的付费凭证。查看和计算虚构案例不需要登录。导出 PDF 需要登录。</p>
     <p>本机修改记录只用于复盘，不是防篡改审计。浏览器里的保存可以被同一浏览器中的脚本读到，不是加密保险库。</p>
+  </article>
+  <article class="card">
+    <h2>三种口径，互相校验</h2>
+    <p><b>遗属需求法（报告主拆解）</b>：把责任逐项列出来——房贷本金、孩子教育支出、日常支出准备年数，减去可变现资产和已有保障，剩下的就是缺口。每一项都能打开看依据，同一笔钱不算两次。</p>
+    <p><b>双十原则</b>：寿险保额参照年收入 10 倍，重疾参照年收入 5 倍，保费预算参照家庭年收入 10%。粗，但适合快速判断量级。</p>
+    <p><b>生命价值法</b>：把未来收入的一部分（70%）按 3% 折现到 60 岁，估算一个人对家庭的经济价值。</p>
+    <p>三种口径数字不同，差在假设，不是算错。报告并排展示，建议参照中位数，最终补多少由经纪人和客户一起定，不必一次补满。</p>
+    <h2>假设与敏感性</h2>
+    <p>保障年数（3 年 / 5 年对照）、家庭年日常支出、教育支出年数、治疗储备等假设全部明示在报告里，面谈时可改，改完立刻重算。报告还会算一档敏感性：支出涨一档，缺口变多少。</p>
+    <h2>合规边界</h2>
+    <p>知全只做需求分析辅助：不构成投保建议，不推荐具体产品，不承诺收益，不销售保险。医疗和意外只核对责任，不算保额缺口；失能收入损失、赡养父母、社保遗属待遇未计入的，报告里明示。未知信息标记待核实，不当成 0。已有保单不要先退保，先核对责任、等待期和现金价值。</p>
+    <figure class="photo">
+      <img src="/media/photo-desk-report.webp?v=20261220" width="1400" height="934" alt="经纪人在办公桌前对着笔记本电脑整理报告" loading="lazy"/>
+      <figcaption>照片来源：Mikhail Nilov / Pexels</figcaption>
+    </figure>
   </article>
   <article class="card">
     <h2>工作台四块</h2>

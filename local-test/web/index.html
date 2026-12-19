@@ -4,23 +4,19 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>__BRAND_SIGNATURE__</title>
-<meta name="description" content="把家庭责任、已有保障和情景缺口放进一张分析。虚构案例免费。真实客户只用称呼。不构成投保建议，不承诺收益，不销售保险。"/>
+<meta name="description" content="面向保险经纪人的家庭保障缺口分析：智能体提问采集，一问一答问出家庭情况，生成客户看得懂的报告。不构成投保建议，不推荐产品，不承诺收益。"/>
 <meta property="og:title" content="__BRAND_SIGNATURE__"/>
-<meta property="og:description" content="面向保险经纪人的需求分析辅助。目前仅开放虚构案例。不构成投保建议，不销售保险。"/>
+<meta property="og:description" content="智能体提问采集，生成客户看得懂的家庭保障缺口报告。虚构案例免费体验。"/>
 <meta property="og:type" content="website"/>
 <link rel="canonical" href="__CANONICAL__"/>
 <meta property="og:url" content="__CANONICAL__"/>
 <meta property="og:image" content="__ORIGIN__/og.png"/>
 <meta property="og:image:width" content="1200"/>
 <meta property="og:image:height" content="630"/>
-<meta property="og:image:alt" content="__BRAND_SIGNATURE__"/>
 <meta name="twitter:card" content="summary_large_image"/>
-<meta name="twitter:title" content="__BRAND_SIGNATURE__"/>
-<meta name="twitter:description" content="目前仅开放虚构案例。不构成投保建议，不承诺收益。"/>
-<meta name="twitter:image" content="__ORIGIN__/og.png"/>
 <link rel="icon" href="/favicon.ico" sizes="32x32"/>
 <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
-<link rel="stylesheet" href="/zhiquan.css"/>
+<link rel="stylesheet" href="/zhiquan.css?v=20261220"/>
 </head>
 <body>
 <header class="nav" id="nav">
@@ -28,56 +24,150 @@
     <a class="logo" href="/"><img src="__BRAND_LOGO__" width="166" height="102" alt="__BRAND_NAME__"></a>
     <button type="button" class="btn btn-ghost nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="site-nav">菜单</button>
     <nav id="site-nav">
-      <a href="/">家庭分析</a>
+      <a href="/" aria-current="page" class="on">首页</a>
+      <a href="/gap#report">示例报告</a>
+      <a href="/gap/guide">测算方法</a>
+      <a href="/pricing">定价</a>
       <a href="/library">条款资料库</a>
-      <a href="/gap#report">样例报告</a>
-      <a href="/gap/guide">方法与数据</a>
-      <a href="/institutions">机构</a>
       <a href="/login">登录</a>
+      <a href="/register">注册</a>
     </nav>
     <a class="btn btn-primary" href="/gap/workbench?demo=dual-income">体验示例</a>
   </div>
 </header>
 
 <main id="top">
-  <section class="screen" id="story">
-    <div class="wrap hero-grid">
-      <div>
-        <p class="kicker">家庭分析</p>
-        <h1>把家庭责任、已有保障和情景缺口，放进一张看得懂的分析。</h1>
-        <p>面向保险经纪人的需求分析辅助工具。调整假设、核对依据，再形成报告。</p>
-        <p class="note-pill">虚构案例可免费体验。真实客户请只用称呼。</p>
-        <div class="cta">
-          <a class="btn btn-primary" href="/gap/workbench?demo=dual-income">体验虚构家庭</a>
-          <a class="btn btn-ghost" href="/gap#report">查看报告样例</a>
-          <a class="btn btn-ghost" href="/gap/workbench?demo=single-income">体验李先生一家</a>
-        </div>
+  <section class="hero-center">
+    <div class="wrap">
+      <p class="kicker">保险经纪人的需求分析助理</p>
+      <h1>客户听不懂缺口，<br/>面谈就推不动。</h1>
+      <p class="hero-sub">知全用智能体一问一答问出家庭情况，算清身故、重疾缺口，生成一份客户看得懂、经纪人讲得顺的报告。虚构案例可免费体验，真实客户只用称呼。</p>
+      <div class="cta cta-center">
+        <a class="btn btn-primary" href="/gap/workbench?demo=dual-income">体验虚构家庭</a>
+        <a class="btn btn-ghost" href="/gap#report">看示例报告</a>
       </div>
-      <figure class="board" id="hero-board">
-        <p class="kicker">张先生一家 · 正在按规则计算</p>
-        <p>张先生 · 张太太 · 张小明</p>
-        <div class="cols">
-          <div><b>家庭责任</b><span class="amt" data-slot="need">—</span></div>
-          <div><b>已有支持</b><span class="amt" data-slot="support">—</span></div>
-          <div><b>情景缺口</b><span class="amt" data-slot="gap">—</span></div>
-        </div>
-        <div class="bars" id="hero-bars"></div>
-        <p class="kicker" id="hero-note"></p>
-        <div class="cta">
-          <a class="btn btn-primary" href="/gap/workbench?demo=dual-income#calc-detail">查看计算依据</a>
-          <a class="btn btn-ghost" href="#change">比较情景</a>
+      <figure class="browser" aria-label="知全报告界面示例（虚构案例）">
+        <figcaption class="browser-bar"><i></i><i></i><i></i><span>张先生一家 · 家庭保障缺口报告（虚构案例）</span></figcaption>
+        <div class="browser-body">
+          <div class="kpi-row">
+            <div><small>家庭责任需求</small><b class="amt" data-slot="need">122万元</b></div>
+            <div><small>已有支持</small><b class="amt" data-slot="support">45万元</b></div>
+            <div class="kpi-gap"><small>张先生身故缺口</small><b class="amt" data-slot="gap">77万元</b></div>
+          </div>
+          <div class="browser-cols">
+            <div>
+              <p class="browser-h">需求构成</p>
+              <div class="donut-wrap">
+                <div class="donut" style="background:conic-gradient(var(--pine) 0 74%, var(--gold) 74% 100%)" role="img" aria-label="房贷占74%，教育占26%"></div>
+                <div class="donut-legend">
+                  <span><i style="background:var(--pine)"></i>房贷本金 90万元 · 74%</span>
+                  <span><i style="background:var(--gold)"></i>孩子教育 32万元 · 26%</span>
+                  <span>日常支出准备 0（配偶收入已抵上）</span>
+                </div>
+              </div>
+              <div class="bars" id="hero-bars"></div>
+            </div>
+            <div>
+              <p class="browser-h">三种口径对照</p>
+              <table class="cross-table">
+                <tr><td>遗属需求法（本报告拆解）</td><td class="amt">77万元</td></tr>
+                <tr><td>双十原则</td><td class="amt">150万元</td></tr>
+                <tr><td>生命价值法</td><td class="amt">189万元</td></tr>
+                <tr class="cross-median"><td>建议参照中位数</td><td class="amt">150万元</td></tr>
+              </table>
+              <p class="fine-note" id="hero-note">口径不同，差在假设，不是算错。选哪一档，经纪人和客户一起定。</p>
+            </div>
+          </div>
         </div>
       </figure>
     </div>
   </section>
 
-  <section class="marquee" id="insurers" aria-label="insurers">
+  <section class="data-strip" aria-label="条款资料库规模">
+    <div class="wrap data-row">
+      <div><b class="amt">969</b><span>款产品条款已入库</span></div>
+      <div><b class="amt">9</b><span>家保险公司</span></div>
+      <div><b class="amt">97,016</b><span>段条款原文可查出处</span></div>
+      <div><b class="amt">30</b><span>款免费库，注册即问</span></div>
+    </div>
+  </section>
+
+  <section class="marquee" id="insurers" aria-label="条款资料库覆盖的保险公司">
     <div class="marquee-window"><div class="marquee-track" id="insurer-track"></div></div>
+  </section>
+
+  <section class="screen" id="scene">
+    <div class="wrap split">
+      <div>
+        <p class="kicker">面谈现场</p>
+        <h2>把「你该买多少」换成「你家差多少」</h2>
+        <p>客户抗拒的从来不是保障，是听不懂的推销。知全先把房贷、教育、日常支出逐项摆出来，已有保单和资产抵掉多少写清楚，缺口自然浮出来——经纪人讲的是账，不是话术。</p>
+        <ul class="plain-list">
+          <li>没核实的信息标待核实，不当成 0，也不乱算</li>
+          <li>假设当场可改：保障年数、支出水平，改完立刻重算</li>
+          <li>结论只讲保障类型和额度思路，不推荐具体产品</li>
+        </ul>
+        <p><a href="/gap/guide">测算方法怎么定的 →</a></p>
+      </div>
+      <figure class="photo">
+        <img src="/media/photo-meeting-advisor.webp?v=20261220" width="1400" height="934" alt="经纪人与一对夫妻在桌前逐项核对文件和数字" loading="lazy"/>
+        <figcaption>照片来源：RDNE Stock project / Pexels</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="demo-dark" id="demo">
+    <div class="wrap">
+      <div class="demo-head">
+        <div>
+          <p class="kicker kicker-light">智能体怎么工作</p>
+          <h2>提问、生成、讲解，一条链</h2>
+        </div>
+        <button type="button" class="btn btn-ghost btn-light" id="demo-toggle" aria-pressed="false">暂停演示</button>
+      </div>
+      <div class="demo-stage" id="demo-stage">
+        <article class="demo-step" data-step="0">
+          <p class="demo-tag">第一步 · 提问采集</p>
+          <div class="chat">
+            <p class="chat-q">家里房贷还剩多少本金？</p>
+            <p class="chat-a">90 万左右</p>
+            <p class="chat-q">已有寿险保额多少？答不上来可以先标记待核实。</p>
+            <p class="chat-a">30 万，保单在家里，回去拍给你</p>
+          </div>
+          <p class="demo-note">不用填表。缺什么问什么，一次一问，选项化回答。</p>
+        </article>
+        <article class="demo-step" data-step="1">
+          <p class="demo-tag">第二步 · 生成报告</p>
+          <div class="demo-report">
+            <p><span>需求</span><b class="amt">122万元</b></p>
+            <p><span>已有支持</span><b class="amt">45万元</b></p>
+            <p class="demo-gap"><span>缺口</span><b class="amt">77万元</b></p>
+            <p class="fine-note">三口径对照、敏感性、未计入清单，自动成页。</p>
+          </div>
+          <p class="demo-note">问完自动算，数字同源，PDF 一键导出。</p>
+        </article>
+        <article class="demo-step" data-step="2">
+          <p class="demo-tag">第三步 · 面谈讲解</p>
+          <div class="chat">
+            <p class="chat-q">客户问：为什么要补到 150 万？</p>
+            <p class="chat-a">77 万是只算房贷和教育的底线，150 万是三种口径的中位数。先补底线也可以，分两步走。</p>
+            <p class="chat-q">甲状腺癌赔不赔？</p>
+            <p class="chat-a">查条款原文，回答附出处页码。</p>
+          </div>
+          <p class="demo-note">面谈提纲和异议应答随报告生成，数字引用本报告。</p>
+        </article>
+      </div>
+      <div class="demo-dots" role="tablist" aria-label="演示步骤">
+        <button type="button" data-goto="0" class="on" aria-label="第一步 提问采集"></button>
+        <button type="button" data-goto="1" aria-label="第二步 生成报告"></button>
+        <button type="button" data-goto="2" aria-label="第三步 面谈讲解"></button>
+      </div>
+    </div>
   </section>
 
   <section class="screen" id="questions">
     <div class="wrap">
-      <h2>从客户问题开始</h2>
+      <h2>从客户的问题开始</h2>
       <div class="questions">
         <a class="q-card" href="/gap/workbench?demo=dual-income#scene-death"><span>问题 01</span><h3>主要收入来源中断，家庭生活怎么继续？</h3><p>打开张先生一家的身故情景。</p></a>
         <a class="q-card" href="/gap/workbench?demo=dual-income#calc-detail"><span>问题 02</span><h3>房贷与教育责任如何分别计入？</h3><p>打开同一案例的计算明细，看房贷本金和教育支出各算一次。</p></a>
@@ -86,70 +176,77 @@
     </div>
   </section>
 
-  <section class="screen" id="read">
-    <div class="wrap two">
+  <section class="screen screen-alt" id="read">
+    <div class="wrap split">
+      <figure class="photo">
+        <img src="/media/photo-family-home.webp?v=20261220" width="1400" height="934" alt="年轻父母抱着孩子站在客厅里" loading="lazy"/>
+        <figcaption>照片来源：ShotPot / Pexels</figcaption>
+      </figure>
       <div>
+        <p class="kicker">示例摘要 · 虚构案例</p>
         <h2>看懂一张分析</h2>
-        <p>下面是张先生一家、张先生身故这一个情景。需求、已有支持和缺口来自同一次计算，不把张太太的身故缺口加进来。</p>
+        <p>张先生 35 岁年收入 18 万元，张太太 36 岁年收入 12 万元，孩子 6 岁。房贷本金 90 万元，家庭年日常支出 16 万元，可变现资产 15 万元。张先生身故情景下，需求 122 万元，已有支持 45 万元，缺口 77 万元。</p>
         <div class="steps" id="read-steps"></div>
-      </div>
-      <div class="board">
-        <h3>张先生 · 身故情景</h3>
-        <div class="bars" id="read-bars"><p>正在计算…</p></div>
-        <p><a href="/gap/workbench?demo=dual-income#calc-detail">打开这一份的计算依据</a></p>
+        <div class="cta">
+          <a class="btn btn-primary" href="/gap#report">看完整示例报告</a>
+          <a class="btn btn-ghost" href="/gap/workbench?demo=dual-income#calc-detail">打开计算依据</a>
+        </div>
       </div>
     </div>
   </section>
 
   <section class="screen" id="change">
-    <div class="wrap">
+    <div class="wrap split">
       <div>
         <h2>修改一个假设，看见变化</h2>
-        <p>这里用李先生一家来看年数怎么影响缺口。家里只有一份收入，把保障年数从 5 年改成 3 年，要准备的日常支出会少一些，缺口也会变小。</p>
+        <p>李先生一家只有一份收入。把保障年数从 5 年改成 3 年，要准备的日常支出少一些，缺口也变小。面谈时客户自己动手改，比听讲解管用。</p>
         <div class="switch" role="group" aria-label="保障年数">
           <button type="button" class="btn on" data-years="5">5 年</button>
           <button type="button" class="btn" data-years="3">3 年</button>
         </div>
         <p class="amt" id="change-out">正在计算…</p>
         <p id="change-why"></p>
-        <p><a href="/gap/workbench?demo=single-income">在工作台里继续调整李先生一家</a></p>
+        <p><a href="/gap/workbench?demo=single-income">在工作台里继续调整李先生一家 →</a></p>
       </div>
+      <figure class="photo">
+        <img src="/media/photo-desk-report.webp?v=20261220" width="1400" height="934" alt="经纪人在办公桌前对着笔记本电脑整理报告" loading="lazy"/>
+        <figcaption>照片来源：Mikhail Nilov / Pexels</figcaption>
+      </figure>
     </div>
   </section>
 
-  <section class="screen" id="report-preview">
+  <section class="screen screen-alt" id="pricing">
     <div class="wrap">
-      <h2>报告是工作台的延续</h2>
-      <article class="report-card" id="home-report">
-        <p>正在整理同一次计算的摘要…</p>
-      </article>
-      <div class="cta">
-        <a class="btn btn-primary" href="/gap#report">查看报告样例</a>
-        <a class="btn btn-ghost" href="/gap/workbench?demo=dual-income">回到这份案例</a>
+      <p class="kicker">定价</p>
+      <h2>先免费试，觉得值再付费</h2>
+      <div class="price-summary">
+        <a href="/pricing"><b>免费体验</b><span class="amt">¥0</span><small>虚构案例全功能 · 条款问答 5 次/天 · 注册送 1 份报告</small></a>
+        <a href="/pricing"><b>报告版</b><span class="amt">¥39<span>/份</span></span><small>10 份包 ¥299 · 报告挂你的名字</small></a>
+        <a href="/pricing" class="price-hot"><b>专业版</b><span class="amt">¥1,999<span>/年</span></span><small>报告不限份 · 智能体提问采集 · 面谈助手 · 条款全库</small></a>
+        <a href="/pricing"><b>机构版</b><span class="amt">¥149<span>/人/月起</span></span><small>统一品牌 · 三级权限 · 团队看板 · 14 天试点</small></a>
       </div>
+      <p class="fine-note">问答和测算结果是需求分析辅助，不构成投保建议，也不推荐产品，不承诺收益。退款口径见<a href="/refund">退款说明</a>。</p>
     </div>
   </section>
 
-  <section class="screen" id="pricing">
-    <div class="wrap">
-      <h2>免费体验、报告版、专业版和机构版</h2>
-      __PRICING_CARDS__
-      <p>问答和测算结果是需求分析辅助，不构成投保建议，也不推荐产品，不承诺收益。</p>
+  <section class="screen" id="faq">
+    <div class="wrap narrow">
+      <h2>常见问题</h2>
+      <details><summary>知全会推荐具体产品吗？</summary><p>不会。知全只做需求分析：算清缺口、讲清依据、给出保障类型和额度思路。最终方案由持牌经纪人判断，报告不构成投保建议，也不承诺收益。</p></details>
+      <details><summary>客户信息安全吗？</summary><p>真实客户只用称呼，不收姓名、证件号、电话。案例保存在本机，计算时发送至服务器处理，日志和统计不记录案例正文。</p></details>
+      <details><summary>客户答不上来的信息怎么办？</summary><p>标记待核实，不当成 0，也不会硬算出一个缺口。核实后补上，报告自动重算；待核实项没清完，不能导出正式 PDF。</p></details>
+      <details><summary>条款问答的答案靠谱吗？</summary><p>回答附条款原文出处，可以点开核对。资料库已入库 969 款产品、97,016 段条款原文；没收录的会明说，不编造。</p></details>
+      <details><summary>怎么开始？</summary><p>先免登录体验虚构家庭，再注册领取 1 份免费报告额度。专业版和机构版开通方式见<a href="/pricing">定价页</a>。</p></details>
     </div>
   </section>
 
-  <section class="screen" id="limits">
+  <section class="cta-dark">
     <div class="wrap">
-      <h2>透明边界</h2>
-      <div class="limits">
-        <article class="limit"><h3>案例范围</h3><p>虚构案例可免费体验。真实客户案例只用称呼，不收姓名、证件号、电话。公开页面不列产品。登录后的工作台可看产品库匹配参考，不构成投保建议，最终方案由持牌经纪人判断。不承诺收益。</p></article>
-        <article class="limit"><h3>数据放在哪里</h3><p>案例保存在本机；计算时会发送至服务器处理。日志、网址和统计不记录案例正文。</p></article>
-        <article class="limit"><h3>规则</h3><p>身故与重疾计算缺口。医疗和意外只做清单。未知不当成 0。</p></article>
-        <article class="limit"><h3>还没开放的</h3><p>在线支付、会前问题清单的单独页面，标为计划中。条款资料库在<a href="/library">单独一页</a>。机构版开通后，机构管理员从<a href="/org">机构页</a>管理成员。</p></article>
-      </div>
-      <div class="cta">
-        <a class="btn btn-primary" href="/gap/workbench?demo=dual-income">再体验一次虚构家庭</a>
-        <a class="btn btn-ghost" href="/library">条款资料库</a>
+      <h2>下一场面谈，带一份客户看得懂的报告去。</h2>
+      <p>虚构案例免登录体验，注册送 1 份报告额度。</p>
+      <div class="cta cta-center">
+        <a class="btn btn-gold" href="/gap/workbench?demo=dual-income">体验虚构家庭</a>
+        <a class="btn btn-ghost btn-light" href="/pricing">看定价</a>
       </div>
     </div>
   </section>
@@ -157,15 +254,17 @@
 
 <footer class="site">
   <div class="wrap">
-    <p>__BRAND_NAME__是个人演示。示例数字是虚构的。查询仅供参考，不构成投保建议，不销售保险，不承诺收益。</p>
+    <p>__BRAND_NAME__是保险经纪人的需求分析辅助工具。示例数字是虚构的。查询仅供参考，不构成投保建议，不推荐产品，不销售保险，不承诺收益。</p>
     <div class="links">
-      <a href="/">家庭分析</a>
+      <a href="/">首页</a>
+      <a href="/gap#report">示例报告</a>
+      <a href="/gap/guide">测算方法</a>
+      <a href="/pricing">定价</a>
       <a href="/library">条款资料库</a>
-      <a href="/gap#report">样例报告</a>
-      <a href="/gap/guide">方法与数据</a>
-      <a href="/institutions">查看机构试点</a>
       <a href="/gap">家庭缺口演示</a>
+      <a href="/institutions">查看机构试点</a>
       <a href="/login">登录</a>
+      <a href="/register">注册</a>
       <a href="/privacy">隐私政策</a>
       <a href="/terms">服务与免责说明</a>
       <a href="/refund">退款说明</a>
@@ -192,18 +291,13 @@ function bar(label, cls, exact, scale) {
 }
 function paintCase(result) {
   var item = member(result, "death", "张先生");
-  var need = item.need_exact_yuan;
-  var support = item.offset_exact_yuan;
-  var gap = item.gap_exact_yuan;
+  var need = item.need_exact_yuan, support = item.offset_exact_yuan, gap = item.gap_exact_yuan;
   document.querySelector("[data-slot=need]").textContent = yuanTalk(need);
   document.querySelector("[data-slot=support]").textContent = yuanTalk(support);
   document.querySelector("[data-slot=gap]").textContent = yuanTalk(gap);
-  document.getElementById("hero-note").textContent = "张先生身故情景 · " + item.gap_talk_yuan + " · 按当前假设计算";
   var scale = Math.max(Number(need), Number(support), Number(gap), 1);
-  var over = Number(support) > Number(need) ? bar("超出", "over", String(Number(support) - Number(need)), scale) : "";
-  var bars = bar("需求", "need", need, scale) + bar("已有支持", "support", support, scale) + bar("缺口", "gap", gap, scale) + over;
-  document.getElementById("hero-bars").innerHTML = bars;
-  document.getElementById("read-bars").innerHTML = bars;
+  document.getElementById("hero-bars").innerHTML =
+    bar("需求", "need", need, scale) + bar("已有支持", "support", support, scale) + bar("缺口", "gap", gap, scale);
   var report = result.report || {};
   var scene = (report.death || []).filter(function (row) { return row.label === "张先生"; })[0];
   function itemRows(items, cls) {
@@ -217,23 +311,6 @@ function paintCase(result) {
     "<article class='rpt-block'><b>可计支持 " + esc(scene.support_talk) + "（覆盖需求 " + esc(scene.coverage_share) + "）</b>" + itemRows(scene.support_items, "support") + "</article>",
     "<article class='rpt-block'><b>缺口 " + esc(scene.gap_talk_yuan) + "</b><p>" + esc(scene.conclusion) + "</p></article>"
   ].join("") : "";
-  var cross = (report.crosscheck || []).filter(function (row) { return row.label === "张先生"; })[0];
-  var critical = (report.critical || []).map(function (row) {
-    return "<li>" + esc(row.label) + "重疾：" + esc(row.conclusion) + "</li>";
-  }).join("");
-  var sens = ((report.sensitivity || {}).rows || []).filter(function (row) { return row.label.indexOf("张先生") === 0; })
-    .map(function (row) { return "<li>" + esc(row.detail) + "</li>"; }).join("");
-  document.getElementById("home-report").innerHTML = [
-    "<h3>张先生一家 · 报告摘要</h3>",
-    "<p>张先生 35 岁年收入 18万元，张太太 36 岁年收入 12万元，张小明 6 岁。房贷本金 90万元，家庭年日常支出 16万元，可变现资产 15万元。</p>",
-    cross ? "<p>张先生身故缺口三种口径对照：双十原则 " + esc(cross.double_ten) + "，生命价值法 " + esc(cross.human_life) + "，遗属需求法（本报告拆解）" + esc(cross.survivor) + "，中位数 " + esc(cross.median) + "。口径不同，差在假设，不是算错。</p>" : "",
-    report.cashflow ? "<p><b>现金流与保费预算</b>：家庭年收入 " + esc(report.cashflow.income_talk) + "，年结余约 " + esc(report.cashflow.surplus_talk) + "；保费预算按年收入 10% 约 " + esc(report.cashflow.premium_budget_10) + "/年。应急金约够 " + esc((report.balance_sheet || {}).emergency_months || "待核实") + " 日常支出，负债约是年收入的 " + esc((report.balance_sheet || {}).debt_to_income || "待核实") + "。</p>" : "",
-    (report.action_plan || []).length ? "<p><b>先做哪一步</b>：" + esc(report.action_plan[0].title) + "（" + esc(report.action_plan[0].amount) + "）。" + esc(report.action_plan[0].detail) + "</p>" : "",
-    "<p><b>重疾情景</b></p><ul>" + critical + "</ul>",
-    sens ? "<p><b>假设变了会怎样</b></p><ul>" + sens + "</ul>" : "",
-    "<p><b>下一步</b></p><ol>" + (report.next_steps || []).map(function (line) { return "<li>" + esc(line) + "</li>"; }).join("") + "</ol>",
-    "<p>医疗和意外只核对责任，不算缺口；失能、赡养父母和社保遗属待遇这次没有计入。完整拆解、假设清单和计算附录在工作台与报告样例里。</p>"
-  ].join("");
 }
 function paintYears(result, years, other) {
   var item = member(result, "death", "李先生");
@@ -247,9 +324,8 @@ fetch("/api/gap/demos/dual-income").then(function (r) { return r.json(); }).then
   if (!data.ok) throw new Error("calc");
   paintCase(data.result);
 }).catch(function () {
-  document.getElementById("hero-note").textContent = "这次没有算出结果。请打开工作台重试。";
+  document.getElementById("hero-note").textContent = "示例数字为虚构案例的计算结果。打开工作台可现场重算。";
 });
-var caseB = null;
 function runYears(years) {
   document.querySelectorAll("[data-years]").forEach(function (btn) {
     btn.classList.toggle("on", btn.getAttribute("data-years") === String(years));
@@ -270,6 +346,36 @@ document.querySelectorAll("[data-years]").forEach(function (btn) {
   btn.addEventListener("click", function () { runYears(Number(btn.getAttribute("data-years"))); });
 });
 runYears(5);
+/* 演示动画：三步轮播，可暂停、可点选；尊重减少动态偏好 */
+(function () {
+  var steps = document.querySelectorAll(".demo-step");
+  var dots = document.querySelectorAll("[data-goto]");
+  var toggle = document.getElementById("demo-toggle");
+  var current = 0, timer = null;
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function show(i) {
+    current = i;
+    steps.forEach(function (s, j) { s.classList.toggle("on", j === i); });
+    dots.forEach(function (d, j) { d.classList.toggle("on", j === i); });
+  }
+  function play() {
+    if (reduced || timer) return;
+    timer = setInterval(function () { show((current + 1) % steps.length); }, 4200);
+    toggle.textContent = "暂停演示";
+    toggle.setAttribute("aria-pressed", "false");
+  }
+  function pause() {
+    clearInterval(timer); timer = null;
+    toggle.textContent = "继续演示";
+    toggle.setAttribute("aria-pressed", "true");
+  }
+  toggle.addEventListener("click", function () { timer ? pause() : play(); });
+  dots.forEach(function (d) {
+    d.addEventListener("click", function () { pause(); show(Number(d.getAttribute("data-goto"))); });
+  });
+  show(0);
+  if (reduced) { toggle.textContent = "继续演示"; } else { play(); }
+})();
 </script>
 <script>
 fetch("/gap-insurers.json").then(function (r) { return r.json(); }).then(function (data) {
