@@ -146,8 +146,22 @@ class SitePages(unittest.TestCase):
         self.assertNotIn("logo-lockup", contact)
         self.assertIn('class="logo-mark" src="/brand/logo-mark-32.png?v=', contact)
         self.assertIn("<b>__BRAND_ASSISTANT__</b><span>自动回复</span>", contact)
+        # 悬浮入口用圆形客服头像+「问知全」标签，不再拿太阳 logo 当联系按钮
+        launcher = contact.split('id="gap-launcher"', 1)[1].split("</button>", 1)[0]
+        self.assertIn('aria-label="联系知全客服，打开自动回复"', contact)
+        self.assertIn('class="gap-launcher-avatar"', launcher)
+        self.assertIn('class="gap-launcher-label">问知全</span>', launcher)
+        self.assertNotIn("logo-mark", launcher)
         # 留言表单：同意勾选同行左对齐、验证码一行对齐（防 label grid 盖掉 flex）
         css = (WEB / "gap.css").read_text(encoding="utf-8")
+        for marker in [".gap-launcher { position: fixed; right: 20px;",
+                       "height: 56px;", "border-radius: 999px;",
+                       "background: var(--pine); color: #fff8e8;",
+                       ".gap-launcher-avatar { width: 44px; height: 44px;",
+                       "border-radius: 50%; background: #f4f1ea;",
+                       ".gap-launcher:focus-visible { outline: 3px solid #c9a45c;",
+                       ".gap-launcher { right: 12px;"]:
+            self.assertIn(marker, css, marker)
         self.assertIn(".gap-pop-card label.gap-consent { display: flex;", css)
         self.assertIn('.gap-pop-card label.gap-consent input[type="checkbox"]', css)
         self.assertIn(".gap-captcha-row { display: flex; align-items: center;", css)
@@ -275,7 +289,7 @@ class SitePages(unittest.TestCase):
                        ".sample-grid { display: grid; grid-template-columns: 1fr 1fr;",
                        ".sample-kpi, .sample-kpi-wide { grid-column: span 6; }"]:
             self.assertIn(marker, css, marker)
-        self.assertIn("/gap.css?v=20261220e", text)
+        self.assertIn("/gap.css?v=20261220g", text)
 
     def test_cache_busting_and_no_banned_terms(self):
         for name in PAGES:
