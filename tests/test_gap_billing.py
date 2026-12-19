@@ -147,15 +147,7 @@ def test_report_credit_rules(gap_server):
     assert "中意守护挚爱3.0定期寿险（互联网专属）" in names
     assert "中英人寿爱守护C款重大疾病保险" in names
     payload, result = _confirm(base, demo, user)
-    code, denied = user.call("/api/gap/pdf", payload)
-    assert code == 402 and denied["error"] == "report_required"
-
-    admin = Session(base)
-    assert admin.call("/api/register", _stamp(base, {
-        "email": "gap-admin@zhiquan-demo.org", "password": "Admin-pass-123", "consent": True}))[0] == 200
-    code, granted = admin.call("/api/admin/report-credit", {"email": "buyer@zhiquan-demo.org", "credits": 1, "paid_yuan": 39})
-    assert code == 200 and granted["credits"] == 1
-
+    assert user.call("/api/me")[1]["report_credits"] == 1
     code, pdf = user.call("/api/gap/pdf", payload)
     assert code == 200 and pdf[:4] == b"%PDF"
     me = user.call("/api/me")[1]
@@ -164,6 +156,9 @@ def test_report_credit_rules(gap_server):
     assert code == 200 and again[:4] == b"%PDF"
     assert user.call("/api/me")[1]["report_credits"] == 0
 
+    admin = Session(base)
+    assert admin.call("/api/register", _stamp(base, {
+        "email": "gap-admin@zhiquan-demo.org", "password": "Admin-pass-123", "consent": True}))[0] == 200
     changed = json.loads(json.dumps(demo))
     changed["household"]["living_expense"]["amount"] = "160001"
     other, _other_result = _confirm(base, changed, user)

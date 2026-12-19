@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>我的账户 · __BRAND_NAME__</title>
+<meta name="robots" content="noindex"/>
+<link rel="icon" href="/favicon.ico"/>
+<link rel="stylesheet" href="/zhiquan.css"/>
+</head>
+<body>
+<header class="nav" id="nav">
+  <div class="wrap">
+    <a class="logo" href="/"><img src="__BRAND_LOGO__" width="166" height="102" alt="__BRAND_NAME__"></a>
+    <button type="button" class="btn btn-ghost nav-toggle" id="nav-toggle" aria-expanded="false">菜单</button>
+    <nav id="site-nav">
+      <a href="/">家庭分析</a>
+      <a href="/library">条款资料库</a>
+      <a href="/pricing">价格</a>
+      <a href="/account" id="nav-account">我的账户</a>
+      <a href="/login" id="nav-login" hidden>登录</a>
+    </nav>
+    <a class="btn btn-ghost" href="/order">续费或加购</a>
+  </div>
+</header>
+<main class="screen">
+  <div class="wrap">
+    <p class="kicker">我的账户</p>
+    <h1>账户</h1>
+    <div id="notice"></div>
+    <div class="limits" id="facts"></div>
+    <h2>我的订单</h2>
+    <div id="orders"></div>
+    <p><a class="btn btn-primary" href="/order?plan=pro">续费专业版</a> <a class="btn btn-ghost" href="/order?plan=report">加购报告</a></p>
+  </div>
+</main>
+<script src="/account-nav.js"></script>
+<script>
+document.getElementById("nav-toggle").addEventListener("click", function () {
+  var open = document.getElementById("nav").classList.toggle("open");
+  this.setAttribute("aria-expanded", open ? "true" : "false");
+});
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]; }); }
+function banner(item) {
+  if (!item || !item.message) return "";
+  return '<article class="card"><p>' + esc(item.message) + '</p><p><a class="btn btn-primary" href="' + esc(item.href || "/order") + '">' + esc(item.cta || "去开通") + '</a></p></article>';
+}
+fetch("/api/me").then(function (r) { return r.json(); }).then(function (me) {
+  if (!me.logged_in) { location.href = "/login?next=/account"; return; }
+  document.getElementById("notice").innerHTML = banner(me.expiry_notice) + banner(me.usage_notice) + banner(me.renewal);
+  var until = me.plan === "pro" ? (me.plan_until || "长期") : me.trial_ends;
+  var untilName = me.plan === "pro" ? "专业版到期" : "试用到期";
+  document.getElementById("facts").innerHTML = [
+    ["当前方案", me.plan_label || ""],
+    [untilName, until || ""],
+    ["今天的提问", (me.used_today || 0) + " / " + (me.daily_limit || 0)],
+    ["剩余报告", me.plan === "pro" ? "专业版不限份数" : String(me.report_credits || 0) + " 份"]
+  ].map(function (pair) { return '<article class="limit"><h3>' + esc(pair[0]) + '</h3><p>' + esc(pair[1]) + '</p></article>'; }).join("");
+});
+fetch("/api/orders").then(function (r) { return r.json(); }).then(function (d) {
+  var rows = (d.orders || []);
+  document.getElementById("orders").innerHTML = rows.length ? '<table><thead><tr><th>订单号</th><th>内容</th><th>金额</th><th>日期</th><th>是否已核对到账</th></tr></thead><tbody>' + rows.map(function (row) {
+    return '<tr><td>' + esc(row.order_no) + '</td><td>' + esc(row.kind) + (row.kind_code === "report" ? " × " + row.quantity : "") + '</td><td>¥' + esc(row.amount_cny) + '</td><td>' + esc(row.created_at) + '</td><td>' + esc(row.pay_status) + '</td></tr>';
+  }).join("") + '</tbody></table>' : '<p>还没有订单。</p>';
+});
+</script>
+</body>
+</html>

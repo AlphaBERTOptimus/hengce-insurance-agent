@@ -64,6 +64,8 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 600; letter-spacing: 0; }
 .top nav { display: flex; gap: 18px; }
 .top nav a { color: var(--ink); text-decoration: none; }
 
+.usage-banner { max-width: 1160px; margin: 12px auto 0; padding: 12px 16px; border: 1px solid var(--line); background: #f4ecdc; }
+.usage-banner a { margin-left: 8px; }
 .banner, .privacy, .note, .panel, .landing { max-width: 1160px; margin: 12px auto; padding: 0 24px; }
 .landing { padding-top: 28px; padding-bottom: 48px; }
 .landing h1 { font-family: var(--serif); }

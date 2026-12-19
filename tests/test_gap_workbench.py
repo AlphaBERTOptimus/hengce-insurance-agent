@@ -390,15 +390,18 @@ def test_priorities_enter_the_hash_without_changing_amounts():
     assert "导出 PDF 需登录" in page
     assert "查看数据处理说明" in page
     library = (ROOT / "local-test" / "web" / "library.html").read_text(encoding="utf-8")
-    assert "一份报告 = 一个导出的 PDF" in library
+    assert "每导出一份 PDF 算一份报告" in library
     assert "可替换为本机构推荐产品" in library
     assert "报告首页为一页客户版" in (ROOT / "local-test" / "web" / "library.html").read_text(encoding="utf-8")
     assert "报告首页为一页客户版" in page
     assert "一份报告 = 一个导出的 PDF" in (ROOT / "local-test" / "web" / "terms.html").read_text(encoding="utf-8")
     assert "下载草稿" not in script
     assert "导出 PDF" in script
-    assert "不是加密保险库" in data
-    assert "不是防篡改审计" in data
+    assert "只保存在你自己的浏览器里" in data
+    assert "算完就丢掉，不保存" in data
+    assert "不收姓名、身份证号和电话" in data
+    assert "最多保留 7 天" in data
+    assert "不要在留言里写客户的身份信息或健康情况" in data
     assert "本机保存不会自动跨设备同步，请导出备份。" in script
     assert ".only-narrow.cards { display: none; }" in css
     assert ".only-narrow { display: none; }" not in css
@@ -576,7 +579,8 @@ def test_http_gap_is_public_and_does_not_log_case_content(gap_server):
     assert "案例保存在本机，计算时发送至服务器处理" in bench.text
     data = _get(base + "/gap/data")
     assert data.status == 200
-    assert "不是加密保险库" in data.text
+    assert "只保存在你自己的浏览器里" in data.text
+    assert "算完就丢掉，不保存" in data.text
     assert _get(base + "/gap/guide").status == 200
     assert _get(base + "/api/meta").status == 200
 

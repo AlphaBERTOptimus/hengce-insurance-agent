@@ -99,6 +99,12 @@
     creditsText = me.logged_in
       ? ("报告额度：" + (me.report_credits || 0) + " 份" + (me.plan === "pro" ? "。专业版导出 PDF 不限份数。" : "。"))
       : "未登录。真实客户案例和导出 PDF 需要登录。";
+    const banner = document.getElementById("usage-banner");
+    const noteItem = me.expiry_notice || me.usage_notice || me.renewal;
+    if (banner && noteItem && noteItem.message) {
+      banner.hidden = false;
+      banner.innerHTML = esc(noteItem.message) + ' <a href="' + esc(noteItem.href || "/order") + '">' + esc(noteItem.cta || "去开通") + "</a>";
+    }
     if (sessionPlan === "pro") {
       loadSheets();
       if (!knowTimer) knowTimer = window.setInterval(() => refreshSheets(false), 15000);

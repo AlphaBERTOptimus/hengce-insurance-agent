@@ -188,7 +188,9 @@ footer.site .links a { white-space: nowrap; color: var(--ink-2); text-decoration
 .price-card .gift-title { margin: 0 0 8px; font-size: 13px; font-weight: 650; }
 .price-card .gift ul { margin-bottom: 0; }
 .price-card .body .btn { margin-top: auto; }
-.price-note { margin: 18px 0 0; }
+.price-note { margin: 18px 0 56px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { border-bottom: 1px solid var(--line); text-align: left; padding: 8px 6px; vertical-align: top; }
 .field { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; }
 .field input, .field textarea, .field select { min-height: 44px; border: 1px solid var(--line); border-radius: 4px; padding: 8px 12px; font: inherit; background: #fff; }
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
