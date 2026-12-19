@@ -539,6 +539,15 @@ def ensure_schema() -> None:
     bcols = {row[1] for row in db().execute("PRAGMA table_info(bookings)")}
     if "ip" not in bcols:
         db().execute("ALTER TABLE bookings ADD COLUMN ip TEXT")
+    # 留资联系方式三渠道（手机/微信/邮箱）与偏好渠道，旧数据列保留兼容
+    for table, cols in (("gap_messages", ("wechat", "preferred")),
+                        ("bookings", ("phone", "wechat", "email", "preferred")),
+                        ("pro_applications", ("phone", "wechat", "preferred")),
+                        ("users", ("contact_phone", "contact_wechat"))):
+        have = {row[1] for row in db().execute(f"PRAGMA table_info({table})")}
+        for col in cols:
+            if have and col not in have:
+                db().execute(f"ALTER TABLE {table} ADD COLUMN {col} TEXT NOT NULL DEFAULT ''")
 
 
 def signup_blocked(ip: str, visitor: str) -> bool:
@@ -1216,6 +1225,10 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             return self.json(400, {"ok": False, "message": "请先阅读并同意《隐私政策》和《用户服务与免责说明》。"})
         email = str(d.get("email", "")).strip().lower()
         pw = str(d.get("password", ""))
+        contacts, cproblem = gapmsg.validate_contacts(
+            {"phone": d.get("phone", ""), "wechat": d.get("wechat", "")}, email_problem, require=False)
+        if cproblem:
+            return self.json(400, {"ok": False, "message": cproblem})
         problem = email_problem(email)
         if problem:
             return self.json(400, {"ok": False, "message": problem})
@@ -1238,10 +1251,11 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         with _write_lock:
             try:
                 cur = db().execute(
-                    "INSERT INTO users(email,pw_salt,pw_hash,created_at,trial_ends,consent_at,consent_version,email_verified) VALUES(?,?,?,?,?,?,?,?)",
+                    "INSERT INTO users(email,pw_salt,pw_hash,created_at,trial_ends,consent_at,consent_version,email_verified,contact_phone,contact_wechat) VALUES(?,?,?,?,?,?,?,?,?,?)",
                     (email, salt, h, created.isoformat(timespec="seconds"),
                      (created + timedelta(days=TRIAL_DAYS)).isoformat(timespec="seconds"),
-                     created.isoformat(timespec="seconds"), POLICY_VERSION, verified))
+                     created.isoformat(timespec="seconds"), POLICY_VERSION, verified,
+                     contacts["phone"], contacts["wechat"]))
                 db().execute("INSERT INTO signup_log(ip,visitor,ts) VALUES(?,?,?)",
                              (ip, vid, created.isoformat(timespec="seconds")))
                 user_id = cur.lastrowid
@@ -1307,12 +1321,15 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         if not self.require_captcha(d):
             return
         name = str(d.get("name", "")).strip()
-        contact = str(d.get("contact", "")).strip()
         note = str(d.get("note", "")).strip()
         topics = d.get("topics") if isinstance(d.get("topics"), list) else []
         topics = [str(t).strip() for t in topics if str(t).strip()][:8]
-        if not name or len(name) > 40 or not contact or len(contact) > 80 or len(note) > 500:
-            return self.json(400, {"ok": False, "message": "请填写称呼和联系方式。"})
+        contacts, cproblem = gapmsg.validate_contacts(d, email_problem)
+        if not name or len(name) > 40 or len(note) > 500:
+            return self.json(400, {"ok": False, "message": "请填写称呼。"})
+        if cproblem:
+            return self.json(400, {"ok": False, "message": cproblem})
+        contact = contacts["contact_summary"]
         if any(len(t) > 40 for t in topics):
             return self.json(400, {"ok": False, "message": "请重新选择想解决的问题。"})
         ip = self.client_ip()
@@ -1327,8 +1344,9 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             if booking_fingerprint(old["name"], old["contact"], old_topics, old["note"]) == key:
                 return self.json(200, {"ok": True, "duplicate": True, "message": "已经收到你的预约，我们会尽快联系你。"})
         with _write_lock:
-            db().execute("INSERT INTO bookings(created_at,name,contact,topics,note,visitor,ip) VALUES(?,?,?,?,?,?,?)",
-                         (now().isoformat(timespec="seconds"), name, contact, "、".join(topics), note, self.visitor(), ip))
+            db().execute("INSERT INTO bookings(created_at,name,contact,topics,note,visitor,ip,phone,wechat,email,preferred) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                         (now().isoformat(timespec="seconds"), name, contact, "、".join(topics), note, self.visitor(), ip,
+                          contacts["phone"], contacts["wechat"], contacts["email"], contacts["preferred"]))
         event(self.visitor(), None, "funnel", "提交预约")
         return self.json(200, {"ok": True, "message": "预约已提交。我们会尽快联系你。"})
 
@@ -1342,17 +1360,17 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         if book_limited(ip):
             return self.json(429, {"ok": False, "message": "这个网络一小时内的提交次数已用完，请稍后再试。"})
         book_mark(ip)
-        key = gapmsg.message_fingerprint(fields["email"], fields["phone"], fields["body"])
+        key = gapmsg.message_fingerprint(fields["email"], fields["phone"], fields["body"], fields["wechat"])
         since = (now() - timedelta(hours=24)).isoformat(timespec="seconds")
-        recent = db().execute("SELECT email, phone, body FROM gap_messages WHERE created_at>=?", (since,)).fetchall()
+        recent = db().execute("SELECT email, phone, body, wechat FROM gap_messages WHERE created_at>=?", (since,)).fetchall()
         for old in recent:
-            if gapmsg.message_fingerprint(old["email"], old["phone"], old["body"]) == key:
+            if gapmsg.message_fingerprint(old["email"], old["phone"], old["body"], old["wechat"] or "") == key:
                 return self.json(200, {"ok": True, "duplicate": True, "message": "已经收到这条留言。"})
         with _write_lock:
             db().execute(
-                "INSERT INTO gap_messages(created_at,name,email,phone,body,org_type,visitor,ip) VALUES(?,?,?,?,?,?,?,?)",
+                "INSERT INTO gap_messages(created_at,name,email,phone,body,org_type,visitor,ip,wechat,preferred) VALUES(?,?,?,?,?,?,?,?,?,?)",
                 (now().isoformat(timespec="seconds"), fields["name"], fields["email"], fields["phone"],
-                 fields["body"], fields["org_type"], self.visitor(), ip))
+                 fields["body"], fields["org_type"], self.visitor(), ip, fields["wechat"], fields["preferred"]))
         event(self.visitor(), None, "funnel", "家庭缺口留言")
         self._notify_gap_message(fields)
         return self.json(200, {"ok": True, "message": "留言已收到。联系方式只用于回复这条留言和沟通试用合作。"})
@@ -1364,8 +1382,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         text = "\n".join((
             brand()["name"] + "收到一条家庭缺口页留言。",
             "称呼：" + (fields["name"] or "未填"),
-            "邮箱：" + fields["email"],
-            "手机或微信：" + (fields["phone"] or "未填"),
+            "联系方式：" + fields["contact_summary"],
             "机构类型：" + (fields["org_type"] or "未填"),
             "留言：",
             fields["body"],
@@ -1445,12 +1462,18 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         if period not in ("month", "year"):
             return self.json(400, {"ok": False, "message": "请选择月付（¥249/月）或年付（¥1,999/年）。"})
         note = str(d.get("note", "")).strip()[:300]
+        contacts, cproblem = gapmsg.validate_contacts(
+            {"phone": d.get("phone", ""), "wechat": d.get("wechat", ""),
+             "preferred": d.get("preferred", "")}, email_problem, require=False)
+        if cproblem:
+            return self.json(400, {"ok": False, "message": cproblem})
         with _write_lock:
             pending = db().execute("SELECT id FROM pro_applications WHERE user_id=? AND status='pending'", (u["id"],)).fetchone()
             if pending:
                 return self.json(200, {"ok": True, "message": "你已有一条待处理的开通申请，管理员确认后会开通，不会自动扣款。", "pending": True})
-            db().execute("INSERT INTO pro_applications(user_id,period,note,created_at,plan) VALUES(?,?,?,?,?)",
-                         (u["id"], period, note, now().isoformat(timespec="seconds"), plan))
+            db().execute("INSERT INTO pro_applications(user_id,period,note,created_at,plan,phone,wechat,preferred) VALUES(?,?,?,?,?,?,?,?)",
+                         (u["id"], period, note, now().isoformat(timespec="seconds"), plan,
+                          contacts["phone"], contacts["wechat"], contacts["preferred"]))
         event(self.visitor(), u["id"], "funnel", "申请开通专业版", period)
         return self.json(200, {"ok": True, "message": "申请已提交。在线支付尚未开通，不会扣款。管理员确认后为你开通专业版。"})
 
@@ -2878,22 +2901,27 @@ def mask(email: str) -> str:
 
 def gap_message_rows() -> list[dict]:
     rows = db().execute(
-        "SELECT id, created_at, name, email, phone, body, org_type FROM gap_messages ORDER BY id DESC LIMIT 100"
+        "SELECT id, created_at, name, email, phone, wechat, preferred, body, org_type FROM gap_messages ORDER BY id DESC LIMIT 100"
     ).fetchall()
     return [{"id": row["id"], "created": row["created_at"], "name": row["name"], "email": row["email"],
-             "phone": row["phone"], "body": row["body"], "org_type": row["org_type"]} for row in rows]
+             "phone": row["phone"], "wechat": row["wechat"] or "", "preferred": row["preferred"] or "",
+             "body": row["body"], "org_type": row["org_type"]} for row in rows]
 
 
 def admin_inbox() -> dict:
     c = db()
-    apps = [dict(id=r["id"], email=r["email"], period=r["period"], note=r["note"], created=r["created_at"])
-            for r in c.execute("""SELECT a.id, u.email, a.period, a.note, a.created_at FROM pro_applications a
+    apps = [dict(id=r["id"], email=r["email"], period=r["period"], note=r["note"], created=r["created_at"],
+                 phone=r["phone"] or r["contact_phone"] or "", wechat=r["wechat"] or r["contact_wechat"] or "",
+                 preferred=r["preferred"] or "")
+            for r in c.execute("""SELECT a.id, u.email, a.period, a.note, a.created_at, a.phone, a.wechat, a.preferred,
+                                  u.contact_phone, u.contact_wechat FROM pro_applications a
                                   JOIN users u ON u.id=a.user_id WHERE a.status='pending' ORDER BY a.id""")]
     resets = [dict(id=r["id"], email=r["email"], status=r["status"], created=r["created_at"])
               for r in c.execute("""SELECT id, email, status, created_at FROM password_resets
                                     WHERE status IN ('pending','issued') ORDER BY id""")]
-    books = [dict(id=r["id"], name=r["name"], contact=r["contact"], topics=r["topics"], note=r["note"], created=r["created_at"])
-             for r in c.execute("SELECT id, name, contact, topics, note, created_at FROM bookings ORDER BY id DESC LIMIT 100")]
+    books = [dict(id=r["id"], name=r["name"], contact=r["contact"], topics=r["topics"], note=r["note"], created=r["created_at"],
+                  phone=r["phone"] or "", wechat=r["wechat"] or "", email=r["email"] or "", preferred=r["preferred"] or "")
+             for r in c.execute("SELECT id, name, contact, topics, note, created_at, phone, wechat, email, preferred FROM bookings ORDER BY id DESC LIMIT 100")]
     return {"ok": True, "applications": apps, "resets": resets, "bookings": books,
             "disk_note": "这些记录和账号都在本机 SQLite。Render 免费档没有持久硬盘，服务重启后可能清空。"}
 

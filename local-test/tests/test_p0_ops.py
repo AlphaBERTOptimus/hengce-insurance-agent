@@ -107,7 +107,8 @@ class Ops(unittest.TestCase):
         self.assertEqual(code, 403)
         _, inbox = self.admin.call("/api/admin/inbox")
         self.assertEqual(inbox["bookings"][0]["name"], "王女士")
-        self.assertEqual(inbox["bookings"][0]["contact"], "13800000000")
+        self.assertEqual(inbox["bookings"][0]["phone"], "13800000000")
+        self.assertIn("13800000000", inbox["bookings"][0]["contact"])
 
     def test_pro_apply_then_admin_opens_features(self):
         code, d = self.anon.call("/api/pro-apply", {"period": "year"})

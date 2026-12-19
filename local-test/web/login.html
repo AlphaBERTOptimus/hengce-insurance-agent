@@ -84,6 +84,8 @@ h2.continue{font-family:var(--serif);font-size:22px;line-height:1.35;margin:0 0 
     <div class="field"><label for="email">邮箱</label><input id="email" type="email" autocomplete="email" placeholder="name@example.com" required/></div>
     <div class="field"><label for="pw">密码</label><div class="pw-box"><input id="pw" type="password" autocomplete="current-password" placeholder="至少 8 位" required/><button type="button" class="pw-eye" data-for="pw" aria-label="显示或隐藏密码">👁</button></div><div class="hint" id="pwhint"></div></div>
     <div class="field" id="pw2wrap" style="display:none"><label for="pw2">再输一次密码</label><div class="pw-box"><input id="pw2" type="password" autocomplete="new-password"/><button type="button" class="pw-eye" data-for="pw2" aria-label="显示或隐藏密码">👁</button></div></div>
+    <div class="field" id="contactwrap" style="display:none"><label for="phone">手机号（选填，方便联系）</label><input id="phone" type="tel" autocomplete="tel" placeholder="11 位手机号"/></div>
+    <div class="field" id="wechatwrap" style="display:none"><label for="wechat">微信号（选填）</label><input id="wechat" autocomplete="off" placeholder="字母开头的微信号"/><div class="hint">账号仍用邮箱登录，手机和微信只用于联系你，不用于登录。</div></div>
     <div class="field" id="consentwrap" style="display:none"><label class="consent"><input id="consent" type="checkbox"/> <span>我已阅读并同意<a class="keep" href="/privacy">《隐私政策》</a>和<a class="keep" href="/terms">《用户服务与免责说明》</a></span></label></div>
     __VERIFY_NOTE__
     <div class="field"><label for="cap-answer">人机校验</label>
@@ -126,6 +128,7 @@ const dest = safeDest(next);
 function setMode(m){ mode = m; $('t-login').classList.toggle('on', m==='login'); $('t-reg').classList.toggle('on', m==='reg');
   $('go').textContent = m==='login' ? '登录' : '注册'; $('pw2wrap').style.display = m==='reg' ? 'block' : 'none';
   const consent = document.getElementById('consentwrap'); if (consent) consent.style.display = m==='reg' ? 'block' : 'none';
+  ['contactwrap','wechatwrap'].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = m==='reg' ? 'block' : 'none'; });
   $('pw').autocomplete = m==='login' ? 'current-password' : 'new-password'; $('pwhint').textContent = m==='reg' ? '密码为 8 到 128 位。密码不会以原文保存。' : '';
   $('msg').className='msg'; history.replaceState(null,'', (m==='login'?'/login':'/register') + location.search); }
 $('t-login').onclick = () => setMode('login'); $('t-reg').onclick = () => setMode('reg'); setMode(mode);
@@ -139,7 +142,7 @@ $('f').onsubmit = async e => { e.preventDefault(); const m = $('msg');
   $('go').disabled = true;
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 20000);
-  try { const payload = {email:$('email').value, password:$('pw').value, captcha_id: cap.id(), captcha_answer: $('cap-answer').value}; if (mode==='reg') payload.consent = $('consent').checked;
+  try { const payload = {email:$('email').value, password:$('pw').value, captcha_id: cap.id(), captcha_answer: $('cap-answer').value}; if (mode==='reg') { payload.consent = $('consent').checked; payload.phone = $('phone').value; payload.wechat = $('wechat').value; }
     const r = await fetch(mode==='login'?'/api/login':'/api/register', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload), signal: ctrl.signal});
     const d = await r.json(); if (d.ok) { m.className='msg ok'; m.textContent = d.message || '登录成功'; setTimeout(()=>location.href=dest, 400); return; }
     m.className='msg err'; m.textContent = d.message || '出错了'; await cap.reload();

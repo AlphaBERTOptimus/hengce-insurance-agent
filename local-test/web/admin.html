@@ -167,7 +167,7 @@ async function loadInbox(){
   if (r.status === 401) return location.href = '/login?next=/admin';
   if (r.status === 403) return;
   const d = await r.json();
-  $('apps').innerHTML = d.applications.length ? d.applications.map(a => '<p>' + esc(a.email) + ' · ' + (a.period==='year'?'按年 365 天':'按月 30 天') + ' · ' + esc(a.created) + (a.note?' · '+esc(a.note):'') + ' <button data-ok="'+a.id+'">开通</button> <button data-no="'+a.id+'">拒绝</button></p>').join('') : '<div class="empty">没有待处理的开通申请。</div>';
+  $('apps').innerHTML = d.applications.length ? d.applications.map(a => '<p>' + esc(a.email) + (a.phone?' · 手机 '+esc(a.phone):'') + (a.wechat?' · 微信 '+esc(a.wechat):'') + (a.preferred?'（优先'+({phone:'手机',wechat:'微信',email:'邮箱'}[a.preferred]||a.preferred)+'）':'') + ' · ' + (a.period==='year'?'按年 365 天':'按月 30 天') + ' · ' + esc(a.created) + (a.note?' · '+esc(a.note):'') + ' <button data-ok="'+a.id+'">开通</button> <button data-no="'+a.id+'">拒绝</button></p>').join('') : '<div class="empty">没有待处理的开通申请。</div>';
   $('resets').innerHTML = d.resets.length ? d.resets.map(a => {
     const pending = a.status === 'pending';
     const label = pending ? '待处理' : '已发信或已生成链接';
@@ -192,7 +192,7 @@ async function loadGapMessages(){
   const d = await r.json();
   const box = $('gap-messages');
   if (!box) return;
-  box.innerHTML = d.messages && d.messages.length ? d.messages.map(m => '<article><p>' + esc(m.created) + ' · ' + esc(m.name || '未填称呼') + ' · ' + esc(m.email) + (m.phone ? ' · ' + esc(m.phone) : '') + (m.org_type ? ' · ' + esc(m.org_type) : '') + '</p><p>' + esc(m.body) + '</p><p><button type="button" data-gap-del="' + m.id + '">删除</button></p></article>').join('') : '<div class="empty">还没有家庭缺口页留言。</div>';
+  box.innerHTML = d.messages && d.messages.length ? d.messages.map(m => '<article><p>' + esc(m.created) + ' · ' + esc(m.name || '未填称呼') + ' · ' + [m.phone?'手机 '+m.phone:'', m.wechat?'微信 '+m.wechat:'', m.email?'邮箱 '+m.email:''].filter(Boolean).map(esc).join(' · ') + (m.preferred ? '（优先'+({phone:'手机',wechat:'微信',email:'邮箱'}[m.preferred]||m.preferred)+'）' : '') + (m.org_type ? ' · ' + esc(m.org_type) : '') + '</p><p>' + esc(m.body) + '</p><p><button type="button" data-gap-del="' + m.id + '">删除</button></p></article>').join('') : '<div class="empty">还没有家庭缺口页留言。</div>';
   box.querySelectorAll('[data-gap-del]').forEach(b => b.onclick = async () => { await postAdmin('/api/admin/gap-message-delete', {id:+b.dataset.gapDel}); loadGapMessages(); });
 }
 document.getElementById('org-form').onsubmit = async (e) => {
