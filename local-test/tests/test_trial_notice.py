@@ -1,4 +1,4 @@
-"""免费试用到期提醒：剩 2 天、剩 1 天、到期当天各一次；到期后仍可登录，问答返回续用说明。
+"""免费体验不再有 7 天试用门控：注册即每天 5 次问答，旧 trial_ends 字段不影响权益。
 
 没配发信时不报错。配了发信时同一档只发一次。
 """
@@ -71,7 +71,9 @@ class TrialNotice(unittest.TestCase):
         set_trial(self.users, "trial@test.local", datetime.now(CST) + timedelta(days=7))
         d = self.me()
         self.assertEqual(d["plan"], "free")
-        self.assertEqual(d["trial_days_left"], 7)
+        self.assertEqual(d["trial_days_left"], 0)
+        self.assertEqual(d["daily_limit"], 5)
+        self.assertEqual(d["report_credits"], 1)
         self.assertFalse(d["trial_expired"])
         self.assertIsNone(d["trial_notice"])
         self.assertIsNone(d["renewal"])
@@ -79,43 +81,38 @@ class TrialNotice(unittest.TestCase):
     def test_two_days_and_one_day_each_once(self):
         set_trial(self.users, "trial@test.local", datetime.now(CST) + timedelta(days=1, hours=12))
         first = self.me()
-        self.assertEqual(first["trial_days_left"], 2)
+        self.assertEqual(first["trial_days_left"], 0)
         self.assertIsNone(first["trial_notice"])
         set_trial(self.users, "trial@test.local", datetime.now(CST) + timedelta(hours=12))
         one = self.me()
-        self.assertEqual(one["trial_days_left"], 1)
+        self.assertEqual(one["trial_days_left"], 0)
         self.assertIsNone(one["trial_notice"])
 
     def test_expiry_day_then_graceful_block(self):
         set_trial(self.users, "trial@test.local", datetime.now(CST) - timedelta(minutes=1))
         d = self.me()
-        self.assertTrue(d["trial_expired"])
+        self.assertFalse(d["trial_expired"])
         self.assertTrue(d["logged_in"])
         self.assertIsNone(d["trial_notice"])
-        self.assertEqual(d["renewal"]["title"], "条款问答尚未开通")
-        self.assertIn("¥249", d["renewal"]["offer"])
-        self.assertIn("仍然可以登录", d["renewal"]["message"])
-        self.assertEqual(d["renewal"]["href"], "/library#contact")
+        self.assertIsNone(d["renewal"])
         code, products = self.user.call("/api/products")
         self.assertEqual(code, 200, products)
         self.assertGreaterEqual(len(products["products"]), 30)
-        code, chat = self.user.call("/api/chat", {"question": "中意臻享一生（倍享版）终身寿险的等待期是多久？"})
-        self.assertEqual((code, chat.get("error")), (403, "paid_required"))
-        self.assertIn("专业版", chat["message"])
-        self.assertIn("¥39", chat["message"])
-        self.assertEqual(chat["contact_path"], "/library#contact")
-        self.assertNotIn("出错", chat["message"])
+        name = products["products"][0]["name"]
+        code, chat = self.user.call("/api/chat", {"question": f"{name}的等待期是多久？"})
+        self.assertEqual(code, 200, chat)
+        self.assertTrue(chat["counted"])
         code, gap = self.user.call("/api/advisor-gap", {"name": "陈先生", "age": 38, "slots": {
             "annual_income": 36, "annual_expense": 18, "retire_age": 60}})
-        self.assertEqual(gap.get("error"), "paid_required")
+        self.assertNotEqual(gap.get("error"), "paid_required")
         self.user.call("/api/trial-notice", {"key": "d0"})
         self.assertIsNone(self.me()["trial_notice"])
-        self.assertIsNotNone(self.me()["renewal"])
+        self.assertIsNone(self.me()["renewal"])
 
         set_trial(self.users, "trial@test.local", datetime.now(CST) - timedelta(days=2))
         later = self.me()
         self.assertIsNone(later["trial_notice"])
-        self.assertEqual(later["renewal"]["title"], "条款问答尚未开通")
+        self.assertIsNone(later["renewal"])
         log = (self.tmp / "server.log").read_text(encoding="utf-8", errors="replace")
         self.assertNotIn("Traceback", log)
 

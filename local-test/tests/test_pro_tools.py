@@ -116,13 +116,14 @@ class ProTools(unittest.TestCase):
 
     def test_ui_entries(self):
         html = (ROOT / "web" / "app.html").read_text(encoding="utf-8")
-        for tid, label in (("tab-ben", "利益演示"), ("tab-cmp", "产品对比"), ("tab-data", "数据"), ("tab-acq", "获客")):
+        for tid, label in (("tab-ben", "利益演示"), ("tab-cmp", "产品对比"), ("tab-acq", "获客")):
             self.assertIn(f'id="{tid}" class="hidden">{label}</button>', html)
         for sid, label in (("s-plans", "分享链接"), ("s-needs", "需求大厅"), ("s-clients", "客户管理"), ("s-dash", "业绩看板")):
             self.assertRegex(html, rf'id="{sid}"[^>]*>[^<]*{label}')
         self.assertIn("toggle('hidden', !me.pro_tools)", html)
+        self.assertNotIn('id="tab-data"', html)  # 数据空壳入口已下线
         _, d = self.pro.call("/api/pro/data")
-        self.assertEqual([x["name"] for x in d["items"]], ["产品排行", "保险公司评分", "分红实现率", "万能险结算利率", "偿付能力", "地区保费"])
+        self.assertEqual(d["items"], [])
 
     # ---- 利益演示
     def test_benefit_not_collected_has_no_numbers(self):
@@ -232,12 +233,9 @@ class ProTools(unittest.TestCase):
 
     # ---- 数据
     def test_data_not_collected(self):
+        # 数据栏目六项空壳已下线，不再返回「尚未收录」入口
         _, d = self.call(self.pro, "/api/pro/data")
-        self.assertEqual(len(d["items"]), 6)
-        for it in d["items"]:
-            self.assertEqual(it["status"], "尚未收录"); self.assertEqual(it["records"], [])
-            self.assertTrue(it["missing"])
-            self.assertIsNone(re.search(r"\d+(\.\d+)?\s*%", it["missing"] + it.get("note", "")))  # 不出现任何百分比数字
+        self.assertEqual(d["items"], [])
 
     # ---- 获客
     def test_crm_isolation_and_dashboard(self):

@@ -175,7 +175,21 @@ def dashboard(c, uid) -> dict:
     deal_sum = one("SELECT COALESCE(SUM(deal_premium),0) FROM clients WHERE user_id=? AND status='已成交'")
     deal_n = one("SELECT COUNT(*) FROM clients WHERE user_id=? AND status='已成交' AND deal_premium IS NOT NULL")
     total_clients = sum(clients.values())
+    from datetime import datetime, timedelta, timezone
+    cutoff = (datetime.now(timezone.utc) - timedelta(days=30)).isoformat()
+    stale = [dict(r) for r in c.execute(
+        "SELECT name,status,updated_at FROM clients WHERE user_id=? AND status!='已成交' AND updated_at<? "
+        "ORDER BY updated_at ASC LIMIT 10", (uid, cutoff))]
+    suggestions = [
+        f"「{row['name']}」已超过 30 天没更新（{row['status']}）：发一条年检式跟进，先问家庭变化，再约复核缺口。"
+        for row in stale
+    ]
+    if needs.get("待跟进"):
+        suggestions.append(f"有 {needs['待跟进']} 条需求待跟进：先处理最早的一条，面谈提纲按报告自动生成。")
+    if total_clients and not clients.get("已成交"):
+        suggestions.append("还没有成交记录：先用智能体提问采集给一位意向客户出报告，面谈当场确认下一步。")
     return {
+        "followup_suggestions": suggestions,
         "clients_total": total_clients, "clients_by_status": clients,
         "needs_total": sum(needs.values()), "needs_by_status": needs,
         "plans": one("SELECT COUNT(*) FROM plans WHERE user_id=?"),

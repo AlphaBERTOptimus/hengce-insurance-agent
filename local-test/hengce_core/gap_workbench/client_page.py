@@ -405,14 +405,6 @@ def _disclaimer(pdf, result, copy, fictional: bool) -> None:
     pdf.multi_cell(pdf.w - 24, 3.8, copy["disclaimer"], align="L")
     pdf.set_text_color(*MUTED)
     pdf.set_font("hei", size=7)
-    pdf.set_x(12)
-    short = str(result.get("input_hash") or "")[:8]
-    pdf.multi_cell(
-        pdf.w - 24,
-        3.6,
-        f"{copy['rule']} {result.get('rule_version')} · {copy['assumption']} {result.get('assumption_version')} · {copy['hash']} {short}",
-        align="L",
-    )
     if fictional:
         pdf.set_x(12)
         mark = "仅使用虚构案例进行验证" if copy is _COPY["zh"] else "Fictional cases only."

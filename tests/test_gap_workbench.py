@@ -391,7 +391,7 @@ def test_priorities_enter_the_hash_without_changing_amounts():
     assert "查看数据处理说明" in page
     library = (ROOT / "local-test" / "web" / "library.html").read_text(encoding="utf-8")
     assert "每导出一份 PDF 算一份报告" in library
-    assert "可替换为本机构推荐产品" in library
+    assert "可替换为自选产品" in library
     assert "报告首页为一页客户版" in (ROOT / "local-test" / "web" / "library.html").read_text(encoding="utf-8")
     assert "报告首页为一页客户版" in page
     assert "一份报告 = 一个导出的 PDF" in (ROOT / "local-test" / "web" / "terms.html").read_text(encoding="utf-8")

@@ -7,8 +7,10 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 REPORT_PRICE = 39
+REPORT_PACK_PRICE = 299
 PRO_PRICE = 249
-TRIAL_DAILY = 10
+PRO_YEAR_PRICE = 1999
+TRIAL_DAILY = 5
 PRO_DAILY = 100
 REPORT_QTY_MAX = 10
 REMIND_DAYS = (7, 3, 0)
@@ -46,10 +48,14 @@ def order_number(moment: datetime) -> str:
 
 
 def order_amount(kind: str, quantity: int) -> int | None:
-    if kind == "report" and 1 <= quantity <= REPORT_QTY_MAX:
+    if kind == "report" and quantity == 10:
+        return REPORT_PACK_PRICE
+    if kind == "report" and 1 <= quantity < 10:
         return REPORT_PRICE * quantity
     if kind == "pro" and quantity == 1:
         return PRO_PRICE
+    if kind == "pro" and quantity == 12:
+        return PRO_YEAR_PRICE
     return None
 
 

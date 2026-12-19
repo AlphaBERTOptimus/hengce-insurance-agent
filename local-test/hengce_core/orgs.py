@@ -32,7 +32,9 @@ CREATE TABLE IF NOT EXISTS orgs(
   status TEXT NOT NULL DEFAULT 'active',
   created_at TEXT NOT NULL,
   contact TEXT NOT NULL DEFAULT '',
-  compliance TEXT NOT NULL DEFAULT '');
+  compliance TEXT NOT NULL DEFAULT '',
+  expires_at TEXT,
+  is_pilot INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS org_members(
   id INTEGER PRIMARY KEY,
   org_id INTEGER NOT NULL,
@@ -90,6 +92,10 @@ def migrate(conn) -> None:
         conn.execute("ALTER TABLE orgs ADD COLUMN contact TEXT NOT NULL DEFAULT ''")
     if org_cols and "compliance" not in org_cols:
         conn.execute("ALTER TABLE orgs ADD COLUMN compliance TEXT NOT NULL DEFAULT ''")
+    if org_cols and "expires_at" not in org_cols:
+        conn.execute("ALTER TABLE orgs ADD COLUMN expires_at TEXT")
+    if org_cols and "is_pilot" not in org_cols:
+        conn.execute("ALTER TABLE orgs ADD COLUMN is_pilot INTEGER NOT NULL DEFAULT 0")
     member_cols = {row[1] for row in conn.execute("PRAGMA table_info(org_members)")}
     if member_cols and "group_id" not in member_cols:
         conn.execute("ALTER TABLE org_members ADD COLUMN group_id INTEGER")
@@ -121,12 +127,15 @@ def logo_bytes(data_url: str) -> bytes | None:
     return base64.b64decode(cleaned.split(";base64,", 1)[1], validate=True)
 
 
-def grants_pro(conn, user_id: int) -> bool:
+def grants_pro(conn, user_id: int, now_iso: str | None = None) -> bool:
+    """机构启用且未到期才给专业版权益；到期成员自动降级为免费体验。expires_at 为空表示存量机构不限期。"""
+    now_iso = now_iso or datetime.now().astimezone().isoformat(timespec="seconds")
     row = conn.execute(
         """SELECT 1 FROM org_members m
            JOIN orgs o ON o.id = m.org_id
-           WHERE m.user_id=? AND m.status='active' AND o.status='active'""",
-        (user_id,),
+           WHERE m.user_id=? AND m.status='active' AND o.status='active'
+             AND (o.expires_at IS NULL OR o.expires_at>=?)""",
+        (user_id, now_iso),
     ).fetchone()
     return row is not None
 
@@ -134,7 +143,7 @@ def grants_pro(conn, user_id: int) -> bool:
 def membership(conn, user_id: int):
     return conn.execute(
         """SELECT m.org_id, m.email, m.role, m.status AS member_status, m.user_id, m.group_id,
-                  o.name, o.logo, o.seat_limit, o.status AS org_status, o.contact, o.compliance
+                  o.name, o.logo, o.seat_limit, o.status AS org_status, o.contact, o.compliance, o.expires_at, o.is_pilot
            FROM org_members m JOIN orgs o ON o.id = m.org_id
            WHERE m.user_id=?""",
         (user_id,),
@@ -162,7 +171,8 @@ def seats_used(conn, org_id: int) -> int:
     return int(conn.execute("SELECT COUNT(*) FROM org_members WHERE org_id=?", (org_id,)).fetchone()[0])
 
 
-def create_org(conn, name: str, seat_limit: int, admin_email: str, created_at: str) -> tuple[dict | None, str]:
+def create_org(conn, name: str, seat_limit: int, admin_email: str, created_at: str,
+               days: int | None = None, pilot: bool = False) -> tuple[dict | None, str]:
     name = " ".join(name.split())
     if not name or len(name) > 40:
         return None, "请填写机构名称，不超过 40 个字。"
@@ -171,9 +181,12 @@ def create_org(conn, name: str, seat_limit: int, admin_email: str, created_at: s
     existing = conn.execute("SELECT org_id FROM org_members WHERE email=?", (admin_email,)).fetchone()
     if existing:
         return None, "这个邮箱已经属于一个机构。"
+    expires_at = None
+    if days:
+        expires_at = (datetime.fromisoformat(created_at) + timedelta(days=days)).isoformat(timespec="seconds")
     cur = conn.execute(
-        "INSERT INTO orgs(name, logo, seat_limit, status, created_at) VALUES(?,?,?,?,?)",
-        (name, "", seat_limit, "active", created_at),
+        "INSERT INTO orgs(name, logo, seat_limit, status, created_at, expires_at, is_pilot) VALUES(?,?,?,?,?,?,?)",
+        (name, "", seat_limit, "active", created_at, expires_at, 1 if pilot else 0),
     )
     org_id = cur.lastrowid
     user = conn.execute("SELECT id FROM users WHERE email=?", (admin_email,)).fetchone()
@@ -181,11 +194,12 @@ def create_org(conn, name: str, seat_limit: int, admin_email: str, created_at: s
         "INSERT INTO org_members(org_id, email, user_id, role, status, joined_at) VALUES(?,?,?,?,?,?)",
         (org_id, admin_email, user["id"] if user else None, "admin", "active", created_at),
     )
-    return {"id": org_id, "name": name, "seat_limit": seat_limit, "status": "active"}, ""
+    return {"id": org_id, "name": name, "seat_limit": seat_limit, "status": "active",
+            "expires_at": expires_at, "is_pilot": bool(pilot)}, ""
 
 
 def list_orgs(conn) -> list[dict]:
-    rows = conn.execute("SELECT id, name, seat_limit, status, created_at, logo FROM orgs ORDER BY id").fetchall()
+    rows = conn.execute("SELECT id, name, seat_limit, status, created_at, logo, expires_at, is_pilot FROM orgs ORDER BY id").fetchall()
     found = []
     for row in rows:
         members = conn.execute(
@@ -199,14 +213,18 @@ def list_orgs(conn) -> list[dict]:
             "status": row["status"],
             "created_at": row["created_at"],
             "has_logo": bool(row["logo"]),
+            "expires_at": row["expires_at"],
+            "is_pilot": bool(row["is_pilot"]),
             "seats_used": len(members),
             "members": [{"email": item["email"], "role": item["role"], "status": item["status"], "joined_at": shown_time(item["joined_at"])} for item in members],
         })
     return found
 
 
-def update_org_admin(conn, org_id: int, status: str | None, seat_limit: int | None) -> tuple[bool, str]:
-    row = conn.execute("SELECT id FROM orgs WHERE id=?", (org_id,)).fetchone()
+def update_org_admin(conn, org_id: int, status: str | None, seat_limit: int | None,
+                     extend_days: int | None = None, pilot: bool | None = None,
+                     now_iso: str | None = None) -> tuple[bool, str]:
+    row = conn.execute("SELECT id, expires_at FROM orgs WHERE id=?", (org_id,)).fetchone()
     if not row:
         return False, "没有这个机构。"
     if status is not None:
@@ -217,6 +235,19 @@ def update_org_admin(conn, org_id: int, status: str | None, seat_limit: int | No
         if seat_limit < 1 or seat_limit > 500:
             return False, "名额请填 1 到 500。"
         conn.execute("UPDATE orgs SET seat_limit=? WHERE id=?", (seat_limit, org_id))
+    if extend_days:
+        base = datetime.fromisoformat(now_iso) if now_iso else datetime.now().astimezone()
+        if row["expires_at"]:
+            try:
+                existing = datetime.fromisoformat(row["expires_at"])
+                if existing > base:
+                    base = existing  # 未到期续期叠加
+            except ValueError:
+                pass
+        conn.execute("UPDATE orgs SET expires_at=? WHERE id=?",
+                     ((base + timedelta(days=extend_days)).isoformat(timespec="seconds"), org_id))
+    if pilot is not None:
+        conn.execute("UPDATE orgs SET is_pilot=? WHERE id=?", (1 if pilot else 0, org_id))
     return True, "已更新机构。"
 
 

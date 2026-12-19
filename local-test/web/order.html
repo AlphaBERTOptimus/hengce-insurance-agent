@@ -33,7 +33,9 @@
         <label for="kind">要开通的</label>
         <select id="kind">
           <option value="report">报告版，¥39 / 份</option>
-          <option value="pro">专业版，¥249 / 月</option>
+          <option value="pack">报告 10 份包，¥299</option>
+          <option value="pro">专业版月付，¥249 / 月</option>
+          <option value="year">专业版年付，¥1,999 / 年</option>
         </select>
       </div>
       <div class="field" id="qty-wrap">
@@ -61,11 +63,13 @@ var preset = new URLSearchParams(location.search).get("plan");
 if (preset === "pro" || preset === "report") kind.value = preset;
 function money() {
   if (kind.value === "pro") return 249;
-  var n = Math.min(10, Math.max(1, Number(qty.value) || 1));
+  if (kind.value === "year") return 1999;
+  if (kind.value === "pack") return 299;
+  var n = Math.min(9, Math.max(1, Number(qty.value) || 1));
   return 39 * n;
 }
 function paintDue() {
-  qtyWrap.hidden = kind.value === "pro";
+  qtyWrap.hidden = kind.value !== "report";
   due.textContent = "应付金额：¥" + money();
 }
 kind.onchange = paintDue;
@@ -87,7 +91,11 @@ fetch("/api/orders").then(function (r) { return r.json(); }).then(function (d) {
 });
 document.getElementById("order-form").onsubmit = function (e) {
   e.preventDefault();
-  var body = {kind: kind.value, quantity: kind.value === "pro" ? 1 : Number(qty.value)};
+  var chosen = kind.value;
+  var body = chosen === "pack" ? {kind: "report", quantity: 10}
+    : chosen === "year" ? {kind: "pro", quantity: 12}
+    : chosen === "pro" ? {kind: "pro", quantity: 1}
+    : {kind: "report", quantity: Number(qty.value)};
   fetch("/api/orders", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body)}).then(function (r) { return r.json(); }).then(function (d) {
     var box = document.getElementById("result");
     if (!d.ok) { box.innerHTML = '<article class="card"><p>' + esc(d.message || "没有提交成功。") + '</p></article>'; return; }

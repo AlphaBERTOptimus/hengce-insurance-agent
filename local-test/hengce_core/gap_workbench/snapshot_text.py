@@ -43,11 +43,7 @@ _ACCIDENT = (
 
 def snapshot_lines(snapshot: dict[str, Any], lang: str = "zh") -> list[str]:
     en = lang == "en"
-    lines = [
-        "Input record" if en else "输入快照",
-        f"{'Rules' if en else '规则版本'} {snapshot.get('rule_version')}",
-        f"{'Assumptions version' if en else '假设版本'} {snapshot.get('assumption_version')}",
-    ]
+    lines = ["Input record" if en else "输入快照"]
     lines.append("Assumptions" if en else "假设参数")
     assumptions = snapshot.get("assumptions") or {}
     lines.extend(

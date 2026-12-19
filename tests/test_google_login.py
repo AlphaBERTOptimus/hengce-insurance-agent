@@ -223,9 +223,9 @@ def test_google_new_user_existing_user_unverified_and_state(google_server):
     me = _me(base, _session_cookie(headers))
     assert me["logged_in"] is True
     assert me["email"] == "new-google@zhiquan-demo.org"
-    assert me["daily_limit"] == 10
+    assert me["daily_limit"] == 5
     assert me["report_credits"] == 1
-    assert me["trial_days_left"] == 7
+    assert me["plan"] == "free"
     assert "name" not in me
     with sqlite3.connect(db_path) as saved:
         row = saved.execute("SELECT method FROM users WHERE email=?", ("new-google@zhiquan-demo.org",)).fetchone()

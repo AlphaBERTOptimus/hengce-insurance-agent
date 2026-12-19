@@ -213,7 +213,7 @@ class Guard(unittest.TestCase):
         self.assertIn("/institutions", sitemap)
         inst_code, inst_html, _ = anon.call("/institutions")
         self.assertEqual(inst_code, 200, inst_html[:240] if isinstance(inst_html, str) else inst_html)
-        self.assertIn("团队试点不在个人内测里", inst_html)
+        self.assertIn("¥149/人/月", inst_html)
         self.assertNotIn("页面不存在", inst_html)
         self.assertNotIn("/register", sitemap)
         self.assertNotIn("/login", sitemap)

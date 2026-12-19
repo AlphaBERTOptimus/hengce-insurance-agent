@@ -155,19 +155,18 @@ def test_trial_counts_questions_and_resets_by_day(bill_server):
     user = Session(base)
     assert user.register("trial@zhiquan-demo.org")[0] == 200
     me = user.call("/api/me")[1]
-    assert me["daily_limit"] == 10
+    assert me["daily_limit"] == 5
     assert me["report_credits"] == 1
-    assert me["trial_days_left"] == 7
     payload = {"age": 35, "name": "客户", "slots": SAMPLE_SLOTS}
     first = user.call("/api/advisor-gap", payload)
     assert first[0] == 200, first[1]
     assert first[1]["result"]["items"]["life"]["gap"] == SAMPLE_EXPECTED["life"]
     assert first[1]["used_today"] == 1
-    for _ in range(9):
+    for _ in range(4):
         assert user.call("/api/advisor-gap", payload)[0] == 200
     blocked = user.call("/api/advisor-gap", payload)
     assert blocked[0] == 429
-    assert blocked[1]["message"] == "今天的 10 次提问已经用完，明天零点恢复。想继续用，可以开通专业版，每天 100 次。"
+    assert "免费体验今天的 5 次已用完" in blocked[1]["message"]
     assert blocked[1]["href"] == "/order"
     with sqlite3.connect(db_path) as saved:
         saved.execute("UPDATE usage SET day='2000-01-01'")
@@ -202,6 +201,10 @@ def test_order_confirmation_activates_reports_and_pro(bill_server):
     confirmed = admin.call("/api/admin/order", {"id": oid, "action": "confirm", "amount": 78, "method": "transfer"})
     assert confirmed[0] == 200
     assert user.call("/api/me")[1]["report_credits"] == 3
+    pack = user.call("/api/orders", {"kind": "report", "quantity": 10})
+    assert pack[1]["amount_cny"] == 299
+    pack_id = [row["id"] for row in admin.call("/api/admin/orders")[1]["pending"] if row["order_no"] == pack[1]["order_no"]][0]
+    assert admin.call("/api/admin/order", {"id": pack_id, "action": "cancel"})[0] == 200
     pro = user.call("/api/orders", {"kind": "pro", "quantity": 1})
     assert pro[1]["amount_cny"] == 249
     pro_id = admin.call("/api/admin/orders")[1]["pending"][0]["id"]
@@ -245,10 +248,8 @@ def test_expiry_reminders_at_seven_three_and_zero(bill_server):
         sent = saved.execute("SELECT COUNT(*) FROM expiry_notices").fetchone()[0]
     assert sent == 0
     with sqlite3.connect(db_path) as saved:
-        saved.execute("UPDATE users SET plan='free', plan_until=NULL, trial_ends=? WHERE id=?",
-                      ((datetime.now(zone) - timedelta(days=1)).isoformat(timespec="seconds"), user_id))
+        saved.execute("UPDATE users SET plan='free', plan_until=NULL WHERE id=?", (user_id,))
         saved.commit()
-    ended = user.call("/api/advisor-gap", {"age": 35, "name": "客户", "slots": SAMPLE_SLOTS})
-    assert ended[0] == 403
-    assert ended[1]["message"] == "你的试用已经结束。开通专业版或单买一份报告，就能继续使用。"
-    assert ended[1]["href"] == "/order"
+    still = user.call("/api/advisor-gap", {"age": 35, "name": "客户", "slots": SAMPLE_SLOTS})
+    assert still[0] == 200
+    assert still[1]["daily_limit"] == 5

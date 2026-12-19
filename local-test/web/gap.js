@@ -39,9 +39,11 @@
   let priorityFilter = { importance: "", urgency: "" };
   let mobilePane = "summary";
   let sceneAnchor = "";
+  let yearsFeedback = 0;
   let note = "";
   let know = { sheets: [], review: null, reviewToken: "", picker: false, link: "", qrToken: "", stencils: [] };
   let knowTimer = 0;
+  let agent = null;
 
   const app = document.getElementById("app");
   app.addEventListener("input", onField);
@@ -95,9 +97,9 @@
   });
   fetch("/api/me").then((r) => r.json()).then((me) => {
     sessionPlan = me.logged_in && me.plan === "pro" ? "pro" : "";
-    orgBrand = me.org && me.org.status === "active" && me.org.org_status === "active" ? me.org : null;
+    orgBrand = me.org && me.org.template_locked ? me.org : null;
     creditsText = me.logged_in
-      ? ("报告额度：" + (me.report_credits || 0) + " 份" + (me.plan === "pro" ? "。专业版导出 PDF 不限份数。" : "。"))
+      ? ("报告额度：" + (me.report_credits || 0) + " 份" + (me.plan === "pro" ? "。专业版报告不限份（公平使用 60 份/月）。" : (me.upgrade_hint ? "。" + me.upgrade_hint.message : "。")))
       : "未登录。真实客户案例和导出 PDF 需要登录。";
     const banner = document.getElementById("usage-banner");
     const noteItem = me.expiry_notice || me.usage_notice || me.renewal;
@@ -243,6 +245,7 @@
       '<p class="kicker">__BRAND_SIGNATURE__</p>',
       `<h1>${esc(state.title || "未命名家庭案例")}</h1>`,
       sampleBanner(),
+      agentBox(),
       nlBox(),
       knowBox(),
       '<p class="muted">需求分析辅助。结论需经纪人审核。登录后可看产品库匹配参考，不构成投保建议，最终方案由持牌经纪人判断。</p>',
@@ -298,12 +301,12 @@
 
   function priorityReport(result) {
     const items = result.priorities || [];
-    if (!items.length) return "<h2>本次优先讨论事项</h2><p>本次没有记录优先事项。</p>";
+    if (!items.length) return "<h2>这次先聊哪几件事</h2><p>这次还没有记录要先聊的事。</p>";
     const rows = items.map((item, index) => {
       const links = (item.linked_scenarios || []).map((key) => SCENE_LABELS[key] || key).join("、") || "未关联测算";
       return `<li>${index + 1}. ${esc(item.title)}｜重要性${esc(item.importance)}｜${esc(item.urgency)}｜${esc(item.status)}｜关联：${esc(links)}<br>客户说明（经办人记录）：${esc(item.client_note || "未记录")}</li>`;
     }).join("");
-    return `<h2>本次优先讨论事项</h2><ul class="pending">${rows}</ul>`;
+    return `<h2>这次先聊哪几件事</h2><ul class="pending">${rows}</ul>`;
   }
 
   function prioritiesHtml() {
@@ -591,7 +594,7 @@
     return [
       '<article class="card" id="assumptions">',
       "<h2>情景参数</h2>",
-      '<p><span class="tag">演示假设</span> 这些默认值不是监管标准。公式是常见家庭责任思路的示例，未折现。</p>',
+      '<p><span class="tag">可以改</span> 下面是默认数字，按客户情况改。算出来的是参考缺口，不是必须买到的保额。</p>',
       '<div class="grid">',
       numberField("assumptions.living_years", "家庭支出保障年数", assumptions.living_years),
       textField("assumptions.consumption_ratio", "身故成员消费占比", assumptions.consumption_ratio, "0.30"),
@@ -600,7 +603,7 @@
       textField("assumptions.ci_treatment_reserve_yuan", "重疾治疗储备（元）", assumptions.ci_treatment_reserve_yuan, "300000"),
       textField("assumptions.final_expense_yuan", "身故一次性费用（元）", assumptions.final_expense_yuan, "0"),
       "</div>",
-      '<p class="cta-row"><button type="button" class="secondary" data-action="years" data-years="3">改成 3 年并重算</button><button type="button" class="secondary" data-action="years" data-years="5">改成 5 年并重算</button><button type="button" class="primary" data-action="calc">按当前资料重新计算</button></p>',
+      '<p class="cta-row"><button type="button" class="secondary" data-action="years" data-years="3" aria-pressed="' + (Number(assumptions.living_years) === 3) + '">改成 3 年并重算</button><button type="button" class="secondary" data-action="years" data-years="5" aria-pressed="' + (Number(assumptions.living_years) === 5) + '">改成 5 年并重算</button><button type="button" class="primary" data-action="calc">按当前资料重新计算</button></p>',
       "</article>"
     ].join("");
   }
@@ -629,6 +632,7 @@
       result.pending.length ? "<ul class='pending'>" + result.pending.map((item) => `<li>${esc(item.message)}</li>`).join("") + "</ul>" : "<p>没有待核实项。</p>",
       "<h2>责任、已有支持与缺口</h2>",
       composition(result),
+      reportHtml(result),
       '<div id="scene-compare"><h3>比较情景</h3>',
       compareTalk(result.compare),
       "</div>",
@@ -648,9 +652,6 @@
       checklistTable(result.accident.members),
       "<h3>计算附录</h3>",
       appendix(result),
-      `<p>规则版本 ${esc(result.rule_version)}</p>`,
-      `<p>假设版本 ${esc(result.assumption_version)}</p>`,
-      `<p class="exact hash fine-note">这份计算的校验码是 ${esc(result.input_hash)}。</p>`,
       "</details>",
       "</article>"
     ].join("");
@@ -731,6 +732,104 @@
       ${over}
       <p class="muted">这一情景里，需求按同一尺度对照已有支持和缺口。不与其他成员的身故情景相加。</p>
     </div>`;
+  }
+
+  function reportHtml(result) {
+    const report = result.report;
+    if (!report) return "";
+    const rows = (items, cls) => (items || []).map((row) => {
+      const width = Math.max(2, parseInt(row.share, 10) || 0);
+      return `<div class="rpt-row"><span>${esc(row.label)}</span><i class="${cls}" style="width:${width}%"></i><b>${esc(row.talk)}</b><small>${esc(row.share)} · ${esc(row.note)}</small></div>`;
+    }).join("");
+    const donut = (items) => {
+      const colors = ["#17352c", "#c9a45c", "#b4552d", "#294564", "#7a8b6f"];
+      let acc = 0;
+      const parts = (items || []).filter((row) => parseInt(row.share, 10) > 0).map((row, i) => {
+        const start = acc; acc += parseInt(row.share, 10);
+        return `${colors[i % colors.length]} ${start}% ${Math.min(acc, 100)}%`;
+      });
+      if (!parts.length) return "";
+      const legend = items.filter((row) => parseInt(row.share, 10) > 0)
+        .map((row, i) => `<span><i style="background:${colors[i % colors.length]}"></i>${esc(row.label)} ${esc(row.share)}</span>`).join("");
+      return `<div class="donut-wrap"><div class="donut" role="img" aria-label="需求构成占比" style="background:conic-gradient(${parts.join(",")})"></div><div class="donut-legend">${legend}</div></div>`;
+    };
+    const scene = (row, kind) => [
+      `<article class="result-card rpt-scene"><h3>${esc(row.label)} · ${kind}情景</h3>`,
+      `<p>${esc(row.conclusion)}</p>`,
+      row.need_items.length ? `<h4>需求构成 ${esc(row.need_talk)}</h4>${donut(row.need_items)}${rows(row.need_items, "need")}` : "",
+      row.support_items.length ? `<h4>可计支持 ${esc(row.support_talk)}（覆盖需求 ${esc(row.coverage_share)}）</h4>${rows(row.support_items, "support")}` : "",
+      "</article>"
+    ].join("");
+    const cross = (report.crosscheck || []).length ? [
+      "<h3>三种口径对照（身故）</h3>",
+      '<div class="scroll"><table><thead><tr><th>成员</th><th>双十原则</th><th>生命价值法</th><th>遗属需求法（本报告）</th><th>中位数</th></tr></thead><tbody>',
+      report.crosscheck.map((row) => `<tr><td>${esc(row.label)}</td><td>${esc(row.double_ten)}</td><td>${esc(row.human_life)}</td><td>${esc(row.survivor)}</td><td>${esc(row.median)}</td></tr>`).join(""),
+      "</tbody></table></div>",
+      `<p class="muted">${esc(report.crosscheck[0].note)}口径不同，差在假设，不是算错；选哪一档由经纪人和客户一起定。</p>`
+    ].join("") : "";
+    const sens = ((report.sensitivity || {}).rows || []).map((row) => `<li>${esc(row.detail)}</li>`).join("");
+    const balance = report.balance_sheet || {};
+    const cash = report.cashflow || {};
+    const finance = balance.rows ? [
+      "<h3>家庭资产负债与现金流</h3>",
+      '<div class="cards">',
+      '<article class="result-card"><h4>资产负债概览</h4>',
+      balance.rows.map((row) => `<p><b>${esc(row.label)} ${esc(row.talk)}</b><br><small>${esc(row.note)}</small></p>`).join(""),
+      `<p>${esc(balance.emergency_note)}</p><p>${esc(balance.debt_note)}</p></article>`,
+      '<article class="result-card"><h4>现金流与保费预算</h4>',
+      `<p>家庭年收入 <b>${esc(cash.income_talk)}</b>，年日常支出 <b>${esc(cash.living_talk)}</b>，房贷年供 <b>${esc(cash.mortgage_annual_talk)}</b>，年结余 <b>${esc(cash.surplus_talk)}</b>${cash.savings_rate ? "（储蓄率约 " + esc(cash.savings_rate) + "）" : ""}。</p>`,
+      `<p>${esc(cash.surplus_note)}</p><p>${esc(cash.note)}</p></article>`,
+      "</div>"
+    ].join("") : "";
+    const matrix = (report.coverage_matrix || []).length ? [
+      "<h3>分险种缺口矩阵</h3>",
+      '<div class="scroll"><table><thead><tr><th>成员</th><th>寿险缺口</th><th>重疾缺口</th><th>医疗核对</th><th>意外核对</th><th>失能</th></tr></thead><tbody>',
+      report.coverage_matrix.map((row) => `<tr><td>${esc(row.label)}</td><td>${esc(row.life_gap)}</td><td>${esc(row.critical_gap)}</td><td>${esc(row.medical.text)}</td><td>${esc(row.accident.text)}</td><td>${esc(row.disability)}</td></tr>`).join(""),
+      "</tbody></table></div>"
+    ].join("") : "";
+    const timeline = (report.timeline || []).length ? [
+      "<h3>时间轴：缺口什么时候变</h3><ol class=\"timeline\">",
+      report.timeline.map((row) => `<li><b>${esc(row.when)} · ${esc(row.title)}</b><br>${esc(row.detail)}</li>`).join(""),
+      "</ol>"
+    ].join("") : "";
+    const actions = (report.action_plan || []).length ? [
+      "<h3>优先级行动清单</h3><ol>",
+      report.action_plan.map((row) => `<li><b>${esc(row.title)}（${esc(row.amount)}）</b>。${esc(row.detail)}</li>`).join(""),
+      "</ol>"
+    ].join("") : "";
+    const agent = sessionPlan === "pro" ? [
+      "<h3>智能体面谈助手（专业版）</h3>",
+      "<h4>面谈提纲</h4><ol>",
+      (report.meeting_guide || []).map((row) => `<li><b>${esc(row.step)}</b>：${esc(row.talk)}</li>`).join(""),
+      "</ol><h4>常见异议应答</h4><ul>",
+      (report.objections || []).map((row) => `<li>客户说「${esc(row.q)}」——${esc(row.a)}</li>`).join(""),
+      "</ul><h4>年检与跟进</h4><ul>",
+      (report.follow_up || []).map((line) => `<li>${esc(line)}</li>`).join(""),
+      "</ul>"
+    ].join("") : '<h3>智能体面谈助手</h3><p class="muted">面谈提纲、异议应答和年检跟进建议是专业版功能，升级后按这份报告自动生成。</p>';
+    return [
+      '<section class="rpt" id="report-detail"><h2>报告解读</h2>',
+      finance,
+      '<div class="cards">',
+      report.death.map((row) => scene(row, "身故")).join(""),
+      report.critical.map((row) => scene(row, "重疾")).join(""),
+      "</div>",
+      matrix,
+      timeline,
+      cross,
+      actions,
+      agent,
+      "<h3>测算假设（都可以改）</h3><ul>",
+      report.assumptions.map((line) => `<li>${esc(line)}</li>`).join(""),
+      "</ul>",
+      sens ? `<h3>假设变了，缺口怎么变</h3><ul>${sens}</ul>` : "",
+      "<h3>这次没有计入的</h3><ul>",
+      report.not_counted.map((line) => `<li>${esc(line)}</li>`).join(""),
+      "</ul>",
+      "<h3>结论与下一步</h3><ol>",
+      report.next_steps.map((line) => `<li>${esc(line)}</li>`).join(""),
+      "</ol></section>"
+    ].join("");
   }
 
   function compareTalk(blocks) {
@@ -827,17 +926,11 @@
     if (view && matched) box = `<p class="ok">确认仍然有效。经办人标记：${esc(state.confirmation.operator_label)}。这不是防篡改审计。</p>`;
     else if (view && !eligible) box = `<p class="bad">${esc(view.confirmation.reason)}</p>`;
     else if (view) box = "<p class=\"warn\">计算已完成。页面上的结果可以直接看。核对无误后，由经办人确认，才能导出 PDF。</p>";
-    const hash = view ? view.input_hash : "尚未计算";
     const logs = (state.local_log || []).slice().reverse().map((item) => `<li>${esc(item.at)} ${esc(item.reason)}</li>`).join("");
     return [
       '<article class="card">',
       "<h2>确认与导出</h2>",
       box,
-      "<details class='fold'><summary>规则版本、假设版本和校验码</summary>",
-      `<p>规则版本 ${esc(view ? view.rule_version : "gap-wb-1")}</p>`,
-      `<p>假设版本 ${esc(view ? view.assumption_version : "demo-2026.12-a")}</p>`,
-      `<p class="exact hash fine-note">这份计算的校验码是 ${esc(hash)}。</p>`,
-      "</details>",
       '<fieldset class="field"><span>案例类型</span>',
       `<label><input type="radio" name="fictional" value="true"${state.fictional !== false ? " checked" : ""}> 虚构演示（免费）</label>`,
       `<label><input type="radio" name="fictional" value="false"${state.fictional === false ? " checked" : ""}> 真实客户（需登录）</label>`,
@@ -862,6 +955,192 @@
       `<ul class="log">${logs || "<li>还没有记录。</li>"}</ul>`,
       "</article>"
     ].join("");
+  }
+
+  // ---- 智能体提问采集：缺什么问什么，一次一问，答不上标记待核实 ----
+  function agentBox() {
+    if (sessionPlan !== "pro") {
+      return '<section class="agent-chat"><h2>智能体提问采集</h2><p class="muted">不用填表：智能体一问一答问出家庭情况，问完自动生成报告。专业版功能。</p></section>';
+    }
+    if (!agent) {
+      return '<section class="agent-chat"><h2>智能体提问采集</h2>' +
+        '<p class="muted">不用填表。智能体按缺口测算需要的信息一问一答：能点选就不打字，答不上来选「不清楚」，会标记待核实、不会猜。问完自动算出报告。只用称呼，不要写姓名、证件号、手机号。</p>' +
+        '<button type="button" class="primary" data-action="agent-start">开始提问采集</button></section>';
+    }
+    const log = agent.log.map((row) => '<div class="' + row.who + '">' + esc(row.text) + "</div>").join("");
+    let current = "";
+    if (agent.current) {
+      const q = agent.current;
+      current = '<div class="q">' + esc(q.text) + "</div>" +
+        '<div class="agent-opts">' + (q.options || []).map((opt, i) =>
+          '<button type="button" class="secondary" data-action="agent-opt" data-i="' + i + '">' + esc(opt.label) + "</button>").join("") + "</div>" +
+        (q.input ? '<p><input id="agent-input" inputmode="decimal" placeholder="' + esc(q.input) + '"> ' +
+          '<button type="button" class="primary" data-action="agent-submit">就按这个</button></p>' : "") +
+        '<p><button type="button" class="secondary" data-action="agent-skip">不清楚，先跳过</button> ' +
+        '<button type="button" class="secondary" data-action="agent-restart">重新开始</button></p>' +
+        '<p class="muted">还剩约 ' + agent.queue.length + ' 个问题</p>';
+    } else if (agent.done) {
+      current = '<p><b>问完了。</b>' + esc(agent.done) + '</p>' +
+        '<p><button type="button" class="primary" data-action="agent-restart">再采一位客户</button></p>';
+    }
+    return '<section class="agent-chat"><h2>智能体提问采集</h2><div class="agent-log">' + log + current + "</div></section>";
+  }
+
+  function agentMoney(field, wan) {
+    field.status = "stated_pending";
+    field.amount = String(wan);
+    field.unit = "wan";
+  }
+  function agentUnknown(field) { field.status = "unknown"; delete field.amount; delete field.unit; }
+  function agentAbsent(field) { field.status = "confirmed_absent"; delete field.amount; delete field.unit; }
+
+  function moneyQuestion(text, field, chips) {
+    return {
+      text: text,
+      options: chips.map((v) => ({ label: v + "万元", apply: () => agentMoney(field, v) }))
+        .concat([{ label: "没有", apply: () => agentAbsent(field) }]),
+      input: "或直接填万元数，如 23",
+      applyInput: (v) => agentMoney(field, v),
+      skip: () => agentUnknown(field)
+    };
+  }
+  function coverQuestion(text, cover, chips) {
+    const q = moneyQuestion(text, cover, chips);
+    q.options = q.options.map((opt) => ({
+      label: opt.label,
+      apply: () => { opt.apply(); cover.term_end_age = { status: "unknown" }; }
+    }));
+    q.applyInput = (v) => { agentMoney(cover, v); cover.term_end_age = { status: "unknown" }; };
+    return q;
+  }
+  function ageQuestion(member) {
+    return {
+      text: member.label + "今年多大？",
+      options: [30, 35, 40, 45].map((v) => ({ label: v + "岁", apply: () => { member.age = v; } })),
+      input: "或直接填年龄",
+      applyInput: (v) => { member.age = Math.round(v); },
+      skip: () => {}
+    };
+  }
+
+  function agentBuildQueue() {
+    const queue = [];
+    const adults = state.members.filter((m) => m.role !== "child");
+    const children = state.members.filter((m) => m.role === "child");
+    adults.forEach((m) => {
+      queue.push(ageQuestion(m));
+      queue.push(moneyQuestion(m.label + "一年收入大概多少？（税前到手都可以，先按口述记，面谈时再核对）", m.annual_income, [10, 15, 20, 30, 50]));
+    });
+    children.forEach((m) => {
+      queue.push(ageQuestion(m));
+      queue.push(moneyQuestion(m.label + "一年教育支出大概多少？（学费加培训，不含日常吃穿）", m.education_annual, [1, 2, 3, 5]));
+    });
+    queue.push(moneyQuestion("这个家一年日常支出大概多少？（吃穿住行，不含房贷月供和教育）", state.household.living_expense, [8, 12, 16, 20, 30]));
+    queue.push({
+      text: "家里有房贷吗？",
+      options: [
+        { label: "有房贷", apply: () => {}, then: () => [
+          moneyQuestion("房贷本金还剩多少？", state.household.mortgage_balance, [50, 90, 150, 250]),
+          { text: "每月月供多少？",
+            options: [3000, 5000, 7000, 10000].map((v) => ({ label: v + "元", apply: () => {
+              state.household.mortgage_payment_monthly = { status: "stated_pending", amount: String(v), unit: "yuan" };
+              state.household.living_includes_mortgage_payment = "no";
+            } })),
+            input: "或直接填月供元数",
+            applyInput: (v) => {
+              state.household.mortgage_payment_monthly = { status: "stated_pending", amount: String(Math.round(v)), unit: "yuan" };
+              state.household.living_includes_mortgage_payment = "no";
+            },
+            skip: () => agentUnknown(state.household.mortgage_payment_monthly) }
+        ] },
+        { label: "没有房贷", apply: () => {
+          agentAbsent(state.household.mortgage_balance);
+          agentAbsent(state.household.mortgage_payment_monthly);
+          state.household.living_includes_mortgage_payment = "no";
+        } }
+      ],
+      skip: () => { agentUnknown(state.household.mortgage_balance); agentUnknown(state.household.mortgage_payment_monthly); }
+    });
+    queue.push(moneyQuestion("房贷之外还有其他借款吗？有的话本金多少？", state.household.other_debt, [5, 10, 20]));
+    queue.push(moneyQuestion("家里能马上动用的存款大概多少？（不算房子）", state.household.liquid_assets, [5, 15, 30, 50, 100]));
+    adults.forEach((m) => {
+      queue.push(coverQuestion(m.label + "现在有寿险吗？身故保额多少？", m.life, [30, 50, 100, 200]));
+      queue.push(coverQuestion(m.label + "现在有重疾险吗？保额多少？", m.critical, [10, 30, 50, 100]));
+      queue.push({
+        text: m.label + "有住院医疗险吗？（百万医疗这类）",
+        options: [
+          { label: "有", apply: () => { m.medical.inpatient = "confirmed"; } },
+          { label: "没有", apply: () => { m.medical.inpatient = "confirmed_absent"; } }
+        ],
+        skip: () => { m.medical.inpatient = "unknown"; }
+      });
+      queue.push({
+        text: m.label + "有意外险吗？",
+        options: [
+          { label: "有", apply: () => { m.accident.death = "confirmed"; m.accident.disability = "confirmed"; } },
+          { label: "没有", apply: () => { m.accident.death = "confirmed_absent"; m.accident.disability = "confirmed_absent"; } }
+        ],
+        skip: () => { m.accident.death = "unknown"; m.accident.disability = "unknown"; }
+      });
+    });
+    return queue;
+  }
+
+  function agentStart() {
+    agent = { log: [], queue: [], current: null, done: "" };
+    agent.current = {
+      text: "先说说这个家的构成，我按构成往下问。",
+      options: [
+        ["夫妻有孩", ["self", "spouse", "child"]],
+        ["夫妻无孩", ["self", "spouse"]],
+        ["单身", ["self"]],
+        ["单亲有孩", ["self", "child"]],
+        ["三代同堂", ["self", "spouse", "child", "other"]]
+      ].map(([label, roles]) => ({
+        label: label,
+        apply: () => {
+          const members = [];
+          roles.forEach((role) => members.push(newMember(role, defaultLabel(role, members), role === "child" ? 6 : 35, members)));
+          state.members = members;
+          state.title = "智能体采集案例";
+          state.fictional = false;
+          state.confirmation = null;
+          state.household.living_includes_education = "no";
+          agentAbsent(state.household.liquid_earmarked);
+        },
+        then: () => agentBuildQueue()
+      })),
+      skip: () => {}
+    };
+    render();
+  }
+
+  function agentAdvance(answerLabel) {
+    if (agent.current) agent.log.push({ who: "q", text: agent.current.text });
+    if (answerLabel) agent.log.push({ who: "a", text: answerLabel });
+    agent.current = agent.queue.shift() || null;
+    if (!agent.current) {
+      const pending = [];
+      const scan = (field, label) => { if (field && field.status === "unknown") pending.push(label); };
+      scan(state.household.living_expense, "日常支出");
+      scan(state.household.mortgage_balance, "房贷本金");
+      scan(state.household.liquid_assets, "可变现资产");
+      state.members.forEach((m) => {
+        if (m.role !== "child") scan(m.annual_income, m.label + "年收入");
+        scan(m.life, m.label + "身故保障");
+        scan(m.critical, m.label + "重疾保障");
+      });
+      agent.done = pending.length
+        ? "还有 " + pending.length + " 项不清楚（" + pending.join("、") + "），已标记待核实、没有猜。先按已问到的算，面谈时补齐再重算。"
+        : "关键信息都问到了，正在生成报告。数字是口述待确认，面谈时逐项核对。";
+      state.local_log.push({ at: new Date().toISOString(), reason: "智能体提问采集完成" });
+      persist();
+      panel = "analysis";
+      render();
+      calculate();
+      return;
+    }
+    render();
   }
 
   function nlBox() {
@@ -1074,6 +1353,7 @@
       if (node) node.scrollIntoView({ block: "start" });
     } else if (action === "years") {
       state.assumptions.living_years = Number(button.dataset.years);
+      yearsFeedback = state.assumptions.living_years;
       persist();
       calculate();
     } else if (action === "assumptions") {
@@ -1097,6 +1377,33 @@
       savePick(button);
     } else if (action === "nl-fill") {
       fillFromSentence();
+    } else if (action === "agent-start" || action === "agent-restart") {
+      agentStart();
+    } else if (action === "agent-opt") {
+      const opt = agent && agent.current && (agent.current.options || [])[Number(button.dataset.i)];
+      if (opt) {
+        opt.apply();
+        if (opt.then) agent.queue = opt.then().concat(agent.queue);
+        persist();
+        agentAdvance(opt.label);
+      }
+    } else if (action === "agent-skip") {
+      if (agent && agent.current) {
+        if (agent.current.skip) agent.current.skip();
+        persist();
+        agentAdvance("不清楚，先跳过");
+      }
+    } else if (action === "agent-submit") {
+      const box = document.getElementById("agent-input");
+      const value = box ? Number(box.value) : NaN;
+      if (agent && agent.current && agent.current.applyInput && isFinite(value) && value >= 0) {
+        agent.current.applyInput(value);
+        persist();
+        agentAdvance(String(value));
+      } else {
+        note = "请填一个数字，或者选「不清楚，先跳过」。";
+        render();
+      }
     } else if (action === "clear-brand") {
       brandPack.logo = "";
       saveBrand();
@@ -1508,6 +1815,20 @@
       } else {
         note = view.confirmation.eligible ? "计算完成。可以在下一步确认。" : view.confirmation.reason;
       }
+      if (yearsFeedback) {
+        const first = (view.death.members || []).filter((row) => row.gap_talk_yuan)[0];
+        const other = (view.compare || []).filter((row) => row.living_years !== yearsFeedback)[0];
+        const otherRow = other && first ? (other.rows || []).filter((row) => row.label === first.label)[0] : null;
+        note = "已改成 " + yearsFeedback + " 年并重新计算。" + (first
+          ? first.label + "家庭责任缺口 " + first.gap_talk_yuan + (otherRow && otherRow.gap_talk_yuan
+            ? (otherRow.gap_talk_yuan === first.gap_talk_yuan
+              ? "，和 " + other.living_years + " 年时一样（日常支出已被另一份收入覆盖，改年数不影响这一项）。"
+              : "，" + other.living_years + " 年时是 " + otherRow.gap_talk_yuan + "。")
+            : "。")
+          : "");
+        yearsFeedback = 0;
+        sceneAnchor = "result";
+      }
       persist();
       panel = "analysis";
       render();
@@ -1569,7 +1890,9 @@
       view = null;
       aiMarks = data.highlights || [];
       panel = "overview";
-      note = "AI 识别，请核对。核对后再计算。";
+      note = "AI 识别，请核对。核对后再计算。" + ((data.followup_questions || []).length
+        ? "还差 " + data.followup_questions.length + " 项没问到：" + data.followup_questions.join(" ") + "可以用上面的智能体提问采集逐项补，或直接在表单里改。"
+        : "关键信息都识别到了。");
       persist();
       render();
     } catch (err) {
