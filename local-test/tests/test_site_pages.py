@@ -153,6 +153,13 @@ class SitePages(unittest.TestCase):
         self.assertIn(".gap-captcha-row { display: flex; align-items: center;", css)
         self.assertIn('class="gap-captcha-row"', contact)
         # 同类验证码行：资料库预约、找回密码
+        # 聊天窗免责声明不得被 flex 压扁溢出窗外（「健康信息」突出来）：
+        # 只有消息区可收缩，免责声明/气泡完整换行
+        self.assertIn(".gap-chat > * { flex: none;", css)
+        self.assertIn(".gap-log { flex: 1 1 120px; min-height: 0;", css)
+        self.assertIn(".gap-disclaimer { margin: 8px 0 0; }", css)
+        self.assertIn("overflow-wrap: anywhere; }", css)
+        self.assertIn("请勿输入客户身份或健康信息", contact)
         self.assertIn('class="cap-row"', read("library.html"))
         self.assertIn(".cap-row { display: flex; align-items: center;",
                       (WEB / "zhiquan.css").read_text(encoding="utf-8"))
@@ -188,10 +195,68 @@ class SitePages(unittest.TestCase):
         self.assertIn("手机上也能用", guide)
         self.assertIn("导入时先检查文件", guide)
 
+    def test_demo_note_contrast_and_guide_stream_demos(self):
+        css = read("zhiquan.css")
+        # 深色演示区说明条：浅米底配深字，不得再浅字压浅底
+        self.assertIn(".demo-dark .demo-note { color: var(--pine);", css)
+        self.assertNotIn(".demo-note { color: #c9d2c8;", css)
+        # 图注/辅助小字加深到可读（WCAG AA 左右）
+        self.assertIn("--muted: #57635c;", css)
+        self.assertIn(".photo figcaption { margin-top: 6px; font-size: 11px; color: var(--muted); }", css)
+        self.assertNotIn("#9aa39d", css)
+        guide = read("gap-guide.html")
+        # 工作台四块与三个案例改流式演示：两段演示、可暂停、reduced-motion 静态
+        self.assertEqual(guide.count("data-stream-demo>"), 2)
+        for marker in ["工作台四块", "不用看说明书，看一遍操作", "第一块 · 家庭总览",
+                       "第二块 · 优先事项", "第三块 · 情景分析", "第四块 · 报告确认",
+                       "三个虚构案例", "点开任意一个自己试", "看点：房贷和教育怎么算出 77 万元缺口",
+                       "看点：已有保障到期后，缺口怎么变大", "看点：答不上来标待核实，不乱算",
+                       "暂停演示", "prefers-reduced-motion: reduce",
+                       "/gap/workbench?demo=dual-income", "/gap/workbench?demo=single-income",
+                       "/gap/workbench?demo=unknown-fields"]:
+            self.assertIn(marker, guide, marker)
+        for gone in ["四种填法", "系统不按金额排序", "浏览器不另行计算", "确认就失效",
+                     "结果应是待核实", "月供不计入缺口", "需要的期限前到期",
+                     "仅使用虚构案例进行验证", "写好的规则"]:
+            self.assertNotIn(gone, guide, gone)
+
+    def test_stream_bubble_contrast(self):
+        css = read("zhiquan.css")
+        # 流式演示在深绿底上：气泡必须自带浅字色，不能继承页面深字
+        # （首页靠 demo-dark 浅字掩盖，测算方法页不在深色区会深字压深底）
+        self.assertIn(".stream-phone { background: #10261f; color: #f4f1ea;", css)
+        self.assertIn("justify-self: start; color: #f4f1ea; }", css)
+        self.assertIn(".msg-agent small { color: #e3c07f; opacity: 1; }", css)
+        self.assertIn(".msg-broker small { color: #e3c07f; opacity: 1; }", css)
+        self.assertIn(".msg-user small { color: var(--muted); opacity: 1; }", css)
+        self.assertIn("letter-spacing: .18em; color: #e3c07f; }", css)
+
+        def lum(hex_color):
+            rgb = [int(hex_color[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+            rgb = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb]
+            return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]
+
+        def contrast(fg, bg):
+            hi, lo = sorted([lum(fg), lum(bg)], reverse=True)
+            return (hi + 0.05) / (lo + 0.05)
+
+        def composite(fg, alpha, bg):
+            f = [int(fg[i:i + 2], 16) for i in (1, 3, 5)]
+            b = [int(bg[i:i + 2], 16) for i in (1, 3, 5)]
+            return "#%02x%02x%02x" % tuple(round(alpha * x + (1 - alpha) * y) for x, y in zip(f, b))
+
+        phone = "#10261f"
+        agent_bg = composite("#f4f1ea", 0.1, phone)
+        broker_bg = composite("#c9a45c", 0.16, phone)
+        for fg, bg in [("#f4f1ea", agent_bg), ("#e3c07f", agent_bg),
+                       ("#f4f1ea", broker_bg), ("#e3c07f", broker_bg),
+                       ("#e3c07f", phone), ("#18221e", "#f4f1ea"), ("#57635c", "#f4f1ea")]:
+            self.assertGreaterEqual(contrast(fg, bg), 4.5, f"{fg} on {bg}")
+
     def test_cache_busting_and_no_banned_terms(self):
         for name in PAGES:
             text = read(name)
-            self.assertIn("zhiquan.css?v=20261220c", text, name)
+            self.assertIn("zhiquan.css?v=20261220f", text, name)
             for banned in ["工小财", "工商银行"]:
                 self.assertNotIn(banned, text, f"{banned} in {name}")
 

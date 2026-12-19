@@ -215,7 +215,7 @@ th, td { border-bottom: 1px solid var(--line); text-align: left; padding: 8px 6p
 .nl-box { margin: 8px 0 16px; padding: 12px 14px; border: 1px solid #c9a45c; border-radius: 4px; background: #fffefb; }
 .nl-box textarea { width: 100%; min-height: 72px; margin-top: 6px; }
 .ai-field { box-shadow: inset 3px 0 0 #c9a45c; }
-.ai-pill { margin-left: 6px; color: #8d6a32; font-style: normal; font-size: 13px; }
+.ai-pill { margin-left: 6px; color: #7d5f2b; font-style: normal; font-size: 13px; }
 .ref-card p { margin: 4px 0; }
 .bar .over { background: #294564; }
 @media (prefers-reduced-motion: reduce) { .bar i { transition: none; } }
@@ -273,7 +273,8 @@ th, td { border-bottom: 1px solid var(--line); text-align: left; padding: 8px 6p
 .gap-captcha-row button { flex: none; min-height: 44px; }
 .gap-pop-actions, .gap-quick { display: flex; flex-wrap: wrap; gap: 8px; }
 .gap-pop-actions button { flex: 1 1 0; min-height: 44px; }
-.gap-note, .gap-disclaimer { color: var(--muted); font-size: 13px; }
+.gap-note, .gap-disclaimer { color: var(--muted); font-size: 13px; line-height: 1.55; overflow-wrap: anywhere; }
+.gap-disclaimer { margin: 8px 0 0; }
 .gap-launcher { position: fixed; right: 8px; bottom: 8px; z-index: 60; width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 4px; padding: 0; background: #fffefb; }
 .gap-launcher img, .gap-pop-card h2 .logo-mark, .gap-chat header .logo-mark { width: 40px; height: 40px; display: block; }
 .gap-pop-card h2 { display: flex; align-items: center; gap: 8px; }
@@ -284,9 +285,13 @@ body:has(#gap-chat:not([hidden])) .gap-launcher { display: none; }
 .gap-chat header { display: flex; align-items: center; gap: 8px; }
 .gap-chat header span { color: var(--muted); font-size: 13px; }
 .gap-chat header button { margin-left: auto; min-height: 44px; }
-.gap-log { overflow: auto; display: grid; gap: 8px; margin: 8px 0; min-height: 120px; }
-.gap-log .mine { justify-self: end; background: var(--green-bg); border-radius: var(--r-card); padding: 8px 10px; }
+.gap-chat > * { flex: none; min-width: 0; }
+.gap-log { flex: 1 1 120px; min-height: 0; overflow: auto; display: grid; align-content: start; gap: 8px; margin: 8px 0; }
+.gap-log .mine, .gap-log .theirs, .gap-log .src { max-width: 100%; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.gap-log .mine { justify-self: end; max-width: 88%; background: var(--green-bg); border-radius: var(--r-card); padding: 8px 10px; }
 .gap-log .theirs, .gap-log .src { background: #f4f1ea; border-radius: var(--r-card); padding: 8px 10px; white-space: pre-wrap; }
+.gap-quick button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: left; }
+.gap-chat form input { min-width: 0; }
 
 @media (max-width: 800px) {
   .grid { grid-template-columns: 1fr; }
@@ -355,7 +360,7 @@ body:has(#gap-chat:not([hidden])) .gap-launcher { display: none; }
   width: 100%; min-height: 48px; font-size: 16px; touch-action: manipulation;
 }
 .q-page .field input, .q-page .field select { border: 1px solid #e5dfd3; border-radius: 4px; padding: 8px 12px; background: #fff; }
-.q-page input::placeholder { color: #8a938e; }
+.q-page input::placeholder { color: #57635c; }
 .q-page .primary, .q-page .secondary { min-height: 48px; font-size: 16px; }
 .nav { background: rgba(244, 241, 234, .94); }
 .nav .wrap { display: flex; align-items: center; gap: 18px; min-height: 72px; max-width: 1160px; margin: 0 auto; padding: 0 22px; }
@@ -370,7 +375,7 @@ body:has(#gap-chat:not([hidden])) .gap-launcher { display: none; }
 .q-brand { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; }
 .q-brand img { height: 40px; width: auto; }
 .q-brand p { margin: 0; font-weight: 650; color: #17352c; }
-.q-credit { text-align: center; color: #6b7570; font-size: 13px; margin: 0 16px 28px; }
+.q-credit { text-align: center; color: #57635c; font-size: 13px; margin: 0 16px 28px; }
 @media (max-width: 800px) {
   .know-qr .know-actions { width: 100%; box-sizing: border-box; padding-right: 76px; }
   .know-qr .know-actions .secondary { width: 100%; }

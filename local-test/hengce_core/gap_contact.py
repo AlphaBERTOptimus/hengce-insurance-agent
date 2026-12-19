@@ -9,6 +9,9 @@ import re
 MESSAGE_MAX = 400
 NAME_MAX = 20
 PHONE_MAX = 40
+WECHAT_MAX = 20
+PREFERRED_CHANNELS = ("phone", "wechat", "email")
+CHANNEL_LABELS = {"phone": "手机", "wechat": "微信", "email": "邮箱"}
 ASK_MAX = 200
 ASK_DAY_MAX = 10
 ASK_SESSION_MAX = 6
@@ -57,6 +60,63 @@ def _clean(value, limit: int) -> str | None:
     return text
 
 
+def normalize_phone(value: str) -> str | None:
+    """中国大陆 11 位手机号；接受空格、横线、括号和 +86 前缀，返回纯数字。"""
+    digits = re.sub(r"[\s\u3000\-+()（）]", "", value or "")
+    if digits.startswith("86") and len(digits) == 13:
+        digits = digits[2:]
+    return digits if re.fullmatch(r"1[3-9]\d{9}", digits) else None
+
+
+def valid_wechat(value: str) -> bool:
+    """微信号基本格式：字母开头，6-20 位字母、数字、下划线或横线。"""
+    return bool(re.fullmatch(r"[A-Za-z][A-Za-z0-9_\-]{5,19}", value or ""))
+
+
+def validate_contacts(data: dict, email_problem, require: bool = True):
+    """手机、微信、邮箱至少填一个（require 时）。返回字段 dict 或错误说明。
+
+    旧版单栏 contact 兼容：按格式归类到手机/邮箱/微信。
+    preferred 为偏好渠道；所选渠道没填时自动落到第一个已填渠道。
+    """
+    phone_raw = _clean(data.get("phone", ""), PHONE_MAX)
+    wechat = _clean(data.get("wechat", ""), WECHAT_MAX)
+    email = _clean(data.get("email", ""), 320)
+    legacy = _clean(data.get("contact", ""), 80)
+    preferred = _clean(data.get("preferred", ""), 10)
+    if phone_raw is None or wechat is None or email is None or legacy is None or preferred is None:
+        return None, "有栏目过长或格式不正确。"
+    if legacy and not (phone_raw or wechat or email):
+        if normalize_phone(legacy):
+            phone_raw = legacy
+        elif "@" in legacy:
+            email = legacy
+        else:
+            wechat = legacy
+    if phone_raw and not wechat and not normalize_phone(phone_raw) and valid_wechat(phone_raw):
+        wechat, phone_raw = phone_raw, ""  # 旧版「手机或微信」单栏兼容
+    phone = ""
+    if phone_raw:
+        phone = normalize_phone(phone_raw) or ""
+        if not phone:
+            return None, "手机号请填 11 位中国大陆号码。"
+    if wechat and not valid_wechat(wechat):
+        return None, "微信号请填字母开头的 6 到 20 位微信号。"
+    if email:
+        email = email.lower()
+        if email_problem(email):
+            return None, "请填写有效的邮箱。"
+    if require and not (phone or wechat or email):
+        return None, "请至少留一个联系方式：手机、微信或邮箱。"
+    filled = {"phone": phone, "wechat": wechat, "email": email}
+    if preferred not in PREFERRED_CHANNELS or not filled.get(preferred):
+        preferred = next((c for c in PREFERRED_CHANNELS if filled[c]), "")
+    summary = "；".join(f"{CHANNEL_LABELS[c]} {filled[c]}" for c in PREFERRED_CHANNELS if filled[c])
+    if preferred:
+        summary += f"（优先{CHANNEL_LABELS[preferred]}）"
+    return {**filled, "preferred": preferred, "contact_summary": summary}, None
+
+
 def validate_message(data: dict, email_problem) -> tuple[dict | None, str | None]:
     """返回可保存的字段，或一句不含来信正文的错误说明。"""
     if not isinstance(data, dict):
@@ -64,36 +124,26 @@ def validate_message(data: dict, email_problem) -> tuple[dict | None, str | None
     if data.get("consent") is not True:
         return None, "请先勾选联系方式的使用说明。"
     name = _clean(data.get("name", ""), NAME_MAX)
-    email = _clean(data.get("email", ""), 320)
-    phone = _clean(data.get("phone", ""), PHONE_MAX)
     body = _clean(data.get("body", ""), MESSAGE_MAX)
     org = _clean(data.get("org_type", ""), 20)
-    if name is None or email is None or phone is None or body is None or org is None:
+    if name is None or body is None or org is None:
         return None, "有栏目过长或格式不正确。"
-    if not email:
-        return None, "请填写邮箱。"
-    problem = email_problem(email.lower())
+    contacts, problem = validate_contacts(data, email_problem)
     if problem:
-        return None, "请填写有效的邮箱。"
+        return None, problem
     if not body:
         return None, "请填写留言内容。"
     if org not in ORG_TYPES:
         return None, "请重新选择机构类型。"
-    return {
-        "name": name,
-        "email": email.lower(),
-        "phone": phone,
-        "body": body,
-        "org_type": org,
-    }, None
+    return {"name": name, **contacts, "body": body, "org_type": org}, None
 
 
-def message_fingerprint(email: str, phone: str, body: str) -> str:
+def message_fingerprint(email: str, phone: str, body: str, wechat: str = "") -> str:
     def squash(text: str) -> str:
         return re.sub(r"[\s\u3000]+", "", text).lower()
 
     contact = re.sub(r"[\s\u3000\-+()（）]", "", phone).lower()
-    return "|".join((squash(email), contact, squash(body)))
+    return "|".join((squash(email), contact, squash(wechat), squash(body)))
 
 
 def prepare_ask(question: str) -> dict:

@@ -133,7 +133,7 @@ class BookRules(unittest.TestCase):
         self.assertEqual(code, 429, blocked)
         self.assertIn("一小时", blocked["message"])
         _, inbox = self.admin.call("/api/admin/inbox")
-        same = [b for b in inbox["bookings"] if b["contact"].replace("-", "").replace("（", "").replace("）", "") in ("13600000000", "13600000000")]
+        same = [b for b in inbox["bookings"] if b["phone"] == "13600000000"]
         self.assertEqual(len(same), 2)
         self.assertEqual(sum(1 for b in same if "没有房贷" in b["note"]), 1)
 

@@ -67,7 +67,7 @@ class Ops(unittest.TestCase):
 
     def test_pages_and_prices_stay(self):
         html = urllib.request.urlopen(self.base + "/library", timeout=10).read().decode()
-        # 完整四档定价只在 /pricing，条款资料库只留一句 + 链接，不再整段重复
+        # 完整四档定价只在 /pricing，条款页只留一句 + 链接，不再整段重复
         self.assertIn("¥39", html)
         self.assertIn('href="/pricing"', html)
         self.assertNotIn("price-card", html)
@@ -107,7 +107,8 @@ class Ops(unittest.TestCase):
         self.assertEqual(code, 403)
         _, inbox = self.admin.call("/api/admin/inbox")
         self.assertEqual(inbox["bookings"][0]["name"], "王女士")
-        self.assertEqual(inbox["bookings"][0]["contact"], "13800000000")
+        self.assertEqual(inbox["bookings"][0]["phone"], "13800000000")
+        self.assertIn("13800000000", inbox["bookings"][0]["contact"])
 
     def test_pro_apply_then_admin_opens_features(self):
         code, d = self.anon.call("/api/pro-apply", {"period": "year"})
