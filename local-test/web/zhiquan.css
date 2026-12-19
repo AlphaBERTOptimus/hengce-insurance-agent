@@ -2,13 +2,13 @@
 :root {
   --pine: #17352c;
   --gold: #c9a45c;
-  --brass: #8d6a32;
+  --brass: #7d5f2b;
   --paper: #f4f1ea;
   --work: #f4f1ea;
   --card: #fffefb;
   --ink: #18221e;
   --ink-2: #39443f;
-  --muted: #6b7570;
+  --muted: #57635c;
   --line: #e5dfd3;
   --line-2: #d5ccbb;
   --clay: #8c4633;
@@ -183,7 +183,7 @@ footer.site .links a { white-space: nowrap; color: var(--ink-2); text-decoration
 .price-card .fine { margin: 8px 0 0; font-size: 13px; line-height: 1.55; min-height: calc(13px * 1.55 * 3); }
 .price-card .pitch { margin: 10px 0 0; line-height: 1.55; min-height: calc(16px * 1.55 * 2); }
 .price-card .tick { font-weight: 700; color: var(--pine); }
-.price-card.tone-blue .tick { color: #8d6a32; }
+.price-card.tone-blue .tick { color: var(--brass); }
 .price-card.tone-clay .tick { color: var(--gold); }
 .price-card .body { display: flex; flex-direction: column; flex: 1; padding: 16px 18px 18px; }
 .price-card .include { margin: 0 0 8px; font-size: 14px; line-height: 1.5; font-weight: 650; }
@@ -271,7 +271,7 @@ footer.site .links a { white-space: nowrap; color: var(--ink-2); text-decoration
 .split { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; }
 .photo { margin: 0; }
 .photo img { display: block; width: 100%; max-width: 700px; height: auto; aspect-ratio: 14 / 9; object-fit: cover; border-radius: 6px; }
-.photo figcaption { margin-top: 6px; font-size: 11px; color: #9aa39d; }
+.photo figcaption { margin-top: 6px; font-size: 11px; color: var(--muted); }
 .plain-list { padding-left: 20px; margin: 14px 0; }
 .plain-list li { margin-bottom: 8px; }
 .screen-alt { background: var(--card); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
@@ -298,7 +298,7 @@ footer.site .links a { white-space: nowrap; color: var(--ink-2); text-decoration
 .stream-feed { display: grid; gap: 12px; transition: opacity .45s ease; }
 .stream-feed.resetting { opacity: 0; }
 .msg { margin: 0; padding: 11px 15px; border-radius: 14px; max-width: 86%; line-height: 1.65; font-size: 15px; }
-.msg small { display: block; font-size: 11px; letter-spacing: .04em; opacity: .72; margin-bottom: 3px; }
+.msg small { display: block; font-size: 11px; letter-spacing: .04em; opacity: .88; margin-bottom: 3px; }
 .msg-agent { background: rgba(244, 241, 234, .1); border: 1px solid rgba(244, 241, 234, .18); border-bottom-left-radius: 4px; justify-self: start; }
 .msg-user { background: #f4f1ea; color: var(--ink); border-bottom-right-radius: 4px; justify-self: end; }
 .msg-broker { background: rgba(201, 164, 92, .16); border: 1px solid rgba(201, 164, 92, .45); border-bottom-left-radius: 4px; justify-self: start; }
@@ -323,7 +323,7 @@ footer.site .links a { white-space: nowrap; color: var(--ink-2); text-decoration
 .stream-feed.anim .msg-chips { display: none; }
 .stream-feed.anim .msg-chips.shown { display: flex; animation: msg-in .3s ease; }
 @keyframes msg-in { from { opacity: 0; transform: translateY(8px); } }
-.demo-note { color: #c9d2c8; margin: 22px 0 0; font-size: 14px; }
+.demo-dark .demo-note { color: var(--pine); margin: 22px 0 0; font-size: 14px; }
 .faq-head { display: flex; align-items: baseline; gap: 22px; flex-wrap: wrap; margin-bottom: 8px; }
 .faq-head .kicker { margin: 0; }
 .faq-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 56px; border-top: 2px solid var(--pine); }
@@ -379,3 +379,16 @@ details p { margin-top: 10px; color: var(--ink-2); }
 .boundary { border-top: 2px solid var(--pine); padding-top: 26px; margin-top: 8px; }
 .boundary-list { margin: 0; padding-left: 20px; display: grid; gap: 8px; color: var(--ink-2); }
 .boundary-cta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 22px; }
+
+/* 测算方法页：工作台四块与三个案例，卡片撑满宽度 */
+.guide-demo { margin-top: 16px; }
+.guide-demo .stream-phone { max-width: 780px; width: 100%; justify-self: stretch; }
+.guide-stream-view { height: 430px; }
+.guide-demo-toggle { margin-top: 12px; }
+@media (max-width: 640px) { .guide-stream-view { height: 380px; } .guide-demo .msg { max-width: 94%; } }
+.case-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 16px; }
+.case-grid article { background: var(--paper); border: 1px solid var(--line); border-top: 3px solid var(--gold); border-radius: 4px; padding: 18px; }
+.case-grid h3 { margin: 0 0 8px; font-size: 18px; }
+.case-grid p { margin: 0 0 10px; color: var(--ink-2); }
+.case-grid a { font-weight: 650; }
+@media (max-width: 900px) { .case-grid { grid-template-columns: 1fr; } }

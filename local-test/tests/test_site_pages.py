@@ -195,10 +195,35 @@ class SitePages(unittest.TestCase):
         self.assertIn("手机上也能用", guide)
         self.assertIn("导入时先检查文件", guide)
 
+    def test_demo_note_contrast_and_guide_stream_demos(self):
+        css = read("zhiquan.css")
+        # 深色演示区说明条：浅米底配深字，不得再浅字压浅底
+        self.assertIn(".demo-dark .demo-note { color: var(--pine);", css)
+        self.assertNotIn(".demo-note { color: #c9d2c8;", css)
+        # 图注/辅助小字加深到可读（WCAG AA 左右）
+        self.assertIn("--muted: #57635c;", css)
+        self.assertIn(".photo figcaption { margin-top: 6px; font-size: 11px; color: var(--muted); }", css)
+        self.assertNotIn("#9aa39d", css)
+        guide = read("gap-guide.html")
+        # 工作台四块与三个案例改流式演示：两段演示、可暂停、reduced-motion 静态
+        self.assertEqual(guide.count("data-stream-demo>"), 2)
+        for marker in ["工作台四块", "不用看说明书，看一遍操作", "第一块 · 家庭总览",
+                       "第二块 · 优先事项", "第三块 · 情景分析", "第四块 · 报告确认",
+                       "三个虚构案例", "点开任意一个自己试", "看点：房贷和教育怎么算出 77 万元缺口",
+                       "看点：已有保障到期后，缺口怎么变大", "看点：答不上来标待核实，不乱算",
+                       "暂停演示", "prefers-reduced-motion: reduce",
+                       "/gap/workbench?demo=dual-income", "/gap/workbench?demo=single-income",
+                       "/gap/workbench?demo=unknown-fields"]:
+            self.assertIn(marker, guide, marker)
+        for gone in ["四种填法", "系统不按金额排序", "浏览器不另行计算", "确认就失效",
+                     "结果应是待核实", "月供不计入缺口", "需要的期限前到期",
+                     "仅使用虚构案例进行验证", "写好的规则"]:
+            self.assertNotIn(gone, guide, gone)
+
     def test_cache_busting_and_no_banned_terms(self):
         for name in PAGES:
             text = read(name)
-            self.assertIn("zhiquan.css?v=20261220c", text, name)
+            self.assertIn("zhiquan.css?v=20261220e", text, name)
             for banned in ["工小财", "工商银行"]:
                 self.assertNotIn(banned, text, f"{banned} in {name}")
 

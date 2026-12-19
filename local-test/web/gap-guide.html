@@ -6,7 +6,7 @@
 <title>__BRAND_NAME__ · 测算方法</title>
 <meta name="description" content="知全测算方法：遗属需求法拆解、双十原则与生命价值法对照、假设与合规边界。不构成投保建议。"/>
 <link rel="icon" href="/favicon.ico?v=20261220c"/>
-<link rel="stylesheet" href="/zhiquan.css?v=20261220c"/>
+<link rel="stylesheet" href="/zhiquan.css?v=20261220e"/>
 <link rel="stylesheet" href="/gap.css?v=20261220d"/>
 </head>
 <body>
@@ -29,13 +29,11 @@
 <main class="panel">
   <h1>测算方法</h1>
   <p>缺口不是拍出来的。下面写清三种口径怎么算、假设怎么定、哪些不算。看不懂的地方，面谈时经纪人可以逐项打开依据。</p>
-  <p class="banner">仅使用虚构案例进行验证</p>
+  <p class="banner">本页例子都是虚构家庭，放心试算</p>
   <article class="card">
-    <p>这是给保险经纪人试算用的页面。请只用虚构数字，不要填写真实姓名、证件、地址或健康情况。</p>
-    <p>本页不需要登录。案例保存在本机；计算时会发送至服务器处理。服务器按写好的规则计算，也不把案例内容写进运行记录。手动填表不调用大模型。专业版使用一句话生成时，你写下的那句话会发送至第三方大模型服务（DeepSeek），只用来识别里面的数字和关系。</p>
-    <p>专业版可以生成客户问卷链接，由经纪人自己发给客户。客户不登录即可填写称呼、年龄、收入、负债和已有保障。不清楚的项保持不清楚，不会被当成 0。答案暂时保存在服务器上，导入工作台后立即删除，最长保留 7 天，只用于这位经纪人的保障缺口分析。同类客户模板是示例假设，不是真实客户资料。</p>
-    <p>试运行期间保存的账号和记录，在系统重启后可能清空，不能当作长期的付费凭证。查看和计算虚构案例不需要登录。导出 PDF 需要登录。</p>
-    <p>修改记录只留在这台浏览器里，方便你复盘；案例也保存在浏览器里，能打开这个浏览器的人也能看到，重要资料请另行备份。</p>
+    <p>这页不用登录，例子都是虚构家庭。试算时只填数字，不要填真实姓名、证件、地址或健康情况。</p>
+    <p>案例保存在你这台浏览器里；点计算时发到服务器算，算完不保存。手动填表不会发给外部模型；专业版用「一句话生成」时，那句话会发给第三方大模型（DeepSeek）识别数字和关系。</p>
+    <p>专业版的客户问卷链接由你发给客户，客户不用登录就能填。答案暂时存在服务器上，你导入工作台后立即删除，最长保留 7 天。试运行期间系统重启后可能清空账号和记录，重要资料请自己备份；导出 PDF 需要登录。</p>
   </article>
   <article class="card">
     <h2>三种口径，互相校验</h2>
@@ -54,16 +52,59 @@
   </article>
   <article class="card">
     <h2>工作台四块</h2>
-    <p>1. 家庭总览。可以载入张先生一家、李先生一家、陈先生一家，也可以自己填。每个金额有四种填法：确认没有、未知、已确认、口述待确认。单位用元或万元。</p>
-    <p>2. 优先事项。记下客户要先讨论的目标、顾虑或即将发生的决定。顺序由经办人手动上移或下移。重要性、时间和缺口金额分开记，系统不按金额排序。</p>
-    <p>3. 情景分析。示例里用的默认数字都可以改，按客户情况调整。可以改家庭支出保障年数后重新计算。页面同时对照 3 年和 5 年。数字来自服务器，浏览器不另行计算。各成员身故情景不能相加。医疗和意外只做责任核对。结果里能看到关联事项。</p>
-    <p>4. 报告确认。页面上的测算可以直接看。导出 PDF 要等经办人核对，并填写岗位或化名，同时需要登录和报告额度或专业版。改家庭资料、假设或优先事项后，确认就失效。</p>
+    <p>不用看说明书，看一遍操作：载入家庭 → 定先聊什么 → 当场改年数重算 → 确认导出 PDF。</p>
+    <div class="guide-demo" data-stream-demo>
+      <div class="stream-phone" aria-label="工作台四块流式演示（虚构示例）">
+        <div class="stream-bar"><i></i><span>知全工作台 · 操作演示（虚构示例）</span><em>演示中</em></div>
+        <div class="stream-view guide-stream-view"><div class="stream-feed">
+          <p class="msg-divider">第一块 · 家庭总览</p>
+          <p class="msg msg-agent"><small>知全智能体</small><span class="msg-text">先载入张先生一家，也可以自己填。家里几口人、收入、房贷、已有保障，一页看全。</span></p>
+          <p class="msg msg-user"><small>客户</small><span class="msg-text">三口之家，孩子 6 岁，房贷还剩 90 万。重疾买没买，我不记得了。</span></p>
+          <p class="msg msg-agent"><small>知全智能体</small><span class="msg-text">不记得的先标「待核实」，不猜。金额填元或万元都行。</span></p>
+          <p class="msg-divider">第二块 · 优先事项</p>
+          <p class="msg msg-broker"><small>经纪人</small><span class="msg-text">今天先聊房贷，还是先聊孩子教育？</span></p>
+          <p class="msg msg-user"><small>客户</small><span class="msg-text">先保房贷，教育排第二。</span></p>
+          <p class="msg msg-agent"><small>知全智能体</small><span class="msg-text">顺序记好了，按你和客户定的来，不按缺口大小硬排。</span></p>
+          <p class="msg-divider">第三块 · 情景分析</p>
+          <p class="msg msg-agent"><small>知全智能体</small><span class="msg-text">张先生身故情景：需求 122 万元，已有支持 45 万元，缺口 77 万元。</span></p>
+          <p class="msg msg-user"><small>客户</small><span class="msg-text">日常支出只算 3 年呢？</span></p>
+          <p class="msg msg-agent"><small>知全智能体</small><span class="msg-text">改完立刻重算，3 年和 5 年并排对照。夫妻两人的缺口分开看，不相加；医疗和意外只核对有没有保障。</span></p>
+          <p class="msg-divider">第四块 · 报告确认</p>
+          <p class="msg msg-broker"><small>经纪人</small><span class="msg-text">结论核对过了，我署名确认。</span></p>
+          <p class="msg msg-agent"><small>知全智能体</small><span class="msg-text">登录后用报告额度或专业版，就能导出 PDF。之后改了资料，重新确认一次再导出。</span></p>
+        </div></div>
+      </div>
+      <button type="button" class="btn btn-ghost guide-demo-toggle" aria-pressed="false">暂停演示</button>
+    </div>
   </article>
   <article class="card">
     <h2>三个虚构案例</h2>
-    <p>张先生一家是双收入有孩家庭，房贷本金和月供都填了，月供不计入缺口。</p>
-    <p>李先生一家是单收入家庭。身故保障在 5 年情景需要的期限前到期，不计入；改成 3 年时可以计入。</p>
-    <p>陈先生一家留着未知项。结果应是待核实，未知不会被当成 0。</p>
+    <p>都是编的家庭，数字可以随便改。先看演示，再点开任意一个自己试。</p>
+    <div class="guide-demo" data-stream-demo>
+      <div class="stream-phone" aria-label="三个虚构案例流式演示">
+        <div class="stream-bar"><i></i><span>三个案例 · 各看一个看点</span><em>演示中</em></div>
+        <div class="stream-view guide-stream-view"><div class="stream-feed">
+          <p class="msg-divider">张先生一家 · 双收入有孩</p>
+          <p class="msg msg-agent"><small>知全智能体</small><span class="msg-text">房贷还剩多少？孩子教育准备到几岁？已有存款和寿险呢？</span></p>
+          <p class="msg msg-user"><small>客户</small><span class="msg-text">房贷 90 万，存款 15 万，寿险 30 万。</span></p>
+          <p class="msg msg-agent"><small>报告结论</small><span class="msg-text">需求 122 万元，已有支持 45 万元，缺口 77 万元。看点：房贷和教育这两笔大责任怎么算，缺口怎么来的。</span></p>
+          <p class="msg-divider">李先生一家 · 单收入</p>
+          <p class="msg msg-agent"><small>知全智能体</small><span class="msg-text">家里只有一份收入。把保障年数从 3 年改到 5 年，看看缺口怎么变。</span></p>
+          <p class="msg msg-user"><small>客户</small><span class="msg-text">为什么年数拉长，缺口反而变大？</span></p>
+          <p class="msg msg-agent"><small>报告结论</small><span class="msg-text">原来的寿险会到期：只看 3 年它还在、能抵一部分；拉到 5 年它已经结束，帮不上忙。看点：已有保障到期后，缺口会变大。</span></p>
+          <p class="msg-divider">陈先生一家 · 信息没问全</p>
+          <p class="msg msg-agent"><small>知全智能体</small><span class="msg-text">已有重疾保额还记得吗？</span></p>
+          <p class="msg msg-user"><small>客户</small><span class="msg-text">不记得了，回去翻保单。</span></p>
+          <p class="msg msg-agent"><small>报告结论</small><span class="msg-text">先标「待核实」，不当成没有保障乱算。看点：答不上来不硬算，核实清楚再补进报告。</span></p>
+        </div></div>
+      </div>
+      <button type="button" class="btn btn-ghost guide-demo-toggle" aria-pressed="false">暂停演示</button>
+    </div>
+    <div class="case-grid">
+      <article><h3>张先生一家</h3><p>看点：房贷和教育怎么算出 77 万元缺口。</p><a href="/gap/workbench?demo=dual-income">打开张先生一家 →</a></article>
+      <article><h3>李先生一家</h3><p>看点：已有保障到期后，缺口怎么变大。</p><a href="/gap/workbench?demo=single-income">打开李先生一家 →</a></article>
+      <article><h3>陈先生一家</h3><p>看点：答不上来标待核实，不乱算。</p><a href="/gap/workbench?demo=unknown-fields">打开陈先生一家 →</a></article>
+    </div>
   </article>
   <article class="card">
     <h2>导入、导出和清除</h2>
@@ -74,6 +115,47 @@
     <div class="cta-row boundary-cta"><a class="primary" href="/gap/workbench">免费开始分析</a><button type="button" class="secondary" id="gap-leave">给我留言</button></div>
   </article>
 </main>
+<script>
+/* 测算方法页流式演示：逐行出现、循环播放、可暂停；减少动态偏好下静态展示完整对话 */
+document.querySelectorAll("[data-stream-demo]").forEach(function (root) {
+  var feed = root.querySelector(".stream-feed");
+  var view = root.querySelector(".stream-view");
+  var toggle = root.querySelector(".guide-demo-toggle");
+  if (!feed || !view || !toggle) return;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { toggle.hidden = true; return; }
+  var steps = Array.prototype.slice.call(feed.children);
+  var idx = 0, timer = null, userPaused = false, autoPaused = false;
+  feed.classList.add("anim");
+  function show() {
+    steps.forEach(function (el, i) { el.classList.toggle("shown", i <= idx); });
+    view.scrollTop = view.scrollHeight;
+  }
+  function tick() {
+    if (userPaused || autoPaused) return;
+    show();
+    idx += 1;
+    if (idx >= steps.length) {
+      timer = setTimeout(function () { idx = 0; feed.classList.add("resetting"); setTimeout(function () { feed.classList.remove("resetting"); tick(); }, 450); }, 3200);
+    } else {
+      timer = setTimeout(tick, 1150);
+    }
+  }
+  toggle.addEventListener("click", function () {
+    userPaused = !userPaused;
+    toggle.textContent = userPaused ? "继续演示" : "暂停演示";
+    toggle.setAttribute("aria-pressed", userPaused ? "true" : "false");
+    if (!userPaused) { clearTimeout(timer); tick(); }
+  });
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(function (entries) {
+      var visible = entries[0].isIntersecting;
+      if (!visible && !autoPaused) { autoPaused = true; clearTimeout(timer); }
+      if (visible && autoPaused) { autoPaused = false; tick(); }
+    }, {threshold: 0.15}).observe(root);
+  }
+  tick();
+});
+</script>
 <script src="/captcha.js"></script>
 <script src="/gap-contact.js?v=20261220c"></script>
 </body>
