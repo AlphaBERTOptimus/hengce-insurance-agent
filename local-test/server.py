@@ -108,8 +108,8 @@ DISPOSABLE_DOMAINS = {
 BAD_TLDS = {"invalid", "localhost", "test", "example"}
 REGISTER_MSG = "请直接登录。新邮箱会完成注册；如果这个邮箱以前用过，请登录或使用找回密码。页面不会说明这个邮箱是否已经注册。"
 VERIFY_MSG = "如果这是新邮箱，验证邮件会发到该邮箱。验证完成前不能登录。页面不会说明这个邮箱是否已经注册，也不会在未配置发信时声称已经验证。"
-FORGOT_MAIL_MSG = "如果这个邮箱已注册，重置链接会发到该邮箱，24 小时内有效、用过即失效。页面不会显示链接。如果没有收到邮件，可以通过条款资料库页的预约方式联系管理员。"
-FORGOT_NO_MAIL_MSG = "试运行期间暂未开通邮件找回，请重新注册，或通过条款资料库页的预约方式联系管理员。"
+FORGOT_MAIL_MSG = "如果这个邮箱已注册，重置链接会发到该邮箱，24 小时内有效、用过即失效。页面不会显示链接。如果没有收到邮件，可以通过条款页的预约方式联系管理员。"
+FORGOT_NO_MAIL_MSG = "试运行期间暂未开通邮件找回，请重新注册，或通过条款页的预约方式联系管理员。"
 _login_fails: dict[str, list[float]] = {}
 _login_guard = threading.Lock()
 
@@ -730,7 +730,7 @@ class Handler(BaseHTTPRequestHandler):
         mailer = mailmod.configured_mailer()
         if mailer:
             forgot_lead = ("填写注册邮箱并通过人机校验。如果这个邮箱已注册，重置链接会发到该邮箱，24 小时内有效、用过即失效。"
-                           "页面不会显示链接，也不会说明邮箱是否已注册。如果没有收到邮件，可以通过条款资料库页的预约方式联系管理员。")
+                           "页面不会显示链接，也不会说明邮箱是否已注册。如果没有收到邮件，可以通过条款页的预约方式联系管理员。")
             verify_note = "<p class=\"demo-note\">已配置发信。新注册要先打开邮件里的验证链接才能登录。</p>"
         else:
             forgot_lead = FORGOT_NO_MAIL_MSG + "这个页面不会发送邮件，提交也不会显示成发送成功。"

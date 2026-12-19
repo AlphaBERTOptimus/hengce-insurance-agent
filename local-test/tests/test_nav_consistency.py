@@ -30,7 +30,7 @@ EXPECTED_NAV = [
     ("/gap#report", "示例报告"),
     ("/gap/guide", "测算方法"),
     ("/pricing", "定价"),
-    ("/library", "条款资料库"),
+    ("/library", "条款"),
     ("/login", "登录"),
     ("/register", "注册"),
 ]
@@ -57,6 +57,17 @@ class NavConsistency(unittest.TestCase):
             self.assertEqual([(h, label) for h, label, _ in anchors], EXPECTED_NAV, name)
             highlighted = [h for h, _, on in anchors if on]
             self.assertEqual(highlighted, [current] if current else [], name)
+
+    def test_library_nav_label_is_clause_only(self):
+        # 用户拍板：导航只用「条款」两字，英文 Clause；解释性正文可保留全称说清
+        for path in WEB.glob("*.html"):
+            self.assertNotIn(">条款资料库</a>", path.read_text(encoding="utf-8"), path.name)
+        library = read("library.html")
+        self.assertIn("<title>条款 ·", library)
+        self.assertIn('<p class="kicker">条款</p>', library)
+        en = (WEB / "i18n" / "en.json").read_text(encoding="utf-8")
+        self.assertIn('"Clause, private beta"', en)
+        self.assertNotIn("Clause library", en)
 
     def test_no_old_labels_or_demo_wording(self):
         banned = ["家庭分析", "样例报告", "方法与数据", "演示验证版", "演示环境",
@@ -102,7 +113,7 @@ class NavConsistency(unittest.TestCase):
         forgot = read("forgot.html")
         self.assertIn('href="/library#contact"', forgot)
         self.assertNotIn("在首页", forgot)
-        # 首页确实没有预约表单，条款资料库页有
+        # 首页确实没有预约表单，条款页有
         self.assertNotIn('id="contact"', read("index.html"))
         self.assertIn('id="contact"', read("library.html"))
 

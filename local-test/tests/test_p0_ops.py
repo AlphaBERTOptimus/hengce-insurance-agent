@@ -67,7 +67,7 @@ class Ops(unittest.TestCase):
 
     def test_pages_and_prices_stay(self):
         html = urllib.request.urlopen(self.base + "/library", timeout=10).read().decode()
-        # 完整四档定价只在 /pricing，条款资料库只留一句 + 链接，不再整段重复
+        # 完整四档定价只在 /pricing，条款页只留一句 + 链接，不再整段重复
         self.assertIn("¥39", html)
         self.assertIn('href="/pricing"', html)
         self.assertNotIn("price-card", html)
