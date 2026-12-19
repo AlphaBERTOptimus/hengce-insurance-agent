@@ -220,10 +220,43 @@ class SitePages(unittest.TestCase):
                      "仅使用虚构案例进行验证", "写好的规则"]:
             self.assertNotIn(gone, guide, gone)
 
+    def test_stream_bubble_contrast(self):
+        css = read("zhiquan.css")
+        # 流式演示在深绿底上：气泡必须自带浅字色，不能继承页面深字
+        # （首页靠 demo-dark 浅字掩盖，测算方法页不在深色区会深字压深底）
+        self.assertIn(".stream-phone { background: #10261f; color: #f4f1ea;", css)
+        self.assertIn("justify-self: start; color: #f4f1ea; }", css)
+        self.assertIn(".msg-agent small { color: #e3c07f; opacity: 1; }", css)
+        self.assertIn(".msg-broker small { color: #e3c07f; opacity: 1; }", css)
+        self.assertIn(".msg-user small { color: var(--muted); opacity: 1; }", css)
+        self.assertIn("letter-spacing: .18em; color: #e3c07f; }", css)
+
+        def lum(hex_color):
+            rgb = [int(hex_color[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+            rgb = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb]
+            return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]
+
+        def contrast(fg, bg):
+            hi, lo = sorted([lum(fg), lum(bg)], reverse=True)
+            return (hi + 0.05) / (lo + 0.05)
+
+        def composite(fg, alpha, bg):
+            f = [int(fg[i:i + 2], 16) for i in (1, 3, 5)]
+            b = [int(bg[i:i + 2], 16) for i in (1, 3, 5)]
+            return "#%02x%02x%02x" % tuple(round(alpha * x + (1 - alpha) * y) for x, y in zip(f, b))
+
+        phone = "#10261f"
+        agent_bg = composite("#f4f1ea", 0.1, phone)
+        broker_bg = composite("#c9a45c", 0.16, phone)
+        for fg, bg in [("#f4f1ea", agent_bg), ("#e3c07f", agent_bg),
+                       ("#f4f1ea", broker_bg), ("#e3c07f", broker_bg),
+                       ("#e3c07f", phone), ("#18221e", "#f4f1ea"), ("#57635c", "#f4f1ea")]:
+            self.assertGreaterEqual(contrast(fg, bg), 4.5, f"{fg} on {bg}")
+
     def test_cache_busting_and_no_banned_terms(self):
         for name in PAGES:
             text = read(name)
-            self.assertIn("zhiquan.css?v=20261220e", text, name)
+            self.assertIn("zhiquan.css?v=20261220f", text, name)
             for banned in ["工小财", "工商银行"]:
                 self.assertNotIn(banned, text, f"{banned} in {name}")
 
