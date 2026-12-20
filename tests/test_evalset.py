@@ -12,7 +12,7 @@ def test_eval_set_covers_the_three_shapes():
     assert any(row["needs_clarification"] for row in rows)
     assert any(len(row["intents"]) >= 2 for row in rows)
     hero = next(row for row in rows if "低于5000" in row["query"] and "怎么买" in row["query"])
-    assert set(hero["intents"]) == {"product_screen", "sales_process"}
+    assert set(hero["intents"]) == {"product_research", "business_process"}
     ids = [row["id"] for row in rows]
     assert len(ids) == len(set(ids))
     for row in rows:
@@ -75,10 +75,7 @@ def test_rule_baseline_prints_failures():
 
 
 DOMAIN_FLOORS = {
-    "insurance": (114, 120),
-    "fund": (59, 65),
-    "wealth": (54, 60),
-    "cross": (11, 14),
+    "insurance": (250, 259),
 }
 
 LOCKED_PASSING = (

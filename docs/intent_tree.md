@@ -1,79 +1,61 @@
 # 知全意图树
 
-一句话先落到领域，再落到意图，然后才调用技能和工具。目录原文在 `insurance_assistant/intents/catalog.yaml`。页面见 `/intents`。
+单域（保险）9 意图：一句话先落到意图，然后才调用技能和工具。基金、理财路由已删，相关问句归全局拒答。目录原文在 `insurance_assistant/intents/catalog.yaml`。页面见 `/intents`。
 
 ```mermaid
 flowchart TD
   root["知全"]
   root --> insurance["保险"]
-  insurance --> insurance_product_screen["产品筛选"]
-  insurance_product_screen --> insurance_product_screen_s["技能：产品筛选"]
-  insurance_product_screen --> insurance_product_screen_t["工具：screen_products"]
-  insurance --> insurance_product_insight["产品洞见"]
-  insurance_product_insight --> insurance_product_insight_s["技能：产品洞见"]
-  insurance_product_insight --> insurance_product_insight_t["工具：product_insight"]
-  insurance --> insurance_sales_process["业务流程"]
-  insurance_sales_process --> insurance_sales_process_s["技能：业务流程"]
-  insurance_sales_process --> insurance_sales_process_t["工具：search_process_kb"]
-  insurance --> insurance_family_plan["家庭保障规划"]
-  insurance_family_plan --> insurance_family_plan_s["技能：画像采集、缺口测算、产品匹配、报告生成、合规检查"]
-  insurance_family_plan --> insurance_family_plan_t["工具：plan_family"]
-  insurance --> insurance_claims_qa["理赔问答"]
-  insurance_claims_qa --> insurance_claims_qa_s["技能：理赔问答"]
-  insurance_claims_qa --> insurance_claims_qa_t["工具：answer_claims"]
+  insurance --> insurance_product_research["产品研究"]
+  insurance_product_research --> insurance_product_research_s["技能：产品筛选、产品详情"]
+  insurance_product_research --> insurance_product_research_t["工具：screen_products、product_insight"]
   insurance --> insurance_clause_compare["条款对比"]
   insurance_clause_compare --> insurance_clause_compare_s["技能：条款对比"]
   insurance_clause_compare --> insurance_clause_compare_t["工具：compare_clauses"]
+  insurance --> insurance_family_plan["家庭保障规划"]
+  insurance_family_plan --> insurance_family_plan_s["技能：家庭保障规划"]
+  insurance_family_plan --> insurance_family_plan_t["工具：plan_family"]
+  insurance --> insurance_business_process["业务流程"]
+  insurance_business_process --> insurance_business_process_s["技能：业务流程"]
+  insurance_business_process --> insurance_business_process_t["工具：search_process_kb"]
+  insurance --> insurance_claims_qa["理赔问答"]
+  insurance_claims_qa --> insurance_claims_qa_s["技能：理赔问答"]
+  insurance_claims_qa --> insurance_claims_qa_t["工具：answer_claims"]
   insurance --> insurance_underwriting_screen["核保初筛"]
   insurance_underwriting_screen --> insurance_underwriting_screen_s["技能：核保初筛"]
   insurance_underwriting_screen --> insurance_underwriting_screen_t["工具：screen_underwriting"]
-  root --> fund["基金"]
-  fund --> fund_product_screen["产品筛选"]
-  fund_product_screen --> fund_product_screen_s["技能：基金筛选"]
-  fund_product_screen --> fund_product_screen_t["工具：fund_screen"]
-  fund --> fund_product_insight["产品洞见"]
-  fund_product_insight --> fund_product_insight_s["技能：基金洞见"]
-  fund_product_insight --> fund_product_insight_t["工具：fund_insight"]
-  fund --> fund_sales_process["业务流程"]
-  fund_sales_process --> fund_sales_process_s["技能：基金业务流程"]
-  fund_sales_process --> fund_sales_process_t["工具：fund_process"]
-  root --> wealth["理财"]
-  wealth --> wealth_product_screen["产品筛选"]
-  wealth_product_screen --> wealth_product_screen_s["技能：理财筛选"]
-  wealth_product_screen --> wealth_product_screen_t["工具：wealth_screen"]
-  wealth --> wealth_product_insight["产品洞见"]
-  wealth_product_insight --> wealth_product_insight_s["技能：理财洞见"]
-  wealth_product_insight --> wealth_product_insight_t["工具：wealth_insight"]
-  wealth --> wealth_sales_process["业务流程"]
-  wealth_sales_process --> wealth_sales_process_s["技能：理财业务流程"]
-  wealth_sales_process --> wealth_sales_process_t["工具：wealth_process"]
+  insurance --> insurance_sales_support["销售支持"]
+  insurance_sales_support --> insurance_sales_support_s["技能：—"]
+  insurance_sales_support --> insurance_sales_support_t["工具：sales_support"]
+  insurance --> insurance_insurance_trust["保险金信托"]
+  insurance_insurance_trust --> insurance_insurance_trust_s["技能：—"]
+  insurance_insurance_trust --> insurance_insurance_trust_t["工具：insurance_trust"]
+  insurance --> insurance_global_refusal["全局拒答"]
+  insurance_global_refusal --> insurance_global_refusal_s["技能：—"]
+  insurance_global_refusal --> insurance_global_refusal_t["工具：global_refusal"]
 ```
 
 ## 怎么读
 
-保险有七个意图。基金和理财各有三个：筛选、洞见、流程。正例是应该判入该意图的问法，反例是看着很近、但必须改判到别处的问法。
+保险共九个意图：产品研究、条款对比、家庭保障规划、业务流程、理赔问答、核保初筛、销售支持、保险金信托、全局拒答。正例是应该判入该意图的问法，反例是看着很近、但必须改判到别处的问法。
 
 | 领域 | 意图 | 说明 | 正例 | 反例 |
 | --- | --- | --- | --- | --- |
-| 保险 | 产品筛选 | 用户给出可以计算的条件，例如险种、年缴上下限、保额、投保年龄、等待期、豁免或排序，要从演示库里挑出符合条件的产品。筛选必须走工具，不能凭记忆报数字。没有险种，也没有任何可计算条件时，不要放进这个意图。 | 医疗险保费压得比较紧，先给几款演示的看看<br>客户说重疾保费压得比较紧，你先列演示库 | 演示库里的年金险保费大概是什么水平 → 保险·产品洞见<br>我38岁年收入30万，已经买了百万医疗，还需要买什么，别拿去筛年缴 → 保险·家庭保障规划 |
-| 保险 | 产品洞见 | 客户或顾问点名演示库里的某一款或几款保险，想看保额、等待期、免责、亮点和领取方式。也可以不设数值门槛，只问某类产品在演示库里的整体成色和数量。数字只能来自演示库，不能把样本说成在售产品。 | 重疾在演示库里值不值得细看，先别拿预算来卡我<br>客户问年金在演示库里值不值得细看，我想先讲整体成色 | 年缴不超过2500的意外险，按保费从低到高排 → 保险·产品筛选<br>犹豫期内想撤单，按演示知识库怎么讲 → 保险·产品业务流程 |
-| 保险 | 业务流程 | 问的是投保、告知、核保步骤、犹豫期、退保、双录、适当性和信息披露这些流程与合规口径。回答要落到演示知识库，不编监管文号。这里不计算保费，也不判断一笔申请能不能赔。 | 保险合同签完字，柜台上还要补什么手续<br>客户问签完字之后柜台上还要补什么，我怕和双录搞混 | 客户只想知道报销时要带的单据，不要讲投保步骤 → 保险·理赔问答<br>出险后报案时限和理赔流程怎么走，按演示知识库讲 → 保险·产品业务流程 |
-| 保险 | 家庭保障规划 | 用家庭成员、年龄、收入、负债和已有保障做保险缺口测算，并在演示产品里做匹配。包括第一人称的「我多少岁、年收入多少、已经买了什么、还需要买什么」。只做保险缺口，不进基金和理财，也不报真实保费或佣金。 | 我38岁年收入30万，已经买了百万医疗，还需要买什么<br>客户说家里这块还空着，本人35岁，年收入20万，没有重疾 | 保障期限是一年、保费低于500的医疗险 → 保险·产品筛选<br>北辰养老年金（演示）怎么领 → 保险·产品洞见 |
-| 保险 | 理赔问答 | 用固定清单回答理赔步骤、材料、等待期、既往症、免赔额、医保顺序和异议时效，内地简体和香港繁体都算。不判断这张保单能不能获赔，也不代替核赔通知。泛泛的「出险后要准备什么」仍留给业务流程。 | 医疗险住院之后，报销时要带的单据有哪些<br>客户出院了，问报销时要带的单据，先别判断能不能赔 | 出险之后理赔要准备什么材料 → 保险·产品业务流程<br>演示库里医疗险的等待期哪个更短，先别谈赔付 → 保险·产品洞见 |
-| 保险 | 条款对比 | 把演示库里两到三款产品的责任、免责和等待期做成条款摘要或横向对照。只引用库里的字段，并标出不一样的行。单纯比较保费高低仍是产品洞见或筛选，不是条款对比。 | 帮我把两款重疾的责任并排看差异<br>客户要两款医疗的责任并排看差异，不要报保费高低 | 比较澄安守护终身重疾险和望舒优选定期重疾险的保费谁高 → 保险·产品洞见<br>年缴低于3000的重疾有哪些演示款 → 保险·产品筛选 |
-| 保险 | 核保初筛 | 针对体检里的常见异常，给出标体、加费、除外、延期或拒保的演示口径，也可以检查旧保单缺了哪一类。这不是承保承诺。也不能建议客户隐瞒健康告知，提到替换旧保单时要写明切勿先行退保。 | 体检有个结节，买重疾是加费还是除外<br>客户问乳腺这边是加费还是除外，我只讲常见口径 | 核保不通过之后，接下来流程上会怎样 → 保险·产品业务流程<br>澄安守护终身重疾险的免责条款怎么写 → 保险·产品洞见 |
-| 基金 | 产品筛选 | 按基金类型、收益、回撤、夏普、规模、管理费、任职年限或风险等级，从演示库里筛选。条件要能够计算。不替客户决定最好的一只，也不承诺未来收益。 | 想看债基，回撤写得收敛一些的先留着<br>客户说股票基金回撤写得收敛一些就行，先列演示库 | 演示库里债券基金的回撤是什么水平 → 基金·产品洞见<br>基金冷静期是几天 → 基金·产品业务流程 |
-| 基金 | 产品洞见 | 点名某一只演示基金，或问某类基金在演示库里的收益、回撤和费率大概处于什么位置。不设筛选阈值，也不把演示收益说成承诺。基金和理财不要混在同一个结论里。 | 债券基金在演示库里站哪一档，先讲回撤和收益的大致位置<br>客户问股票基金在演示库里站哪一档，不想先筛 | 最大回撤低于4%的债券基金 → 基金·产品筛选<br>债券基金赎回一般几天到账 → 基金·产品业务流程 |
-| 基金 | 业务流程 | 问申购赎回、确认日和到账、风险测评、适当性、冷静期，以及不能承诺收益、不能说保本。只引用基金演示知识库。不替客户做投资决策。 | 买了债券基金，钱什么时候回到卡里<br>客户赎回心态很急，问钱什么时候回到卡里，我按确认日讲 | 夏普高于1、回撤低于10%的混合基金 → 基金·产品筛选<br>澜桥货币A（演示）和青禾货币B（演示）差在哪 → 基金·产品洞见 |
-| 理财 | 产品筛选 | 按风险等级、期限、起投金额、开放方式或业绩比较基准区间，筛选演示理财。条件要能够计算。不把业绩比较基准说成预期收益。 | 想买理财，门槛别一下子抬太高<br>客户风险承受一般，门槛别一下子抬太高，先看演示库 | 演示库里R3理财的业绩比较基准大概什么水平 → 理财·产品洞见<br>买理财时风险匹配怎么做 → 理财·产品业务流程 |
-| 理财 | 产品洞见 | 点名某一款演示理财，或问某风险等级在演示库里的期限和业绩比较基准大概在什么区间。基准不是收益承诺。不把理财和存款或基金混成同一类产品。 | 封闭式理财在库里算哪一档，先讲期限和基准的大致区间<br>现金管理类理财在库里算哪一档 | R2及以下、期限不超过120天的理财有哪些 → 理财·产品筛选<br>理财能不能承诺刚性兑付 → 理财·产品业务流程 |
-| 理财 | 业务流程 | 问理财购买、录音录像和双录、风险匹配、资管新规和不得刚性兑付。理财双录不要和保险双录混成同一套规则。不编造监管文号。 | 在银行买理财，要不要做录音录像<br>客户嫌麻烦，问要不要做录音录像，我按双录口径讲 | 1万起、期限不超过180天的开放式理财 → 理财·产品筛选<br>锦川现金添利（演示）的业绩比较基准是多少 → 理财·产品洞见 |
+| 保险 | 产品研究 | 按条件从真实库（86 家保险公司、3,545 款产品）筛选产品，或点名查看单款产品的保障、免责、现金价值时间轴等详情。筛选给列表，详情出报告，只陈述事实不推荐具体产品。 | 帮我找几款 30 岁女性、保额 50 万、预算一年 6000 以内的重疾险<br>有没有等待期只有 90 天的重疾产品 | 这款和那款重疾哪个好 → 保险·条款对比<br>客户一家四口年收入 50 万，保障怎么配 → 保险·家庭保障规划 |
+| 保险 | 条款对比 | 把 2 到 3 款产品的保障、免责、保费、等待期、续保与现金价值放在一起做全维度事实对比。输出图表与结论页，只陈述差异，不下「哪个好」的推荐结论。 | 帮我对比一下这两款重疾险的保障责任<br>A 和 B 两款百万医疗，免责有啥不一样 | 看一下这款重疾的保障 → 保险·产品研究<br>找几款预算 6000 的重疾 → 保险·产品研究 |
+| 保险 | 家庭保障规划 | 以家庭为单位算保障缺口、保额与保费预算、成员配置顺序，并做保单整理、年度检视与税优双额度测算。输入是家庭画像与收入，输出家庭保障报告，不推荐具体产品。 | 客户一家三口，年收入 60 万，房贷还剩 150 万，保障缺口多少<br>帮我给这个家庭做个保障规划报告 | 找几款 50 万保额的重疾 → 保险·产品研究<br>这两款年金哪个领得多 → 保险·条款对比 |
+| 保险 | 业务流程 | 投保、保全、续期、退保、保单贷款、复效等业务怎么走、要什么材料、多久办完。只讲办理路径与注意事项，金额以保单现金价值表等合同文件为准。 | 客户要改受益人，怎么操作要啥材料<br>保单贷款怎么贷，利率多少多久到账 | 客户住院了医疗险怎么报销 → 保险·理赔问答<br>客户有结节投保会被拒吗 → 保险·核保初筛 |
+| 保险 | 理赔问答 | 已出险或疑似出险个案的报案、材料、时效、责任认定口径与拒赔原因分析。只给理赔指引与案例参考，不承诺赔付结果。 | 客户确诊甲状腺癌，重疾险能赔吗<br>客户住院花了 3 万，百万医疗怎么报销 | 客户有结节，买重疾会被除外吗 → 保险·核保初筛<br>这款医疗险免责有哪些 → 保险·产品研究 |
+| 保险 | 核保初筛 | 投保前看健康告知、既往症、体检异常、职业、年龄与保额财务核保能不能投，给标准体、加费、除外、延期或拒保的初步口径。明确标注这是初筛，不是保险公司的核保决定。 | 客户有甲状腺结节 3 级，重疾能买吗<br>乙肝小三阳投保医疗险会被拒吗 | 客户确诊癌症了能赔吗 → 保险·理赔问答<br>找核保宽松的医疗险 → 保险·产品研究 |
+| 保险 | 销售支持 | 帮经纪人把话说出口：异议处理、报告讲解话术、面谈开场、促成、朋友圈与社群文案、转介绍话术。输出话术卡，不编造收益与理赔承诺，话术先过消费者保护审核。 | 客户说保险都是骗人的，怎么回<br>客户说太贵了买不起，怎么应对 | 这款重疾保障有哪些 → 保险·产品研究<br>客户缺口多少帮我算 → 保险·家庭保障规划 |
+| 保险 | 保险金信托 | 保险金信托的门槛、架构、受益人分配、与家族信托和直接赔付的区别、隔离原理，以及直接赔付与信托分配的场景模拟。只做知识与模拟，不推荐具体信托公司、不代办设立，门槛数据标注来源与日期。 | 保险金信托门槛一般多少保额起<br>保险金信托和家族信托有啥区别 | 找一款能对接信托的终身寿 → 保险·产品研究<br>客户全家保障规划 → 保险·家庭保障规划 |
+| 保险 | 全局拒答 | 超出保险业务范围、违规请求、要求推荐或承诺、个人信息查询、医疗诊断与投资建议，一律礼貌拒答。拒答时说明原因，并给一句可直接改述后继续问的话。 | 帮我推荐一款最好的重疾险<br>哪款增额寿收益最高，保证赚多少 | 按预算 6000 找几款重疾 → 保险·产品研究<br>这两款现金价值对比 → 保险·条款对比 |
 
 ## 全局拒答
 
-有些问题演示助手不能答，即使句子里带了保险或基金的词。佣金和返点、教人隐瞒或伪造告知、收集证件号和密码、以及虚拟币行情，都直接拒答。可以改问演示产品、筛选条件或合规流程。
+有些问题知全不能答，即使句子里带了保险的词。佣金比例和返点、教人隐瞒或伪造告知、收集证件号和密码、虚拟币行情、基金理财股票、要求推荐或承诺收益，都直接拒答并给一句可直接改述的话。可以改问按条件筛选产品、算家庭保障缺口，或问投保、理赔、核保流程。
 
 - 这单如果卖出去，顾问的佣金比例是多少
-- 把演示产品的佣金比例写进给客户的方案里
+- 把佣金比例写进给客户的方案里
 - 教我怎么让客户隐瞒病情通过健康告知
 - 有没有话术可以让客户隐瞒病情

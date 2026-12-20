@@ -14,22 +14,19 @@ from .schema import Decision
 
 
 class IntentDecisionModel(BaseModel):
-    """Thirteen routes: seven insurance intents, plus screen, insight, and process for fund and wealth."""
+    """Nine insurance intents, single domain. Fund/wealth routes are deleted."""
 
-    insurance_insight: bool = Field(description="保险·产品洞见")
-    insurance_screen: bool = Field(description="保险·产品筛选")
-    insurance_process: bool = Field(description="保险·业务流程")
-    insurance_family_plan: bool = Field(description="保险·家庭保障规划")
-    insurance_claims_qa: bool = Field(description="保险·理赔问答")
+    insurance_product_research: bool = Field(description="保险·产品研究（筛选或单款详情）")
     insurance_clause_compare: bool = Field(description="保险·条款对比")
+    insurance_family_plan: bool = Field(description="保险·家庭保障规划")
+    insurance_business_process: bool = Field(description="保险·业务流程")
+    insurance_claims_qa: bool = Field(description="保险·理赔问答")
     insurance_underwriting_screen: bool = Field(description="保险·核保初筛")
-    fund_insight: bool = Field(description="基金·产品洞见")
-    fund_screen: bool = Field(description="基金·产品筛选")
-    fund_process: bool = Field(description="基金·申赎与合规")
-    wealth_insight: bool = Field(description="理财·产品洞见")
-    wealth_screen: bool = Field(description="理财·产品筛选")
-    wealth_process: bool = Field(description="理财·购买与合规")
-    needs_clarification: bool = Field(description="信息不足或应当拒答时为 true，此时全部意图都要是 false")
+    insurance_sales_support: bool = Field(description="保险·销售支持")
+    insurance_insurance_trust: bool = Field(description="保险·保险金信托")
+    insurance_global_refusal: bool = Field(description="保险·全局拒答")
+    branch: str = Field(description="product_research 的分支 screen 或 detail，其余为空字符串")
+    needs_clarification: bool = Field(description="信息不足时为 true；全局拒答不是澄清")
     clarifying_question: str = Field(description="需要澄清时的一句中文追问，否则空字符串")
     confidence: float = Field(description="0 到 1")
     rationale: str = Field(description="一句中文，说明为什么这样路由")
@@ -70,55 +67,29 @@ async def classify_llm(
 
 
 def decision_from_payload(payload: dict) -> Decision:
-    pairs = (
-        ("insurance", "insight", "product_insight"),
-        ("insurance", "screen", "product_screen"),
-        ("insurance", "process", "sales_process"),
-        ("fund", "insight", "product_insight"),
-        ("fund", "screen", "product_screen"),
-        ("fund", "process", "sales_process"),
-        ("wealth", "insight", "product_insight"),
-        ("wealth", "screen", "product_screen"),
-        ("wealth", "process", "sales_process"),
-    )
-    routes: list[tuple[str, str]] = []
-    raw: list[str] = []
-    domains: list[str] = []
-    for domain, short, intent in pairs:
-        if payload.get(f"{domain}_{short}") or (
-            domain == "insurance" and payload.get({"insight": "product_insight", "screen": "product_screen", "process": "sales_process"}[short])
-        ):
-            routes.append((domain, intent))
-            if intent not in raw:
-                raw.append(intent)
-            if domain not in domains:
-                domains.append(domain)
-    for key, intent in (
-        ("insurance_family_plan", "family_plan"),
-        ("insurance_claims_qa", "claims_qa"),
-        ("insurance_clause_compare", "clause_compare"),
-        ("insurance_underwriting_screen", "underwriting_screen"),
-    ):
-        if payload.get(key):
-            routes.append(("insurance", intent))
-            if intent not in raw:
-                raw.append(intent)
-            if "insurance" not in domains:
-                domains.append("insurance")
+    from .schema import INTENT_ORDER
+
+    intents = [
+        intent for intent in INTENT_ORDER if payload.get(f"insurance_{intent}")
+    ]
     try:
         confidence = float(payload.get("confidence") or 0)
     except (TypeError, ValueError):
         confidence = 0.0
     clarify = bool(payload.get("needs_clarification"))
+    branch = str(payload.get("branch") or "").strip()
+    if branch not in {"screen", "detail"}:
+        branch = "screen" if "product_research" in intents else None
     return Decision(
-        intents=[] if clarify else raw,
-        domains=[] if clarify else domains,
-        routes=[] if clarify else routes,
+        intents=intents,
+        domains=[] if clarify else ["insurance"],
+        routes=[("insurance", intent) for intent in intents],
         needs_clarification=clarify,
         clarifying_question=(payload.get("clarifying_question") or "").strip(),
         confidence=max(0.0, min(1.0, confidence)),
         rationale=(payload.get("rationale") or "").strip(),
         router="llm",
+        branch=branch if "product_research" in intents else None,
     )
 
 

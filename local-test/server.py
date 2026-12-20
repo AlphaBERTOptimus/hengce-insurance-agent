@@ -53,6 +53,9 @@ from hengce_core.gap_workbench.model import ASSUMPTION_VERSION, RULE_VERSION, Ca
 from hengce_core.gap_workbench.pdf import PdfUnavailable  # noqa: E402
 from hengce_core import benefit as benmod  # noqa: E402
 from hengce_core import compare_summary as summod  # noqa: E402
+from hengce_core import consumer_review as reviewmod  # noqa: E402
+from hengce_core import product_report as reportmod  # noqa: E402
+from hengce_core import product_status as statusmod  # noqa: E402
 from hengce_core import market_data as datamod  # noqa: E402
 from hengce_core import workbench as wb  # noqa: E402
 from hengce_core import captcha as capmod  # noqa: E402
@@ -168,6 +171,13 @@ class Catalog:
         self._lock = threading.Lock()
         self._ver = None
         self._conn = catmod.connect(path)  # 只在 self._lock 内使用
+        try:  # 下架监控：状态枚举运行时迁移+基线回填+清单源登记（幂等，不改分片）
+            statusmod.ensure_status_schema(self._conn)
+            statusmod.backfill(self._conn)
+            statusmod.seed_sources(self._conn)
+            self._conn.commit()
+        except Exception:
+            pass
         self.reload()
 
     def reload(self):
@@ -1059,6 +1069,10 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             return self.pro_fields(u)
         if path == "/api/pro/compare":
             return self.pro_compare(u)
+        if path == "/api/report/detail":
+            return self.report_detail_get(u)
+        if path == "/api/report/compare":
+            return self.report_compare_get(u)
         if path.startswith("/s/"):
             return self.share_page(path[3:])
         if path in PRO_GET:
@@ -1131,7 +1145,8 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
                   "/api/org/product-delete": self.org_product_delete,
                   "/api/org/group": self.org_group_save,
                   "/api/org/assign": self.org_assign,
-                  "/api/trial-notice": self.dismiss_trial_notice}
+                  "/api/trial-notice": self.dismiss_trial_notice,
+                  "/api/report/ask": self.report_ask}
         if path in PRO_POST:
             pu = self.pro_user()
             if not pu:
@@ -1976,6 +1991,252 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         if summod.ENABLED:
             payload["summary"] = summod.summarize(cols)
         return self.json(200, payload)
+
+    # ---- 第一批报告：一句话直出（详情 / 对比 / 筛选 / 话术 / 信托骨架）
+    def _classify_intent(self, question: str) -> dict:
+        """优先用 hengce_core.intent9.classify（并行任务模块，接口见任务约定）；
+        文件尚不存在或调用失败时用本地关键词兜底，接口形状一致。"""
+        try:
+            from hengce_core import intent9 as intent9mod
+            result = intent9mod.classify(question)
+            if isinstance(result, dict) and result.get("intent"):
+                return result
+        except Exception:
+            pass
+        q = question
+        base = {"label": "", "branch": "", "needs_clarification": False,
+                "clarifying_question": "", "rationale": "本地关键词兜底（intent9 未就绪）",
+                "refusal_redirect": ""}
+        if re.search(r"推荐.{0,6}买|买哪个好|哪款最好|保证收益|稳赚|必赔|收益最高", q):
+            return {**base, "intent": "global_refusal", "label": "全局拒答",
+                    "refusal_redirect": "这类问题我不能直接回答。可以改问：「某款产品的责任免除和给付比例要点是什么？」或「把这几款产品并排对比事实差异」。"}
+        if "信托" in q:
+            return {**base, "intent": "insurance_trust", "label": "保险金信托"}
+        if re.search(r"话术|怎么跟客户说|异议|销售支持", q):
+            return {**base, "intent": "sales_support", "label": "销售支持"}
+        if re.search(r"对比|比较|区别|差异", q):
+            return {**base, "intent": "clause_compare", "label": "条款对比"}
+        if re.search(r"有哪些|筛选|列表|找.{0,4}险", q):
+            return {**base, "intent": "product_research", "label": "产品研究", "branch": "screen"}
+        if re.search(r"详情|报告|介绍|怎么样|分析|要点", q):
+            return {**base, "intent": "product_research", "label": "产品研究", "branch": "detail"}
+        return {**base, "intent": "other", "label": "其他", "needs_clarification": True,
+                "clarifying_question": "你想查哪款产品的详情、对比哪几款，还是先按险种筛选产品列表？"}
+
+    def _match_products(self, question: str, allowed: set) -> tuple[list, list]:
+        """从问题里匹配库内产品名（全名包含匹配 + 去公司前缀的核心名匹配）。
+        返回 (可用范围内命中行, 免费库外全名命中行)，按出现位置排序。"""
+        matched, outside = [], []
+        for m in CAT.rows.values():
+            name = m["product_name"]
+            if not name:
+                continue
+            pos = question.find(name)
+            if pos < 0 and m["product_id"] in question:
+                pos = question.find(m["product_id"])
+            if pos < 0:
+                core = name
+                for prefix in (m["insurer"], m["insurer"].removesuffix("有限公司"),
+                               m["insurer"].removesuffix("股份有限公司"), m["insurer"][:4]):
+                    if prefix and core.startswith(prefix):
+                        core = core[len(prefix):]
+                        break
+                core = re.sub(r"(重大疾病保险|医疗保险|年金保险|人寿保险|保险)$", "", core)
+                if len(core) >= 4:
+                    pos = question.find(core)
+            if pos < 0:
+                continue
+            (matched if name in allowed else outside).append((pos, -len(name), m))
+        matched.sort(key=lambda t: (t[0], t[1]))
+        outside.sort(key=lambda t: (t[0], t[1]))
+        return [m for _p, _l, m in matched], [m for _p, _l, m in outside]
+
+    def _report_download(self, user, kind: str, ids: list):
+        """详情 / 对比报告下载：与 gap_pdf 同口径门控——¥39 报告额度（同输入
+        hash 不重复扣）、专业版公平使用 60 份/月（沿用 usage kind='pdf' 计数）。"""
+        input_hash = hashlib.sha256(
+            (kind + ":" + ",".join(sorted(ids))).encode("utf-8")).hexdigest()
+        is_pro, already, credits = self._report_state(user["id"], input_hash)
+        if not is_pro and not already and credits < 1:
+            return self.json(402, {"ok": False, "error": "report_required",
+                                   "message": "报告额度已用完。" + UPGRADE_HINT,
+                                   "offer": PLAN_OFFER, "upgrade_hint": UPGRADE_HINT,
+                                   "contact_path": "/pricing"})
+        if is_pro and not already:
+            month = now().strftime("%Y-%m")
+            used_month = db().execute(
+                "SELECT COALESCE(SUM(count),0) FROM usage_counts WHERE user_id=? AND kind='pdf' AND substr(day,1,7)=?",
+                (user["id"], month)).fetchone()[0]
+            if int(used_month or 0) >= PRO_REPORT_MONTHLY_LIMIT:
+                return self.json(429, {"ok": False, "error": "fair_use_limit",
+                                       "message": f"专业版报告不限份，公平使用上限 {PRO_REPORT_MONTHLY_LIMIT} 份/月，本月已达上限。如需更高额度请联系我们。"})
+        if kind == "compare":
+            stopped = [CAT.rows[pid]["product_name"] for pid in ids
+                       if not statusmod.is_comparable(CAT.rows[pid].get("sales_state") or "")]
+            if stopped:
+                return self.json(409, {"ok": False, "error": "off_sale_excluded",
+                                       "message": "已停售产品不进入对比结果（条款问答仍可查）："
+                                                  + "、".join(stopped)})
+        groups = {pid: field_groups(pid, CAT.rows[pid]) for pid in ids}
+        summaries = {pid: benmod.summary(BENEFIT, pid) for pid in ids}
+        with CAT._lock:  # 只在生成报告查目录库时持锁；field_groups 已在锁外取好
+            if kind == "detail":
+                report = reportmod.detail_report(
+                    CAT._conn, ids[0], groups[ids[0]], benefit_summary=summaries[ids[0]])
+            else:
+                report = reportmod.compare_report(
+                    CAT._conn, ids, field_groups_by_pid=groups, benefit_summaries=summaries)
+        if not report.review["ok"]:
+            return self.json(500, {"ok": False, "error": "consumer_review_failed",
+                                   "message": "报告未通过消费者保护审核，未发布、未扣额度。"})
+        with _write_lock:
+            is_pro, already, _credits = self._report_state(user["id"], input_hash)
+            if not self._charge_report(user["id"], input_hash, is_pro, already):
+                return self.json(402, {"ok": False, "error": "report_required",
+                                       "message": "报告额度已用完。" + UPGRADE_HINT,
+                                       "offer": PLAN_OFFER})
+            orgmod.bump(db(), user["id"], "pdf", today())
+        event(self.visitor(), user["id"], "feature",
+              "产品详情报告" if kind == "detail" else "产品对比报告",
+              " | ".join(CAT.rows[pid]["product_name"][:20] for pid in ids))
+        filename = f"zhiquan-{kind}-" + "-".join(ids) + ".html"
+        return self.send(200, report.encode("utf-8"), "text/html; charset=utf-8",
+                         [("Content-Disposition", f'attachment; filename="{filename}"'),
+                          ("X-Consumer-Review-Findings",
+                           str(len(report.review["findings"])))])
+
+    def report_detail_get(self, u):
+        if not u:
+            return self.json(401, {"ok": False, "error": "login_required", "message": "请先登录。"})
+        pid = (parse_qs(urlparse(self.path).query).get("product_id") or [""])[0]
+        m = CAT.rows.get(pid)
+        if not m or m["product_name"] not in self.allowed(u):
+            return self.json(404, {"ok": False, "message": "没有这款产品，或它不在你的可用库内。"})
+        return self._report_download(u, "detail", [pid])
+
+    def report_compare_get(self, u):
+        if not u:
+            return self.json(401, {"ok": False, "error": "login_required", "message": "请先登录。"})
+        q = parse_qs(urlparse(self.path).query)
+        ids = []
+        for part in ",".join(q.get("ids") or []).split(","):
+            part = part.strip()
+            if part and part not in ids:
+                ids.append(part)
+        if not 2 <= len(ids) <= 3:
+            return self.json(400, {"ok": False, "error": "bad_count",
+                                   "message": "请选择 2 到 3 款不同的产品进行对比。"})
+        allowed = self.allowed(u)
+        if any(pid not in CAT.rows or CAT.rows[pid]["product_name"] not in allowed for pid in ids):
+            return self.json(404, {"ok": False, "message": "有产品不存在，或不在你的可用库内。"})
+        return self._report_download(u, "compare", ids)
+
+    def report_ask(self, data: dict):
+        """一句话直出：POST /api/report/ask {question}，登录后。
+        详情 / 对比返回可下载 HTML；筛选 / 话术 / 信托 / 拒答 / 其他返回 JSON。"""
+        user = self.user()
+        if not user:
+            return self.json(401, {"ok": False, "error": "login_required", "message": "请先登录。"})
+        question = str(data.get("question") or "").strip()
+        if not question:
+            return self.json(400, {"ok": False, "message": "请先写一句话问题。"})
+        if len(question) > 1000:
+            return self.json(400, {"ok": False, "message": "问题太长，请缩短到 1000 字以内。"})
+        cls = self._classify_intent(question)
+        intent = str(cls.get("intent") or "")
+        label = str(cls.get("label") or "")
+        branch = str(cls.get("branch") or "")
+        key = f"{intent} {label} {branch}".lower()
+        meta = {"ok": True, "intent": intent, "label": label, "branch": branch,
+                "ai_label": reviewmod.AI_LABEL, "disclaimer": reviewmod.DISCLAIMER}
+
+        if "refus" in key or "拒答" in key:
+            return self.json(200, {**meta, "refused": True,
+                                   "message": cls.get("refusal_redirect") or
+                                   "这类问题我不能直接回答。可以改问某款产品的责任免除、给付比例要点，或把几款产品并排对比事实差异。"})
+        if "compare" in key or "对比" in key:
+            mode = "compare"
+        elif branch == "screen" or "screen" in key or "筛选" in key:
+            mode = "screen"
+        elif "trust" in key or "信托" in key:
+            mode = "trust"
+        elif "sales" in key or "销售" in key:
+            mode = "sales"
+        elif branch == "detail" or "detail" in key or "product" in key or "产品研究" in key:
+            mode = "detail"
+        else:
+            mode = "other"
+
+        if mode in ("detail", "compare"):
+            allowed = self.allowed(user)
+            matched, outside = self._match_products(question, allowed)
+            if not matched and outside:
+                return self.json(200, {**meta, "ok": False, "error": "outside_free_library",
+                                       "message": f"「{outside[0]['product_name']}」不在免费库 30 款内，专业版可查全库。" + UPGRADE_HINT})
+            need = 1 if mode == "detail" else 2
+            if len(matched) < need:
+                ask = str(cls.get("clarifying_question") or "").strip()
+                if not ask or (mode == "compare" and matched):
+                    ask = ("请补上要对比的另一款产品全名，我再生成对比报告。" if matched else
+                           "请告诉我产品全名（保险公司 + 产品名），我再生成报告。")
+                return self.json(200, {**meta, "needs_clarification": True,
+                                       "clarifying_question": ask})
+            ids = [m["product_id"] for m in matched[:1 if mode == "detail" else 3]]
+            return self._report_download(user, mode, ids)
+
+        if mode == "screen":
+            allowed = self.allowed(user)
+            category = ""
+            for keyword, cat in (("重疾", "重疾"), ("百万医疗", "医疗"), ("医疗", "医疗"),
+                                 ("养老金", "年金"), ("年金", "年金"), ("寿险", "寿险"),
+                                 ("意外", "意外"), ("护理", "护理"), ("两全", "两全")):
+                if keyword in question:
+                    category = cat
+                    break
+            rows = [m for m in CAT.rows.values() if m["product_name"] in allowed
+                    and statusmod.is_comparable(m.get("sales_state") or "")
+                    and (not category or m["category"] == category)]
+            insurer_hit = next((m["insurer"] for m in rows
+                                if m["insurer"] and m["insurer"][:4] in question), "")
+            if insurer_hit:
+                rows = [m for m in rows if m["insurer"] == insurer_hit]
+            rows.sort(key=lambda m: (m["insurer"], m["product_name"]))
+            items = [{"id": m["product_id"], "name": m["product_name"],
+                      "insurer": m["insurer"], "category": m["category"],
+                      "sales_status": statusmod.state_label(m)}
+                     for m in rows[:20]]
+            return self.json(200, {**meta, "category": category, "total": len(rows),
+                                   "products": items,
+                                   "note": "免费列表，只列事实；点名一款可生成详情报告（报告版 ¥39/份，专业版不限份）。"
+                                           if category else
+                                           "未识别到险种关键词，先列可用库前 20 款；补上险种（如重疾、医疗、年金）可缩小范围。"})
+        if mode == "sales":
+            answer = ("销售支持（骨架版）：先确认客户家庭结构、已有保障与预算，再用条款原文讲清"
+                      "保障责任、责任免除、等待期与给付比例；客户提出异议时回到合同约定逐条核对，"
+                      "不承诺赔付结果、不夸大收益。完整话术库随下一批上线。")
+            reviewed = reviewmod.review(answer)
+            return self.json(200, {**meta, "answer": reviewed["revised"],
+                                   "review_findings": len(reviewed["findings"])})
+        if mode == "trust":
+            answer = ("保险金信托（骨架版）：投保人将保险金请求权等权益放入信托安排，由信托公司"
+                      "按信托合同管理与分配，常见用途是身故保险金的分期给付与受益人安排。"
+                      "各保险公司可对接的信托公司与门槛金额库内无数据，一律待核实，"
+                      "以保险公司与信托公司公开文件为准；本工具不推荐信托公司、不代办信托设立。")
+            reviewed = reviewmod.review(answer)
+            return self.json(200, {**meta, "answer": reviewed["revised"],
+                                   "trust_threshold": "待核实（库内无数据，未计入）",
+                                   "review_findings": len(reviewed["findings"])})
+        entry = "/app"
+        for keyword, path in (("家庭", "/gap"), ("缺口", "/gap"), ("保障规划", "/gap"),
+                              ("条款", "/library"), ("理赔", "/library"), ("核保", "/library"),
+                              ("保险公司", "/insurers")):
+            if keyword in key or keyword in question:
+                entry = path
+                break
+        return self.json(200, {**meta, "entry": entry,
+                               "message": f"已识别意图「{label or intent or '其他'}」，对应入口：{entry}。",
+                               "needs_clarification": bool(cls.get("needs_clarification")),
+                               "clarifying_question": cls.get("clarifying_question") or ""})
 
     # ---- 专业版：利益演示 / 数据 / 获客（全部 pro 专用，免费版 403）
     def pro_user(self):

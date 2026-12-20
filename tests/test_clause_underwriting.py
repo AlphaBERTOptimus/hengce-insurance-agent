@@ -17,10 +17,10 @@ def test_new_intents_do_not_steal_the_old_baseline():
     assert classify_rule(CN_UW).effective_intents == ["underwriting_screen"]
     assert classify_rule(HK_UW).effective_routes == [("insurance", "underwriting_screen")]
     old_compare = classify_rule(OLD_COMPARE)
-    assert "clause_compare" not in old_compare.effective_intents
-    assert not is_clause_compare(OLD_COMPARE)
+    assert old_compare.effective_intents == ["clause_compare"]
+    assert is_clause_compare(OLD_COMPARE)
     old_uw = classify_rule(OLD_UNDERWRITE)
-    assert old_uw.effective_intents == ["sales_process"]
+    assert old_uw.effective_intents == ["business_process"]
     assert not is_underwriting_screen(OLD_UNDERWRITE)
     stolen = [
         row["id"]

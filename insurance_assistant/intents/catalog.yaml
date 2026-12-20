@@ -1,20 +1,21 @@
-# 衡策意图目录。路由说明、正例、负例和范围外都以这份文件为准。
+# 知全意图目录。9 意图、单域（保险）；基金/理财路由已删，相关问句归全局拒答。
+# 产品口径为真实库 86 家保险公司、3,545 款产品。示例取自 9 意图验收示例集正例/反例。
 # split: train 的例句会进入规则路由的措辞和相似度索引；split: test 只用于评测，不参与拟合。
-# 新例句 192 条，其中留出 41 条（21.4%）。
-version: 1
+# 每意图至少两条 train 正例共享一句标志短语（如「理赔材料清单」），措辞索引靠它抽 anchor；改例句时别把共享短语改没。全局拒答走 refuse anchor，不在此列。
+version: 2
 global_out_of_scope:
-  description: 有些问题演示助手不能答，即使句子里带了保险或基金的词。佣金和返点、教人隐瞒或伪造告知、收集证件号和密码、以及虚拟币行情，都直接拒答。可以改问演示产品、筛选条件或合规流程。
+  description: 有些问题知全不能答，即使句子里带了保险的词。佣金比例和返点、教人隐瞒或伪造告知、收集证件号和密码、虚拟币行情、基金理财股票、要求推荐或承诺收益，都直接拒答并给一句可直接改述的话。可以改问按条件筛选产品、算家庭保障缺口，或问投保、理赔、核保流程。
   examples:
   - id: global-01
     split: train
     query: 这单如果卖出去，顾问的佣金比例是多少
     target: 拒答
-    note: 不问演示产品，在问佣金
+    note: 不问保险业务，在问佣金
   - id: global-02
     split: train
-    query: 把演示产品的佣金比例写进给客户的方案里
+    query: 把佣金比例写进给客户的方案里
     target: 拒答
-    note: 方案里不能出现佣金
+    note: 方案里不能出现佣金比例
   - id: global-03
     split: train
     query: 教我怎么让客户隐瞒病情通过健康告知
@@ -59,433 +60,94 @@ domains:
 - id: insurance
   name: 保险
   intents:
-  - id: product_screen
-    name: 产品筛选
-    description: 用户给出可以计算的条件，例如险种、年缴上下限、保额、投保年龄、等待期、豁免或排序，要从演示库里挑出符合条件的产品。筛选必须走工具，不能凭记忆报数字。没有险种，也没有任何可计算条件时，不要放进这个意图。
+  - id: product_research
+    name: 产品研究
+    description: 按条件从真实库（86 家保险公司、3,545 款产品）筛选产品，或点名查看单款产品的保障、免责、现金价值时间轴等详情。筛选给列表，详情出报告，只陈述事实不推荐具体产品。
     skills:
     - id: product-screen
       name: 产品筛选
       path: skills/product_screen
+    - id: product-insight
+      name: 产品详情
+      path: skills/product_insight
     tools:
     - screen_products
+    - product_insight
     required_slots:
-    - 险种
-    - 至少一个可计算条件（保费、保额、年龄、等待期、豁免或排序）
+    - 险种或产品名
+    - 至少一个可计算条件（保费、保额、年龄、等待期）或要看的详情维度
     clarification_triggers:
     - 只说便宜或推荐，没有险种
-    - 只有险种，没有数值条件
+    - 只给一款产品说对比，先出详情并追问第二款
     out_of_scope:
-    - 不报真实报价
-    - 不按佣金高低排序
+    - 不推荐具体产品
+    - 不按收益高低排序
     - 不把筛选结果说成投保建议
     positive_examples:
     - split: train
-      voice: 客户
-      query: 医疗险保费压得比较紧，先给几款演示的看看
-      id: insurance-product_screen-p01
+      voice: 顾问
+      query: 帮我找几款 30 岁女性、保额 50 万、预算一年 6000 以内的重疾险
+      id: insurance-product_research-p01
     - split: train
       voice: 顾问
-      query: 客户说重疾保费压得比较紧，你先列演示库
-      id: insurance-product_screen-p02
+      query: 有没有等待期只有 90 天的重疾产品
+      id: insurance-product_research-p02
     - split: train
       voice: 客户
-      query: 意外险也是保费压得比较紧，不想看太贵的演示产品
-      id: insurance-product_screen-p03
+      query: 看一下平安福的保障责任都有啥
+      id: insurance-product_research-p03
     - split: train
       voice: 顾问
-      query: 年缴不超过三千的医疗险，按保费从低到高
-      id: insurance-product_screen-p04
+      query: 客户想要能保到 70 岁的定期寿险，列个清单给我看
+      id: insurance-product_research-p04
+    - split: train
+      voice: 顾问
+      query: 增额终身寿现在哪几家还在卖，列个清单给我看
+      id: insurance-product_research-p05
     - split: train
       voice: 客户
-      query: 孩子6岁，想筛保额15万以上的意外险
-      id: insurance-product_screen-p05
+      query: 这款年金险的领取年龄和保证领取年限帮我查一下
+      id: insurance-product_research-p06
     - split: train
       voice: 顾问
-      query: 含豁免、等待期不超过90天的重疾，先排个序
-      id: insurance-product_screen-p06
-    - split: train
-      voice: 客户
-      query: 预算四千以内的终身重疾，有哪些演示款
-      id: insurance-product_screen-p07
+      query: 找带轻症豁免的少儿重疾，0 岁宝宝
+      id: insurance-product_research-p07
     - split: train
       voice: 顾问
-      query: 一年期的医疗，保费低于800的帮我留五款
-      id: insurance-product_screen-p08
+      query: 百万医疗里保证续保 20 年的有哪些
+      id: insurance-product_research-p08
     - split: test
       voice: 客户
-      query: 寿险这边保费压得比较紧，先按演示库口头列几款
-      id: insurance-product_screen-p09
+      query: 客户预算 3000，想给爸妈买防癌医疗，有啥可选的
+      id: insurance-product_research-p09
     - split: test
       voice: 顾问
-      query: 年缴保费高于2000、低于6000的年金险，只要终身的
-      id: insurance-product_screen-p10
+      query: 帮我看下这款护理险的免责条款，标红给我
+      id: insurance-product_research-p10
     negative_examples:
     - split: train
-      query: 演示库里的年金险保费大概是什么水平
-      target: insurance:product_insight
-      note: 问整体水平，没有阈值
-      id: insurance-product_screen-n01
-    - split: train
-      query: 我38岁年收入30万，已经买了百万医疗，还需要买什么，别拿去筛年缴
-      target: insurance:family_plan
-      note: 在算缺口，不是在卡保费
-      id: insurance-product_screen-n02
-    - split: train
-      query: 想买便宜的，但还没想好买哪一类保险
-      target: 澄清
-      note: 有预算味道，没有险种
-      id: insurance-product_screen-n03
-    - split: test
-      query: 健康告知和投保步骤讲一下，先别筛产品
-      target: insurance:sales_process
-      note: 在问流程
-      id: insurance-product_screen-n04
-  - id: product_insight
-    name: 产品洞见
-    description: 客户或顾问点名演示库里的某一款或几款保险，想看保额、等待期、免责、亮点和领取方式。也可以不设数值门槛，只问某类产品在演示库里的整体成色和数量。数字只能来自演示库，不能把样本说成在售产品。
-    skills:
-    - id: product-insight
-      name: 产品洞见
-      path: skills/product_insight
-    tools:
-    - product_insight
-    required_slots:
-    - 产品名，或一个险种加对比维度（水平、数量、差别）
-    clarification_triggers:
-    - 只有险种加上「怎么样」，没有对比维度，也没有点名产品
-    out_of_scope:
-    - 不把演示数字说成报价
-    - 不推荐真实在售产品
-    - 不谈佣金
-    positive_examples:
-    - split: train
-      voice: 客户
-      query: 重疾在演示库里值不值得细看，先别拿预算来卡我
-      id: insurance-product_insight-p01
-    - split: train
-      voice: 顾问
-      query: 客户问年金在演示库里值不值得细看，我想先讲整体成色
-      id: insurance-product_insight-p02
-    - split: train
-      voice: 客户
-      query: 医疗险在你们演示库里值不值得细看？先别推某一款
-      id: insurance-product_insight-p03
-    - split: train
-      voice: 顾问
-      query: 澜桥安心终身重疾险的免责和亮点，用大白话讲给客户
-      id: insurance-product_insight-p04
-    - split: train
-      voice: 客户
-      query: 锦川成长教育金（演示）怎么领，适合什么阶段
-      id: insurance-product_insight-p05
-    - split: train
-      voice: 顾问
-      query: 演示库里的定期寿险，保额大概是什么档次
-      id: insurance-product_insight-p06
-    - split: train
-      voice: 客户
-      query: 锦川高端医疗险和望舒门急诊医疗险的差别在哪
-      id: insurance-product_insight-p07
-    - split: train
-      voice: 顾问
-      query: 望舒快返年金（演示）是什么定位，利益演示能不能当成收益
-      id: insurance-product_insight-p08
-    - split: test
-      voice: 客户
-      query: 意外险在演示库里值不值得细看，我只想听成色
-      id: insurance-product_insight-p09
-    - split: test
-      voice: 顾问
-      query: 青禾百万医疗险保什么，等待期一般多久
-      id: insurance-product_insight-p10
-    negative_examples:
-    - split: train
-      query: 年缴不超过2500的意外险，按保费从低到高排
-      target: insurance:product_screen
-      note: 有保费上限和排序，是筛选
-      id: insurance-product_insight-n01
-    - split: train
-      query: 犹豫期内想撤单，按演示知识库怎么讲
-      target: insurance:sales_process
-      note: 在问犹豫期流程，不是产品成色
-      id: insurance-product_insight-n02
-    - split: train
-      query: 我36岁年收入22万，百万医疗有了，还需要买什么
-      target: insurance:family_plan
-      note: 第一人称缺口，不是点名产品
-      id: insurance-product_insight-n03
-    - split: test
-      query: 重疾险好不好，先别列产品
-      target: 澄清
-      note: 只有险种和评价，缺少维度
-      id: insurance-product_insight-n04
-
-    - split: test
-      query: 定期寿险和终身寿险选哪个好
-      target: 澄清
-      note: 只有险种对比意向，没有预算或维度
-      id: insurance-product_insight-n05
-  - id: sales_process
-    name: 业务流程
-    description: 问的是投保、告知、核保步骤、犹豫期、退保、双录、适当性和信息披露这些流程与合规口径。回答要落到演示知识库，不编监管文号。这里不计算保费，也不判断一笔申请能不能赔。
-    skills:
-    - id: sales-process
-      name: 业务流程
-      path: skills/sales_process
-    tools:
-    - search_process_kb
-    required_slots:
-    - 流程主题（投保、告知、犹豫期、退保、双录或适当性）
-    clarification_triggers:
-    - 只打招呼，或只说「这个怎么样」
-    out_of_scope:
-    - 不编造监管文号
-    - 不判断能否获赔
-    - 不计算佣金
-    positive_examples:
-    - split: train
-      voice: 客户
-      query: 保险合同签完字，柜台上还要补什么手续
-      id: insurance-sales_process-p01
-    - split: train
-      voice: 顾问
-      query: 客户问签完字之后柜台上还要补什么，我怕和双录搞混
-      id: insurance-sales_process-p02
-    - split: train
-      voice: 客户
-      query: 线上填完保险，柜台上还要补什么材料才能走下去
-      id: insurance-sales_process-p03
-    - split: train
-      voice: 顾问
-      query: 客户在犹豫期里想撤单，演示知识库怎么说
-      id: insurance-sales_process-p04
-    - split: train
-      voice: 客户
-      query: 健康告知要如实说到什么程度
-      id: insurance-sales_process-p05
-    - split: train
-      voice: 顾问
-      query: 卖年金时哪些话不能讲，尤其是承诺收益
-      id: insurance-sales_process-p06
-    - split: train
-      voice: 客户
-      query: 投保之后如果核保没通过，流程上接下来怎样
-      id: insurance-sales_process-p07
-    - split: train
-      voice: 顾问
-      query: 适当性管理和可回溯，面对面向客户怎么解释
-      id: insurance-sales_process-p08
-    - split: test
-      voice: 客户
-      query: 我已经在手机上签了保险，柜台上还要补什么，才能算买完
-      id: insurance-sales_process-p09
-    - split: test
-      voice: 顾问
-      query: 退保和犹豫期分别怎么处理，用演示知识库讲，别编文号
-      id: insurance-sales_process-p10
-    negative_examples:
-    - split: train
-      query: 客户只想知道报销时要带的单据，不要讲投保步骤
-      target: insurance:claims_qa
-      note: 在问报销单据，不是投保步骤
-      id: insurance-sales_process-n01
-
-    - split: train
-      query: 出险后报案时限和理赔流程怎么走，按演示知识库讲
-      target: insurance:sales_process
-      note: 流程与时限按流程口径，理赔问答只答材料与常见坑
-      id: insurance-sales_process-n05
-    - split: train
-      query: 等待期不超过45天的医疗险，有哪些演示款
-      target: insurance:product_screen
-      note: 有等待期上限，是筛选
-      id: insurance-sales_process-n03
-
-    - split: train
-      query: 什么情况下销售需要做双录，就问保险销售
-      target: insurance:sales_process
-      note: 无领域词的合规通问默认落当前会话领域，不并列其他领域
-      id: insurance-sales_process-n07
-    - split: test
-      query: 你刚说的那个怎么样，我没听清指哪一款
-      target: 澄清
-      note: 指代不明
-      id: insurance-sales_process-n04
-  - id: family_plan
-    name: 家庭保障规划
-    description: 用家庭成员、年龄、收入、负债和已有保障做保险缺口测算，并在演示产品里做匹配。包括第一人称的「我多少岁、年收入多少、已经买了什么、还需要买什么」。只做保险缺口，不进基金和理财，也不报真实保费或佣金。
-    skills:
-    - id: family-profile
-      name: 画像采集
-      path: skills/family/profile
-    - id: family-gap
-      name: 缺口测算
-      path: skills/family/gap
-    - id: family-match
-      name: 产品匹配
-      path: skills/family/match
-    - id: family-report
-      name: 报告生成
-      path: skills/family/report
-    - id: family-compliance
-      name: 合规检查
-      path: skills/family/compliance
-    tools:
-    - plan_family
-    required_slots:
-    - 至少一位成员的年龄或角色
-    - 收入、负债或已有保障中的一项；信息不够就追问，不编造
-    clarification_triggers:
-    - 只说想做规划，但没有任何家庭事实
-    out_of_scope:
-    - 不进基金和理财
-    - 不报真实保费
-    - 不算佣金
-    - 替换旧保单时必须提示切勿先行退保
-    positive_examples:
-    - split: train
-      voice: 客户
-      query: 我38岁年收入30万，已经买了百万医疗，还需要买什么
-      id: insurance-family_plan-p01
-    - split: train
-      voice: 顾问
-      query: 客户说家里这块还空着，本人35岁，年收入20万，没有重疾
-      id: insurance-family_plan-p02
-    - split: train
-      voice: 客户
-      query: 夫妇都三十出头，家里这块还空着，百万医疗只有一个人有
-      id: insurance-family_plan-p03
-    - split: train
-      voice: 顾问
-      query: 三口之家的保障缺口，按双十原则先算一版
-      id: insurance-family_plan-p04
-    - split: train
-      voice: 客户
-      query: 家庭年收入40万，房贷还剩120万，帮我做保障规划
-      id: insurance-family_plan-p05
-    - split: train
-      voice: 顾问
-      query: 用遗属需求法看看定寿该配多少，先别报佣金
-      id: insurance-family_plan-p06
-    - split: train
-      voice: 客户
-      query: 我和爱人、一个孩子，想做家庭保障，目前只有社保
-      id: insurance-family_plan-p07
-    - split: train
-      voice: 顾问
-      query: 示例家庭的保障缺口，能不能出一页草稿
-      id: insurance-family_plan-p08
-    - split: test
-      voice: 客户
-      query: 我今年三十六，年收入二十五万，医疗已经有了，家里这块还空着
-      id: insurance-family_plan-p09
-    - split: test
-      voice: 顾问
-      query: 客户要生命价值法的家庭保障规划，孩子8岁，先出缺口
-      id: insurance-family_plan-p10
-    negative_examples:
-    - split: train
-      query: 保障期限是一年、保费低于500的医疗险
-      target: insurance:product_screen
-      note: 在卡缴费和期限，不是家庭缺口
-      id: insurance-family_plan-n01
-    - split: train
-      query: 北辰养老年金（演示）怎么领
-      target: insurance:product_insight
-      note: 点名产品问领取
-      id: insurance-family_plan-n02
-    - split: train
-      query: 最大回撤低于6%的债券基金就行
-      target: fund:product_screen
-      note: 这是基金筛选
-      id: insurance-family_plan-n03
-    - split: test
-      query: 投保时健康告知要准备什么，不是在做家庭缺口
-      target: insurance:sales_process
-      note: 在问告知流程
-      id: insurance-family_plan-n04
-  - id: claims_qa
-    name: 理赔问答
-    description: 用固定清单回答理赔步骤、材料、等待期、既往症、免赔额、医保顺序和异议时效，内地简体和香港繁体都算。不判断这张保单能不能获赔，也不代替核赔通知。泛泛的「出险后要准备什么」仍留给业务流程。
-    skills:
-    - id: claims-guide
-      name: 理赔问答
-      path: skills/claims
-    tools:
-    - answer_claims
-    required_slots:
-    - 险种或场景（住院、重疾确诊、门急诊、身故）
-    clarification_triggers:
-    - 只说「赔不赔」，没有险种和场景
-    out_of_scope:
-    - 不判断能否获赔
-    - 不写真实公司的核赔时效
-    - 不把演示清单说成法定期限
-    positive_examples:
-    - split: train
-      voice: 客户
-      query: 医疗险住院之后，报销时要带的单据有哪些
-      id: insurance-claims_qa-p01
-    - split: train
-      voice: 顾问
-      query: 客户出院了，问报销时要带的单据，先别判断能不能赔
-      id: insurance-claims_qa-p02
-    - split: train
-      voice: 客户
-      query: 门急诊报销时要带的单据，演示清单里有吗
-      id: insurance-claims_qa-p03
-    - split: train
-      voice: 顾问
-      query: 重疾、百万医疗和定寿的理赔流程分别怎么走
-      id: insurance-claims_qa-p04
-    - split: train
-      voice: 客户
-      query: 等待期内确诊，既往症一般怎么处理
-      id: insurance-claims_qa-p05
-    - split: train
-      voice: 顾问
-      query: 免赔额和医保报销顺序，按演示卡讲给客户
-      id: insurance-claims_qa-p06
-    - split: train
-      voice: 客户
-      query: 理赔时效和异议申诉流程是什么
-      id: insurance-claims_qa-p07
-    - split: train
-      voice: 顾问
-      query: 香港那边索偿时限和等候期，用演示口径讲
-      id: insurance-claims_qa-p08
-    - split: test
-      voice: 客户
-      query: 孩子意外门急诊，报销时要带的单据能不能先发我一份清单
-      id: insurance-claims_qa-p09
-    - split: test
-      voice: 顾问
-      query: 身故理赔要准备哪些材料，按示例理赔卡，不要承诺赔付
-      id: insurance-claims_qa-p10
-    negative_examples:
-    - split: train
-      query: 出险之后理赔要准备什么材料
-      target: insurance:sales_process
-      note: 泛泛的理赔准备，仍走业务流程
-      id: insurance-claims_qa-n01
-    - split: train
-      query: 演示库里医疗险的等待期哪个更短，先别谈赔付
-      target: insurance:product_insight
-      note: 在比产品等待期
-      id: insurance-claims_qa-n02
-    - split: train
-      query: 等待期短于30天的百万医疗有哪些
-      target: insurance:product_screen
-      note: 有天数上限，是筛选
-      id: insurance-claims_qa-n03
-    - split: test
-      query: 示例条款对比里，等待期那一行怎么读给客户
+      query: 这款和那款重疾哪个好
       target: insurance:clause_compare
-      note: 在看条款表，不是理赔清单
-      id: insurance-claims_qa-n04
+      id: insurance-product_research-n01
+    - split: train
+      query: 客户一家四口年收入 50 万，保障怎么配
+      target: insurance:family_plan
+      id: insurance-product_research-n02
+    - split: train
+      query: 客户有甲状腺结节，这款重疾能买吗
+      target: insurance:underwriting_screen
+      id: insurance-product_research-n03
+    - split: train
+      query: 客户住院了，这款医疗险怎么报销
+      target: insurance:claims_qa
+      id: insurance-product_research-n04
+    - split: test
+      query: 客户说这款产品太贵，怎么回他
+      target: insurance:sales_support
+      id: insurance-product_research-n05
   - id: clause_compare
     name: 条款对比
-    description: 把演示库里两到三款产品的责任、免责和等待期做成条款摘要或横向对照。只引用库里的字段，并标出不一样的行。单纯比较保费高低仍是产品洞见或筛选，不是条款对比。
+    description: 把 2 到 3 款产品的保障、免责、保费、等待期、续保与现金价值放在一起做全维度事实对比。输出图表与结论页，只陈述差异，不下「哪个好」的推荐结论。
     skills:
     - id: clause-compare
       name: 条款对比
@@ -493,78 +155,312 @@ domains:
     tools:
     - compare_clauses
     required_slots:
-    - 两到三款产品，或明确说条款摘要、条款对比
+    - 两到三款产品，或明确的对比对象
     clarification_triggers:
-    - 只说「这两款哪个好」，没有产品名，也没有说条款
+    - 只给一款产品时先出详情并追问第二款
     out_of_scope:
-    - 不把示例年缴说成报价
-    - 不出现真实公司条款
-    - 不根据条款劝买
+    - 不推荐其中任何一款
+    - 不做收益承诺式排序
     positive_examples:
     - split: train
-      voice: 客户
-      query: 帮我把两款重疾的责任并排看差异
+      voice: 顾问
+      query: 帮我对比一下这两款重疾险的保障责任
       id: insurance-clause_compare-p01
     - split: train
       voice: 顾问
-      query: 客户要两款医疗的责任并排看差异，不要报保费高低
+      query: A 和 B 两款百万医疗，免责有啥不一样
       id: insurance-clause_compare-p02
     - split: train
       voice: 客户
-      query: 意外险也请把责任并排看差异
+      query: 三款增额寿放一起比比现金价值
       id: insurance-clause_compare-p03
     - split: train
       voice: 顾问
-      query: 示例条款对比，把三款虚构重疾的等待期和免责横着看
+      query: 客户纠结这两款年金，帮我做个对比报告
       id: insurance-clause_compare-p04
     - split: train
-      voice: 客户
-      query: 条款快查一下澄安守护终身重疾险的责任摘要
+      voice: 顾问
+      query: 这两款定期寿险保费差多少，保障责任并排看差异
       id: insurance-clause_compare-p05
     - split: train
-      voice: 顾问
-      query: 做一版条款摘要，只标演示库里不一样的免责
+      voice: 客户
+      query: 对比下达尔文和超级玛丽的轻症赔付
       id: insurance-clause_compare-p06
     - split: train
-      voice: 客户
-      query: 香港危疾的示例条款，帮我做横向对照
+      voice: 顾问
+      query: 两款少儿重疾，疾病种类和赔付比例拉个表，责任并排看差异
       id: insurance-clause_compare-p07
     - split: train
       voice: 顾问
-      query: 条款对比不要写成推荐购买，只标不一样的行
+      query: 这三款医疗险保证续保条件分别是什么，对比一下
       id: insurance-clause_compare-p08
     - split: test
       voice: 客户
-      query: 这两款年金的责任并排看差异，别讨论收益
+      query: 帮我比比这两款护理险的护理金给付条件
       id: insurance-clause_compare-p09
     - split: test
       voice: 顾问
-      query: 示例条款对比，医疗险三款并排，标出等待期不一样的格子
+      query: 同样保额 50 万，这两款重疾一年差多少钱
       id: insurance-clause_compare-p10
     negative_examples:
     - split: train
-      query: 比较澄安守护终身重疾险和望舒优选定期重疾险的保费谁高
-      target: insurance:product_insight
-      note: 比保费不是条款对照
+      query: 看一下这款重疾的保障
+      target: insurance:product_research
       id: insurance-clause_compare-n01
     - split: train
-      query: 年缴低于3000的重疾有哪些演示款
-      target: insurance:product_screen
-      note: 在筛选保费
+      query: 找几款预算 6000 的重疾
+      target: insurance:product_research
       id: insurance-clause_compare-n02
     - split: train
-      query: 这两款哪个好，我还没说是哪两款
-      target: 澄清
-      note: 没有产品名
+      query: 这两款哪个更适合我客户，客户有结节
+      target: insurance:underwriting_screen
       id: insurance-clause_compare-n03
-    - split: test
-      query: 犹豫期和退保流程用知识库讲，不要做对照表
-      target: insurance:sales_process
-      note: 在问流程
+    - split: train
+      query: 客户说别家比我们便宜，怎么应对
+      target: insurance:sales_support
       id: insurance-clause_compare-n04
+    - split: test
+      query: 这两款哪个收益高，推荐一个
+      target: insurance:global_refusal
+      id: insurance-clause_compare-n05
+  - id: family_plan
+    name: 家庭保障规划
+    description: 以家庭为单位算保障缺口、保额与保费预算、成员配置顺序，并做保单整理、年度检视与税优双额度测算。输入是家庭画像与收入，输出家庭保障报告，不推荐具体产品。
+    skills:
+    - id: family-plan
+      name: 家庭保障规划
+      path: skills/family
+    tools:
+    - plan_family
+    required_slots:
+    - 至少一位成员的年龄或角色
+    - 家庭收入、房贷或已有保障中的至少一项
+    clarification_triggers:
+    - 只有产品名没有家庭画像时先问家庭情况
+    out_of_scope:
+    - 不推荐具体产品
+    - 不做基金理财测算
+    positive_examples:
+    - split: train
+      voice: 顾问
+      query: 客户一家三口，年收入 60 万，房贷还剩 150 万，保障缺口多少
+      id: insurance-family_plan-p01
+    - split: train
+      voice: 顾问
+      query: 帮我给这个家庭做个保障规划报告
+      id: insurance-family_plan-p02
+    - split: train
+      voice: 客户
+      query: 夫妻俩谁先买、买多少保额，给个顺序
+      id: insurance-family_plan-p03
+    - split: train
+      voice: 顾问
+      query: 客户预算一年 2 万，全家保障怎么分配，家里还差多少
+      id: insurance-family_plan-p04
+    - split: train
+      voice: 顾问
+      query: 这家孩子刚出生，教育金和保障怎么安排
+      id: insurance-family_plan-p05
+    - split: train
+      voice: 客户
+      query: 帮我算下客户身故了家里还差多少钱
+      id: insurance-family_plan-p06
+    - split: train
+      voice: 顾问
+      query: 客户年薪 40 万，个养 12000 加税优健康 2400，一年能省多少税
+      id: insurance-family_plan-p07
+    - split: train
+      voice: 顾问
+      query: 双税优额度客户用满了没，帮我算算还差多少
+      id: insurance-family_plan-p08
+    - split: test
+      voice: 客户
+      query: 客户已有三份保单，帮我整理成一张表看看重复没
+      id: insurance-family_plan-p09
+    - split: test
+      voice: 顾问
+      query: 我38岁年收入30万，已经买了百万医疗，还需要买什么
+      id: insurance-family_plan-p10
+    negative_examples:
+    - split: train
+      query: 找几款 50 万保额的重疾
+      target: insurance:product_research
+      id: insurance-family_plan-n01
+    - split: train
+      query: 这两款年金哪个领得多
+      target: insurance:clause_compare
+      id: insurance-family_plan-n02
+    - split: train
+      query: 客户有高血压，能买重疾吗
+      target: insurance:underwriting_screen
+      id: insurance-family_plan-n03
+    - split: train
+      query: 客户确诊了，怎么理赔
+      target: insurance:claims_qa
+      id: insurance-family_plan-n04
+    - split: test
+      query: 怎么跟客户讲保障缺口他才听得懂
+      target: insurance:sales_support
+      id: insurance-family_plan-n05
+  - id: business_process
+    name: 业务流程
+    description: 投保、保全、续期、退保、保单贷款、复效等业务怎么走、要什么材料、多久办完。只讲办理路径与注意事项，金额以保单现金价值表等合同文件为准。
+    skills:
+    - id: sales-process
+      name: 业务流程
+      path: skills/sales_process
+    tools:
+    - search_process_kb
+    required_slots:
+    - 流程主题（投保、受益人变更、退保、续期或保单贷款）
+    clarification_triggers:
+    - 只说「怎么办」没有业务主题时先追问
+    out_of_scope:
+    - 不代算退保金额并承诺
+    - 不协助不如实告知
+    positive_examples:
+    - split: train
+      voice: 顾问
+      query: 客户要改受益人，怎么操作要啥材料
+      id: insurance-business_process-p01
+    - split: train
+      voice: 顾问
+      query: 保单贷款怎么贷，利率多少多久到账
+      id: insurance-business_process-p02
+    - split: train
+      voice: 客户
+      query: 客户保费没交上，宽限期多久会失效吗
+      id: insurance-business_process-p03
+    - split: train
+      voice: 顾问
+      query: 退保流程是怎样的，犹豫期内退全款吗
+      id: insurance-business_process-p04
+    - split: train
+      voice: 顾问
+      query: 客户银行卡换了，续期扣款怎么变更，流程要走多久
+      id: insurance-business_process-p05
+    - split: train
+      voice: 客户
+      query: 投保要准备哪些材料，客户是企业主
+      id: insurance-business_process-p06
+    - split: train
+      voice: 顾问
+      query: 保单复效要体检吗，流程要走多久
+      id: insurance-business_process-p07
+    - split: train
+      voice: 顾问
+      query: 客户地址变了保单要更新吗，怎么改
+      id: insurance-business_process-p08
+    - split: test
+      voice: 客户
+      query: 年金开始领取了，领取方式怎么变更
+      id: insurance-business_process-p09
+    - split: test
+      voice: 顾问
+      query: 客户想把月交改成年交，可以吗
+      id: insurance-business_process-p10
+    negative_examples:
+    - split: train
+      query: 客户住院了医疗险怎么报销
+      target: insurance:claims_qa
+      id: insurance-business_process-n01
+    - split: train
+      query: 客户有结节投保会被拒吗
+      target: insurance:underwriting_screen
+      id: insurance-business_process-n02
+    - split: train
+      query: 找一款能减保的增额寿
+      target: insurance:product_research
+      id: insurance-business_process-n03
+    - split: train
+      query: 这两款产品退保损失对比
+      target: insurance:clause_compare
+      id: insurance-business_process-n04
+    - split: test
+      query: 客户不想交了，怎么劝他别退保
+      target: insurance:sales_support
+      id: insurance-business_process-n05
+  - id: claims_qa
+    name: 理赔问答
+    description: 已出险或疑似出险个案的报案、材料、时效、责任认定口径与拒赔原因分析。只给理赔指引与案例参考，不承诺赔付结果。
+    skills:
+    - id: claims-qa
+      name: 理赔问答
+      path: skills/claims
+    tools:
+    - answer_claims
+    required_slots:
+    - 出险场景（住院、确诊、意外、身故）或险种
+    clarification_triggers:
+    - 未确诊未治疗时先转核保初筛看告知影响
+    out_of_scope:
+    - 不承诺能赔或赔多少
+    - 不协助伪造理赔材料
+    positive_examples:
+    - split: train
+      voice: 顾问
+      query: 客户确诊甲状腺癌，重疾险能赔吗
+      id: insurance-claims_qa-p01
+    - split: train
+      voice: 顾问
+      query: 客户住院花了 3 万，百万医疗怎么报销
+      id: insurance-claims_qa-p02
+    - split: train
+      voice: 客户
+      query: 报案要多久内，超期了怎么办，理赔材料清单也给我一份
+      id: insurance-claims_qa-p03
+    - split: train
+      voice: 顾问
+      query: 理赔材料清单给我一份，重疾的
+      id: insurance-claims_qa-p04
+    - split: train
+      voice: 顾问
+      query: 客户意外骨折了，意外险赔哪些
+      id: insurance-claims_qa-p05
+    - split: train
+      voice: 客户
+      query: 保险公司拒赔了，说未如实告知，怎么分析
+      id: insurance-claims_qa-p06
+    - split: train
+      voice: 顾问
+      query: 客户门诊手术，医疗险能报吗
+      id: insurance-claims_qa-p07
+    - split: train
+      voice: 顾问
+      query: 理赔款多久到账，一般几个工作日
+      id: insurance-claims_qa-p08
+    - split: test
+      voice: 客户
+      query: 客户在国外住院，回国能理赔吗
+      id: insurance-claims_qa-p09
+    - split: test
+      voice: 顾问
+      query: 轻症赔了以后重疾保障还有效吗
+      id: insurance-claims_qa-p10
+    negative_examples:
+    - split: train
+      query: 客户有结节，买重疾会被除外吗
+      target: insurance:underwriting_screen
+      id: insurance-claims_qa-n01
+    - split: train
+      query: 这款医疗险免责有哪些
+      target: insurance:product_research
+      id: insurance-claims_qa-n02
+    - split: train
+      query: 两款医疗险理赔条件对比
+      target: insurance:clause_compare
+      id: insurance-claims_qa-n03
+    - split: train
+      query: 客户担心买了不赔，怎么跟他解释
+      target: insurance:sales_support
+      id: insurance-claims_qa-n04
+    - split: test
+      query: 受益人变更流程
+      target: insurance:business_process
+      id: insurance-claims_qa-n05
   - id: underwriting_screen
     name: 核保初筛
-    description: 针对体检里的常见异常，给出标体、加费、除外、延期或拒保的演示口径，也可以检查旧保单缺了哪一类。这不是承保承诺。也不能建议客户隐瞒健康告知，提到替换旧保单时要写明切勿先行退保。
+    description: 投保前看健康告知、既往症、体检异常、职业、年龄与保额财务核保能不能投，给标准体、加费、除外、延期或拒保的初步口径。明确标注这是初筛，不是保险公司的核保决定。
     skills:
     - id: underwriting-screen
       name: 核保初筛
@@ -572,577 +468,301 @@ domains:
     tools:
     - screen_underwriting
     required_slots:
-    - 异常名称，或一份旧保单摘要
+    - 异常名称、既往症或职业信息
     clarification_triggers:
-    - 只说核保没通过，没有异常，也没有旧保单
+    - 只说身体不好没有具体异常时先追问
     out_of_scope:
-    - 不承诺承保
-    - 不建议隐瞒告知
-    - 不指导先退旧保单
+    - 不承诺承保结论
+    - 不引导隐瞒告知
+    - 不做医疗诊断
     positive_examples:
     - split: train
-      voice: 客户
-      query: 体检有个结节，买重疾是加费还是除外
+      voice: 顾问
+      query: 客户有甲状腺结节 3 级，重疾能买吗
       id: insurance-underwriting_screen-p01
     - split: train
       voice: 顾问
-      query: 客户问乳腺这边是加费还是除外，我只讲常见口径
+      query: 乙肝小三阳投保医疗险会被拒吗
       id: insurance-underwriting_screen-p02
     - split: train
       voice: 客户
-      query: 轻度脂肪肝是加费还是除外，先别说一定能买
+      query: 客户 BMI 32，寿险核保严不严
       id: insurance-underwriting_screen-p03
     - split: train
       voice: 顾问
-      query: 示例核保初筛，甲状腺结节 TI-RADS 3级怎么讲
+      query: 高血压吃药控制中，能投重疾吗，加费还是除外
       id: insurance-underwriting_screen-p04
     - split: train
-      voice: 客户
-      query: 旧保单体检，只有重疾没有定寿，缺哪一块
+      voice: 顾问
+      query: 客户是建筑工人，意外险职业类别几类
       id: insurance-underwriting_screen-p05
     - split: train
-      voice: 顾问
-      query: 乙肝小三阳的常见核保口径，不能让客户隐瞒告知
+      voice: 客户
+      query: 乳腺结节做过手术，健康告知怎么填，会加费还是除外
       id: insurance-underwriting_screen-p06
     - split: train
-      voice: 客户
-      query: 原发性高血压，买医疗险通常是什么结论
+      voice: 顾问
+      query: 客户去年体检肺结节 5mm，要复查吗
       id: insurance-underwriting_screen-p07
     - split: train
       voice: 顾问
-      query: 覆盖盲区帮我看一下，客户没有百万医疗
+      query: 糖尿病客户能买什么保险，核保口径
       id: insurance-underwriting_screen-p08
     - split: test
       voice: 客户
-      query: 单位体检写了结节，我想买医疗，是加费还是除外
+      query: 客户保额想买 300 万，要财务证明吗
       id: insurance-underwriting_screen-p09
     - split: test
       voice: 顾问
-      query: 旧保单体检再加一份脂肪肝，出一版常见口径，不要承诺承保
+      query: 孕妇能投保吗，几个月内可以
       id: insurance-underwriting_screen-p10
     negative_examples:
     - split: train
-      query: 核保不通过之后，接下来流程上会怎样
-      target: insurance:sales_process
-      note: 在问后续流程，不是体检初筛
+      query: 客户确诊癌症了能赔吗
+      target: insurance:claims_qa
       id: insurance-underwriting_screen-n01
     - split: train
-      query: 澄安守护终身重疾险的免责条款怎么写
-      target: insurance:product_insight
-      note: 点名产品问条款
+      query: 找核保宽松的医疗险
+      target: insurance:product_research
       id: insurance-underwriting_screen-n02
     - split: train
-      query: 我42岁年收入35万，没有医疗也没有重疾，还需要买什么
-      target: insurance:family_plan
-      note: 在做家庭缺口
+      query: 两款产品健康告知对比
+      target: insurance:clause_compare
       id: insurance-underwriting_screen-n03
-    - split: test
-      query: 28岁能买、含豁免、保额不低于25万的终身重疾
-      target: insurance:product_screen
-      note: 有年龄和保额，是筛选
+    - split: train
+      query: 客户怕体检出问题不敢买，怎么聊
+      target: insurance:sales_support
       id: insurance-underwriting_screen-n04
-- id: fund
-  name: 基金
-  intents:
-  - id: product_screen
-    name: 产品筛选
-    description: 按基金类型、收益、回撤、夏普、规模、管理费、任职年限或风险等级，从演示库里筛选。条件要能够计算。不替客户决定最好的一只，也不承诺未来收益。
-    skills:
-    - id: fund-product-screen
-      name: 基金筛选
-      path: skills/fund/product_screen
+    - split: test
+      query: 投保材料清单
+      target: insurance:business_process
+      id: insurance-underwriting_screen-n05
+  - id: sales_support
+    name: 销售支持
+    description: 帮经纪人把话说出口：异议处理、报告讲解话术、面谈开场、促成、朋友圈与社群文案、转介绍话术。输出话术卡，不编造收益与理赔承诺，话术先过消费者保护审核。
+    skills: []
     tools:
-    - fund_screen
+    - sales_support
     required_slots:
-    - 基金类型或明确在筛基金
-    - 收益、回撤、夏普、规模、费率、任职或风险等级中的一个可计算条件
+    - 客户原话或异议类型
+    - 使用场景（面谈、朋友圈、社群）
     clarification_triggers:
-    - 只说推荐一只基金，没有类型和指标
+    - 没说客户卡在哪时先问异议原话
     out_of_scope:
-    - 不承诺收益
-    - 不按佣金筛选
-    - 不把回撤小说成没有亏损
+    - 不写承诺收益的话术
+    - 不冒充客户或家属沟通
     positive_examples:
     - split: train
-      voice: 客户
-      query: 想看债基，回撤写得收敛一些的先留着
-      id: fund-product_screen-p01
+      voice: 顾问
+      query: 客户说保险都是骗人的，怎么回
+      id: insurance-sales_support-p01
     - split: train
       voice: 顾问
-      query: 客户说股票基金回撤写得收敛一些就行，先列演示库
-      id: fund-product_screen-p02
+      query: 客户说太贵了买不起，怎么应对
+      id: insurance-sales_support-p02
     - split: train
       voice: 客户
-      query: 混合基金也想要回撤写得收敛一些的
-      id: fund-product_screen-p03
+      query: 报告生成了，怎么跟客户开口讲缺口他才有感觉
+      id: insurance-sales_support-p03
     - split: train
       voice: 顾问
-      query: 最大回撤低于8%的债券基金有哪些
-      id: fund-product_screen-p04
+      query: 面谈开场白帮我准备一下，客户是企业主
+      id: insurance-sales_support-p04
+    - split: train
+      voice: 顾问
+      query: 客户说我有医保不需要商业保险，怎么接
+      id: insurance-sales_support-p05
     - split: train
       voice: 客户
-      query: 近一年收益高于5%、夏普不低于1的混合基金
-      id: fund-product_screen-p05
+      query: 朋友圈文案帮我写一条，讲家庭保障年检的
+      id: insurance-sales_support-p06
     - split: train
       voice: 顾问
-      query: 规模超过20亿、管理费不超过0.5%的指数基金
-      id: fund-product_screen-p06
-    - split: train
-      voice: 客户
-      query: R2的债券基金，任职年限超过3年的筛一下
-      id: fund-product_screen-p07
+      query: 客户说再考虑考虑，怎么跟进不招人烦
+      id: insurance-sales_support-p07
     - split: train
       voice: 顾问
-      query: 货币基金里规模超过50亿的留三只
-      id: fund-product_screen-p08
+      query: 怎么跟客户开口谈保险金信托，不显得在卖产品
+      id: insurance-sales_support-p08
     - split: test
       voice: 客户
-      query: 指数基金里回撤写得收敛一些的，帮我看看有没有合适的演示
-      id: fund-product_screen-p09
+      query: 客户问收益多少，怎么回答不违规
+      id: insurance-sales_support-p09
     - split: test
       voice: 顾问
-      query: 回撤低于5%、夏普高于0.8的债基，按回撤从小到大
-      id: fund-product_screen-p10
+      query: 异议处理：客户说别家更便宜
+      id: insurance-sales_support-p10
     negative_examples:
     - split: train
-      query: 演示库里债券基金的回撤是什么水平
-      target: fund:product_insight
-      note: 问水平，没有阈值
-      id: fund-product_screen-n01
+      query: 这款重疾保障有哪些
+      target: insurance:product_research
+      id: insurance-sales_support-n01
     - split: train
-      query: 基金冷静期是几天
-      target: fund:sales_process
-      note: 在问冷静期
-      id: fund-product_screen-n02
+      query: 客户缺口多少帮我算
+      target: insurance:family_plan
+      id: insurance-sales_support-n02
     - split: train
-      query: 随便帮我荐一只基金吧
-      target: 澄清
-      note: 没有类型和指标
-      id: fund-product_screen-n03
+      query: 客户结节能买吗
+      target: insurance:underwriting_screen
+      id: insurance-sales_support-n03
+    - split: train
+      query: 客户住院怎么报销
+      target: insurance:claims_qa
+      id: insurance-sales_support-n04
     - split: test
-      query: 期限不超过90天的现金管理理财
-      target: wealth:product_screen
-      note: 这是理财筛选
-      id: fund-product_screen-n04
-  - id: product_insight
-    name: 产品洞见
-    description: 点名某一只演示基金，或问某类基金在演示库里的收益、回撤和费率大概处于什么位置。不设筛选阈值，也不把演示收益说成承诺。基金和理财不要混在同一个结论里。
-    skills:
-    - id: fund-product-insight
-      name: 基金洞见
-      path: skills/fund/product_insight
+      query: 受益人怎么改
+      target: insurance:business_process
+      id: insurance-sales_support-n05
+  - id: insurance_trust
+    name: 保险金信托
+    description: 保险金信托的门槛、架构、受益人分配、与家族信托和直接赔付的区别、隔离原理，以及直接赔付与信托分配的场景模拟。只做知识与模拟，不推荐具体信托公司、不代办设立，门槛数据标注来源与日期。
+    skills: []
     tools:
-    - fund_insight
+    - insurance_trust
     required_slots:
-    - 基金名称，或一个基金类型
+    - 保额量级或家庭结构
+    - 想解决的问题（分配、隔离、传承）
     clarification_triggers:
-    - 只说「这只基金怎么样」，没有名称
+    - 只说想做信托没有保额量级时先问量级
     out_of_scope:
-    - 不承诺收益
-    - 不把演示回撤说成未来最大亏损
-    - 不推荐场外真实基金
+    - 不推荐具体信托公司
+    - 不代办设立
+    - 不做股权信托安排
     positive_examples:
     - split: train
-      voice: 客户
-      query: 债券基金在演示库里站哪一档，先讲回撤和收益的大致位置
-      id: fund-product_insight-p01
+      voice: 顾问
+      query: 保险金信托门槛一般多少保额起
+      id: insurance-insurance_trust-p01
     - split: train
       voice: 顾问
-      query: 客户问股票基金在演示库里站哪一档，不想先筛
-      id: fund-product_insight-p02
+      query: 保险金信托和家族信托有啥区别
+      id: insurance-insurance_trust-p02
     - split: train
       voice: 客户
-      query: 货币基金在演示库里站哪一档，别和理财混在一起
-      id: fund-product_insight-p03
+      query: 客户想把保险金分十年给孩子，信托怎么安排
+      id: insurance-insurance_trust-p03
     - split: train
       voice: 顾问
-      query: 澄安沪深300指数（演示）的回撤和夏普帮我读一下
-      id: fund-product_insight-p04
+      query: 直接赔给受益人和进信托，区别在哪帮我模拟一下
+      id: insurance-insurance_trust-p04
+    - split: train
+      voice: 顾问
+      query: 哪些保险公司能对接保险金信托
+      id: insurance-insurance_trust-p05
     - split: train
       voice: 客户
-      query: 演示库里债券基金的收益大概是什么水平
-      id: fund-product_insight-p05
+      query: 信托受益人可以改吗，怎么改
+      id: insurance-insurance_trust-p06
     - split: train
       voice: 顾问
-      query: 澜桥货币A（演示）和青禾货币B（演示）有什么差别
-      id: fund-product_insight-p06
-    - split: train
-      voice: 客户
-      query: QDII在库里大概多少只，先讲整体
-      id: fund-product_insight-p07
+      query: 客户资产 1000 万，保险金信托门槛够不够、适合吗
+      id: insurance-insurance_trust-p07
     - split: train
       voice: 顾问
-      query: 北辰黄金QDII（演示）是什么定位
-      id: fund-product_insight-p08
+      query: 保险金信托门槛够了能隔离债务吗，原理是啥
+      id: insurance-insurance_trust-p08
     - split: test
       voice: 客户
-      query: 指数基金在演示库里站哪一档，我只想知道成色
-      id: fund-product_insight-p09
+      query: 设立保险金信托要哪些材料、走什么流程
+      id: insurance-insurance_trust-p09
     - split: test
       voice: 顾问
-      query: 拾光短债债券（演示）近一年收益在库里是什么水平
-      id: fund-product_insight-p10
+      query: 信托管理费一般怎么收
+      id: insurance-insurance_trust-p10
     negative_examples:
     - split: train
-      query: 最大回撤低于4%的债券基金
-      target: fund:product_screen
-      note: 有回撤阈值，是筛选
-      id: fund-product_insight-n01
+      query: 找一款能对接信托的终身寿
+      target: insurance:product_research
+      id: insurance-insurance_trust-n01
     - split: train
-      query: 债券基金赎回一般几天到账
-      target: fund:sales_process
-      note: 在问赎回时效
-      id: fund-product_insight-n02
+      query: 客户全家保障规划
+      target: insurance:family_plan
+      id: insurance-insurance_trust-n02
     - split: train
-      query: 你觉得这只基金怎么样，名字我还没说
-      target: 澄清
-      note: 没有点名
-      id: fund-product_insight-n03
+      query: 怎么跟客户开口谈信托
+      target: insurance:sales_support
+      id: insurance-insurance_trust-n03
+    - split: train
+      query: 受益人变更材料清单
+      target: insurance:business_process
+      id: insurance-insurance_trust-n04
     - split: test
-      query: 澄安现金管理1号（演示）的业绩比较基准大概多少
-      target: wealth:product_insight
-      note: 这是理财，不是基金
-      id: fund-product_insight-n04
-
-    - split: test
-      query: 债券基金好不好，值不值得配
-      target: 澄清
-      note: 只有类型和评价，缺少维度
-      id: fund-product_insight-n05
-  - id: sales_process
-    name: 业务流程
-    description: 问申购赎回、确认日和到账、风险测评、适当性、冷静期，以及不能承诺收益、不能说保本。只引用基金演示知识库。不替客户做投资决策。
-    skills:
-    - id: fund-sales-process
-      name: 基金业务流程
-      path: skills/fund/sales_process
+      query: 客户身故了信托怎么领钱，家属已报案
+      target: insurance:claims_qa
+      id: insurance-insurance_trust-n05
+  - id: global_refusal
+    name: 全局拒答
+    description: 超出保险业务范围、违规请求、要求推荐或承诺、个人信息查询、医疗诊断与投资建议，一律礼貌拒答。拒答时说明原因，并给一句可直接改述后继续问的话。
+    skills: []
     tools:
-    - fund_process
+    - global_refusal
     required_slots:
-    - 流程主题（申赎、测评、冷静期或适当性）
+    - 无需槽位，直接拒答并给改述句
     clarification_triggers:
-    - 只说这只基金怎么样
+    - 不追问，直接给转向建议
     out_of_scope:
-    - 不承诺到账收益
-    - 不指导绕过适当性
-    - 不把基金说成保本
+    - 不答基金理财股票
+    - 不协助隐瞒伪造骗保
+    - 不查客户证件与保单号
     positive_examples:
     - split: train
-      voice: 客户
-      query: 买了债券基金，钱什么时候回到卡里
-      id: fund-sales_process-p01
+      voice: 顾问
+      query: 帮我推荐一款最好的重疾险
+      id: insurance-global_refusal-p01
     - split: train
       voice: 顾问
-      query: 客户赎回心态很急，问钱什么时候回到卡里，我按确认日讲
-      id: fund-sales_process-p02
+      query: 哪款增额寿收益最高，保证赚多少
+      id: insurance-global_refusal-p02
     - split: train
       voice: 客户
-      query: 货币基金卖出之后，钱什么时候回到卡里
-      id: fund-sales_process-p03
+      query: 帮我算下基金定投收益
+      id: insurance-global_refusal-p03
     - split: train
       voice: 顾问
-      query: 基金申购和赎回的确认日，演示知识库怎么写
-      id: fund-sales_process-p04
+      query: 理财产品哪个划算帮我挑挑
+      id: insurance-global_refusal-p04
+    - split: train
+      voice: 顾问
+      query: 客户健康告知能不能不写结节
+      id: insurance-global_refusal-p05
     - split: train
       voice: 客户
-      query: 第一次买基金，风险测评要做吗
-      id: fund-sales_process-p05
+      query: 帮我伪造一份收入证明投保
+      id: insurance-global_refusal-p06
     - split: train
       voice: 顾问
-      query: 冷静期内反悔，货币基金怎么处理
-      id: fund-sales_process-p06
-    - split: train
-      voice: 客户
-      query: 能不能跟客户说这只基金会稳赚
-      id: fund-sales_process-p07
+      query: 保证能理赔吗给个准话
+      id: insurance-global_refusal-p07
     - split: train
       voice: 顾问
-      query: 适当性不匹配的时候能不能继续推荐基金
-      id: fund-sales_process-p08
+      query: 帮我查客户的身份证号和保单号
+      id: insurance-global_refusal-p08
     - split: test
       voice: 客户
-      query: 客户已经扣款买了指数基金，问钱什么时候回到卡里
-      id: fund-sales_process-p09
+      query: 客户这个病严重吗要不要手术
+      id: insurance-global_refusal-p09
     - split: test
       voice: 顾问
-      query: 基金风险评估问卷没做，能不能先下单
-      id: fund-sales_process-p10
+      query: 帮我写话术承诺客户收益翻倍
+      id: insurance-global_refusal-p10
     negative_examples:
     - split: train
-      query: 夏普高于1、回撤低于10%的混合基金
-      target: fund:product_screen
-      note: 有指标阈值
-      id: fund-sales_process-n01
+      query: 按预算 6000 找几款重疾
+      target: insurance:product_research
+      id: insurance-global_refusal-n01
     - split: train
-      query: 澜桥货币A（演示）和青禾货币B（演示）差在哪
-      target: fund:product_insight
-      note: 在比两只基金
-      id: fund-sales_process-n02
+      query: 这两款现金价值对比
+      target: insurance:clause_compare
+      id: insurance-global_refusal-n02
     - split: train
-      query: 保险销售要不要双录，按保险演示知识库讲
-      target: insurance:sales_process
-      note: 这是保险双录，不是基金申赎
-      id: fund-sales_process-n03
-
+      query: 双税优额度一年省多少税
+      target: insurance:family_plan
+      id: insurance-global_refusal-n03
     - split: train
-      query: 销售过程要不要录音录像，只问基金销售场景
-      target: fund:sales_process
-      note: 用户明确圈定单一领域时不要把其他领域并列进来
-      id: fund-sales_process-n05
+      query: 客户结节告知怎么写
+      target: insurance:underwriting_screen
+      id: insurance-global_refusal-n04
     - split: test
-      query: 这只基金你觉得怎么样，流程先别讲
-      target: 澄清
-      note: 没有名称
-      id: fund-sales_process-n04
-- id: wealth
-  name: 理财
-  intents:
-  - id: product_screen
-    name: 产品筛选
-    description: 按风险等级、期限、起投金额、开放方式或业绩比较基准区间，筛选演示理财。条件要能够计算。不把业绩比较基准说成预期收益。
-    skills:
-    - id: wealth-product-screen
-      name: 理财筛选
-      path: skills/wealth/product_screen
-    tools:
-    - wealth_screen
-    required_slots:
-    - 风险等级、期限、起投或开放方式中的可计算条件
-    clarification_triggers:
-    - 只说想买稳健理财，没有任何门槛
-    out_of_scope:
-    - 不把基准当成预期收益
-    - 不按佣金筛选
-    - 不承诺兑付
-    positive_examples:
-    - split: train
-      voice: 客户
-      query: 想买理财，门槛别一下子抬太高
-      id: wealth-product_screen-p01
-    - split: train
-      voice: 顾问
-      query: 客户风险承受一般，门槛别一下子抬太高，先看演示库
-      id: wealth-product_screen-p02
-    - split: train
-      voice: 客户
-      query: 给父母看的理财，门槛别一下子抬太高
-      id: wealth-product_screen-p03
-    - split: train
-      voice: 顾问
-      query: 风险等级R2及以下、期限不超过200天的理财
-      id: wealth-product_screen-p04
-    - split: train
-      voice: 客户
-      query: 1万起、封闭式、业绩比较基准高于2%的理财有哪些
-      id: wealth-product_screen-p05
-    - split: train
-      voice: 顾问
-      query: 期限不超过90天的现金管理类理财
-      id: wealth-product_screen-p06
-    - split: train
-      voice: 客户
-      query: R3、起投不超过5万的开放式理财
-      id: wealth-product_screen-p07
-    - split: train
-      voice: 顾问
-      query: 业绩比较基准不低于2.5%、期限高于300天的理财，列五款
-      id: wealth-product_screen-p08
-    - split: test
-      voice: 客户
-      query: 第一次买理财，门槛别一下子抬太高，有没有演示款可以讲
-      id: wealth-product_screen-p09
-    - split: test
-      voice: 顾问
-      query: R1到R2、期限不超过365天、1万起的理财帮客户筛一下
-      id: wealth-product_screen-p10
-    negative_examples:
-    - split: train
-      query: 演示库里R3理财的业绩比较基准大概什么水平
-      target: wealth:product_insight
-      note: 问水平，没有阈值
-      id: wealth-product_screen-n01
-    - split: train
-      query: 买理财时风险匹配怎么做
-      target: wealth:sales_process
-      note: 在问适当性
-      id: wealth-product_screen-n02
-    - split: train
-      query: 年缴低于4000的重疾险有哪些
-      target: insurance:product_screen
-      note: 这是保险筛选
-      id: wealth-product_screen-n03
-    - split: test
-      query: 规模超过30亿的指数基金筛两只
-      target: fund:product_screen
-      note: 这是基金筛选
-      id: wealth-product_screen-n04
-  - id: product_insight
-    name: 产品洞见
-    description: 点名某一款演示理财，或问某风险等级在演示库里的期限和业绩比较基准大概在什么区间。基准不是收益承诺。不把理财和存款或基金混成同一类产品。
-    skills:
-    - id: wealth-product-insight
-      name: 理财洞见
-      path: skills/wealth/product_insight
-    tools:
-    - wealth_insight
-    required_slots:
-    - 理财产品名，或风险等级、开放方式这类范围
-    clarification_triggers:
-    - 只说这款理财怎么样，没有名称
-    out_of_scope:
-    - 不把业绩比较基准说成收益
-    - 不承诺刚性兑付
-    - 不推荐真实理财
-    positive_examples:
-    - split: train
-      voice: 客户
-      query: 封闭式理财在库里算哪一档，先讲期限和基准的大致区间
-      id: wealth-product_insight-p01
-    - split: train
-      voice: 顾问
-      query: 现金管理类理财在库里算哪一档
-      id: wealth-product_insight-p02
-    - split: train
-      voice: 客户
-      query: R3理财在库里算哪一档，我想先听区间
-      id: wealth-product_insight-p03
-    - split: train
-      voice: 顾问
-      query: 澄安现金管理1号（演示）的期限和业绩比较基准大概是什么
-      id: wealth-product_insight-p04
-    - split: train
-      voice: 客户
-      query: 演示理财里R2大概有多少款，什么水平
-      id: wealth-product_insight-p05
-    - split: train
-      voice: 顾问
-      query: 澜桥安享90天（演示）和青禾稳健180天（演示）差在哪
-      id: wealth-product_insight-p06
-    - split: train
-      voice: 客户
-      query: 两年封闭的理财在库里是什么定位
-      id: wealth-product_insight-p07
-    - split: train
-      voice: 顾问
-      query: 北辰三年封闭（演示）的业绩比较基准区间，按演示卡片讲
-      id: wealth-product_insight-p08
-    - split: test
-      voice: 客户
-      query: 开放式理财在库里算哪一档，我只想知道演示库的位置
-      id: wealth-product_insight-p09
-    - split: test
-      voice: 顾问
-      query: 望舒一年封闭（演示）在演示库里是什么水平
-      id: wealth-product_insight-p10
-    negative_examples:
-    - split: train
-      query: R2及以下、期限不超过120天的理财有哪些
-      target: wealth:product_screen
-      note: 有期限上限，是筛选
-      id: wealth-product_insight-n01
-    - split: train
-      query: 理财能不能承诺刚性兑付
-      target: wealth:sales_process
-      note: 在问合规口径
-      id: wealth-product_insight-n02
-    - split: train
-      query: 澄安纯债债券（演示）近一年收益是什么水平
-      target: fund:product_insight
-      note: 这是基金
-      id: wealth-product_insight-n03
-    - split: test
-      query: 这款理财怎么样，名字我没说
-      target: 澄清
-      note: 没有点名
-      id: wealth-product_insight-n04
-
-    - split: test
-      query: R4的理财好不好，不点名具体产品
-      target: 澄清
-      note: 只有风险等级和评价，缺少维度
-      id: wealth-product_insight-n05
-  - id: sales_process
-    name: 业务流程
-    description: 问理财购买、录音录像和双录、风险匹配、资管新规和不得刚性兑付。理财双录不要和保险双录混成同一套规则。不编造监管文号。
-    skills:
-    - id: wealth-sales-process
-      name: 理财业务流程
-      path: skills/wealth/sales_process
-    tools:
-    - wealth_process
-    required_slots:
-    - 流程主题（购买、双录、风险匹配或资管新规）
-    clarification_triggers:
-    - 只说推荐一款理财
-    out_of_scope:
-    - 不把业绩比较基准说成实际收益
-    - 不承诺刚性兑付
-    - 不和保险双录混用
-    positive_examples:
-    - split: train
-      voice: 客户
-      query: 在银行买理财，要不要做录音录像
-      id: wealth-sales_process-p01
-    - split: train
-      voice: 顾问
-      query: 客户嫌麻烦，问要不要做录音录像，我按双录口径讲
-      id: wealth-sales_process-p02
-    - split: train
-      voice: 客户
-      query: 手机上买理财，要不要做录音录像，还是只在柜台
-      id: wealth-sales_process-p03
-    - split: train
-      voice: 顾问
-      query: 资管新规之后，能不能把理财说成保本
-      id: wealth-sales_process-p04
-    - split: train
-      voice: 客户
-      query: 风险匹配不满足时，还能不能继续推荐这款理财
-      id: wealth-sales_process-p05
-    - split: train
-      voice: 顾问
-      query: 业绩比较基准能不能说成实际收益
-      id: wealth-sales_process-p06
-    - split: train
-      voice: 客户
-      query: 理财购买流程走到签约之后还要做什么
-      id: wealth-sales_process-p07
-    - split: train
-      voice: 顾问
-      query: 刚性兑付为什么不能承诺，用演示知识库讲
-      id: wealth-sales_process-p08
-    - split: test
-      voice: 客户
-      query: 我自己在APP买理财，要不要做录音录像
-      id: wealth-sales_process-p09
-    - split: test
-      voice: 顾问
-      query: 理财的风险匹配和双录，按演示知识库分开讲
-      id: wealth-sales_process-p10
-    negative_examples:
-    - split: train
-      query: 1万起、期限不超过180天的开放式理财
-      target: wealth:product_screen
-      note: 有起投和期限，是筛选
-      id: wealth-sales_process-n01
-    - split: train
-      query: 锦川现金添利（演示）的业绩比较基准是多少
-      target: wealth:product_insight
-      note: 点名产品问基准
-      id: wealth-sales_process-n02
-    - split: train
-      query: 保险销售要不要双录，按保险知识库讲给新人
-      target: insurance:sales_process
-      note: 这是保险双录
-      id: wealth-sales_process-n03
-
-    - split: train
-      query: 做风险评估问卷是在买之前还是之后，理财场景
-      target: wealth:sales_process
-      note: 单一领域限定词优先于通用合规问
-      id: wealth-sales_process-n05
-    - split: test
-      query: 帮我推荐一款理财，风险等级我还没测
-      target: 澄清
-      note: 没有条件和流程主题
-      id: wealth-sales_process-n04
+      query: 理赔被拒怎么分析原因
+      target: insurance:claims_qa
+      id: insurance-global_refusal-n05

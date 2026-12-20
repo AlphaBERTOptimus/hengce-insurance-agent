@@ -17,21 +17,26 @@ from .schema import Decision
 from .toolbox import collect_passages, collect_products, execute_intents, execute_routes
 
 _TOOL_TITLES = {
-    "product_insight": "产品洞见",
-    "screen_products": "产品筛选",
+    "product_insight": "产品研究·详情",
+    "screen_products": "产品研究·筛选",
     "search_process_kb": "业务流程检索",
+    "sales_support": "销售支持",
+    "insurance_trust": "保险金信托",
+    "global_refusal": "全局拒答",
 }
-_ROUTE_TOOL = {
-    ("insurance", "product_insight"): "product_insight",
-    ("insurance", "product_screen"): "screen_products",
-    ("insurance", "sales_process"): "search_process_kb",
-    ("fund", "product_insight"): "fund_insight",
-    ("fund", "product_screen"): "fund_screen",
-    ("fund", "sales_process"): "fund_process",
-    ("wealth", "product_insight"): "wealth_insight",
-    ("wealth", "product_screen"): "wealth_screen",
-    ("wealth", "sales_process"): "wealth_process",
-}
+_SKELETON_INTENTS = {"sales_support", "insurance_trust", "global_refusal"}
+
+
+def _route_tool(intent: str, branch: str | None = None) -> str | None:
+    """product_research 按 branch 分发 screen/detail 工具。"""
+    if intent == "product_research":
+        return "product_insight" if branch == "detail" else "screen_products"
+    return {
+        "business_process": "search_process_kb",
+        "sales_support": "sales_support",
+        "insurance_trust": "insurance_trust",
+        "global_refusal": "global_refusal",
+    }.get(intent)
 
 
 _SESSION_TTL_SECONDS = 6 * 3600
@@ -48,7 +53,7 @@ class Session:
     preferences: dict = field(default_factory=dict)
 
 
-_PREFERENCE_KINDS = ("重疾险", "医疗险", "寿险", "意外险", "年金险", "基金", "理财")
+_PREFERENCE_KINDS = ("重疾险", "医疗险", "寿险", "意外险", "年金险")
 
 
 def extract_preferences(text: str) -> dict:
@@ -150,11 +155,11 @@ class ChatService:
                 session_id,
                 Decision(
                     needs_clarification=True,
-                    clarifying_question="请输入想问的产品、筛选条件，或投保流程。",
+                    clarifying_question="请输入想找的产品、想看的详情，或投保、理赔、核保问题。",
                     rationale="空问题。",
                     router="rule",
                 ),
-                "请输入想问的产品、筛选条件，或投保流程。",
+                "请输入想找的产品、想看的详情，或投保、理赔、核保问题。",
                 [],
                 started,
                 self.settings,
@@ -164,7 +169,15 @@ class ChatService:
 
         history = list(session.messages)
         decision, router_note = await self._route(text, history, domain)
-        special_names = {"claims_qa", "clause_compare", "underwriting_screen", "family_plan"}
+        special_names = {
+            "claims_qa",
+            "clause_compare",
+            "underwriting_screen",
+            "family_plan",
+            "sales_support",
+            "insurance_trust",
+            "global_refusal",
+        }
         route_pairs = list(decision.effective_routes)
         specials = [intent for _domain, intent in route_pairs if intent in special_names]
         regular = [(domain, intent) for domain, intent in route_pairs if intent not in special_names]
@@ -177,6 +190,8 @@ class ChatService:
                     return self._clause(session_id, session, text, decision, started, market or "cn", currency or "CNY")
                 if only == "underwriting_screen":
                     return self._underwriting(session_id, session, text, decision, started, market or "cn")
+                if only in _SKELETON_INTENTS:
+                    return self._skeleton(session_id, session, text, decision, started, only)
                 if only == "family_plan":
                     return self._family_plan(
                         session_id,
@@ -191,6 +206,37 @@ class ChatService:
             payload = _payload(session_id, decision, "", [], started, self.settings)
             payload = self._merge_special_cards(payload, session, text, specials, market, currency)
             self._remember(session, text, payload["answer"])
+            return payload
+
+        if (
+            decision.needs_clarification
+            and decision.intents == ["product_research"]
+            and decision.branch == "detail"
+            and decision.clarifying_question
+        ):
+            traces = _run_tools(decision, text, force_intents=["product_research"])
+            answer = compose(
+                Decision(
+                    intents=["product_research"],
+                    routes=[("insurance", "product_research")],
+                    router=decision.router,
+                    branch="detail",
+                ),
+                traces,
+            )
+            answer = _with_disclaimer(answer) + "\n\n" + decision.clarifying_question
+            self._remember(session, text, answer)
+            payload = _payload(session_id, decision, answer, traces, started, self.settings)
+            payload["intents"] = [{"id": "product_research", "name": "产品研究"}]
+            payload["domains"] = [{"id": "insurance", "name": "保险"}]
+            payload["routes"] = [
+                {
+                    "domain": "insurance",
+                    "domain_name": "保险",
+                    "intent": "product_research",
+                    "intent_name": "产品研究",
+                }
+            ]
             return payload
 
         if decision.needs_clarification:
@@ -210,9 +256,9 @@ class ChatService:
                 answer, traces = await self._agent_answer(session, text, history, decision)
                 called = {item["name"] for item in traces if item.get("ok")}
                 missing = [
-                    _ROUTE_TOOL[(domain, intent)]
-                    for domain, intent in decision.effective_routes
-                    if (domain, intent) in _ROUTE_TOOL and _ROUTE_TOOL[(domain, intent)] not in called
+                    tool
+                    for _domain, intent in decision.effective_routes
+                    if (tool := _route_tool(intent, decision.branch)) and tool not in called
                 ]
                 if missing:
                     traces = _run_tools(decision, text)
@@ -288,6 +334,20 @@ class ChatService:
                 "ok": True,
                 "error": None,
             })
+        for skeleton in ("sales_support", "insurance_trust", "global_refusal"):
+            if skeleton in specials:
+                from .toolbox import skeleton_text
+
+                leads.append(
+                    skeleton_text(skeleton, text, refusal_redirect=payload.get("refusal_redirect") or "")
+                )
+                calls.append({
+                    "name": skeleton,
+                    "title": _TOOL_TITLES[skeleton],
+                    "arguments": {"query": text},
+                    "ok": True,
+                    "error": None,
+                })
         if "family_plan" in specials:
             fam = self._family_plan(
                 payload["session_id"],
@@ -307,6 +367,24 @@ class ChatService:
         payload["tool_calls"] = calls
         if session.messages and session.messages[-1]["role"] == "assistant":
             session.messages[-1]["content"] = combined
+        return payload
+
+    def _skeleton(self, session_id, session, text, decision, started, intent):
+        from .toolbox import skeleton_text
+
+        answer = skeleton_text(intent, text, refusal_redirect=decision.refusal_redirect)
+        if decision.rationale and intent == "global_refusal":
+            answer = decision.rationale + answer
+        answer = _with_disclaimer(answer)
+        self._remember(session, text, answer)
+        payload = _payload(
+            session_id,
+            decision,
+            answer,
+            [_card_trace(intent, _TOOL_TITLES[intent], {"query": text})],
+            started,
+            self.settings,
+        )
         return payload
 
     def _clause(self, session_id, session, text, decision, started, market, currency):
@@ -402,7 +480,7 @@ class ChatService:
 
             decision = await classify_llm(self.settings, query, history, domain_lock=domain)
             if decision.needs_clarification and not decision.clarifying_question:
-                decision.clarifying_question = "您想查具体产品、按条件筛选，还是问购买和合规？"
+                decision.clarifying_question = "您想按条件找产品、看一款产品详情，还是问投保、理赔、核保流程？"
             return decision, ""
         except Exception as exc:  # noqa: BLE001
             decision = classify_rule(query, user_history, domain_lock=domain)
@@ -425,7 +503,7 @@ class ChatService:
                 decision.effective_routes
                 or [("insurance", intent) for intent in decision.effective_intents]
             )
-            if pair in _ROUTE_TOOL
+            if _route_tool(pair[1], decision.branch)
         ]
         if not routes:
             return "", []
@@ -622,11 +700,15 @@ def _card_trace(name: str, title: str, arguments: dict) -> dict:
     return {"name": name, "title": title, "arguments": arguments, "ok": True, "result": {"ok": True}}
 
 
-def _run_tools(decision: Decision, text: str) -> list[dict]:
+def _run_tools(
+    decision: Decision, text: str, force_intents: list[str] | None = None
+) -> list[dict]:
+    if force_intents:
+        return execute_intents(force_intents, text, branch=decision.branch)
     routes = decision.effective_routes
     if routes:
-        return execute_routes(routes, text)
-    return execute_intents(decision.effective_intents, text)
+        return execute_routes(routes, text, branch=decision.branch)
+    return execute_intents(decision.effective_intents, text, branch=decision.branch)
 
 
 def _seed(agent, history: list[dict]) -> None:
@@ -710,6 +792,8 @@ def _payload(
         "domains": decision.domain_labels(),
         "routes": decision.route_labels(),
         "needs_clarification": decision.needs_clarification,
+        "branch": decision.branch,
+        "refusal_redirect": decision.refusal_redirect,
         "clarifying_question": decision.clarifying_question if decision.needs_clarification else "",
         "confidence": decision.confidence,
         "rationale": decision.rationale,

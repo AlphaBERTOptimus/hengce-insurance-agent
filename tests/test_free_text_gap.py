@@ -30,9 +30,11 @@ def test_gap_phrasing_routes_to_family_plan_even_with_existing_medical():
         assert decision.effective_intents == ["family_plan"], query
         assert decision.effective_routes == [("insurance", "family_plan")], query
     screen = classify_rule("30岁能买、含豁免、保额不低于30万的终身重疾")
-    assert screen.effective_intents == ["product_screen"]
+    assert screen.effective_intents == ["product_research"]
+    assert screen.branch == "screen"
     insight = classify_rule("青禾百万医疗险的年缴保费和等待期？")
-    assert insight.effective_intents == ["product_insight"]
+    assert insight.effective_intents == ["product_research"]
+    assert insight.branch == "detail"
     assert "family_plan" not in insight.effective_intents
 
 

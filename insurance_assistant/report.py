@@ -185,9 +185,9 @@ def render_report(llm: dict | None = None) -> str:
 
 
 def _domain_cards(base: dict) -> str:
-    labels = {"insurance": "保险", "fund": "基金", "wealth": "理财", "cross": "跨领域", "general": "未分领域"}
+    labels = {"insurance": "保险", "general": "未分领域"}
     cards = []
-    for key in ("insurance", "fund", "wealth", "cross"):
+    for key in ("insurance",):
         metrics = (base.get("by_domain") or {}).get(key)
         if not metrics:
             continue
