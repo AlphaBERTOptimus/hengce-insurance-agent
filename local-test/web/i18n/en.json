@@ -101,7 +101,7 @@
   "popup.phone": "Mobile or WeChat (optional)",
   "popup.org": "Type of organisation (optional)",
   "popup.body": "Message",
-  "popup.check": "I understand these details are used only to reply to this message and to talk about a trial.",
+  "popup.check": "Use my contact details only to reply and discuss a trial.",
   "popup.captcha": "Characters in the image",
   "popup.reload": "New image",
   "popup.send": "Send message",
