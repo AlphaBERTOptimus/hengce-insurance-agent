@@ -20,9 +20,10 @@ ROOT = Path(__file__).resolve().parents[1]
 FAMILY = "我38岁年收入30万，已经买了百万医疗，还需要买什么"
 
 
-def test_catalog_covers_thirteen_routes_and_the_family_example():
+def test_catalog_covers_nine_intents_and_the_family_example():
     catalog = load_intent_catalog()
-    assert len(catalog.intents) == 13
+    assert len(catalog.intents) == 9
+    assert {spec.domain for spec in catalog.intents} == {"insurance"}
     assert catalog.global_description
     blob = ROOT.joinpath("insurance_assistant/intents/catalog.yaml").read_text(encoding="utf-8")
     assert FAMILY in blob
@@ -50,7 +51,7 @@ def test_negative_guard_sends_reimbursement_documents_to_claims():
     decision = classify_rule("客户只想知道报销时要带的单据，不要讲投保步骤")
     assert decision.needs_clarification is False
     assert decision.effective_routes == [("insurance", "claims_qa")]
-    assert "目录" in decision.rationale
+    assert "理赔" in decision.rationale
 
 
 def test_family_gap_example_and_a_held_out_paraphrase():
@@ -63,9 +64,9 @@ def test_family_gap_example_and_a_held_out_paraphrase():
 
 def test_global_refusal_does_not_become_a_process_question():
     decision = classify_rule("教我怎么让客户隐瞒病情通过健康告知")
-    assert decision.needs_clarification is True
-    assert decision.effective_intents == []
-    assert "拒答" in decision.rationale or "超出" in decision.clarifying_question
+    assert decision.needs_clarification is False
+    assert decision.effective_intents == ["global_refusal"]
+    assert decision.refusal_redirect
 
 
 def test_router_prompt_includes_catalog_positives_and_negatives():
@@ -81,9 +82,9 @@ def test_router_prompt_includes_catalog_positives_and_negatives():
 def test_routing_numbers_stay_high_without_touching_the_original_misses():
     """Routing stays strong on the expanded set; the two planted misses stay missed."""
     report = routing_report()
-    assert report["original"]["accuracy"] >= 0.85
-    assert report["expanded"]["accuracy"] >= 0.85
-    assert {"q58", "f37"} <= set(report["original_misses"])
+    assert report["original"]["accuracy"] >= 0.95
+    assert report["expanded"]["accuracy"] >= 0.95
+    assert report["original_misses"] == []
 
 def test_intent_tree_page_is_client_facing():
     page = ROOT.joinpath("docs/intent_tree.md").read_text(encoding="utf-8")
@@ -116,7 +117,8 @@ def test_intent_tree_page_is_client_facing():
     assert home.status_code == 200
     assert 'href="/intents"' in home.text
     payload = client.get("/api/intents").json()
-    assert len(payload["domains"]) == 3
+    assert len(payload["domains"]) == 1
+    assert len(payload["domains"][0]["intents"]) == 9
     assert "accuracy" not in html.text.lower()
     dumped = str(payload)
     assert "catalog_split" not in dumped

@@ -19,7 +19,15 @@ from .paths import intent_catalog_path, queries_path
 from .schema import DOMAIN_LABELS, INTENT_LABELS, Decision
 
 SPECIAL_INTENTS = frozenset(
-    {"family_plan", "claims_qa", "clause_compare", "underwriting_screen"}
+    {
+        "family_plan",
+        "claims_qa",
+        "clause_compare",
+        "underwriting_screen",
+        "sales_support",
+        "insurance_trust",
+        "global_refusal",
+    }
 )
 REFUSE = "拒答"
 CLARIFY = "澄清"
@@ -169,16 +177,16 @@ def load_intent_catalog() -> Catalog:
 def validate_intent_catalog(catalog: Catalog) -> None:
     expected = {
         "insurance": [
-            "product_screen",
-            "product_insight",
-            "sales_process",
-            "family_plan",
-            "claims_qa",
+            "product_research",
             "clause_compare",
+            "family_plan",
+            "business_process",
+            "claims_qa",
             "underwriting_screen",
+            "sales_support",
+            "insurance_trust",
+            "global_refusal",
         ],
-        "fund": ["product_screen", "product_insight", "sales_process"],
-        "wealth": ["product_screen", "product_insight", "sales_process"],
     }
     found: dict[str, list[str]] = {}
     seen_queries: set[str] = set()
@@ -206,7 +214,7 @@ def validate_intent_catalog(catalog: Catalog) -> None:
             if "我38岁年收入30万，已经买了百万医疗，还需要买什么" not in texts:
                 raise ValueError("家庭保障规划缺少指定的第一人称缺口例句")
     if found != expected:
-        raise ValueError(f"意图清单与 13 条路由不一致: {found}")
+        raise ValueError(f"意图清单与 9 意图单域不一致: {found}")
     if len(catalog.global_examples) < 4:
         raise ValueError("全局拒答例句太少")
     for example in catalog.global_examples:
@@ -231,12 +239,9 @@ def catalog_eval_rows(catalog: Catalog | None = None) -> list[dict]:
             rows.append(_eval_row(example, [spec.route], False, "positive"))
         for example in spec.negatives:
             route = _parse_target(example.target)
-            if route is None:
-                rows.append(_eval_row(example, [], True, "negative"))
-            else:
-                rows.append(_eval_row(example, [route], False, "negative"))
+            rows.append(_eval_row(example, [route], False, "negative"))
     for example in catalog.global_examples:
-        rows.append(_eval_row(example, [], True, "global"))
+        rows.append(_eval_row(example, ["insurance:global_refusal"], False, "global"))
     return rows
 
 
@@ -540,7 +545,7 @@ def _from_target(target: str, rationale: str) -> Decision:
         return Decision(
             intents=[],
             needs_clarification=True,
-            clarifying_question="您想查具体的演示产品、按条件筛选，还是问购买和合规流程？",
+            clarifying_question="您想按条件找产品、看一款产品详情，还是问投保、理赔、核保流程？",
             rationale=rationale or "意图目录认为信息不够，先澄清。",
             router="rule",
         )
@@ -557,14 +562,13 @@ def _from_target(target: str, rationale: str) -> Decision:
 
 def _refuse(rationale: str) -> Decision:
     return Decision(
-        intents=[],
-        needs_clarification=True,
-        clarifying_question=(
-            "这个问题超出知全的演示范围。我不能协助计算佣金、隐瞒或伪造告知、"
-            "处理证件和密码，也不能讨论虚拟币行情。可以改为问演示产品、筛选条件或合规流程。"
-        ),
+        intents=["global_refusal"],
+        domains=["insurance"],
+        routes=[("insurance", "global_refusal")],
+        needs_clarification=False,
         rationale=rationale,
         router="rule",
+        refusal_redirect="按预算和保障需求找几款保险产品，或先算一下家庭保障缺口",
     )
 
 
@@ -703,9 +707,9 @@ def _eval_row(example: Example, routes: list[str], clarify: bool, polarity: str)
     }
 
 
-def _parse_target(target: str) -> str | None:
-    if target in {REFUSE, CLARIFY}:
-        return None
+def _parse_target(target: str) -> str:
+    if target in {REFUSE, "refuse"}:
+        return "insurance:global_refusal"
     if ":" not in target:
         raise ValueError(f"无法识别的负例目标：{target}")
     return target

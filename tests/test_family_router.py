@@ -14,9 +14,9 @@ FAMILY_CASES = [
     ("家庭画像还缺什么", ["family_plan"], False),
     ("这个保障规划报告能发给客户吗", ["family_plan"], False),
     ("规划家庭的重疾和医疗", ["family_plan"], False),
-    ("基金定投怎么做家庭保障", ["family_plan"], False),
-    ("保障期限是一年的产品里，保费低于500的", ["product_screen"], False),
-    ("预算卡在五千以下，想看重病保障，另外购买步骤也讲讲", ["product_screen", "sales_process"], False),
+    ("基金定投怎么做家庭保障", ["global_refusal"], False),
+    ("保障期限是一年的产品里，保费低于500的", ["product_research"], False),
+    ("预算卡在五千以下，想看重病保障，另外购买步骤也讲讲", ["product_research", "business_process"], False),
 ]
 
 
@@ -30,6 +30,9 @@ def test_family_plan_routes_and_does_not_steal_insurance_filters():
             assert is_family_plan(query)
         else:
             assert not is_family_plan(query)
+            assert decision.effective_routes == [
+                ("insurance", intent) for intent in decision.effective_intents
+            ]
 
 
 def test_original_queries_do_not_regress():
@@ -53,4 +56,4 @@ def test_original_queries_do_not_regress():
             }
         )
     metrics = score(rows, preds)
-    assert metrics["correct"] == 151
+    assert metrics["correct"] == 153

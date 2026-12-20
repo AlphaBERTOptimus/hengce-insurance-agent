@@ -1,4 +1,4 @@
-"""Shared routing decision."""
+"""Shared routing decision. 9 意图、单域（保险）；基金/理财路由已删。"""
 
 from __future__ import annotations
 
@@ -6,32 +6,34 @@ from dataclasses import dataclass, field
 
 
 INTENT_ORDER = (
-    "product_insight",
-    "product_screen",
-    "sales_process",
-    "family_plan",
-    "claims_qa",
+    "product_research",
     "clause_compare",
+    "family_plan",
+    "business_process",
+    "claims_qa",
     "underwriting_screen",
+    "sales_support",
+    "insurance_trust",
+    "global_refusal",
 )
 
 INTENT_LABELS = {
-    "product_insight": "产品洞见",
-    "product_screen": "产品筛选",
-    "sales_process": "产品业务流程",
-    "family_plan": "家庭保障规划",
-    "claims_qa": "理赔问答",
+    "product_research": "产品研究",
     "clause_compare": "条款对比",
+    "family_plan": "家庭保障规划",
+    "business_process": "业务流程",
+    "claims_qa": "理赔问答",
     "underwriting_screen": "核保初筛",
+    "sales_support": "销售支持",
+    "insurance_trust": "保险金信托",
+    "global_refusal": "全局拒答",
 }
 
 
-DOMAIN_ORDER = ("insurance", "fund", "wealth")
+DOMAIN_ORDER = ("insurance",)
 
 DOMAIN_LABELS = {
     "insurance": "保险",
-    "fund": "基金",
-    "wealth": "理财",
 }
 
 
@@ -45,6 +47,10 @@ class Decision:
     confidence: float | None = None
     rationale: str = ""
     router: str = "rule"
+    # product_research 的分支：screen（筛选）/ detail（详情）；其余意图为 None
+    branch: str | None = None
+    # global_refusal 时给一句可直接用的改述句
+    refusal_redirect: str = ""
 
     def ordered_intents(self) -> list[str]:
         present = set(self.intents)

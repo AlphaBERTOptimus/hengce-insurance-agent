@@ -5,18 +5,7 @@ from __future__ import annotations
 from .config import Settings
 from .paths import repo_root
 from .prompts import ANSWER_SYSTEM
-from .domains.registry import skill_dir
-from .toolbox import (
-    fund_insight_tool,
-    fund_process_tool,
-    fund_screen_tool,
-    product_insight,
-    screen_products_tool,
-    search_process_kb,
-    wealth_insight_tool,
-    wealth_process_tool,
-    wealth_screen_tool,
-)
+from .toolbox import product_insight, screen_products_tool, search_process_kb
 
 
 def build_model(settings: Settings, *, temperature: float, max_tokens: int, stream: bool):
@@ -52,29 +41,34 @@ def build_answer_agent(settings: Settings):
         behavior=PermissionBehavior.ALLOW,
         message="演示只读工具，自动允许。",
     )
-    specs = [
-        ("insurance_product_insight", "保险·产品洞见", product_insight, None, "insurance", "product_insight"),
-        ("insurance_product_screen", "保险·产品筛选", screen_products_tool, "screen_products", "insurance", "product_screen"),
-        ("insurance_sales_process", "保险·业务流程", search_process_kb, None, "insurance", "sales_process"),
-        ("fund_product_insight", "基金·产品洞见", fund_insight_tool, "fund_insight", "fund", "product_insight"),
-        ("fund_product_screen", "基金·产品筛选", fund_screen_tool, "fund_screen", "fund", "product_screen"),
-        ("fund_sales_process", "基金·业务流程", fund_process_tool, "fund_process", "fund", "sales_process"),
-        ("wealth_product_insight", "理财·产品洞见", wealth_insight_tool, "wealth_insight", "wealth", "product_insight"),
-        ("wealth_product_screen", "理财·产品筛选", wealth_screen_tool, "wealth_screen", "wealth", "product_screen"),
-        ("wealth_sales_process", "理财·业务流程", wealth_process_tool, "wealth_process", "wealth", "sales_process"),
-    ]
-    groups = []
-    for name, description, func, tool_name, domain, intent in specs:
-        tool = FunctionTool(func, name=tool_name, is_read_only=True, permission=allow) if tool_name else FunctionTool(func, is_read_only=True, permission=allow)
-        groups.append(
-            ToolGroup(
-                name=name,
-                description=description,
-                instructions=f"只在{description}时调用对应工具，数字必须来自工具。",
-                tools=[tool],
-                skills_or_loaders=[skill_dir(domain, intent)],
-            )
+    # 9 意图工具组：product_research 同时带筛选与详情两个工具，
+    # sales_support / insurance_trust / global_refusal 是骨架问答、不挂工具。
+    def _group(name, description, tools, skill_folders):
+        return ToolGroup(
+            name=name,
+            description=description,
+            instructions=f"只在{description}时调用对应工具，数字必须来自工具。",
+            tools=tools,
+            skills_or_loaders=[str(repo_root() / "skills" / folder) for folder in skill_folders],
         )
+
+    groups = [
+        _group(
+            "insurance_product_research",
+            "保险·产品研究",
+            [
+                FunctionTool(screen_products_tool, name="screen_products", is_read_only=True, permission=allow),
+                FunctionTool(product_insight, is_read_only=True, permission=allow),
+            ],
+            ["product_screen", "product_insight"],
+        ),
+        _group(
+            "insurance_business_process",
+            "保险·业务流程",
+            [FunctionTool(search_process_kb, is_read_only=True, permission=allow)],
+            ["sales_process"],
+        ),
+    ]
     from .toolbox import plan_family_tool
 
     family_root = repo_root() / "skills" / "family"

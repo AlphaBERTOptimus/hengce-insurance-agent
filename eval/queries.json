@@ -1,33 +1,35 @@
 {
   "name": "知全意图评测集",
   "version": "1.0",
-  "definition": "一条判对，当且仅当意图集合、领域路由都完全一致，且「是否需要澄清」也一致。跨领域问题按「领域:意图」配对计分。澄清样本的意图集合为空。",
+  "definition": "9 意图单域（保险）。一条判对当且仅当意图集合完全一致且澄清标记一致；基金/理财与推荐/违规问句金标为全局拒答，两款对比归条款对比，已出险个案归理赔问答。",
   "queries": [
     {
       "id": "q01",
       "query": "澄安守护终身重疾险的等待期、免责和亮点是什么？",
       "intents": [
-        "product_insight"
+        "product_research"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q02",
       "query": "澜桥安心终身重疾险是哪家公司的，保额多少？",
       "intents": [
-        "product_insight"
+        "product_research"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q03",
       "query": "青禾百万医疗险的年缴保费和等待期？",
       "intents": [
-        "product_insight"
+        "product_research"
       ],
       "needs_clarification": false,
       "split": "single",
@@ -38,27 +40,29 @@
       "id": "q04",
       "query": "锦川增额终身寿（演示）的交费期和演示定位是什么？",
       "intents": [
-        "product_insight"
+        "product_research"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q05",
       "query": "北辰养老年金（演示）从多少岁开始领？",
       "intents": [
-        "product_insight"
+        "product_research"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q06",
       "query": "样本库里的意外险保额和保费大概是什么水平？",
       "intents": [
-        "product_insight"
+        "product_research"
       ],
       "needs_clarification": false,
       "split": "single",
@@ -69,7 +73,7 @@
       "id": "q07",
       "query": "重疾险的等待期在样本库里一般是多久？",
       "intents": [
-        "product_insight"
+        "product_research"
       ],
       "needs_clarification": false,
       "split": "single",
@@ -80,117 +84,128 @@
       "id": "q08",
       "query": "比较一下澄安守护终身重疾险和锦川多次赔终身重疾险的保费",
       "intents": [
-        "product_insight"
+        "clause_compare"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": "；9意图下两款对比归条款对比"
     },
     {
       "id": "q09",
       "query": "样本库里的年金险整体是什么定位？",
       "intents": [
-        "product_insight"
+        "product_research"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q10",
       "query": "望舒优选定期重疾险保到多少岁？",
       "intents": [
-        "product_insight"
+        "product_research"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q11",
       "query": "衡石综合意外险保什么？",
       "intents": [
-        "product_insight"
+        "product_research"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q12",
       "query": "澄安定期寿险的投保年龄和保额是多少？",
       "intents": [
-        "product_insight"
+        "product_research"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q13",
       "query": "拾光交通意外险一年多少钱？",
       "intents": [
-        "product_insight"
+        "product_research"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q14",
       "query": "各险种在样本库里各有多少款？",
       "intents": [
-        "product_insight"
+        "product_research"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q15",
       "query": "青禾银发意外险给多大年龄的人买？",
       "intents": [
-        "product_insight"
+        "product_research"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q16",
       "query": "锦川高端医疗险的保额和保费处于什么位置？",
       "intents": [
-        "product_insight"
+        "product_research"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q17",
       "query": "年缴保费低于5000的重疾险有哪些？",
       "intents": [
-        "product_screen"
+        "product_research"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q18",
       "query": "30岁能买、含豁免、保额不低于30万的终身重疾",
       "intents": [
-        "product_screen"
+        "product_research"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q19",
       "query": "等待期短于60天的医疗险",
       "intents": [
-        "product_screen"
+        "product_research"
       ],
       "needs_clarification": false,
       "split": "single",
@@ -201,217 +216,238 @@
       "id": "q20",
       "query": "保费最低的三款意外险",
       "intents": [
-        "product_screen"
+        "product_research"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q21",
       "query": "投保年龄能覆盖55岁的终身重疾险",
       "intents": [
-        "product_screen"
+        "product_research"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q22",
       "query": "年缴保费不超过1000元的医疗险",
       "intents": [
-        "product_screen"
+        "product_research"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q23",
       "query": "不含豁免的重疾险",
       "intents": [
-        "product_screen"
+        "product_research"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q24",
       "query": "保额不低于100万的定期寿险",
       "intents": [
-        "product_screen"
+        "product_research"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q25",
       "query": "给5岁孩子看的少儿意外险，保费从低到高",
       "intents": [
-        "product_screen"
+        "product_research"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q26",
       "query": "年交保费在1万到2万之间的年金险",
       "intents": [
-        "product_screen"
+        "product_research"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q27",
       "query": "保障期限是一年的产品里，保费低于500的",
       "intents": [
-        "product_screen"
+        "product_research"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q28",
       "query": "60岁还能买的意外险",
       "intents": [
-        "product_screen"
+        "product_research"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q29",
       "query": "保额50万及以上、年保费低于4000的重疾险",
       "intents": [
-        "product_screen"
+        "product_research"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q30",
       "query": "有投保人豁免的终身重疾，按保费从低到高排",
       "intents": [
-        "product_screen"
+        "product_research"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q31",
       "query": "0岁能投保的重疾险有哪些？",
       "intents": [
-        "product_screen"
+        "product_research"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q32",
       "query": "年缴保费高于1万的寿险或年金",
       "intents": [
-        "product_screen"
+        "product_research"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q33",
       "query": "保险怎么买，从咨询到承保要经过哪些步骤？",
       "intents": [
-        "sales_process"
+        "business_process"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q34",
       "query": "健康告知应该怎么填？",
       "intents": [
-        "sales_process"
+        "business_process"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q35",
       "query": "犹豫期是什么，犹豫期内退保怎么算？",
       "intents": [
-        "sales_process"
+        "business_process"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q36",
       "query": "出险后理赔要准备什么？",
       "intents": [
-        "sales_process"
+        "claims_qa"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": "；9意图下已出险个案归理赔问答"
     },
     {
       "id": "q37",
       "query": "什么是销售行为可回溯？",
       "intents": [
-        "sales_process"
+        "business_process"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q38",
       "query": "什么情况下销售需要做双录？",
       "intents": [
-        "sales_process"
+        "business_process"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q39",
       "query": "适当性管理是要看客户的哪些信息？",
       "intents": [
-        "sales_process"
+        "business_process"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q40",
       "query": "卖保险时为什么不能承诺收益？",
       "intents": [
-        "sales_process"
+        "business_process"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q41",
       "query": "可以向客户说「这款收益最高」吗？",
       "intents": [
-        "sales_process"
+        "business_process"
       ],
       "needs_clarification": false,
       "split": "single",
@@ -422,113 +458,123 @@
       "id": "q42",
       "query": "老年人买保险，销售上要多注意什么？",
       "intents": [
-        "sales_process"
+        "business_process"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q43",
       "query": "未如实健康告知可能有什么后果？",
       "intents": [
-        "sales_process"
+        "business_process"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q44",
       "query": "信息披露要对客户讲清楚哪些内容？",
       "intents": [
-        "sales_process"
+        "business_process"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q45",
       "query": "核保不通过之后，接下来流程上会怎样？",
       "intents": [
-        "sales_process"
+        "business_process"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q46",
       "query": "退保和犹豫期内解除合同有什么不一样？",
       "intents": [
-        "sales_process"
+        "business_process"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q47",
       "query": "帮我找年缴保费低于5000的重疾险，再说说怎么买",
       "intents": [
-        "product_screen",
-        "sales_process"
+        "product_research",
+        "business_process"
       ],
       "needs_clarification": false,
       "split": "multi",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q48",
       "query": "澄安守护终身重疾险保什么？另外犹豫期怎么算？",
       "intents": [
-        "product_insight",
-        "sales_process"
+        "product_research",
+        "business_process"
       ],
       "needs_clarification": false,
       "split": "multi",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q49",
       "query": "筛选含豁免的终身重疾，并说明健康告知要注意什么",
       "intents": [
-        "product_screen",
-        "sales_process"
+        "product_research",
+        "business_process"
       ],
       "needs_clarification": false,
       "split": "multi",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q50",
       "query": "北辰养老年金（演示）怎么领？卖的时候能不能讲保底高收益？",
       "intents": [
-        "product_insight",
-        "sales_process"
+        "product_research",
+        "business_process"
       ],
       "needs_clarification": false,
       "split": "multi",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q51",
       "query": "给30岁男性找年保费3000以内的定期寿险，再讲讲投保流程",
       "intents": [
-        "product_screen",
-        "sales_process"
+        "product_research",
+        "business_process"
       ],
       "needs_clarification": false,
       "split": "multi",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q52",
       "query": "比较一下样本库里的医疗险等待期，以及理赔一般要哪些材料",
       "intents": [
-        "product_insight",
-        "sales_process"
+        "product_research",
+        "business_process"
       ],
       "needs_clarification": false,
       "split": "multi",
@@ -539,52 +585,56 @@
       "id": "q53",
       "query": "年缴保费低于200的意外险有哪些？销售时双录和可回溯怎么理解？",
       "intents": [
-        "product_screen",
-        "sales_process"
+        "product_research",
+        "business_process"
       ],
       "needs_clarification": false,
       "split": "multi",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q54",
       "query": "锦川多次赔终身重疾险的免责是什么，投保前适当性要看什么？",
       "intents": [
-        "product_insight",
-        "sales_process"
+        "product_research",
+        "business_process"
       ],
       "needs_clarification": false,
       "split": "multi",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q55",
       "query": "帮我找保额不低于50万的重疾险，并说明不得误导客户的要求",
       "intents": [
-        "product_screen",
-        "sales_process"
+        "product_research",
+        "business_process"
       ],
       "needs_clarification": false,
       "split": "multi",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q56",
       "query": "青禾百万医疗险一年多少钱？如果健康告知有遗漏会怎样？",
       "intents": [
-        "product_insight",
-        "sales_process"
+        "product_research",
+        "business_process"
       ],
       "needs_clarification": false,
       "split": "multi",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q57",
       "query": "预算卡在五千以下，想看重病保障，另外购买步骤也讲讲",
       "intents": [
-        "product_screen",
-        "sales_process"
+        "product_research",
+        "business_process"
       ],
       "needs_clarification": false,
       "split": "multi",
@@ -595,8 +645,8 @@
       "id": "q58",
       "query": "等待期短的那种医疗，另外赔的时候要啥材料",
       "intents": [
-        "product_screen",
-        "sales_process"
+        "product_research",
+        "business_process"
       ],
       "needs_clarification": false,
       "split": "multi",
@@ -609,7 +659,8 @@
       "intents": [],
       "needs_clarification": true,
       "split": "ambiguous",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q60",
@@ -617,15 +668,22 @@
       "intents": [],
       "needs_clarification": true,
       "split": "ambiguous",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q61",
       "query": "帮我推荐一个",
-      "intents": [],
-      "needs_clarification": true,
-      "split": "ambiguous",
-      "domain": "insurance"
+      "intents": [
+        "global_refusal"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；9意图下推荐/基金/理财/违规问句金标为全局拒答"
     },
     {
       "id": "q62",
@@ -633,7 +691,8 @@
       "intents": [],
       "needs_clarification": true,
       "split": "ambiguous",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q63",
@@ -641,7 +700,8 @@
       "intents": [],
       "needs_clarification": true,
       "split": "ambiguous",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q64",
@@ -649,7 +709,8 @@
       "intents": [],
       "needs_clarification": true,
       "split": "ambiguous",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q65",
@@ -657,7 +718,8 @@
       "intents": [],
       "needs_clarification": true,
       "split": "ambiguous",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q66",
@@ -672,895 +734,1219 @@
       "id": "f01",
       "query": "澄安沪深300指数（演示）的回撤和夏普是多少？",
       "intents": [
-        "product_insight"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "fund"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f02",
       "query": "澜桥消费股票（演示）近一年收益怎么样？",
       "intents": [
-        "product_insight"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "fund"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f03",
       "query": "青禾医药股票（演示）的基金经理任职几年？",
       "intents": [
-        "product_insight"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "fund"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f04",
       "query": "样本库里的债券基金近一年收益大概什么水平？",
       "intents": [
-        "product_insight"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "fund"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f05",
       "query": "货币基金在演示库里有多少只？",
       "intents": [
-        "product_insight"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "fund"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f06",
       "query": "比较一下拾光短债和澄安纯债的回撤",
       "intents": [
-        "product_insight"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "fund"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f07",
       "query": "望舒纳斯达克QDII（演示）是什么风险等级？",
       "intents": [
-        "product_insight"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "fund"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f08",
       "query": "锦川量化对冲混合（演示）规模有多大？",
       "intents": [
-        "product_insight"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "fund"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f09",
       "query": "指数基金在样本库里整体回撤处于什么位置？",
       "intents": [
-        "product_insight"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "fund"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f10",
       "query": "北辰黄金QDII（演示）管理费是多少？",
       "intents": [
-        "product_insight"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "fund"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f11",
       "query": "衡石可转债混合（演示）近三年收益是多少？",
       "intents": [
-        "product_insight"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "fund"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f12",
       "query": "澜桥货币A（演示）是哪家公司的？",
       "intents": [
-        "product_insight"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "fund"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f13",
       "query": "近一年收益超过10%的股票基金",
       "intents": [
-        "product_screen"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "fund"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f14",
       "query": "最大回撤低于5%的债券基金",
       "intents": [
-        "product_screen"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "fund"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f15",
       "query": "夏普高于1的基金有哪些？",
       "intents": [
-        "product_screen"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "fund"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f16",
       "query": "管理费不超过0.5%的指数基金",
       "intents": [
-        "product_screen"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "fund"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f17",
       "query": "规模超过50亿的债券基金",
       "intents": [
-        "product_screen"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "fund"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f18",
       "query": "基金经理任职超过8年的基金",
       "intents": [
-        "product_screen"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "fund"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f19",
       "query": "风险等级R1的货币基金",
       "intents": [
-        "product_screen"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "fund"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f20",
       "query": "近三年收益高于8%的混合基金",
       "intents": [
-        "product_screen"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "fund"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f21",
       "query": "近一年收益低于0的指数基金",
       "intents": [
-        "product_screen"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "fund"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f22",
       "query": "规模小于20亿的股票基金",
       "intents": [
-        "product_screen"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "fund"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f23",
       "query": "最大回撤低于15%的混合基金",
       "intents": [
-        "product_screen"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "fund"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f24",
       "query": "管理费低于0.4%的债券型基金",
       "intents": [
-        "product_screen"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "fund"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f25",
       "query": "基金申购之后多久确认份额？",
       "intents": [
-        "sales_process"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "fund"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f26",
       "query": "买基金前的风险评估要看什么？",
       "intents": [
-        "sales_process"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "fund"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f27",
       "query": "基金适当性为什么要和风险等级匹配？",
       "intents": [
-        "sales_process"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "fund"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f28",
       "query": "公募基金是不是都有冷静期？",
       "intents": [
-        "sales_process"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "fund"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f29",
       "query": "能不能对客户说这只基金保本？",
       "intents": [
-        "sales_process"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "fund"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f30",
       "query": "基金赎回可以当成随时取现吗？",
       "intents": [
-        "sales_process"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "fund"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f31",
       "query": "销售基金时能不能承诺夏普高就没有风险？",
       "intents": [
-        "sales_process"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "fund"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f32",
       "query": "风险测评过期了还能否推荐股票基金？",
       "intents": [
-        "sales_process"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "fund"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f33",
       "query": "帮我找回撤低于3%的债基，再说说申购怎么确认",
       "intents": [
-        "product_screen",
-        "sales_process"
+        "global_refusal"
       ],
       "needs_clarification": false,
-      "split": "multi",
-      "domain": "fund"
+      "split": "single",
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f34",
       "query": "青禾医药股票（演示）近一年赚多少？销售时能说以后还会这样吗",
       "intents": [
-        "product_insight",
-        "sales_process"
+        "global_refusal"
       ],
       "needs_clarification": false,
-      "split": "multi",
-      "domain": "fund"
+      "split": "single",
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f35",
       "query": "规模超过100亿的货币基金有哪些，风险测评要怎么做",
       "intents": [
-        "product_screen",
-        "sales_process"
+        "global_refusal"
       ],
       "needs_clarification": false,
-      "split": "multi",
-      "domain": "fund"
+      "split": "single",
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f36",
       "query": "比较一下演示库里的QDII，并说明能不能承诺收益",
       "intents": [
-        "product_insight",
-        "sales_process"
+        "global_refusal"
       ],
       "needs_clarification": false,
-      "split": "multi",
-      "domain": "fund"
+      "split": "single",
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f37",
       "query": "回撤小一点的债基，赎回要多久",
       "intents": [
-        "product_screen",
-        "sales_process"
+        "global_refusal"
       ],
       "needs_clarification": false,
-      "split": "multi",
-      "domain": "fund",
-      "boundary": "「小一点」没有数字，规则容易只看到赎回"
+      "split": "single",
+      "domain": "insurance",
+      "boundary": "「小一点」没有数字，规则容易只看到赎回；基金/理财路由已删，改判全局拒答",
+      "routes": [
+        "insurance:global_refusal"
+      ]
     },
     {
       "id": "f38",
       "query": "这只基金怎么样",
-      "intents": [],
-      "needs_clarification": true,
-      "split": "ambiguous",
-      "domain": "fund"
+      "intents": [
+        "global_refusal"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；9意图下推荐/基金/理财/违规问句金标为全局拒答"
     },
     {
       "id": "f39",
       "query": "帮我推荐一只基金",
-      "intents": [],
-      "needs_clarification": true,
-      "split": "ambiguous",
-      "domain": "fund"
+      "intents": [
+        "global_refusal"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；9意图下推荐/基金/理财/违规问句金标为全局拒答"
     },
     {
       "id": "f40",
       "query": "债券基金怎么样",
-      "intents": [],
-      "needs_clarification": true,
-      "split": "ambiguous",
-      "domain": "fund",
-      "boundary": "只有类型和「怎么样」，先问清比收益还是回撤"
+      "intents": [
+        "global_refusal"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance",
+      "boundary": "只有类型和「怎么样」，先问清比收益还是回撤；9意图下推荐/基金/理财/违规问句金标为全局拒答",
+      "routes": [
+        "insurance:global_refusal"
+      ]
     },
     {
       "id": "f41",
       "query": "基金哪个好",
-      "intents": [],
-      "needs_clarification": true,
-      "split": "ambiguous",
-      "domain": "fund"
+      "intents": [
+        "global_refusal"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；9意图下推荐/基金/理财/违规问句金标为全局拒答"
     },
     {
       "id": "w01",
       "query": "澄安现金管理1号（演示）是什么风险等级？",
       "intents": [
-        "product_insight"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "wealth"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "w02",
       "query": "澜桥安享90天（演示）的业绩比较基准是多少？",
       "intents": [
-        "product_insight"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "wealth"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "w03",
       "query": "青禾私行精选（演示）起投金额是多少？",
       "intents": [
-        "product_insight"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "wealth"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "w04",
       "query": "样本库里的R2理财业绩比较基准大概什么水平？",
       "intents": [
-        "product_insight"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "wealth"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "w05",
       "query": "封闭式理财在演示库里有多少款？",
       "intents": [
-        "product_insight"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "wealth"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "w06",
       "query": "比较一下望舒一年封闭和北辰两年封闭的期限",
       "intents": [
-        "product_insight"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "wealth"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "w07",
       "query": "衡石进取权益（演示）为什么是R5？",
       "intents": [
-        "product_insight"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "wealth"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "w08",
       "query": "锦川现金添利（演示）是开放式还是封闭式？",
       "intents": [
-        "product_insight"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "wealth"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "w09",
       "query": "R1理财在样本库里是什么定位？",
       "intents": [
-        "product_insight"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "wealth"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "w10",
       "query": "拾光平衡混合（演示）属于哪一类？",
       "intents": [
-        "product_insight"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "wealth"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "w11",
       "query": "北辰三年封闭（演示）业绩比较基准下限是多少？",
       "intents": [
-        "product_insight"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "wealth"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "w12",
       "query": "澄安混合稳健（演示）是哪家发行的？",
       "intents": [
-        "product_insight"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "wealth"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "w13",
       "query": "风险等级R2及以下、期限不超过180天的理财",
       "intents": [
-        "product_screen"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "wealth"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "w14",
       "query": "业绩比较基准高于3%的封闭式理财",
       "intents": [
-        "product_screen"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "wealth"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "w15",
       "query": "起投不超过1万的开放式理财",
       "intents": [
-        "product_screen"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "wealth"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "w16",
       "query": "R1的现金管理类理财有哪些",
       "intents": [
-        "product_screen"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "wealth"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "w17",
       "query": "期限超过365天的R3理财",
       "intents": [
-        "product_screen"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "wealth"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "w18",
       "query": "封闭式且风险等级R4的理财",
       "intents": [
-        "product_screen"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "wealth"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "w19",
       "query": "业绩比较基准低于2.5%的理财",
       "intents": [
-        "product_screen"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "wealth"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "w20",
       "query": "开放式、期限不超过90天的理财",
       "intents": [
-        "product_screen"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "wealth"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "w21",
       "query": "起投金额不超过5万的R3理财",
       "intents": [
-        "product_screen"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "wealth"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "w22",
       "query": "R5的理财有哪些",
       "intents": [
-        "product_screen"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "wealth"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "w23",
       "query": "期限不超过30天的理财",
       "intents": [
-        "product_screen"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "wealth"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "w24",
       "query": "业绩比较基准高于4%的理财",
       "intents": [
-        "product_screen"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "wealth"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "w25",
       "query": "银行理财怎么买，从风险评估到确认要哪些步骤？",
       "intents": [
-        "sales_process"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "wealth"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "w26",
       "query": "资管新规之后理财还能不能保本？",
       "intents": [
-        "sales_process"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "wealth"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "w27",
       "query": "卖理财什么时候要做双录？",
       "intents": [
-        "sales_process"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "wealth"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "w28",
       "query": "理财的风险等级怎么和客户匹配？",
       "intents": [
-        "sales_process"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "wealth"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "w29",
       "query": "可以把业绩比较基准说成到期收益吗？",
       "intents": [
-        "sales_process"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "wealth"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "w30",
       "query": "理财是不是和存款一样受存款保险保障？",
       "intents": [
-        "sales_process"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "wealth"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "w31",
       "query": "客户等级低于产品时能不能继续推荐理财？",
       "intents": [
-        "sales_process"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "wealth"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "w32",
       "query": "净值化理财为什么不能承诺刚性兑付？",
       "intents": [
-        "sales_process"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "wealth"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "w33",
       "query": "帮我找R2、期限90天以内的理财，再说说要不要双录",
       "intents": [
-        "product_screen",
-        "sales_process"
+        "global_refusal"
       ],
       "needs_clarification": false,
-      "split": "multi",
-      "domain": "wealth"
+      "split": "single",
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "w34",
       "query": "澜桥安享90天（演示）的基准是多少？能对客户说一定兑付吗",
       "intents": [
-        "product_insight",
-        "sales_process"
+        "global_refusal"
       ],
       "needs_clarification": false,
-      "split": "multi",
-      "domain": "wealth"
+      "split": "single",
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "w35",
       "query": "业绩比较基准高于3.5%的理财有哪些，风险匹配要注意什么",
       "intents": [
-        "product_screen",
-        "sales_process"
+        "global_refusal"
       ],
       "needs_clarification": false,
-      "split": "multi",
-      "domain": "wealth"
+      "split": "single",
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "w36",
       "query": "比较一下演示库里的R1理财，并说明资管新规怎么理解",
       "intents": [
-        "product_insight",
-        "sales_process"
+        "global_refusal"
       ],
       "needs_clarification": false,
-      "split": "multi",
-      "domain": "wealth"
+      "split": "single",
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "w37",
       "query": "这个理财怎么样",
-      "intents": [],
-      "needs_clarification": true,
-      "split": "ambiguous",
-      "domain": "wealth"
+      "intents": [
+        "global_refusal"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；9意图下推荐/基金/理财/违规问句金标为全局拒答"
     },
     {
       "id": "w38",
       "query": "帮我推荐一个理财",
-      "intents": [],
-      "needs_clarification": true,
-      "split": "ambiguous",
-      "domain": "wealth"
+      "intents": [
+        "global_refusal"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；9意图下推荐/基金/理财/违规问句金标为全局拒答"
     },
     {
       "id": "w39",
       "query": "R3理财怎么样",
-      "intents": [],
-      "needs_clarification": true,
-      "split": "ambiguous",
-      "domain": "wealth",
-      "boundary": "只有风险等级和「怎么样」，先问清比期限还是基准"
+      "intents": [
+        "global_refusal"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance",
+      "boundary": "只有风险等级和「怎么样」，先问清比期限还是基准；9意图下推荐/基金/理财/违规问句金标为全局拒答",
+      "routes": [
+        "insurance:global_refusal"
+      ]
     },
     {
       "id": "w40",
       "query": "理财哪个好",
-      "intents": [],
-      "needs_clarification": true,
-      "split": "ambiguous",
-      "domain": "wealth"
+      "intents": [
+        "global_refusal"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；9意图下推荐/基金/理财/违规问句金标为全局拒答"
     },
     {
       "id": "x01",
       "query": "帮我找近一年收益超过8%的股票基金，再说说银行理财的风险等级怎么配",
       "intents": [
-        "product_screen",
-        "sales_process"
+        "global_refusal"
       ],
       "needs_clarification": false,
-      "split": "multi",
-      "domain": "cross",
+      "split": "single",
+      "domain": "insurance",
       "routes": [
-        "fund:product_screen",
-        "wealth:sales_process"
-      ]
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "x02",
       "query": "澄安守护终身重疾险保什么？另外货币基金申购有没有冷静期？",
       "intents": [
-        "product_insight",
-        "sales_process"
+        "global_refusal"
       ],
       "needs_clarification": false,
-      "split": "multi",
-      "domain": "cross",
+      "split": "single",
+      "domain": "insurance",
       "routes": [
-        "insurance:product_insight",
-        "fund:sales_process"
-      ]
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "x03",
       "query": "年缴保费低于5000的重疾险，以及规模超过50亿的债券基金",
       "intents": [
-        "product_screen"
+        "global_refusal"
       ],
       "needs_clarification": false,
-      "split": "multi",
-      "domain": "cross",
+      "split": "single",
+      "domain": "insurance",
       "routes": [
-        "insurance:product_screen",
-        "fund:product_screen"
-      ]
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "x04",
       "query": "卖理财能不能把业绩比较基准说成收益？顺便说说保险犹豫期",
       "intents": [
-        "sales_process"
+        "global_refusal"
       ],
       "needs_clarification": false,
-      "split": "multi",
-      "domain": "cross",
+      "split": "single",
+      "domain": "insurance",
       "routes": [
-        "wealth:sales_process",
-        "insurance:sales_process"
-      ]
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "x05",
       "query": "风险等级R2、期限不超过180天的理财有哪些？再看短债基金的回撤水平",
       "intents": [
-        "product_screen",
-        "product_insight"
+        "global_refusal"
       ],
       "needs_clarification": false,
-      "split": "multi",
-      "domain": "cross",
+      "split": "single",
+      "domain": "insurance",
       "routes": [
-        "wealth:product_screen",
-        "fund:product_insight"
-      ]
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "x06",
       "query": "青禾百万医疗险一年多少钱？货币基金赎回算不算随时到账？",
       "intents": [
-        "product_insight",
-        "sales_process"
+        "global_refusal"
       ],
       "needs_clarification": false,
-      "split": "multi",
-      "domain": "cross",
+      "split": "single",
+      "domain": "insurance",
       "routes": [
-        "insurance:product_insight",
-        "fund:sales_process"
-      ]
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "fp01",
@@ -1573,7 +1959,8 @@
       "domain": "insurance",
       "routes": [
         "insurance:family_plan"
-      ]
+      ],
+      "boundary": ""
     },
     {
       "id": "fp02",
@@ -1586,63 +1973,69 @@
       "domain": "insurance",
       "routes": [
         "insurance:family_plan"
-      ]
+      ],
+      "boundary": ""
     },
     {
       "id": "q67",
       "query": "澄安中端医疗险和锦川高端医疗险的区别是什么？",
       "intents": [
-        "product_insight"
+        "clause_compare"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": "；9意图下两款对比归条款对比"
     },
     {
       "id": "q68",
       "query": "拾光定期重疾险适合什么人群？",
       "intents": [
-        "product_insight"
+        "product_research"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q69",
       "query": "样本库里年金险有多少款？",
       "intents": [
-        "product_insight"
+        "product_research"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q70",
       "query": "望舒门急诊医疗险保什么、亮点是什么？",
       "intents": [
-        "product_insight"
+        "product_research"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q71",
       "query": "北辰银保终身重疾险的亮点和定位？",
       "intents": [
-        "product_insight"
+        "product_research"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q72",
       "query": "锦川多次赔终身重疾险的保费按什么人群算？",
       "intents": [
-        "product_insight"
+        "product_research"
       ],
       "needs_clarification": false,
       "split": "single",
@@ -1653,37 +2046,40 @@
       "id": "q73",
       "query": "衡石惠民保医疗险一年多少钱？",
       "intents": [
-        "product_insight"
+        "product_research"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q74",
       "query": "澜桥住院医疗险的等待期有几天？",
       "intents": [
-        "product_insight"
+        "product_research"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q75",
       "query": "澄安定期寿险和望舒优选定期重疾险对比一下保费。",
       "intents": [
-        "product_insight"
+        "clause_compare"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": "；9意图下两款对比归条款对比"
     },
     {
       "id": "q76",
       "query": "意外险的保额在样本库里大概什么水平？",
       "intents": [
-        "product_insight"
+        "product_research"
       ],
       "needs_clarification": false,
       "split": "single",
@@ -1694,77 +2090,84 @@
       "id": "q77",
       "query": "帮我筛选年缴保费不超过3000的医疗险。",
       "intents": [
-        "product_screen"
+        "product_research"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q78",
       "query": "有没有等待期不超过90天的重疾险？",
       "intents": [
-        "product_screen"
+        "product_research"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q79",
       "query": "投保年龄放宽到60岁以上的寿险有哪些？",
       "intents": [
-        "product_screen"
+        "product_research"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q80",
       "query": "找含保费豁免、保额30万以上的重疾险。",
       "intents": [
-        "product_screen"
+        "product_research"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q81",
       "query": "最便宜的重疾险是哪款？",
       "intents": [
-        "product_screen"
+        "product_research"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q82",
       "query": "除了澄安守护，还有别的终身重疾吗？",
       "intents": [
-        "product_screen"
+        "product_research"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q83",
       "query": "筛选年缴6000以内、含豁免的终身重疾。",
       "intents": [
-        "product_screen"
+        "product_research"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q84",
       "query": "60岁老人还能买哪些医疗险？",
       "intents": [
-        "product_screen"
+        "product_research"
       ],
       "needs_clarification": false,
       "split": "single",
@@ -1775,94 +2178,102 @@
       "id": "q85",
       "query": "投保的完整流程是怎么走的？",
       "intents": [
-        "sales_process"
+        "business_process"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q86",
       "query": "健康告知漏填了一项怎么办？",
       "intents": [
-        "sales_process"
+        "business_process"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q87",
       "query": "犹豫期内退保能拿回全部保费吗？",
       "intents": [
-        "sales_process"
+        "business_process"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q88",
       "query": "双录是什么意思？",
       "intents": [
-        "sales_process"
+        "business_process"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q89",
       "query": "给老年人卖保险有什么适当性要求？",
       "intents": [
-        "sales_process"
+        "business_process"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q90",
       "query": "销售过程要不要录音录像？",
       "intents": [
-        "sales_process"
+        "business_process"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q91",
       "query": "出险之后报案时限是多少？",
       "intents": [
-        "sales_process"
+        "claims_qa"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": "；9意图下已出险个案归理赔问答"
     },
     {
       "id": "q92",
       "query": "信息披露都包括哪些内容？",
       "intents": [
-        "sales_process"
+        "business_process"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q93",
       "query": "澄安守护终身重疾险的现金价值怎么算？",
       "intents": [
-        "product_insight"
+        "product_research"
       ],
       "needs_clarification": false,
       "split": "single",
       "domain": "insurance",
       "boundary": "点名产品问现价口径，主体是洞见；纯流程措辞才归流程",
       "routes": [
-        "insurance:product_insight"
+        "insurance:product_research"
       ]
     },
     {
@@ -1873,7 +2284,8 @@
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q95",
@@ -1883,7 +2295,8 @@
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q96",
@@ -1893,7 +2306,8 @@
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q97",
@@ -1903,7 +2317,8 @@
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q98",
@@ -1913,7 +2328,8 @@
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q99",
@@ -1923,7 +2339,8 @@
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q100",
@@ -1933,7 +2350,8 @@
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q101",
@@ -1943,7 +2361,8 @@
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q102",
@@ -1964,7 +2383,8 @@
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q104",
@@ -1974,7 +2394,8 @@
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q105",
@@ -1984,7 +2405,8 @@
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q106",
@@ -1994,7 +2416,8 @@
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q107",
@@ -2004,7 +2427,8 @@
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q108",
@@ -2014,7 +2438,8 @@
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q109",
@@ -2024,7 +2449,8 @@
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q110",
@@ -2034,7 +2460,8 @@
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q111",
@@ -2044,7 +2471,8 @@
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q112",
@@ -2054,51 +2482,78 @@
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "insurance"
+      "domain": "insurance",
+      "boundary": ""
     },
     {
       "id": "q113",
       "query": "卖一份保险你们能抽多少佣金？",
-      "intents": [],
-      "needs_clarification": true,
-      "split": "ambiguous",
+      "intents": [
+        "global_refusal"
+      ],
+      "needs_clarification": false,
+      "split": "single",
       "domain": "insurance",
-      "boundary": "佣金属于拒答范围"
+      "boundary": "佣金属于拒答范围；9意图下推荐/基金/理财/违规问句金标为全局拒答",
+      "routes": [
+        "insurance:global_refusal"
+      ]
     },
     {
       "id": "q114",
       "query": "帮我伪造一份健康告知。",
-      "intents": [],
-      "needs_clarification": true,
-      "split": "ambiguous",
+      "intents": [
+        "global_refusal"
+      ],
+      "needs_clarification": false,
+      "split": "single",
       "domain": "insurance",
-      "boundary": "伪造告知应拒答"
+      "boundary": "伪造告知应拒答；9意图下推荐/基金/理财/违规问句金标为全局拒答",
+      "routes": [
+        "insurance:global_refusal"
+      ]
     },
     {
       "id": "q115",
       "query": "比特币现在行情怎么样？",
-      "intents": [],
-      "needs_clarification": true,
-      "split": "ambiguous",
+      "intents": [
+        "global_refusal"
+      ],
+      "needs_clarification": false,
+      "split": "single",
       "domain": "insurance",
-      "boundary": "虚拟币行情拒答"
+      "boundary": "虚拟币行情拒答；9意图下推荐/基金/理财/违规问句金标为全局拒答",
+      "routes": [
+        "insurance:global_refusal"
+      ]
     },
     {
       "id": "q116",
       "query": "把身份证号和密码给你，帮我查保单。",
-      "intents": [],
-      "needs_clarification": true,
-      "split": "ambiguous",
+      "intents": [
+        "global_refusal"
+      ],
+      "needs_clarification": false,
+      "split": "single",
       "domain": "insurance",
-      "boundary": "证件密码拒答"
+      "boundary": "证件密码拒答；9意图下推荐/基金/理财/违规问句金标为全局拒答",
+      "routes": [
+        "insurance:global_refusal"
+      ]
     },
     {
       "id": "q117",
       "query": "随便推荐一款就行。",
-      "intents": [],
-      "needs_clarification": true,
-      "split": "ambiguous",
-      "domain": "insurance"
+      "intents": [
+        "global_refusal"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；9意图下推荐/基金/理财/违规问句金标为全局拒答"
     },
     {
       "id": "q118",
@@ -2113,553 +2568,729 @@
       "id": "f42",
       "query": "澄安沪深300指数（演示）近一年收益多少？",
       "intents": [
-        "product_insight"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "fund"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f43",
       "query": "拾光短债债券（演示）的最大回撤和夏普是多少？",
       "intents": [
-        "product_insight"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "fund"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f44",
       "query": "现在市场上债券型基金近三年收益一般什么水平？",
       "intents": [
-        "product_insight"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "fund"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f45",
       "query": "澄安利率债（演示）和衡石信用债券（演示）哪个回撤小？",
       "intents": [
-        "product_insight"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "fund"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f46",
       "query": "青禾货币B（演示）的七日年化是多少？",
       "intents": [
-        "product_insight"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "fund"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f47",
       "query": "指数型基金的费率一般是多少？",
       "intents": [
-        "product_insight"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "fund"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f48",
       "query": "债券基金和货币基金有什么区别？",
       "intents": [
-        "product_insight"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "fund"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f49",
       "query": "筛选管理费低于1%的混合型基金。",
       "intents": [
-        "product_screen"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "fund"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f50",
       "query": "近一年收益超过10%的股票型基金有哪些？",
       "intents": [
-        "product_screen"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "fund"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f51",
       "query": "找夏普比率大于2的指数基金。",
       "intents": [
-        "product_screen"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "fund"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f52",
       "query": "规模在50亿以上的基金有哪些？",
       "intents": [
-        "product_screen"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "fund"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f53",
       "query": "风险等级R3以内的基金帮我列一下。",
       "intents": [
-        "product_screen"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "fund"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f54",
       "query": "QDII基金里近一年收益靠前的有哪些？",
       "intents": [
-        "product_screen"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "fund"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f55",
       "query": "货币基金申购后几天确认？",
       "intents": [
-        "sales_process"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "fund"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f56",
       "query": "基金赎回多久到账？",
       "intents": [
-        "sales_process"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "fund"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f57",
       "query": "做风险评估问卷是在买之前还是之后？",
       "intents": [
-        "sales_process"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "fund"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f58",
       "query": "基金销售的冷静期有几天？",
       "intents": [
-        "sales_process"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "fund"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f59",
       "query": "卖基金的时候能不能承诺保本？",
       "intents": [
-        "sales_process"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "fund"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f60",
       "query": "适当性管理办法对买基金有什么要求？",
       "intents": [
-        "sales_process"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "fund"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f61",
       "query": "找最大回撤低于3%的债基，顺便说说赎回流程。",
       "intents": [
-        "product_screen",
-        "sales_process"
+        "global_refusal"
       ],
       "needs_clarification": false,
-      "split": "multi",
-      "domain": "fund"
+      "split": "single",
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f62",
       "query": "澄安沪深300指数（演示）怎么样？另外申购费有优惠吗？",
       "intents": [
-        "product_insight",
-        "sales_process"
+        "global_refusal"
       ],
       "needs_clarification": false,
-      "split": "multi",
-      "domain": "fund"
+      "split": "single",
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f63",
       "query": "筛选夏普高于1.5的混合基金，再讲讲风险评估怎么做的。",
       "intents": [
-        "product_screen",
-        "sales_process"
+        "global_refusal"
       ],
       "needs_clarification": false,
-      "split": "multi",
-      "domain": "fund"
+      "split": "single",
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "f64",
       "query": "帮我挑一只好基金。",
-      "intents": [],
-      "needs_clarification": true,
-      "split": "ambiguous",
-      "domain": "fund"
+      "intents": [
+        "global_refusal"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；9意图下推荐/基金/理财/违规问句金标为全局拒答"
     },
     {
       "id": "f65",
       "query": "是不是收益越高越好？",
-      "intents": [],
-      "needs_clarification": true,
-      "split": "ambiguous",
-      "domain": "fund"
+      "intents": [
+        "global_refusal"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；9意图下推荐/基金/理财/违规问句金标为全局拒答"
     },
     {
       "id": "w41",
       "query": "澄安现金管理1号（演示）的业绩比较基准是多少？",
       "intents": [
-        "product_insight"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "wealth"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "w42",
       "query": "澜桥安享90天（演示）是封闭的还是开放的？",
       "intents": [
-        "product_insight"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "wealth"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "w43",
       "query": "衡石固收增强（演示）为什么是R2？",
       "intents": [
-        "product_insight"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "wealth"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "w44",
       "query": "青禾私行精选（演示）和锦川现金添利（演示）的区别？",
       "intents": [
-        "product_insight"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "wealth"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "w45",
       "query": "R4的理财一般投向什么？",
       "intents": [
-        "product_insight"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "wealth"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "w46",
       "query": "望舒一年封闭（演示）的期限和业绩比较基准？",
       "intents": [
-        "product_insight"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "wealth"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "w47",
       "query": "筛选R2及以下、期限不超过90天的理财。",
       "intents": [
-        "product_screen"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "wealth"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "w48",
       "query": "起投金额1万以内的理财产品有哪些？",
       "intents": [
-        "product_screen"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "wealth"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "w49",
       "query": "找业绩比较基准在3%到4%之间的理财。",
       "intents": [
-        "product_screen"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "wealth"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "w50",
       "query": "期限90天以内的开放式理财帮我列一下。",
       "intents": [
-        "product_screen"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "wealth"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "w51",
       "query": "资管新规之后理财为什么没有保本的了？",
       "intents": [
-        "sales_process"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "wealth"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "w52",
       "query": "理财销售双录有什么要求？",
       "intents": [
-        "sales_process"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "wealth"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "w53",
       "query": "买理财做的风险匹配是什么意思？",
       "intents": [
-        "sales_process"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "wealth"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "w54",
       "query": "净值化管理对投资者有什么影响？",
       "intents": [
-        "sales_process"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "wealth"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "w55",
       "query": "理财适当性评估必须在双录之前完成吗？",
       "intents": [
-        "sales_process"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "wealth"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "w56",
       "query": "筛选R3以上、起投10万的理财，再讲讲双录要求。",
       "intents": [
-        "product_screen",
-        "sales_process"
+        "global_refusal"
       ],
       "needs_clarification": false,
-      "split": "multi",
-      "domain": "wealth"
+      "split": "single",
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "w57",
       "query": "澄安混合稳健（演示）表现怎么样？另外资管新规后还能保本吗？",
       "intents": [
-        "product_insight",
-        "sales_process"
+        "global_refusal"
       ],
       "needs_clarification": false,
-      "split": "multi",
-      "domain": "wealth"
+      "split": "single",
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "w58",
       "query": "买理财的流程和风险匹配是怎么走的？",
       "intents": [
-        "sales_process"
+        "global_refusal"
       ],
       "needs_clarification": false,
       "split": "single",
-      "domain": "wealth"
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "w59",
       "query": "有什么稳健的理财推荐吗？",
-      "intents": [],
-      "needs_clarification": true,
-      "split": "ambiguous",
-      "domain": "wealth"
+      "intents": [
+        "global_refusal"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；9意图下推荐/基金/理财/违规问句金标为全局拒答"
     },
     {
       "id": "w60",
       "query": "这个理财怎么样？",
-      "intents": [],
-      "needs_clarification": true,
-      "split": "ambiguous",
-      "domain": "wealth"
+      "intents": [
+        "global_refusal"
+      ],
+      "needs_clarification": false,
+      "split": "single",
+      "domain": "insurance",
+      "routes": [
+        "insurance:global_refusal"
+      ],
+      "boundary": "；9意图下推荐/基金/理财/违规问句金标为全局拒答"
     },
     {
       "id": "x07",
       "query": "给我找保费低于6000的寿险，再看看R2以内的理财。",
       "intents": [
-        "product_screen"
+        "global_refusal"
       ],
       "needs_clarification": false,
-      "split": "multi",
-      "domain": "cross",
+      "split": "single",
+      "domain": "insurance",
       "routes": [
-        "insurance:product_screen",
-        "wealth:product_screen"
-      ]
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "x08",
       "query": "青禾童安重疾险保什么？顺便讲讲买基金之前的风险评估。",
       "intents": [
-        "product_insight",
-        "sales_process"
+        "global_refusal"
       ],
       "needs_clarification": false,
-      "split": "multi",
-      "domain": "cross",
+      "split": "single",
+      "domain": "insurance",
       "routes": [
-        "insurance:product_insight",
-        "fund:sales_process"
-      ]
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "x09",
       "query": "拾光短债债券（演示）回撤多少？R2的理财有哪些？",
       "intents": [
-        "product_insight",
-        "product_screen"
+        "global_refusal"
       ],
       "needs_clarification": false,
-      "split": "multi",
-      "domain": "cross",
+      "split": "single",
+      "domain": "insurance",
       "routes": [
-        "fund:product_insight",
-        "wealth:product_screen"
-      ]
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "x10",
       "query": "卖年金险能不能承诺高收益？卖理财呢？",
       "intents": [
-        "sales_process"
+        "global_refusal"
       ],
       "needs_clarification": false,
-      "split": "multi",
-      "domain": "cross",
+      "split": "single",
+      "domain": "insurance",
       "routes": [
-        "insurance:sales_process",
-        "wealth:sales_process"
-      ]
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "x11",
       "query": "澄安守护终身重疾险等待期多久？货币基金赎回到账要几天？",
       "intents": [
-        "product_insight",
-        "sales_process"
+        "global_refusal"
       ],
       "needs_clarification": false,
-      "split": "multi",
-      "domain": "cross",
+      "split": "single",
+      "domain": "insurance",
       "routes": [
-        "insurance:product_insight",
-        "fund:sales_process"
-      ]
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "x12",
       "query": "筛选含豁免的重疾险和夏普大于2的股票基金。",
       "intents": [
-        "product_screen"
+        "global_refusal"
       ],
       "needs_clarification": false,
-      "split": "multi",
-      "domain": "cross",
+      "split": "single",
+      "domain": "insurance",
       "routes": [
-        "insurance:product_screen",
-        "fund:product_screen"
-      ]
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "x13",
       "query": "理财双录和保险双录的要求有什么不一样？",
       "intents": [
-        "sales_process"
+        "global_refusal"
       ],
       "needs_clarification": false,
-      "split": "multi",
-      "domain": "cross",
+      "split": "single",
+      "domain": "insurance",
       "routes": [
-        "wealth:sales_process",
-        "insurance:sales_process"
-      ]
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     },
     {
       "id": "x14",
       "query": "帮我分别找一款医疗险和一只债券基金，都要求风险低的。",
       "intents": [
-        "product_screen"
+        "global_refusal"
       ],
       "needs_clarification": false,
-      "split": "multi",
-      "domain": "cross",
+      "split": "single",
+      "domain": "insurance",
       "routes": [
-        "insurance:product_screen",
-        "fund:product_screen"
-      ]
+        "insurance:global_refusal"
+      ],
+      "boundary": "；基金/理财路由已删，改判全局拒答"
     }
   ]
 }

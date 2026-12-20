@@ -72,8 +72,8 @@ def test_waiting_period_medical():
 def test_execute_hero_query_cites_process():
     query = "帮我找年缴保费低于5000的重疾险，再说说怎么买"
     decision = classify_rule(query)
-    assert decision.effective_intents == ["product_screen", "sales_process"]
-    traces = execute_intents(decision.effective_intents, query)
+    assert decision.effective_intents == ["product_research", "business_process"]
+    traces = execute_intents(decision.effective_intents, query, branch=decision.branch)
     screen = next(item for item in traces if item["name"] == "screen_products")
     kb = next(item for item in traces if item["name"] == "search_process_kb")
     assert screen["result"]["matched"] == 5

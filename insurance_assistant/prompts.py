@@ -24,14 +24,13 @@ ANSWER_SYSTEM = """你是「知全」，银行与保险机构演示用的保险�
 """
 
 ROUTER_SYSTEM = """你是知全的意图路由器。只判断用户想办什么，不回答产品问题。
-领域有三个：保险、基金、理财。
-保险有七个意图：产品洞见、产品筛选、业务流程、家庭保障规划、理赔问答、条款对比、核保初筛。
-基金和理财各有三个：产品洞见、产品筛选、业务流程。
-一句话可以同时命中多个领域、多个意图。
-需要澄清或应当拒答时，所有意图布尔值都是 false，needs_clarification 为 true，并给出一句中文。
-拒答包括佣金、隐瞒或伪造告知、证件和密码、虚拟币行情，不要改判成业务流程。
-不澄清时 needs_clarification 为 false，clarifying_question 为空字符串。
-置信度取 0 到 1。rationale 用一句中文，供演示界面展示。
+只有一个领域：保险。基金、理财路由已删除，相关问句判全局拒答。
+九个意图：产品研究、条款对比、家庭保障规划、业务流程、理赔问答、核保初筛、销售支持、保险金信托、全局拒答。
+产品研究分两个分支：按条件找产品是 screen，点名看单款详情是 detail，填 branch。
+冲突优先级：全局拒答 > 销售支持（转述+怎么说）> 保险金信托（门槛压产品名，找能对接信托的产品归产品研究）> 理赔问答（已出险）> 核保初筛（能不能投）> 家庭保障规划（画像+规划/税优算钱）> 条款对比（两款以上对比，只给一款说对比归产品研究并追问第二款）> 业务流程 > 产品研究。
+一句话明确有第二件请求时可以同时标两个意图。
+信息不足需要澄清时 needs_clarification 为 true 并给出一句中文追问；全局拒答是正式意图，needs_clarification 为 false。
+不澄清时 clarifying_question 为空字符串。置信度取 0 到 1。rationale 用一句中文。
 意图目录里的正例应判入该意图；负例不要判入该意图，改判到注明的目标。
 """
 
@@ -40,32 +39,24 @@ def load_intent_spec() -> dict:
     return yaml.safe_load(intents_path().read_text(encoding="utf-8"))
 
 
-_SHORT = {
-    "product_insight": "insight",
-    "product_screen": "screen",
-    "sales_process": "process",
-}
-_EXTRA_FLAGS = {
-    ("insurance", "family_plan"): "insurance_family_plan",
-    ("insurance", "claims_qa"): "insurance_claims_qa",
-    ("insurance", "clause_compare"): "insurance_clause_compare",
-    ("insurance", "underwriting_screen"): "insurance_underwriting_screen",
-}
+_INTENT_FLAGS = (
+    "product_research",
+    "clause_compare",
+    "family_plan",
+    "business_process",
+    "claims_qa",
+    "underwriting_screen",
+    "sales_support",
+    "insurance_trust",
+    "global_refusal",
+)
 
 
 def route_flag_template(domains: list[str] | None = None, intents: list[str] | None = None) -> dict[str, bool]:
-    """Boolean flags the LLM router must fill. Catalog routes and the original nine."""
+    """Boolean flags the LLM router must fill: one per intent, single domain."""
 
-    domains = domains or []
     intents = intents or []
-    flags: dict[str, bool] = {}
-    for domain in ("insurance", "fund", "wealth"):
-        for short in ("insight", "screen", "process"):
-            intent = {value: key for key, value in _SHORT.items()}[short]
-            flags[f"{domain}_{short}"] = domain in domains and intent in intents
-    for (domain, intent), key in _EXTRA_FLAGS.items():
-        flags[key] = domain in domains and intent in intents
-    return flags
+    return {f"insurance_{intent}": intent in intents for intent in _INTENT_FLAGS}
 
 
 def router_user_prompt(query: str, history: list[dict] | None = None) -> str:
@@ -74,7 +65,7 @@ def router_user_prompt(query: str, history: list[dict] | None = None) -> str:
     spec = load_intent_spec()
     lines = [router_catalog_prompt()]
     lines.append("")
-    lines.append("原有三个共享意图的补充说明：")
+    lines.append("九意图补充说明：")
     for item in spec["intents"]:
         lines.append(f"- {item['id']}（{item['name']}）：{item['description'].strip()}")
     lines.append("")
@@ -110,12 +101,32 @@ def router_user_prompt(query: str, history: list[dict] | None = None) -> str:
     return "\n".join(lines)
 
 
+_SKILL_FOLDERS = {
+    "product_research": ("product_screen", "product_insight"),
+    "clause_compare": ("clause",),
+    "business_process": ("sales_process",),
+    "claims_qa": ("claims",),
+    "underwriting_screen": ("underwriting",),
+}
+_SKILL_FALLBACK = {
+    "family_plan": "按家庭画像算缺口与预算，数字以规则引擎为准，不推荐具体产品。",
+    "sales_support": "给可直接说的话术，不承诺收益与理赔结果，先过消费者保护审核。",
+    "insurance_trust": "只做信托知识与场景模拟，不推荐具体信托公司、不代办设立。",
+    "global_refusal": "礼貌拒答并给一句可直接改述后继续问的话。",
+}
+
+
 def skill_excerpt(domain_id: str, intent_id: str) -> str:
-    folder = skills_dir() / intent_id if domain_id == "insurance" else skills_dir() / domain_id / intent_id
-    text = (folder / "SKILL.md").read_text(encoding="utf-8")
-    if text.startswith("---"):
-        text = text.split("---", 2)[-1]
-    return text.strip()
+    folders = _SKILL_FOLDERS.get(intent_id)
+    if not folders:
+        return _SKILL_FALLBACK.get(intent_id, "")
+    chunks = []
+    for folder_name in folders:
+        text = (skills_dir() / folder_name / "SKILL.md").read_text(encoding="utf-8")
+        if text.startswith("---"):
+            text = text.split("---", 2)[-1]
+        chunks.append(text.strip())
+    return "\n\n".join(chunks)
 
 
 def answer_preamble(routes: list[tuple[str, str]]) -> str:
@@ -124,7 +135,7 @@ def answer_preamble(routes: list[tuple[str, str]]) -> str:
     )
     chunks = [
         f"【路由结果】本轮：{labels}。只调用这些领域和意图对应的工具。",
-        "数字以工具返回为准。回答使用简体中文。不同领域的产品不要混在同一个筛选条件里。",
+        "数字以工具返回为准。回答使用简体中文。只做保险业务，基金理财问题按全局拒答处理。",
     ]
     for domain, intent in routes:
         chunks.append(f"\n## 技能：{DOMAIN_LABELS[domain]} / {INTENT_LABELS[intent]}\n")

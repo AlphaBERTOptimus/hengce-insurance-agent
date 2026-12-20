@@ -8,9 +8,7 @@ from .intent_catalog import Catalog, Example, IntentSpec, load_intent_catalog
 from .intent_catalog import _target_label
 
 _DOMAIN_BLURB = {
-    "insurance": "重疾、医疗、寿险、意外、年金，以及缺口、理赔、条款和核保",
-    "fund": "收益、回撤、申赎和适当性",
-    "wealth": "期限、业绩比较基准、双录和资管新规",
+    "insurance": "产品研究、条款对比、家庭保障规划、业务流程、理赔、核保、销售支持、保险金信托与全局拒答（真实库 86 家、3,545 款）",
 }
 
 
@@ -19,7 +17,7 @@ def render_markdown(catalog: Catalog | None = None) -> str:
     lines = [
         "# 知全意图树",
         "",
-        "一句话先落到领域，再落到意图，然后才调用技能和工具。目录原文在 `insurance_assistant/intents/catalog.yaml`。页面见 `/intents`。",
+        "单域（保险）9 意图：一句话先落到意图，然后才调用技能和工具。基金、理财路由已删，相关问句归全局拒答。目录原文在 `insurance_assistant/intents/catalog.yaml`。页面见 `/intents`。",
         "",
         "```mermaid",
         mermaid(catalog),
@@ -27,7 +25,7 @@ def render_markdown(catalog: Catalog | None = None) -> str:
         "",
         "## 怎么读",
         "",
-        "保险有七个意图。基金和理财各有三个：筛选、洞见、流程。正例是应该判入该意图的问法，反例是看着很近、但必须改判到别处的问法。",
+        "保险共九个意图：产品研究、条款对比、家庭保障规划、业务流程、理赔问答、核保初筛、销售支持、保险金信托、全局拒答。正例是应该判入该意图的问法，反例是看着很近、但必须改判到别处的问法。",
         "",
         "| 领域 | 意图 | 说明 | 正例 | 反例 |",
         "| --- | --- | --- | --- | --- |",
@@ -127,7 +125,7 @@ def render_intent_html(catalog: Catalog | None = None) -> str:
       border-radius: 999px; padding: 8px 18px; letter-spacing: 0.14em;
     }}
     .org-stem {{ width: 1px; height: 16px; margin: 0 auto; background: #c6a15a; }}
-    .domains {{ display: grid; grid-template-columns: 1.35fr 1fr 1fr; gap: 14px; }}
+    .domains {{ display: grid; grid-template-columns: 1fr; gap: 14px; }}
     .domain {{ border: 1px solid var(--line); border-radius: 16px; padding: 12px; background: #fbf8f2; }}
     .domain h2 {{ margin: 0 0 4px; font-size: 18px; }}
     .domain .blurb {{ margin: 0 0 10px; color: var(--muted); font-size: 12px; line-height: 1.5; }}
@@ -171,7 +169,7 @@ def render_intent_html(catalog: Catalog | None = None) -> str:
       </div>
       <a class="back" href="/">返回对话</a>
     </header>
-    <p class="lead">知全先判断这句话要办的事，再调用对应的技能和工具。下面是判断的地图：三个领域，十三条意图。每条都写了它管什么、客户和顾问会怎么问，以及哪些近邻问题不该进来。</p>
+    <p class="lead">知全先判断这句话要办的事，再调用对应的技能和工具。下面是判断的地图：单域（保险）九个意图，产品口径为真实库 86 家保险公司、3,545 款产品。每条都写了它管什么、客户和顾问会怎么问，以及哪些近邻问题不该进来。</p>
     <section class="tree-board" aria-label="意图树">
       <div class="org-root">知全</div>
       <div class="org-stem"></div>
@@ -184,7 +182,7 @@ def render_intent_html(catalog: Catalog | None = None) -> str:
       <p>{escape(catalog.global_description)}</p>
       <ul>{refusals}</ul>
     </section>
-    <h2 class="section-title">十三条意图</h2>
+    <h2 class="section-title">九个意图</h2>
     {cards}
   </div>
 </body>

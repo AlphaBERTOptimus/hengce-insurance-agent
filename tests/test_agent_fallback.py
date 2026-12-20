@@ -69,8 +69,9 @@ def test_empty_model_text_uses_tool_results(monkeypatch):
     service = ChatService(settings)
     session = Session(agent=Agent())
     decision = Decision(
-        intents=["product_screen"],
-        routes=[("insurance", "product_screen")],
+        intents=["product_research"],
+        routes=[("insurance", "product_research")],
+        branch="screen",
         router="llm",
     )
     text, traces = asyncio.run(service._agent_answer(session, "找重疾", [], decision))

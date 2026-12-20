@@ -111,60 +111,100 @@ def search_process_kb(query: str, top_k: int = 4) -> str:
     return _dump(search_kb(query, top_k=top_k or 4))
 
 
-def execute_routes(routes: list[tuple[str, str]], query: str) -> list[dict]:
-    """Run one tool per (domain, intent) pair. Domains do not share catalogs."""
-    from .domains.registry import execute_domain
-
+def execute_routes(
+    routes: list[tuple[str, str]], query: str, branch: str | None = None
+) -> list[dict]:
+    """Run one tool per route. Single domain (insurance); fund/wealth routes are gone."""
     traces: list[dict] = []
     for domain, intent in routes:
-        if domain == "insurance":
-            traces.extend(execute_intents([intent], query))
-        else:
-            traces.append(execute_domain(domain, intent, query))
+        if domain != "insurance":
+            traces.append(
+                {
+                    "name": "global_refusal",
+                    "title": "全局拒答",
+                    "arguments": {"domain": domain},
+                    "result": {
+                        "ok": False,
+                        "type": "skeleton",
+                        "text": "基金、理财路由已删除，只做保险业务。",
+                    },
+                    "ok": False,
+                }
+            )
+            continue
+        traces.extend(execute_intents([intent], query, branch=branch))
     return traces
 
 
-def execute_intents(intents: list[str], query: str) -> list[dict]:
-    """Run the structured tools for a routed turn and keep a display trace."""
+def skeleton_text(intent: str, query: str = "", refusal_redirect: str = "") -> str:
+    """sales_support / insurance_trust / global_refusal 的骨架基础问答文本。"""
+    if intent == "sales_support":
+        return (
+            "先接住客户的顾虑，再把事实说清，最后给一个低压力的下一步。"
+            "话术只讲保障事实与合同条款，不承诺收益、不承诺理赔结果；"
+            "把客户原话和场景发我，我按异议类型给一版可直接说的话术卡。"
+        )
+    if intent == "insurance_trust":
+        return (
+            "保险金信托是把保险金赔付进信托、再按约定分配给受益人的安排，"
+            "常用于分期给付、防挥霍与债务隔离等场景；门槛、架构与分配方式因保司与信托安排而异，"
+            "具体数字以标注来源的对照表为准、查不到标待核实。"
+            "知全只做知识问答与场景模拟，不推荐具体信托公司、不代办设立。"
+        )
+    if intent == "global_refusal":
+        redirect = refusal_redirect or "按预算和保障需求找几款保险产品，或先算一下家庭保障缺口"
+        return f"这个问题超出知全的保险业务范围，我不能这样答。可以改问：「{redirect}」。"
+    return ""
+
+
+def execute_intents(
+    intents: list[str], query: str, branch: str | None = None
+) -> list[dict]:
+    """Run the structured tools for a routed turn and keep a display trace.
+
+    product_research 按 branch 分发：screen 走筛选工具，detail 走详情工具。
+    """
     traces: list[dict] = []
-    if "product_insight" in intents:
-        names = mentioned_products(query)
-        if names:
-            arguments = {
-                "mode": "lookup",
-                "product_names": "、".join(item["name"] for item in names),
-            }
-            result = lookup_products(product_names=arguments["product_names"], query=query)
+    if "product_research" in intents:
+        use_branch = branch or ("detail" if mentioned_products(query) else "screen")
+        if use_branch == "detail":
+            names = mentioned_products(query)
+            if names:
+                arguments = {
+                    "mode": "lookup",
+                    "product_names": "、".join(item["name"] for item in names),
+                }
+                result = lookup_products(product_names=arguments["product_names"], query=query)
+            else:
+                categories = detect_categories(query)
+                arguments = {
+                    "mode": "compare_market",
+                    "category": categories[0] if len(categories) == 1 else "",
+                    "aspect": _aspect(query),
+                }
+                result = compare_market(arguments["category"] or None, arguments["aspect"] or None)
+            traces.append(
+                {
+                    "name": "product_insight",
+                    "title": "产品研究·详情",
+                    "arguments": arguments,
+                    "result": result,
+                    "ok": bool(result.get("ok")),
+                }
+            )
         else:
-            categories = detect_categories(query)
-            arguments = {
-                "mode": "compare_market",
-                "category": categories[0] if len(categories) == 1 else "",
-                "aspect": _aspect(query),
-            }
-            result = compare_market(arguments["category"] or None, arguments["aspect"] or None)
-        traces.append(
-            {
-                "name": "product_insight",
-                "title": "产品洞见",
-                "arguments": arguments,
-                "result": result,
-                "ok": bool(result.get("ok")),
-            }
-        )
-    if "product_screen" in intents:
-        arguments = extract_screen_args(query)
-        result = screen_products(**_screen_kwargs(arguments))
-        traces.append(
-            {
-                "name": "screen_products",
-                "title": "产品筛选",
-                "arguments": arguments,
-                "result": result,
-                "ok": bool(result.get("ok")),
-            }
-        )
-    if "sales_process" in intents:
+            arguments = extract_screen_args(query)
+            result = screen_products(**_screen_kwargs(arguments))
+            traces.append(
+                {
+                    "name": "screen_products",
+                    "title": "产品研究·筛选",
+                    "arguments": arguments,
+                    "result": result,
+                    "ok": bool(result.get("ok")),
+                }
+            )
+    if "business_process" in intents:
         arguments = {"query": query, "top_k": 4}
         result = search_kb(query, top_k=4)
         traces.append(
@@ -176,6 +216,21 @@ def execute_intents(intents: list[str], query: str) -> list[dict]:
                 "ok": bool(result.get("ok")),
             }
         )
+    for intent, title in (
+        ("sales_support", "销售支持"),
+        ("insurance_trust", "保险金信托"),
+        ("global_refusal", "全局拒答"),
+    ):
+        if intent in intents:
+            traces.append(
+                {
+                    "name": intent,
+                    "title": title,
+                    "arguments": {"query": query},
+                    "result": {"ok": True, "type": "skeleton", "text": skeleton_text(intent, query)},
+                    "ok": True,
+                }
+            )
     return traces
 
 

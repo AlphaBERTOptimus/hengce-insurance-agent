@@ -34,6 +34,8 @@ def compose(decision: Decision, traces: list[dict]) -> str:
             blocks.append(_market(result))
         elif result.get("type") == "kb":
             blocks.append(_kb(result))
+        elif result.get("type") == "skeleton":
+            blocks.append(str(result.get("text") or ""))
         elif result.get("type") == "fund_screen":
             blocks.append(_fund_screen(result))
         elif result.get("type") == "fund_lookup":
