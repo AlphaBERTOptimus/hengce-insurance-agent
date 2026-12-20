@@ -17,6 +17,7 @@ NAV_PAGES = {
     "gap-guide.html": "/gap/guide",
     "pricing.html": "/pricing",
     "library.html": "/library",
+    "insurers.html": "/insurers",
     "gap-workbench.html": None,
     "gap-data.html": None,
     "institutions.html": None,
@@ -31,6 +32,7 @@ EXPECTED_NAV = [
     ("/gap/guide", "测算方法"),
     ("/pricing", "定价"),
     ("/library", "条款"),
+    ("/insurers", "支持的保险公司"),
     ("/login", "登录"),
     ("/register", "注册"),
 ]

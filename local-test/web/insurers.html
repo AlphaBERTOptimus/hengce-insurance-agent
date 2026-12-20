@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>支持的保险公司 · __BRAND_NAME__</title>
+<meta name="description" content="知全支持的保险公司与已入库产品列表，可按公司展开查看并下载 CSV。回答附条款原文出处。不构成投保建议，不推荐产品。"/>
+<link rel="icon" href="/favicon.ico?v=20261220c" sizes="32x32"/>
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=20261220c"/>
+<link rel="canonical" href="__CANONICAL__"/>
+<link rel="stylesheet" href="/zhiquan.css?v=20261220o"/>
+<style>
+.ins-tools{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:18px 0}
+.ins-tools input{flex:1 1 260px;padding:11px 14px;border:1px solid var(--line);border-radius:999px;font-size:15px;background:#fffefb;color:var(--ink)}
+.ins-summary{color:var(--ink-2)}
+.ins-card{border:1px solid var(--line);border-radius:14px;background:#fffefb;margin:10px 0;padding:4px 18px}
+.ins-card summary{cursor:pointer;padding:12px 0;font-weight:700;color:var(--pine);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ins-count{color:var(--ink-2);font-weight:400}
+.ins-table-wrap{overflow-x:auto}
+.ins-table{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0 14px}
+.ins-table th,.ins-table td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.ins-table th{color:var(--ink-2);font-weight:600;white-space:nowrap}
+.ins-dl{font-size:14px}
+</style>
+</head>
+<body>
+<header class="nav" id="nav">
+  <div class="wrap">
+    <a class="logo" href="/"><img src="__BRAND_LOGO__" width="166" height="102" alt="__BRAND_NAME__"></a>
+    <button type="button" class="btn btn-ghost nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="site-nav">菜单</button>
+    <nav id="site-nav">
+      <a href="/">首页</a>
+      <a href="/gap#report">示例报告</a>
+      <a href="/gap/guide">测算方法</a>
+      <a href="/pricing">定价</a>
+      <a href="/library">条款</a>
+      <a href="/insurers" aria-current="page" class="on">支持的保险公司</a>
+      <a href="/login">登录</a>
+      <a href="/register">注册</a>
+    </nav>
+    <a class="btn btn-primary" href="/gap/workbench">免费开始分析</a>
+  </div>
+</header>
+<main class="screen screen-tight">
+  <div class="wrap">
+    <p class="kicker">支持的保险公司</p>
+    <h1>支持的保险公司</h1>
+    <p class="page-lead" id="ins-summary">正在读取已入库的保险公司与产品…</p>
+    <p class="fine-line">点一家公司展开它的产品列表（产品名、险种、在售状态，条款出处可点开核对）。列表随资料库自动更新。问答是需求分析辅助，不构成投保建议，不推荐产品。</p>
+    <div class="ins-tools">
+      <input id="ins-search" type="search" placeholder="搜公司名或产品名，如：泰康 / 重疾" aria-label="搜公司名或产品名">
+      <a class="btn btn-primary" href="/api/insurers.csv" download>下载全部产品列表（CSV）</a>
+    </div>
+    <div id="ins-list"><p class="ins-summary">加载中…</p></div>
+  </div>
+</main>
+<footer class="site"><div class="wrap"><p>不构成投保建议，不推荐产品，不销售保险，不承诺收益。产品在售状态以保险公司官网公开信息披露为准。</p><div class="links"><a href="/">首页</a><a href="/gap#report">示例报告</a><a href="/gap/guide">测算方法</a><a href="/pricing">定价</a><a href="/library">条款</a><a href="/insurers">支持的保险公司</a><a href="/login">登录</a><a href="/register">注册</a><a href="/privacy">隐私政策</a><a href="/terms">服务与免责说明</a><a href="/refund">退款说明</a></div></div></footer>
+<script>
+document.getElementById('nav-toggle').addEventListener('click', function () {
+  var open = document.getElementById('nav').classList.toggle('open');
+  this.setAttribute('aria-expanded', open ? 'true' : 'false');
+});
+const esc = s => String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let GROUPS = [];
+function render(keyword) {
+  const kw = (keyword || '').trim();
+  const box = document.getElementById('ins-list');
+  const shown = GROUPS.map(g => {
+    const products = kw ? g.products.filter(p => g.insurer.includes(kw) || p.name.includes(kw) || (p.category || '').includes(kw)) : g.products;
+    return {insurer: g.insurer, total: g.product_count, products};
+  }).filter(g => g.products.length);
+  if (!shown.length) { box.innerHTML = '<p class="ins-summary">没有找到匹配的公司或产品，换个关键词试试。</p>'; return; }
+  box.innerHTML = shown.map(g => `
+    <details class="ins-card" ${kw ? 'open' : ''}>
+      <summary><span>${esc(g.insurer)}</span><span class="ins-count">${kw && g.products.length !== g.total ? g.products.length + ' / ' : ''}${g.total} 款产品</span></summary>
+      <p class="ins-dl"><a href="/api/insurers.csv?insurer=${encodeURIComponent(g.insurer)}" download>下载这家公司的产品列表（CSV）</a></p>
+      <div class="ins-table-wrap"><table class="ins-table">
+        <thead><tr><th>产品名称</th><th>险种</th><th>在售状态</th><th>条款出处</th></tr></thead>
+        <tbody>${g.products.map(p => `<tr><td>${esc(p.name)}</td><td>${esc(p.category || '—')}</td><td>${esc(p.sales_status || '—')}</td><td>${p.clause_url ? `<a href="${esc(p.clause_url)}" target="_blank" rel="noopener">官网条款</a>` : '—'}</td></tr>`).join('')}</tbody>
+      </table></div>
+    </details>`).join('');
+}
+fetch('/api/insurers').then(r => r.json()).then(d => {
+  GROUPS = d.insurers || [];
+  document.getElementById('ins-summary').textContent =
+    `已支持 ${d.insurer_count} 家保险公司、${Number(d.product_count).toLocaleString('zh-CN')} 款产品条款已入库。`;
+  render('');
+}).catch(() => {
+  document.getElementById('ins-summary').textContent = '列表暂时读不出来，请刷新页面再试。';
+  document.getElementById('ins-list').innerHTML = '';
+});
+document.getElementById('ins-search').addEventListener('input', e => render(e.target.value));
+</script>
+<script src="/gap-contact.js?v=20261220o"></script>
+</body>
+</html>

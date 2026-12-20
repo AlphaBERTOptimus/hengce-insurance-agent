@@ -237,6 +237,10 @@ def test_expiry_reminders_at_seven_three_and_zero(bill_server):
         user_id = saved.execute("SELECT id FROM users WHERE email=?", ("renew@zhiquan-demo.org",)).fetchone()[0]
     for days in (7, 3, 0):
         until = datetime.combine(today + timedelta(days=days), datetime.min.time(), zone).replace(hour=18)
+        if days == 0 and until <= datetime.now(zone):
+            until = datetime.now(zone) + timedelta(minutes=30)
+            if until.date() != today:
+                until = datetime.combine(today, datetime.max.time(), zone).replace(microsecond=0)
         with sqlite3.connect(db_path) as saved:
             saved.execute("UPDATE users SET plan='pro', plan_until=? WHERE id=?", (until.isoformat(timespec="seconds"), user_id))
             saved.commit()
