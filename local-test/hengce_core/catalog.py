@@ -138,6 +138,10 @@ def connect(path: str | Path) -> sqlite3.Connection:
         Path(path).parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(path), timeout=10, isolation_level=None, check_same_thread=False)
     conn.row_factory = sqlite3.Row
+    # Render 免费档 512Mi：页缓存封顶 8Mi、不用 mmap（映射页会计入 RSS）、临时表落盘
+    conn.execute("PRAGMA cache_size=-8000")
+    conn.execute("PRAGMA mmap_size=0")
+    conn.execute("PRAGMA temp_store=FILE")
     conn.execute("PRAGMA journal_mode=WAL")
     conn.executescript(SCHEMA)
     return conn

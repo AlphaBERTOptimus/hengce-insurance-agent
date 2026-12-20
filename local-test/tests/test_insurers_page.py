@@ -37,7 +37,7 @@ class InsurersPage(unittest.TestCase):
         self.assertIn("insurer_count", page)
         self.assertIn("product_count", page)
         server = (ROOT / "server.py").read_text(encoding="utf-8")
-        self.assertIn('r.get("kb_status") != "已入库"', server)
+        self.assertIn("kb_status='已入库' AND is_test=0", server)
         con = sqlite3.connect(ROOT / "kb" / "catalog.db")
         insurers, products = con.execute(
             "SELECT COUNT(DISTINCT insurer), COUNT(*) FROM products "
