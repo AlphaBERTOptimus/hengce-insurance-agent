@@ -203,6 +203,20 @@ class SitePages(unittest.TestCase):
         for gone in ["注册账号", "查看条款资料", "每天 30 次"]:
             self.assertNotIn(gone, text, gone)
 
+    def test_login_side_panel_fixed_when_switching_tabs(self):
+        # 切到注册表单变高时，左侧标题卖点不得被撑下去：
+        # 左栏固定一屏高并 sticky 钉住，卖点在栏内 auto 边距居中，
+        # 位置只跟窗口高度有关；移动端单列恢复静态高度
+        text = (WEB / "login.html").read_text(encoding="utf-8")
+        self.assertIn("position:sticky;top:0;align-self:start;"
+                      "height:100vh;height:100dvh}", text)
+        self.assertIn('<div class="pitch"><h1>智能体提问采集', text)
+        self.assertIn(".side .pitch{margin-block:auto}", text)
+        self.assertNotIn("flex-direction:column;justify-content:space-between}",
+                         text)
+        self.assertIn(".side{position:static;height:auto;", text)
+        self.assertIn(".side .pitch{margin-block:0}", text)
+
     def test_boundary_section_plain_language(self):
         text = read("gap.html")
         for marker in ["boundary-list", "boundary-cta", "本页是虚构案例",
