@@ -22,6 +22,14 @@ HEAD_RE = re.compile(
 
 FIELD_HEAD = re.compile(r"(责任免除|除外责任|给付比例|赔付比例)")
 
+# 泰康等保司的编号标题与正文同行：「2.1   责任免除   因下列情形之一…」，行长远超 60 字，
+# 上面的短标题规则命不中。编号紧跟要点关键词即视为标题行，下一编号标题为止。
+NUM_FIELD_HEAD = re.compile(r"^\d+\.\d+\s*(责任免除|除外责任|给付比例|赔付比例)")
+NUM_HEAD = re.compile(r"^\d+\.\d+\s+\S")
+# 条款目录行同形：「2.1 责任免除 5.1 犹豫期 8.1 …」关键词后紧跟下一个编号标题，
+# 是目录不是正文，摘进去会把导读段误标成责任免除要点，必须跳过。
+TOC_FIELD_LINE = re.compile(r"^\d+\.\d+\s*(责任免除|除外责任|给付比例|赔付比例)\s+\d+\.\d+\s")
+
 
 def extract_sections(body: str) -> list[tuple[str, str]]:
     """扫描条款全文：凡标题行含 责任免除/除外责任/给付比例/赔付比例，
@@ -31,13 +39,15 @@ def extract_sections(body: str) -> list[tuple[str, str]]:
     i = 0
     while i < len(lines):
         line = lines[i].strip()
-        if line and FIELD_HEAD.search(line) and HEAD_RE.match(line) and len(line) < 60:
+        if line and not TOC_FIELD_LINE.match(line) and (
+                (FIELD_HEAD.search(line) and HEAD_RE.match(line) and len(line) < 60)
+                or NUM_FIELD_HEAD.match(line)):
             title = line
             buf = [line]
             j = i + 1
             while j < len(lines):
                 nxt = lines[j].strip()
-                if nxt and HEAD_RE.match(nxt) and len(nxt) < 60:
+                if nxt and ((HEAD_RE.match(nxt) and len(nxt) < 60) or NUM_HEAD.match(nxt)):
                     break
                 buf.append(lines[j])
                 j += 1
@@ -73,7 +83,9 @@ def main() -> int:
     print(f"目标 {len(prods)} 款")
     for p in prods:
         rows = conn.execute(
-            "SELECT body FROM passages WHERE product_id=? AND doctype='保险条款' ORDER BY id",
+            # is_field=0 必须带：要点段的 doctype 也是「保险条款」，不排除的话
+            # 重跑会把上次摘录的要点再摘一遍，越跑重复越多。
+            "SELECT body FROM passages WHERE product_id=? AND doctype='保险条款' AND is_field=0 ORDER BY id",
             (p["product_id"],)).fetchall()
         body = "\n".join(r["body"] for r in rows)
         if not body:
