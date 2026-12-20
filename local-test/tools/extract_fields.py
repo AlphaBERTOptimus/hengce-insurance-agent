@@ -16,7 +16,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 HEAD_RE = re.compile(
-    r"^(第[一二三四五六七八九十百]+条|[一二三四五六七八九十]+、|[（(][一二三四五六七八九十]+[）)]|\d{1,2}[、.．]\s*\S)"
+    # 注意：不把「1.投保人对被保险人…」这类编号列举项当标题，否则责任免除段刚开头就被截断
+    r"^(第[一二三四五六七八九十百]+条|[一二三四五六七八九十]+、|[（(][一二三四五六七八九十]+[）)])"
     r"|((保险责任|责任免除|除外责任|等待期|保险期间|保险金额|给付比例|赔付比例|现金价值|犹豫期|释义|名词解释|合同解除|退保|减额交清|保单贷款|效力中止|复效|如实告知| continuum).*)"
 )
 
@@ -92,6 +93,18 @@ def main() -> int:
             skip += 1
             continue
         secs = extract_sections(body)
+        if not secs:
+            # 条款切段时章节已标 field：直接按章节逐字组要点（新华/友邦等第X条式条款，
+            # 正文段落里标题已被切走，纯文本扫描命不中）
+            rows_f = conn.execute(
+                "SELECT section, body, field FROM passages WHERE product_id=? "
+                "AND doctype='保险条款' AND is_field=0 AND field IN ('责任免除','给付比例') ORDER BY id",
+                (p["product_id"],)).fetchall()
+            grouped: dict[str, list[str]] = {}
+            for sec_name, sec_body, sec_field in rows_f:
+                grouped.setdefault(sec_field, []).append(f"{sec_name}\n{sec_body}")
+            secs = [(f, "\n".join(v)) for f, v in grouped.items()
+                    if 120 <= len("\n".join(v)) <= 20000]
         if not secs:
             nohit += 1
             continue
