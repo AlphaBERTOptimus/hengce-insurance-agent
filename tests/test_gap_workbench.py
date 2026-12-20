@@ -397,7 +397,7 @@ def test_priorities_enter_the_hash_without_changing_amounts():
     assert "下载草稿" not in script
     assert "导出 PDF" in script
     assert "案例保存在你正在用的这台浏览器里" in data
-    assert "算完不留下案例正文" in data
+    assert "算完不保存" in data
     assert "不收姓名、证件号、电话" in data
     assert "最长保留 7 天" in data
     assert "请不要在留言里写客户的真实身份、证件或健康情况" in data
@@ -579,7 +579,7 @@ def test_http_gap_is_public_and_does_not_log_case_content(gap_server):
     data = _get(base + "/gap/data")
     assert data.status == 200
     assert "案例保存在你正在用的这台浏览器里" in data.text
-    assert "算完不留下案例正文" in data.text
+    assert "算完不保存" in data.text
     assert _get(base + "/gap/guide").status == 200
     assert _get(base + "/api/meta").status == 200
 

@@ -203,6 +203,20 @@ class SitePages(unittest.TestCase):
         for gone in ["注册账号", "查看条款资料", "每天 30 次"]:
             self.assertNotIn(gone, text, gone)
 
+    def test_login_side_panel_fixed_when_switching_tabs(self):
+        # 切到注册表单变高时，左侧标题卖点不得被撑下去：
+        # 左栏固定一屏高并 sticky 钉住，卖点在栏内 auto 边距居中，
+        # 位置只跟窗口高度有关；移动端单列恢复静态高度
+        text = (WEB / "login.html").read_text(encoding="utf-8")
+        self.assertIn("position:sticky;top:0;align-self:start;"
+                      "height:100vh;height:100dvh}", text)
+        self.assertIn('<div class="pitch"><h1>智能体提问采集', text)
+        self.assertIn(".side .pitch{margin-block:auto}", text)
+        self.assertNotIn("flex-direction:column;justify-content:space-between}",
+                         text)
+        self.assertIn(".side{position:static;height:auto;", text)
+        self.assertIn(".side .pitch{margin-block:0}", text)
+
     def test_boundary_section_plain_language(self):
         text = read("gap.html")
         for marker in ["boundary-list", "boundary-cta", "本页是虚构案例",
@@ -304,12 +318,12 @@ class SitePages(unittest.TestCase):
                        ".sample-grid { display: grid; grid-template-columns: 1fr 1fr;",
                        ".sample-kpi, .sample-kpi-wide { grid-column: span 6; }"]:
             self.assertIn(marker, css, marker)
-        self.assertIn("/gap.css?v=20261220h", text)
+        self.assertIn("/gap.css?v=20261220i", text)
 
     def test_cache_busting_and_no_banned_terms(self):
         for name in PAGES:
             text = read(name)
-            self.assertIn("zhiquan.css?v=20261220h", text, name)
+            self.assertIn("zhiquan.css?v=20261220i", text, name)
             for banned in ["工小财", "工商银行"]:
                 self.assertNotIn(banned, text, f"{banned} in {name}")
 
@@ -319,13 +333,13 @@ class SitePages(unittest.TestCase):
         public = ["index.html", "pricing.html", "library.html", "institutions.html"]
         for name in public:
             text = read(name)
-            self.assertEqual(text.count('/gap-contact.js?v=20261220h'), 1, name)
+            self.assertEqual(text.count('/gap-contact.js?v=20261220i'), 1, name)
             # 留言弹窗人机校验靠 captcha.js，每页只引一次且在联系脚本之前
             self.assertEqual(text.count('src="/captcha.js"'), 1, name)
             self.assertLess(text.index('src="/captcha.js"'),
                             text.index("/gap-contact.js"), name)
             # 公开页只加载 zhiquan.css（组件样式已迁入），不为入口多加载 gap.css
-            self.assertIn("/zhiquan.css?v=20261220h", text, name)
+            self.assertIn("/zhiquan.css?v=20261220i", text, name)
             self.assertNotIn("/gap.css", text, name)
         # 条款页预约表单自己的验证码与留言弹窗互不干扰：各挂各的元素 id
         library = read("library.html")
@@ -336,18 +350,57 @@ class SitePages(unittest.TestCase):
         for name in ["gap.html", "gap-guide.html", "gap-data.html",
                      "gap-workbench.html"]:
             text = read(name)
-            self.assertEqual(text.count('/gap-contact.js?v=20261220h'), 1, name)
+            self.assertEqual(text.count('/gap-contact.js?v=20261220i'), 1, name)
             self.assertEqual(text.count('src="/captcha.js"'), 1, name)
-            self.assertIn("/zhiquan.css?v=20261220h", text, name)
-            self.assertIn("/gap.css?v=20261220h", text, name)
+            self.assertIn("/zhiquan.css?v=20261220i", text, name)
+            self.assertIn("/gap.css?v=20261220i", text, name)
         self.assertNotIn("gap-contact.js", read("gap-q.html"))
         # 全站 CSS/JS 引用同一版本号，防缓存拿到旧样式配新脚本
         for path in WEB.glob("*.html"):
             text = path.read_text(encoding="utf-8")
             for asset in ["zhiquan.css?v=", "gap.css?v=", "gap-contact.js?v="]:
                 for chunk in text.split(asset)[1:]:
-                    self.assertTrue(chunk.startswith("20261220h"),
+                    self.assertTrue(chunk.startswith("20261220i"),
                                     f"{path.name} {asset}{chunk[:12]}")
+
+    def test_first_screen_compact_all_public_pages(self):
+        # 首屏一眼看清：压缩留白/标题，核心入口与结论不埋第二屏
+        css = read("zhiquan.css")
+        for marker in [".hero-center { padding: 34px 0 36px",
+                       ".page-head { padding: 30px 0 2px",
+                       ".screen { padding: 40px 0; }",
+                       "min-height: 60px",
+                       ".q-list { display: grid; grid-template-columns: 1fr 1fr",
+                       ".method-strip, .tier-strip",
+                       "#plans.screen { padding-top: 20px; }"]:
+            self.assertIn(marker, css, marker)
+        self.assertNotIn("padding: 76px 0 64px", css)
+        self.assertNotIn("padding: 64px 0 8px", css)
+        gap_css = read("gap.css")
+        for marker in [".intro section { padding: 40px 0 0; }",
+                       ".intro h1 { font-size: 40px",
+                       ".intro-kpis"]:
+            self.assertIn(marker, gap_css, marker)
+        self.assertNotIn("padding: 84px 0 0", gap_css)
+        # 条款页：说明压成一句+小字，示例问题紧随标题
+        library = read("library.html")
+        self.assertIn("969 款产品条款直接问", library)
+        self.assertLess(library.index("969 款"), library.index("data-q="))
+        self.assertNotIn("从这几句开始", library)
+        # 机构页：三档价与开通入口在说明卡之前
+        inst = read("institutions.html")
+        self.assertIn('class="tier-strip"', inst)
+        self.assertLess(inst.index("tier-strip"), inst.index("团队能用到什么"))
+        self.assertLess(inst.index("留手机或微信，开通机构版"),
+                        inst.index("团队能用到什么"))
+        # 测算方法：三口径结论与入口在长说明之前
+        guide = read("gap-guide.html")
+        self.assertIn('class="method-strip"', guide)
+        self.assertLess(guide.index("method-strip"), guide.index("三种口径，互相校验"))
+        # 示例报告：结论数字在首屏 hero 内
+        gap = read("gap.html")
+        self.assertIn('class="intro-kpis"', gap)
+        self.assertLess(gap.index("intro-kpis"), gap.index("从客户关心的问题开始"))
 
 
 if __name__ == "__main__":
