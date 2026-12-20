@@ -90,7 +90,7 @@ class Ops(unittest.TestCase):
         self.assertIn('id="book-cap"', html)
         home = urllib.request.urlopen(self.base + "/", timeout=10).read().decode()
         self.assertIn("免费开始分析", home)
-        self.assertIn("虚构案例可免费体验", home)
+        self.assertIn("虚构案例免费体验", home)
         self.assertIn("captcha_answer", html)
         forgot = urllib.request.urlopen(self.base + "/forgot", timeout=10).read().decode()
         self.assertIn("请留言告诉我们你的注册邮箱，管理员会给你发一条重置链接，24 小时内有效。", forgot)

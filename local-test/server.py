@@ -1166,7 +1166,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             "catalog_products": st["catalog_products"],
             "kb_products": st["kb_products"],
             "benefit_products": sorted(set(BENEFIT) | {pid for pid, book in benmod.CASH.items() if book.rows or book.kind == "formula"}),
-            "note": f"{brand()['name']}。条款资料库为真实在售产品（免费档 {n} 款）。家庭缺口的虚构案例可免费体验；真实客户案例只用称呼，导出 PDF 按份开通。",
+            "note": f"{brand()['name']}。条款收录的是真实在售产品（免费档 {n} 款）。家庭缺口的虚构案例可免费体验；真实客户案例只用称呼，导出 PDF 按份开通。",
         })
 
     # ---- account

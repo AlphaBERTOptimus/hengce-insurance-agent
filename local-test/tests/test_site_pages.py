@@ -439,6 +439,23 @@ class SitePages(unittest.TestCase):
         self.assertIn('class="intro-kpis"', gap)
         self.assertLess(gap.index("intro-kpis"), gap.index("从客户关心的问题开始"))
 
+    def test_full_site_audit_leftovers(self):
+        # 全网检查：旧名/内部术语清零，法务与找回页也有「问知全」入口
+        for path in WEB.glob("*.html"):
+            text = path.read_text(encoding="utf-8")
+            self.assertNotIn("条款资料库", text, path.name)
+            self.assertNotIn("防篡改", text, path.name)
+        self.assertNotIn("校验码", read("privacy.html"))
+        for name in ["privacy.html", "terms.html", "refund.html", "forgot.html"]:
+            text = read(name)
+            self.assertEqual(text.count('/gap-contact.js?v=20261220l'), 1, name)
+            self.assertEqual(text.count('src="/captcha.js"'), 1, name)
+            self.assertLess(text.index('src="/captcha.js"'),
+                            text.index("/gap-contact.js"), name)
+        self.assertIn('name="viewport"', read("forbidden.html"))
+        zh = (WEB / "i18n" / "zh.json").read_text(encoding="utf-8")
+        self.assertNotIn("防篡改", zh)
+
 
 if __name__ == "__main__":
     unittest.main()
