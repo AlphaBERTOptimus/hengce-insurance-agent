@@ -72,7 +72,7 @@ class SitePages(unittest.TestCase):
         self.assertNotIn("photo-", read("gap-guide.html"))
 
     def test_photo_sections_wide_like_hero(self):
-        # 后面几张照片向首页宽屏靠：容器与 photo-band 同宽 1538，图占 7/12，左右不留空
+        # 后面几张照片向首页宽屏靠：容器与 photo-band 同宽 1752，图占 7/12，左右不留空
         css = read("zhiquan.css")
         self.assertIn(".wrap.split-photo { max-width: 1538px; padding: 0 20px; grid-template-columns: minmax(320px, 5fr) 7fr; gap: 56px; }", css)
         self.assertIn(".wrap.split-photo-rev { grid-template-columns: 7fr minmax(320px, 5fr); }", css)
@@ -103,7 +103,7 @@ class SitePages(unittest.TestCase):
 
     def test_homepage_structure(self):
         text = read("index.html")
-        for marker in ["hero-center", "browser", "data-strip", "1,536", "168,678",
+        for marker in ["hero-center", "browser", "data-strip", "1,750", "197,955",
                        "demo-dark", "demo-toggle", "price-summary", 'id="faq"',
                        "cta-dark", 'id="pricing"', 'id="read"', 'id="change"',
                        "77万元", "不构成投保建议", "不推荐产品"]:
@@ -437,8 +437,8 @@ class SitePages(unittest.TestCase):
         self.assertNotIn("padding: 84px 0 0", gap_css)
         # 条款页：说明压成一句+小字，示例问题紧随标题
         library = read("library.html")
-        self.assertIn("1,536 款产品条款直接问", library)
-        self.assertLess(library.index("1,536 款"), library.index("data-q="))
+        self.assertIn("1,750 款产品条款直接问", library)
+        self.assertLess(library.index("1,750 款"), library.index("data-q="))
         self.assertNotIn("从这几句开始", library)
         # 机构页：三档价与开通入口在说明卡之前
         inst = read("institutions.html")
