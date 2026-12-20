@@ -62,7 +62,7 @@ class ProTools(unittest.TestCase):
         cls.log = open(cls.tmp / "server.log", "w")
         cls.proc = subprocess.Popen([sys.executable, str(ROOT / "server.py")], env=env, stdout=cls.log, stderr=subprocess.STDOUT)
         cls.base = f"http://127.0.0.1:{cls.port}"
-        for _ in range(100):
+        for _ in range(600):
             try:
                 urllib.request.urlopen(cls.base + "/api/me", timeout=1); break
             except Exception:

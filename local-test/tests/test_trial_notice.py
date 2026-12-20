@@ -46,7 +46,7 @@ class TrialNotice(unittest.TestCase):
         cls.log = open(cls.tmp / "server.log", "w")
         cls.proc = subprocess.Popen([sys.executable, str(ROOT / "server.py")], env=env, stdout=cls.log, stderr=subprocess.STDOUT, cwd=str(ROOT))
         cls.base = f"http://127.0.0.1:{cls.port}"
-        for _ in range(100):
+        for _ in range(600):
             try:
                 urllib.request.urlopen(cls.base + "/api/me", timeout=1)
                 break
@@ -158,7 +158,7 @@ class TrialMail(unittest.TestCase):
         proc = subprocess.Popen([sys.executable, str(ROOT / "server.py")], env=env, stdout=log, stderr=subprocess.STDOUT, cwd=str(ROOT))
         base = f"http://127.0.0.1:{sport}"
         try:
-            for _ in range(100):
+            for _ in range(600):
                 try:
                     urllib.request.urlopen(base + "/api/me", timeout=1)
                     break

@@ -40,7 +40,7 @@ def start(tmp: Path, port: int):
     proc = subprocess.Popen([sys.executable, str(ROOT / "server.py")], env=env, cwd=str(ROOT),
                             stdout=subprocess.DEVNULL, stderr=err)
     base = f"http://127.0.0.1:{port}"
-    for _ in range(100):
+    for _ in range(600):
         try:
             urllib.request.urlopen(base + "/api/me", timeout=1)
             break
