@@ -427,7 +427,7 @@ details p { margin-top: 10px; color: var(--ink-2); }
 .gap-pop-card textarea { min-height: 96px; }
 .gap-pop-card label.gap-consent { display: flex; flex-direction: row; gap: 8px; align-items: center; text-align: left; }
 .gap-pop-card label.gap-consent input[type="checkbox"] { width: 18px; height: 18px; min-height: 0; flex: none; margin: 0; padding: 0; }
-.gap-pop-card label.gap-consent span { flex: 1 1 auto; min-width: 0; line-height: 1.55; }
+.gap-pop-card label.gap-consent span { flex: 1 1 auto; min-width: 0; line-height: 1.55; text-wrap: balance; }
 .gap-captcha { display: grid; gap: 6px; margin: 10px 0; }
 .gap-captcha-row { display: flex; align-items: center; gap: 8px; }
 .gap-captcha-row img { height: 44px; width: auto; flex: none; border: 1px solid var(--line); border-radius: var(--r-control); }

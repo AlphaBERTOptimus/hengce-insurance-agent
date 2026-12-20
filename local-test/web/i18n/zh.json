@@ -99,7 +99,7 @@
   "popup.phone": "手机或微信（可选）",
   "popup.org": "所在机构类型（可选）",
   "popup.body": "留言内容",
-  "popup.check": "我知道联系方式只用于回复这条留言和沟通试用合作。",
+  "popup.check": "联系方式仅用于回复留言与沟通试用",
   "popup.captcha": "图中的字符",
   "popup.reload": "换一张",
   "popup.send": "发送留言",

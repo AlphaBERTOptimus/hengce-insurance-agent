@@ -30,7 +30,7 @@
     '      <label>优先用哪种联系我<select name="preferred"><option value="phone">手机</option><option value="wechat">微信</option><option value="email">邮箱</option></select></label>',
     '      <label>所在机构类型（可选）<select name="org_type"><option value="">未选择</option><option>保险经纪</option><option>保险代理</option><option>保险公司</option><option>银行</option><option>其他</option></select></label>',
     '      <label>留言内容<textarea name="body" maxlength="400" required></textarea></label>',
-    '      <label class="gap-consent"><input type="checkbox" name="consent" required><span>我知道联系方式只用于回复这条留言和沟通试用合作。</span></label>',
+    '      <label class="gap-consent"><input type="checkbox" name="consent" required><span>联系方式仅用于回复留言与沟通试用</span></label>',
     '      <div class="gap-captcha"><span class="gap-captcha-label">人机校验</span><div class="gap-captcha-row"><span class="gap-captcha-status" id="gap-captcha-status">验证码加载中…</span><img id="gap-captcha-img" alt="" hidden width="120" height="44"><input name="captcha_answer" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="图中字符" required><button type="button" id="gap-captcha-reload">换一张</button></div></div>',
     '      <p id="gap-pop-note" class="gap-note"></p>',
     '      <div class="gap-pop-actions"><button type="submit" class="primary">发送留言</button><button type="button" id="gap-pop-close">关闭</button></div>',
