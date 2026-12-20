@@ -56,6 +56,10 @@ from hengce_core import compare_summary as summod  # noqa: E402
 from hengce_core import consumer_review as reviewmod  # noqa: E402
 from hengce_core import product_report as reportmod  # noqa: E402
 from hengce_core import product_status as statusmod  # noqa: E402
+from hengce_core import sales_script as salesmod  # noqa: E402
+from hengce_core import insurance_trust as trustmod  # noqa: E402
+from hengce_core import tax_benefit as taxmod  # noqa: E402
+from hengce_core import policy_organize as policymod  # noqa: E402
 from hengce_core import market_data as datamod  # noqa: E402
 from hengce_core import workbench as wb  # noqa: E402
 from hengce_core import captcha as capmod  # noqa: E402
@@ -2154,7 +2158,12 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             return self.json(200, {**meta, "refused": True,
                                    "message": cls.get("refusal_redirect") or
                                    "这类问题我不能直接回答。可以改问某款产品的责任免除、给付比例要点，或把几款产品并排对比事实差异。"})
-        if "compare" in key or "对比" in key:
+        if re.search(r"保单整理|整理.{0,6}保单|保障年检|保单年检|年检报告", question):
+            mode = "policy"
+        elif re.search(r"税优|双额度|个人养老金.{0,12}(省|税|额度)|个养.{0,12}(省|税)", question) \
+                and not re.search(r"(找|筛|列|哪些|有没有).{0,14}(税优|识别码)", question):
+            mode = "tax"
+        elif "compare" in key or "对比" in key:
             mode = "compare"
         elif branch == "screen" or "screen" in key or "筛选" in key:
             mode = "screen"
@@ -2211,21 +2220,22 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
                                            if category else
                                            "未识别到险种关键词，先列可用库前 20 款；补上险种（如重疾、医疗、年金）可缩小范围。"})
         if mode == "sales":
-            answer = ("销售支持（骨架版）：先确认客户家庭结构、已有保障与预算，再用条款原文讲清"
-                      "保障责任、责任免除、等待期与给付比例；客户提出异议时回到合同约定逐条核对，"
-                      "不承诺赔付结果、不夸大收益。完整话术库随下一批上线。")
-            reviewed = reviewmod.review(answer)
-            return self.json(200, {**meta, "answer": reviewed["revised"],
-                                   "review_findings": len(reviewed["findings"])})
+            result = salesmod.generate(question)
+            return self.json(200, {**meta, **result,
+                                   "review_findings": len(result.get("review_findings") or [])})
         if mode == "trust":
-            answer = ("保险金信托（骨架版）：投保人将保险金请求权等权益放入信托安排，由信托公司"
-                      "按信托合同管理与分配，常见用途是身故保险金的分期给付与受益人安排。"
-                      "各保险公司可对接的信托公司与门槛金额库内无数据，一律待核实，"
-                      "以保险公司与信托公司公开文件为准；本工具不推荐信托公司、不代办信托设立。")
-            reviewed = reviewmod.review(answer)
-            return self.json(200, {**meta, "answer": reviewed["revised"],
-                                   "trust_threshold": "待核实（库内无数据，未计入）",
-                                   "review_findings": len(reviewed["findings"])})
+            result = trustmod.answer(question)
+            return self.json(200, {**meta, **result,
+                                   "review_findings": len(result.get("review_findings") or [])})
+        if mode == "tax":
+            result = taxmod.parse_question(question)
+            return self.json(200, {**meta, **result})
+        if mode == "policy":
+            kind = "annual" if re.search(r"年检", question) else "organize"
+            # 不存敏感数据版：当场生成、不落库，previous 不保存跨次数据。
+            result = policymod.generate(question, kind)
+            return self.json(200, {**meta, **result,
+                                   "review_findings": len(result.get("review_findings") or [])})
         entry = "/app"
         for keyword, path in (("家庭", "/gap"), ("缺口", "/gap"), ("保障规划", "/gap"),
                               ("条款", "/library"), ("理赔", "/library"), ("核保", "/library"),
