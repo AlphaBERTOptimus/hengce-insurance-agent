@@ -71,6 +71,16 @@ class SitePages(unittest.TestCase):
         self.assertNotIn("photo-", read("gap.html"))
         self.assertNotIn("photo-", read("gap-guide.html"))
 
+    def test_photo_sections_wide_like_hero(self):
+        # 后面几张照片向首页宽屏靠：容器与 photo-band 同宽 1538，图占 7/12，左右不留空
+        css = read("zhiquan.css")
+        self.assertIn(".wrap.split-photo { max-width: 1538px; padding: 0 20px; grid-template-columns: minmax(320px, 5fr) 7fr; gap: 56px; }", css)
+        self.assertIn(".wrap.split-photo-rev { grid-template-columns: 7fr minmax(320px, 5fr); }", css)
+        self.assertIn(".split-photo .photo img { max-width: none; border-radius: 10px; }", css)
+        self.assertIn(".wrap.split-photo, .wrap.split-photo-rev { grid-template-columns: 1fr;", css)
+        self.assertEqual(read("index.html").count("split-photo"), 4)  # 3 处，其中 1 处 rev
+        self.assertEqual(read("pricing.html").count("split-photo"), 1)
+
     def test_dark_section_buttons_light_text(self):
         # 深绿底按钮必须是浅字：选择器权重须压过 a.btn-ghost 的深色字
         css = read("zhiquan.css")
@@ -361,12 +371,12 @@ class SitePages(unittest.TestCase):
                        ".sample-grid { display: grid; grid-template-columns: 1fr 1fr;",
                        ".sample-kpi, .sample-kpi-wide { grid-column: span 6; }"]:
             self.assertIn(marker, css, marker)
-        self.assertIn("/gap.css?v=20261220n", text)
+        self.assertIn("/gap.css?v=20261220o", text)
 
     def test_cache_busting_and_no_banned_terms(self):
         for name in PAGES:
             text = read(name)
-            self.assertIn("zhiquan.css?v=20261220n", text, name)
+            self.assertIn("zhiquan.css?v=20261220o", text, name)
             for banned in ["工小财", "工商银行"]:
                 self.assertNotIn(banned, text, f"{banned} in {name}")
 
@@ -376,13 +386,13 @@ class SitePages(unittest.TestCase):
         public = ["index.html", "pricing.html", "library.html", "institutions.html"]
         for name in public:
             text = read(name)
-            self.assertEqual(text.count('/gap-contact.js?v=20261220n'), 1, name)
+            self.assertEqual(text.count('/gap-contact.js?v=20261220o'), 1, name)
             # 留言弹窗人机校验靠 captcha.js，每页只引一次且在联系脚本之前
             self.assertEqual(text.count('src="/captcha.js"'), 1, name)
             self.assertLess(text.index('src="/captcha.js"'),
                             text.index("/gap-contact.js"), name)
             # 公开页只加载 zhiquan.css（组件样式已迁入），不为入口多加载 gap.css
-            self.assertIn("/zhiquan.css?v=20261220n", text, name)
+            self.assertIn("/zhiquan.css?v=20261220o", text, name)
             self.assertNotIn("/gap.css", text, name)
         # 条款页预约表单自己的验证码与留言弹窗互不干扰：各挂各的元素 id
         library = read("library.html")
@@ -393,17 +403,17 @@ class SitePages(unittest.TestCase):
         for name in ["gap.html", "gap-guide.html", "gap-data.html",
                      "gap-workbench.html"]:
             text = read(name)
-            self.assertEqual(text.count('/gap-contact.js?v=20261220n'), 1, name)
+            self.assertEqual(text.count('/gap-contact.js?v=20261220o'), 1, name)
             self.assertEqual(text.count('src="/captcha.js"'), 1, name)
-            self.assertIn("/zhiquan.css?v=20261220n", text, name)
-            self.assertIn("/gap.css?v=20261220n", text, name)
+            self.assertIn("/zhiquan.css?v=20261220o", text, name)
+            self.assertIn("/gap.css?v=20261220o", text, name)
         self.assertNotIn("gap-contact.js", read("gap-q.html"))
         # 全站 CSS/JS 引用同一版本号，防缓存拿到旧样式配新脚本
         for path in WEB.glob("*.html"):
             text = path.read_text(encoding="utf-8")
             for asset in ["zhiquan.css?v=", "gap.css?v=", "gap-contact.js?v="]:
                 for chunk in text.split(asset)[1:]:
-                    self.assertTrue(chunk.startswith("20261220n"),
+                    self.assertTrue(chunk.startswith("20261220o"),
                                     f"{path.name} {asset}{chunk[:12]}")
 
     def test_first_screen_compact_all_public_pages(self):
@@ -454,7 +464,7 @@ class SitePages(unittest.TestCase):
         self.assertNotIn("校验码", read("privacy.html"))
         for name in ["privacy.html", "terms.html", "refund.html", "forgot.html"]:
             text = read(name)
-            self.assertEqual(text.count('/gap-contact.js?v=20261220n'), 1, name)
+            self.assertEqual(text.count('/gap-contact.js?v=20261220o'), 1, name)
             self.assertEqual(text.count('src="/captcha.js"'), 1, name)
             self.assertLess(text.index('src="/captcha.js"'),
                             text.index("/gap-contact.js"), name)

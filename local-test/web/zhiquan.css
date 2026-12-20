@@ -275,6 +275,10 @@ footer.site .links a { white-space: nowrap; color: var(--ink-2); text-decoration
 .data-row b { display: block; font-size: clamp(28px, 3.6vw, 40px); color: var(--pine); line-height: 1.1; }
 .data-row span { color: var(--muted); font-size: 14px; }
 .split { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; }
+/* 照片区块向首页宽屏图靠：容器与 photo-band 同宽，图占大头，左右不再留空 */
+.wrap.split-photo { max-width: 1538px; padding: 0 20px; grid-template-columns: minmax(320px, 5fr) 7fr; gap: 56px; }
+.wrap.split-photo-rev { grid-template-columns: 7fr minmax(320px, 5fr); }
+.split-photo .photo img { max-width: none; border-radius: 10px; }
 .photo { margin: 0; }
 .photo img { display: block; width: 100%; max-width: 700px; height: auto; aspect-ratio: 3 / 2; object-fit: cover; object-position: center; border-radius: 6px; }
 .photo figcaption { margin-top: 6px; font-size: 11px; color: var(--muted); }
@@ -364,6 +368,7 @@ details p { margin-top: 10px; color: var(--ink-2); }
 .compare-table td:first-child { font-weight: 650; color: var(--pine); white-space: nowrap; }
 @media (max-width: 900px) {
   .split, .browser-cols { grid-template-columns: 1fr; gap: 28px; }
+  .wrap.split-photo, .wrap.split-photo-rev { grid-template-columns: 1fr; gap: 28px; padding: 0 22px; }
   .price-summary { grid-template-columns: 1fr 1fr; }
   .price-summary a + a { border-left: none; }
   .stream-wrap { grid-template-columns: 1fr; gap: 20px; }
