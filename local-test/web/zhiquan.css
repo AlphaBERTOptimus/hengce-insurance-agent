@@ -288,7 +288,10 @@ th, td { border-bottom: 1px solid var(--line); text-align: left; padding: 8px 6p
 .demo-dark h2, .cta-dark h2 { color: #f4f1ea; }
 .kicker-light { color: var(--gold); }
 .demo-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; }
-.btn-light { color: #f4f1ea; border-color: rgba(244, 241, 234, .4); background: transparent; }
+.btn-light, a.btn-light, button.btn-light { color: #f4f1ea; border-color: rgba(244, 241, 234, .65); background: transparent; }
+a.btn-light:hover, button.btn-light:hover { background: rgba(244, 241, 234, .14); color: #fff; }
+a.btn-light:focus-visible, button.btn-light:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.demo-dark a:not(.btn), .cta-dark a:not(.btn) { color: #f4f1ea; text-decoration: underline; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .stream-wrap { display: grid; grid-template-columns: 300px 1fr; gap: 36px; margin-top: 34px; align-items: start; }
 .stream-stages { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
