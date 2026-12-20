@@ -301,7 +301,9 @@ class ProTools(unittest.TestCase):
                 self.assertNotIn(bad, t, f.name)
         for f in [ROOT / "web" / "app.html"] + list((ROOT / "hengce_core").glob("*.py")):
             t = f.read_text(encoding="utf-8")
-            for bad in ("资质", "牌照", "备案号齐全", "持牌", "认证顾问"):
+            # 「最终方案由持牌经纪人判断」是合规免责表述（指经纪人持牌），不算自称资质；
+            # 禁的是把牌照/资质安到知全自己头上。
+            for bad in ("资质", "牌照", "备案号齐全", "认证顾问", "持牌机构", "我们持牌", "持牌平台"):
                 self.assertNotIn(bad, t, f.name)
 
 

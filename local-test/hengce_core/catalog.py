@@ -11,9 +11,14 @@ from __future__ import annotations
 
 import collections
 import csv
+import gzip
+import hashlib
+import os
 import re
+import shutil
 import sqlite3
 import subprocess
+import tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -59,8 +64,52 @@ def now_s() -> str:
     return datetime.now(CST).isoformat(timespec="seconds")
 
 
+def _catalog_usable(path: Path) -> bool:
+    """已有 db 是否是真库（防空库/残缺文件挡住 gz 解压）。"""
+    try:
+        conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=5)
+        try:
+            return conn.execute("SELECT COUNT(*) FROM products").fetchone()[0] > 0
+        finally:
+            conn.close()
+    except sqlite3.Error:
+        return False
+
+
+def ensure_catalog_db(path: str | Path) -> Path:
+    """仓库只存 catalog.db.gz（原库太大推不上 GitHub）；启动/连接时自动解压。
+
+    db 不存在、gz 更新、或现有 db 是空库时解压覆盖；本地入库后 db 更新则保留本地库，
+    入库完用 tools/pack_catalog.py 重新打包 gz 再提交。目录不可写时解压到临时目录。
+    """
+    path = Path(path)
+    gz = Path(str(path) + ".gz")
+    if str(path) == ":memory:" or not gz.exists():
+        return path
+    if path.exists() and gz.stat().st_mtime <= path.stat().st_mtime and _catalog_usable(path):
+        return path
+
+    def unpack(target: Path) -> Path:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        tmp = target.with_name(f".{target.name}.tmp-{os.getpid()}")
+        with gzip.open(gz, "rb") as src, open(tmp, "wb") as dst:
+            shutil.copyfileobj(src, dst, length=1024 * 1024)
+        for suffix in ("-wal", "-shm", "-journal"):  # 旧日志配新库会损坏，先清掉
+            Path(str(target) + suffix).unlink(missing_ok=True)
+        os.replace(tmp, target)
+        return target
+
+    try:
+        return unpack(path)
+    except OSError:
+        digest = hashlib.sha256(str(path.resolve()).encode()).hexdigest()[:12]
+        return unpack(Path(tempfile.gettempdir()) / f"zhiquan-catalog-{digest}.db")
+
+
 def connect(path: str | Path) -> sqlite3.Connection:
-    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    path = ensure_catalog_db(path)
+    if str(path) != ":memory:":
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(path), timeout=10, isolation_level=None, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode=WAL")

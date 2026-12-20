@@ -280,6 +280,9 @@ th, td { border-bottom: 1px solid var(--line); text-align: left; padding: 8px 6p
 .photo { margin: 0; }
 .photo img { display: block; width: 100%; max-width: 700px; height: auto; aspect-ratio: 3 / 2; object-fit: cover; object-position: center; border-radius: 6px; }
 .photo figcaption { margin-top: 6px; font-size: 11px; color: var(--muted); }
+.photo-band { max-width: 1538px; margin: 0 auto; padding: 8px 20px 28px; }
+.photo-wide img { max-width: none; aspect-ratio: 3077 / 1330; border-radius: 10px; }
+@media (max-width: 720px) { .photo-band { padding: 4px 12px 20px; } .photo-wide img { aspect-ratio: 16 / 10; } }
 .plain-list { padding-left: 20px; margin: 14px 0; }
 .plain-list li { margin-bottom: 8px; }
 .screen-alt { background: var(--card); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }

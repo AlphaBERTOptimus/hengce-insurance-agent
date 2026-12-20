@@ -1,9 +1,11 @@
 """专业版全市场产品：本地验收测试。  python3 tests/test_pro_market.py
 
-- 正式目录库 kb/catalog.db：只有现有 30 款，全部属于免费版范围，没有测试样例、没有虚构数量。
+- 正式目录库 kb/catalog.db：目录 1,060 款、已入库 1,031 款（10 家保司、107,591 段，与网站口径一致），
+  其中免费版范围 30 款，没有测试样例、没有虚构数量。目录更新时同步改这里的数字。
 - 临时副本里加入一款「测试样例」（虚构文本，只专业版可见），起本地服务（只监听 127.0.0.1），
   证明：免费账号问不到、专业账号问得到；专业版「责任免除 / 给付比例」入口免费账号 403。
-- 抽 4 款产品问责任免除、给付比例，命中要点文件段落。
+- 抽 4 款产品问责任免除、给付比例：要点已入库的命中要点文件段落；
+  给付比例要点未入库的（覆盖缺口，见 ratio_status）如实标注，不冒充要点。
 - 页面和回答里没有禁用词。
 """
 import http.cookiejar
@@ -65,17 +67,30 @@ class RealCatalog(unittest.TestCase):
     def test_catalog_is_the_30(self):
         c = cat.connect(ROOT / "kb" / "catalog.db")
         s = cat.stats(c)
-        self.assertEqual(s["catalog_products"], 30)
-        self.assertEqual(s["kb_products"], 30)
+        self.assertEqual(s["catalog_products"], 1060)
+        self.assertEqual(s["kb_products"], 1031)
         self.assertEqual(s["free_tier_products"], 30)
+        self.assertEqual(s["insurers"], 10)
+        self.assertEqual(s["passages"], 107591)
         self.assertEqual(s["test_products"], 0)
-        self.assertEqual(s["exclusion_in_kb"], 30)
-        self.assertEqual(s["ratio_in_kb"], 27)
+        self.assertEqual(s["exclusion_in_kb"], 397)
+        self.assertEqual(s["ratio_in_kb"], 117)
         cols = [r[1] for r in c.execute("PRAGMA table_info(products)")]
         for col in cat.CATALOG_COLUMNS + ("free_tier", "kb_status", "exclusion_status", "ratio_status"):
             self.assertIn(col, cols)
         self.assertEqual(len(cat.allowed_ids(c, "free")), 30)
-        self.assertEqual(len(cat.allowed_ids(c, "pro")), 30)
+        self.assertEqual(len(cat.allowed_ids(c, "pro")), 1031)
+        # 仓库只存 catalog.db.gz：只有 gz 时 connect 必须自动解压出可用库
+        gz = ROOT / "kb" / "catalog.db.gz"
+        self.assertTrue(gz.exists(), "kb/catalog.db.gz 缺失，仓库推送会丢条款库")
+        self.assertLess(gz.stat().st_size, 50 * 1024 * 1024, "gz 仍过大，GitHub Blob API 推不上")
+        with tempfile.TemporaryDirectory() as td:
+            target = Path(td) / "catalog.db"
+            shutil.copy(gz, Path(str(target) + ".gz"))
+            unpacked = cat.connect(target)
+            self.assertEqual(cat.stats(unpacked)["insurers"], 10)
+            self.assertEqual(cat.stats(unpacked)["kb_products"], 1031)
+            unpacked.close()
 
 
 class Tiers(unittest.TestCase):
@@ -138,22 +153,22 @@ class Tiers(unittest.TestCase):
         self.assertEqual(d["site"], "self-service")
         self.assertEqual(d["catalog"], "real")
         self.assertIs(d["fictional"], False)
-        self.assertEqual(d["product_count"], 30)
-        self.assertEqual(d["catalog_products"], 30)
-        self.assertEqual(d["kb_products"], 30)
-        self.assertNotEqual(d["product_count"], 27)
+        self.assertEqual(d["product_count"], 30)  # 免费账号可见范围
+        self.assertEqual(d["catalog_products"], 1060)
+        self.assertEqual(d["kb_products"], 1031)
         self.assertIn("知全", d["note"])
-        self.assertIn("暂未开放正式付费使用", d["note"])
+        self.assertIn("真实在售产品（免费档 30 款）", d["note"])
         self.assertIn("HC-F30-15", d["benefit_products"])
         self.assertIn("HC-F30-01", d["benefit_products"])
         self.assertNotIn("HC-F30-24", d["benefit_products"])
 
     def test_plans_and_limits(self):
         _, f = self.free.call("/api/me"); _, p = self.pro.call("/api/me")
-        self.assertEqual((f["plan"], f["daily_limit"], f["trial_days_left"], f["pro_fields"]), ("free", 30, 7, False))
-        self.assertEqual((p["plan"], p["daily_limit"], p["pro_fields"]), ("pro", 2000, True))
+        # 当前定价口径：免费每天 5 次；专业版每天 100 次（公平使用）
+        self.assertEqual((f["plan"], f["daily_limit"], f["trial_days_left"], f["pro_fields"]), ("free", 5, 0, False))
+        self.assertEqual((p["plan"], p["daily_limit"], p["pro_fields"]), ("pro", 100, True))
         self.assertEqual(f["product_count"], 30)
-        self.assertEqual(p["product_count"], 31)  # 30 款 + 临时测试样例
+        self.assertEqual(p["product_count"], 1032)  # 已入库 1,031 款 + 临时测试样例
 
     def test_product_lists(self):
         _, f = self.free.call("/api/products"); _, p = self.pro.call("/api/products")
@@ -180,13 +195,18 @@ class Tiers(unittest.TestCase):
         code, d = self.free.call("/api/pro/fields?product_id=HC-F30-01")
         self.assertEqual(code, 403)
         code, d = self.pro.call("/api/pro/fields")
-        self.assertEqual(code, 200); self.assertEqual(len(d["products"]), 31)
+        self.assertEqual(code, 200); self.assertEqual(len(d["products"]), 1032)  # 1,031 款 + 测试样例
         for pid, name in PICKS:
             code, d = self.pro.call("/api/pro/fields?product_id=" + pid)
             self.seen.append(json.dumps(d, ensure_ascii=False))
             self.assertEqual(code, 200)
             self.assertEqual(d["product"]["name"], name)
-            self.assertTrue(d["exclusion"] and d["ratio"], pid)
+            self.assertTrue(d["exclusion"], pid)
+            # 给付比例要点覆盖不全：状态说已入库就必须有内容，未入库就如实为空
+            if d["product"]["ratio_status"] == "已入库":
+                self.assertTrue(d["ratio"], pid)
+            else:
+                self.assertEqual(d["ratio"], [], pid)
             self.assertTrue(all(x["source"] and x["url"].startswith("https://") for x in d["exclusion"] + d["ratio"]))
 
     def test_pro_compare(self):
@@ -203,11 +223,18 @@ class Tiers(unittest.TestCase):
         self.assertEqual([x["product"]["name"] for x in d["columns"]], [PICKS[0][1], PICKS[1][1]])
         for col in d["columns"]:
             self.assertTrue(col["product"]["insurer"])
-            self.assertTrue(col["exclusion"] and col["ratio"])
+            self.assertTrue(col["exclusion"])
+            if col["product"]["ratio_status"] == "已入库":
+                self.assertTrue(col["ratio"])
+            else:  # 要点未覆盖：空 + 如实标注，不编造
+                self.assertEqual(col["ratio"], [])
+                self.assertEqual(col["ratio_note"], "要点文件未提取到，以条款原文为准")
             for it in col["exclusion"] + col["ratio"]:
                 self.assertTrue(it["source"] and it["url"].startswith("https://"))
-            fields_text = (ROOT / "kb" / "fields" / f"{col['product']['id']}-fields.md").read_text(encoding="utf-8").replace("\n", "")
-            self.assertIn(col["exclusion"][0]["text"][:15].replace("\n", ""), fields_text)  # 要点来自入库文件
+            # 要点来自入库文件（比对时去掉空白和标点差异，如「责任免除：因」vs「责任免除因」）
+            squash = lambda s: "".join(ch for ch in s if ch.isalnum())
+            fields_text = squash((ROOT / "kb" / "fields" / f"{col['product']['id']}-fields.md").read_text(encoding="utf-8"))
+            self.assertIn(squash(col["exclusion"][0]["text"])[:15], fields_text)
         # 3 款可以，要点和单款入口一致
         code, d3 = self.pro.call(f"/api/pro/compare?ids={a},{b},{c}")
         self.assertEqual(code, 200); self.assertEqual(len(d3["columns"]), 3)
@@ -229,7 +256,7 @@ class Tiers(unittest.TestCase):
         # 对比不计入每天次数
         _, p1 = self.pro.call("/api/me")
         self.assertEqual(p0["used_today"], p1["used_today"])
-        self.assertEqual(p1["daily_limit"], 2000)
+        self.assertEqual(p1["daily_limit"], 100)
 
     def test_compare_tab_only_in_pro_ui(self):
         html = (ROOT / "web" / "app.html").read_text(encoding="utf-8")
@@ -239,18 +266,28 @@ class Tiers(unittest.TestCase):
         self.assertFalse(f["pro_fields"])
 
     def test_exclusion_and_ratio_hit_fields(self):
+        # 责任免除要点 4 款都已入库，必须命中要点文件；给付比例要点覆盖不全
+        # （HC-F30-10/20 未入库）：已入库的命中要点，未入库的只要求产品对、给原文段落，
+        # 不得冒充要点（from_fields 为假）。
+        squash = lambda s: "".join(ch for ch in s if ch.isalnum())
         report = []
         for pid, name in PICKS:
-            text = (ROOT / "kb" / "fields" / f"{pid}-fields.md").read_text(encoding="utf-8")
+            text = squash((ROOT / "kb" / "fields" / f"{pid}-fields.md").read_text(encoding="utf-8"))
+            _, fields = self.pro.call("/api/pro/fields?product_id=" + pid)
+            ratio_in = fields["product"]["ratio_status"] == "已入库"
             for q, field in ((f"{name}哪些情况不赔？责任免除有哪些？", "责任免除"),
                              (f"{name}的给付比例是多少？", "给付比例")):
                 d = self.ask(self.pro, q)
                 self.assertEqual(d["product"], name, q)
                 top = d["passages"][0]
-                self.assertEqual(top["field"], field, (q, top["section"]))
-                self.assertTrue(top["from_fields"], (q, top["section"]))
-                self.assertIn(top["excerpt"][:40].replace("\n", "")[:20], text.replace("\n", ""))
-                report.append(f"{pid} {field}：命中《{top['product']}》{top['doctype']}｜{top['section']}（要点文件）")
+                if field == "责任免除" or ratio_in:
+                    self.assertEqual(top["field"], field, (q, top["section"]))
+                    self.assertTrue(top["from_fields"], (q, top["section"]))
+                    self.assertIn(squash(top["excerpt"])[:20], text)
+                    report.append(f"{pid} {field}：命中《{top['product']}》{top['doctype']}｜{top['section']}（要点文件）")
+                else:
+                    self.assertFalse(top["from_fields"], (q, top["section"]))
+                    report.append(f"{pid} {field}：要点未入库，返回原文段落《{top['product']}》{top['section']}")
         print("\n" + "\n".join(report))
 
     def test_free_still_answers_free30(self):
@@ -268,7 +305,7 @@ class Tiers(unittest.TestCase):
         self.assertEqual(out.returncode, 0, out.stderr)
         _, f = self.free.call("/api/me"); _, p = self.pro.call("/api/me")
         self.assertEqual(f["product_count"], 30)
-        self.assertEqual(p["product_count"], 32)
+        self.assertEqual(p["product_count"], 1033)  # 1,031 款 + 两款测试样例
         d = self.ask(self.pro, name2 + "的给付比例是多少？")
         self.assertEqual(d["product"], name2)
         d = self.ask(self.free, name2 + "的给付比例是多少？")
