@@ -6,6 +6,8 @@ shots/
 .shotvenv/
 *.zip
 __pycache__/
+# 条款库仓库只存 catalog.db.gz，解压出的原库不进仓库（启动时自动解压）
+kb/catalog.db
 # SQLite 打开知识库时的运行日志，不是正文
 *.db-wal
 *.db-shm

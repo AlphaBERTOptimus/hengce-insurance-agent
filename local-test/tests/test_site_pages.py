@@ -5,11 +5,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
 PAGES = ["index.html", "pricing.html", "gap.html", "gap-guide.html"]
-# 全站只留 4 张照片（面谈 / 家庭 / 夫妻 / 定价信任位），源图长边均 ≥2400px，
-# 景深虚化背景 + 暖色调，亚洲客户正脸/三四分脸、眼神交流不看镜头。
+# 全站 5 张照片（首页超宽幅 / 面谈 / 家庭 / 夫妻 / 定价信任位），源图长边均 ≥3077px，
+# 编辑级选图：前景清晰背景虚化、窗光、暖色调，亚洲客户真实场景不摆拍。
 PHOTOS = {
-    "photo-meeting-advisor.webp": "MART Production / Pexels",
-    "photo-family-home.webp": "Annushka Ahuja / Pexels",
+    "photo-hero-wide.webp": "kaboompics / Pexels",
+    "photo-meeting-advisor.webp": "Resume Genius / Pexels",
+    "photo-family-home.webp": "ShotPot / Pexels",
     "photo-advisor-talk.webp": "Ivan S / Pexels",
     "photo-pricing-advisor.webp": "Artem Podrez / Pexels",
 }
@@ -54,7 +55,7 @@ class SitePages(unittest.TestCase):
         self.assertNotIn("Kampus Production", joined)
 
     def test_photos_keep_native_aspect_ratio(self):
-        # 四张交付图均为 2400x1600（3:2，与原图比例一致），容器同比例，人物不拉伸
+        # 四张交付图均为 2400x1600（3:2），首页超宽幅 3077x1330（eMoney 级 2 倍高清），容器同比例不拉伸
         css = read("zhiquan.css")
         self.assertIn("aspect-ratio: 3 / 2; object-fit: cover; object-position: center;", css)
         self.assertNotIn("aspect-ratio: 14 / 9", css)
@@ -63,7 +64,9 @@ class SitePages(unittest.TestCase):
         self.assertIn(".intro .photo img { aspect-ratio: 3 / 2;", gap_css)
         self.assertNotIn(".intro .photo img { max-height:", gap_css)
         joined = "".join(read(p) for p in PAGES)
-        self.assertEqual(joined.count('width="2400" height="1600"'), len(PHOTOS))
+        self.assertEqual(joined.count('width="2400" height="1600"'), len(PHOTOS) - 1)
+        self.assertEqual(joined.count('width="3077" height="1330"'), 1)
+        self.assertIn("aspect-ratio: 3077 / 1330", css)
         # 示例报告与测算方法不再放照片，产品界面和结论当主角
         self.assertNotIn("photo-", read("gap.html"))
         self.assertNotIn("photo-", read("gap-guide.html"))
@@ -90,7 +93,7 @@ class SitePages(unittest.TestCase):
 
     def test_homepage_structure(self):
         text = read("index.html")
-        for marker in ["hero-center", "browser", "data-strip", "969", "97,016",
+        for marker in ["hero-center", "browser", "data-strip", "1,031", "107,591",
                        "demo-dark", "demo-toggle", "price-summary", 'id="faq"',
                        "cta-dark", 'id="pricing"', 'id="read"', 'id="change"',
                        "77万元", "不构成投保建议", "不推荐产品"]:
@@ -358,12 +361,12 @@ class SitePages(unittest.TestCase):
                        ".sample-grid { display: grid; grid-template-columns: 1fr 1fr;",
                        ".sample-kpi, .sample-kpi-wide { grid-column: span 6; }"]:
             self.assertIn(marker, css, marker)
-        self.assertIn("/gap.css?v=20261220l", text)
+        self.assertIn("/gap.css?v=20261220n", text)
 
     def test_cache_busting_and_no_banned_terms(self):
         for name in PAGES:
             text = read(name)
-            self.assertIn("zhiquan.css?v=20261220l", text, name)
+            self.assertIn("zhiquan.css?v=20261220n", text, name)
             for banned in ["工小财", "工商银行"]:
                 self.assertNotIn(banned, text, f"{banned} in {name}")
 
@@ -373,13 +376,13 @@ class SitePages(unittest.TestCase):
         public = ["index.html", "pricing.html", "library.html", "institutions.html"]
         for name in public:
             text = read(name)
-            self.assertEqual(text.count('/gap-contact.js?v=20261220l'), 1, name)
+            self.assertEqual(text.count('/gap-contact.js?v=20261220n'), 1, name)
             # 留言弹窗人机校验靠 captcha.js，每页只引一次且在联系脚本之前
             self.assertEqual(text.count('src="/captcha.js"'), 1, name)
             self.assertLess(text.index('src="/captcha.js"'),
                             text.index("/gap-contact.js"), name)
             # 公开页只加载 zhiquan.css（组件样式已迁入），不为入口多加载 gap.css
-            self.assertIn("/zhiquan.css?v=20261220l", text, name)
+            self.assertIn("/zhiquan.css?v=20261220n", text, name)
             self.assertNotIn("/gap.css", text, name)
         # 条款页预约表单自己的验证码与留言弹窗互不干扰：各挂各的元素 id
         library = read("library.html")
@@ -390,17 +393,17 @@ class SitePages(unittest.TestCase):
         for name in ["gap.html", "gap-guide.html", "gap-data.html",
                      "gap-workbench.html"]:
             text = read(name)
-            self.assertEqual(text.count('/gap-contact.js?v=20261220l'), 1, name)
+            self.assertEqual(text.count('/gap-contact.js?v=20261220n'), 1, name)
             self.assertEqual(text.count('src="/captcha.js"'), 1, name)
-            self.assertIn("/zhiquan.css?v=20261220l", text, name)
-            self.assertIn("/gap.css?v=20261220l", text, name)
+            self.assertIn("/zhiquan.css?v=20261220n", text, name)
+            self.assertIn("/gap.css?v=20261220n", text, name)
         self.assertNotIn("gap-contact.js", read("gap-q.html"))
         # 全站 CSS/JS 引用同一版本号，防缓存拿到旧样式配新脚本
         for path in WEB.glob("*.html"):
             text = path.read_text(encoding="utf-8")
             for asset in ["zhiquan.css?v=", "gap.css?v=", "gap-contact.js?v="]:
                 for chunk in text.split(asset)[1:]:
-                    self.assertTrue(chunk.startswith("20261220l"),
+                    self.assertTrue(chunk.startswith("20261220n"),
                                     f"{path.name} {asset}{chunk[:12]}")
 
     def test_first_screen_compact_all_public_pages(self):
@@ -424,8 +427,8 @@ class SitePages(unittest.TestCase):
         self.assertNotIn("padding: 84px 0 0", gap_css)
         # 条款页：说明压成一句+小字，示例问题紧随标题
         library = read("library.html")
-        self.assertIn("969 款产品条款直接问", library)
-        self.assertLess(library.index("969 款"), library.index("data-q="))
+        self.assertIn("1,031 款产品条款直接问", library)
+        self.assertLess(library.index("1,031 款"), library.index("data-q="))
         self.assertNotIn("从这几句开始", library)
         # 机构页：三档价与开通入口在说明卡之前
         inst = read("institutions.html")
@@ -451,7 +454,7 @@ class SitePages(unittest.TestCase):
         self.assertNotIn("校验码", read("privacy.html"))
         for name in ["privacy.html", "terms.html", "refund.html", "forgot.html"]:
             text = read(name)
-            self.assertEqual(text.count('/gap-contact.js?v=20261220l'), 1, name)
+            self.assertEqual(text.count('/gap-contact.js?v=20261220n'), 1, name)
             self.assertEqual(text.count('src="/captcha.js"'), 1, name)
             self.assertLess(text.index('src="/captcha.js"'),
                             text.index("/gap-contact.js"), name)
