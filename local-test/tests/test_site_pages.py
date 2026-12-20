@@ -6,9 +6,12 @@ ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
 PAGES = ["index.html", "pricing.html", "gap.html", "gap-guide.html"]
 PHOTOS = {
-    "photo-meeting-advisor.webp": "RDNE Stock project / Pexels",
+    "photo-meeting-advisor.webp": "MART PRODUCTION / Pexels",
     "photo-family-home.webp": "ShotPot / Pexels",
-    "photo-advisor-talk.webp": "Kampus Production / Pexels",
+    "photo-advisor-talk.webp": "Mikhail Nilov / Pexels",
+    "photo-pricing-advisor.webp": "Mikhail Nilov / Pexels",
+    "photo-family-kitchen.webp": "Vanessa Loring / Pexels",
+    "photo-guide-advisor.webp": "Mikhail Nilov / Pexels",
 }
 
 
@@ -42,6 +45,23 @@ class SitePages(unittest.TestCase):
             joined = "".join(read(p) for p in PAGES)
             self.assertIn(filename, joined)
             self.assertIn(f"照片来源：{credit}", joined)
+
+    def test_photos_not_reused_across_pages(self):
+        # 每张人物照片全站只出现一次，首页与内页不重复
+        joined = "".join(read(p) for p in PAGES)
+        for filename in PHOTOS:
+            self.assertEqual(joined.count(filename), 1, filename)
+        self.assertNotIn("Kampus Production", joined)
+
+    def test_dark_section_buttons_light_text(self):
+        # 深绿底按钮必须是浅字：选择器权重须压过 a.btn-ghost 的深色字
+        css = read("zhiquan.css")
+        self.assertIn("a.btn-light, button.btn-light { color: #f4f1ea;", css)
+        self.assertIn("a.btn-light:hover", css)
+        self.assertIn("a.btn-light:focus-visible", css)
+        for name in PAGES:
+            if "btn-light" in read(name):
+                self.assertIn("cta-dark", read(name), name)
 
     def test_no_ai_generated_hero_images(self):
         for gone in ["hero-gap.jpg", "hero-boardroom.jpg", "hero-boardroom.webp",
@@ -100,7 +120,6 @@ class SitePages(unittest.TestCase):
         self.assertFalse((WEB / "media" / "photo-desk-report.webp").exists())
         for name in PAGES:
             self.assertNotIn("photo-desk-report", read(name))
-            self.assertNotIn("Mikhail Nilov", read(name))
 
     def test_nav_and_cta_not_duplicated(self):
         # 导航只留「示例报告」看样子，右侧主按钮是行动型「免费开始分析」
@@ -324,12 +343,12 @@ class SitePages(unittest.TestCase):
                        ".sample-grid { display: grid; grid-template-columns: 1fr 1fr;",
                        ".sample-kpi, .sample-kpi-wide { grid-column: span 6; }"]:
             self.assertIn(marker, css, marker)
-        self.assertIn("/gap.css?v=20261220j", text)
+        self.assertIn("/gap.css?v=20261220k", text)
 
     def test_cache_busting_and_no_banned_terms(self):
         for name in PAGES:
             text = read(name)
-            self.assertIn("zhiquan.css?v=20261220j", text, name)
+            self.assertIn("zhiquan.css?v=20261220k", text, name)
             for banned in ["工小财", "工商银行"]:
                 self.assertNotIn(banned, text, f"{banned} in {name}")
 
@@ -339,13 +358,13 @@ class SitePages(unittest.TestCase):
         public = ["index.html", "pricing.html", "library.html", "institutions.html"]
         for name in public:
             text = read(name)
-            self.assertEqual(text.count('/gap-contact.js?v=20261220j'), 1, name)
+            self.assertEqual(text.count('/gap-contact.js?v=20261220k'), 1, name)
             # 留言弹窗人机校验靠 captcha.js，每页只引一次且在联系脚本之前
             self.assertEqual(text.count('src="/captcha.js"'), 1, name)
             self.assertLess(text.index('src="/captcha.js"'),
                             text.index("/gap-contact.js"), name)
             # 公开页只加载 zhiquan.css（组件样式已迁入），不为入口多加载 gap.css
-            self.assertIn("/zhiquan.css?v=20261220j", text, name)
+            self.assertIn("/zhiquan.css?v=20261220k", text, name)
             self.assertNotIn("/gap.css", text, name)
         # 条款页预约表单自己的验证码与留言弹窗互不干扰：各挂各的元素 id
         library = read("library.html")
@@ -356,17 +375,17 @@ class SitePages(unittest.TestCase):
         for name in ["gap.html", "gap-guide.html", "gap-data.html",
                      "gap-workbench.html"]:
             text = read(name)
-            self.assertEqual(text.count('/gap-contact.js?v=20261220j'), 1, name)
+            self.assertEqual(text.count('/gap-contact.js?v=20261220k'), 1, name)
             self.assertEqual(text.count('src="/captcha.js"'), 1, name)
-            self.assertIn("/zhiquan.css?v=20261220j", text, name)
-            self.assertIn("/gap.css?v=20261220j", text, name)
+            self.assertIn("/zhiquan.css?v=20261220k", text, name)
+            self.assertIn("/gap.css?v=20261220k", text, name)
         self.assertNotIn("gap-contact.js", read("gap-q.html"))
         # 全站 CSS/JS 引用同一版本号，防缓存拿到旧样式配新脚本
         for path in WEB.glob("*.html"):
             text = path.read_text(encoding="utf-8")
             for asset in ["zhiquan.css?v=", "gap.css?v=", "gap-contact.js?v="]:
                 for chunk in text.split(asset)[1:]:
-                    self.assertTrue(chunk.startswith("20261220j"),
+                    self.assertTrue(chunk.startswith("20261220k"),
                                     f"{path.name} {asset}{chunk[:12]}")
 
     def test_first_screen_compact_all_public_pages(self):
