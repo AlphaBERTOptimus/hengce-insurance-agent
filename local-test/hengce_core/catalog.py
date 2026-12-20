@@ -77,22 +77,48 @@ def _catalog_usable(path: Path) -> bool:
 
 
 def ensure_catalog_db(path: str | Path) -> Path:
-    """仓库只存 catalog.db.gz（原库太大推不上 GitHub）；启动/连接时自动解压。
+    """仓库只存 catalog.db.gz 分片（单文件太大推不上 GitHub Blob API）；启动/连接时自动拼接解压。
 
-    db 不存在、gz 更新、或现有 db 是空库时解压覆盖；本地入库后 db 更新则保留本地库，
-    入库完用 tools/pack_catalog.py 重新打包 gz 再提交。目录不可写时解压到临时目录。
+    分片命名 catalog.db.gz.part01、part02…（每片 <20MB，tools/pack_catalog.py 生成）；
+    兼容旧的单文件 catalog.db.gz。db 不存在、分片更新、或现有 db 是空库时解压覆盖；
+    本地入库后 db 更新则保留本地库，入库完用 pack_catalog.py 重新打包分片再提交。
+    目录不可写时解压到临时目录。
     """
     path = Path(path)
-    gz = Path(str(path) + ".gz")
-    if str(path) == ":memory:" or not gz.exists():
+    if str(path) == ":memory:":
         return path
-    if path.exists() and gz.stat().st_mtime <= path.stat().st_mtime and _catalog_usable(path):
+    parts = sorted(path.parent.glob(path.name + ".gz.part*")) if path.parent.exists() else []
+    gz = Path(str(path) + ".gz")
+    sources = parts or ([gz] if gz.exists() else [])
+    if not sources:
+        return path
+    src_mtime = max(p.stat().st_mtime for p in sources)
+    if path.exists() and src_mtime <= path.stat().st_mtime and _catalog_usable(path):
         return path
 
     def unpack(target: Path) -> Path:
         target.parent.mkdir(parents=True, exist_ok=True)
         tmp = target.with_name(f".{target.name}.tmp-{os.getpid()}")
-        with gzip.open(gz, "rb") as src, open(tmp, "wb") as dst:
+        # 分片按序拼接即完整 gz 流；用链式 reader 流式喂给 gzip，不整包进内存
+        import io
+        class _Chain(io.RawIOBase):
+            def __init__(self, paths):
+                self._files = [open(p, "rb") for p in paths]
+                self._i = 0
+            def readable(self): return True
+            def readinto(self, b):
+                while self._i < len(self._files):
+                    n = self._files[self._i].readinto(b)
+                    if n:
+                        return n
+                    self._i += 1
+                return 0
+            def close(self):
+                for f in self._files:
+                    f.close()
+                super().close()
+        raw = io.BufferedReader(_Chain(sources))
+        with raw, gzip.GzipFile(fileobj=raw) as src, open(tmp, "wb") as dst:
             shutil.copyfileobj(src, dst, length=1024 * 1024)
         for suffix in ("-wal", "-shm", "-journal"):  # 旧日志配新库会损坏，先清掉
             Path(str(target) + suffix).unlink(missing_ok=True)

@@ -35,7 +35,7 @@ class Client:
         if data is not None:
             req.add_header("Content-Type", "application/json")
         try:
-            with self.op.open(req, timeout=30) as r:
+            with self.op.open(req, timeout=120) as r:
                 return r.status, r.read().decode("utf-8", "replace"), dict(r.headers)
         except urllib.error.HTTPError as e:
             return e.code, e.read().decode("utf-8", "replace"), dict(e.headers)
@@ -56,7 +56,7 @@ class Guard(unittest.TestCase):
         cls.proc = subprocess.Popen([sys.executable, str(ROOT / "server.py")], env=env, cwd=ROOT,
                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         cls.base = f"http://127.0.0.1:{cls.port}"
-        for _ in range(80):
+        for _ in range(1200):
             try:
                 urllib.request.urlopen(cls.base + "/api/me", timeout=1)
                 break

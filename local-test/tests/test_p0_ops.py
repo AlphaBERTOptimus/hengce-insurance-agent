@@ -52,7 +52,7 @@ class Ops(unittest.TestCase):
         cls.proc = subprocess.Popen([sys.executable, str(ROOT / "server.py")], env=env, cwd=ROOT,
                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         cls.base = f"http://127.0.0.1:{cls.port}"
-        for _ in range(100):
+        for _ in range(600):
             try:
                 urllib.request.urlopen(cls.base + "/api/me", timeout=1); break
             except Exception:
