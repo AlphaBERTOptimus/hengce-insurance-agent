@@ -194,25 +194,43 @@ class Catalog:
             return [dict(r) for r in self._conn.execute(
                 "SELECT doctype, section, body, field FROM passages WHERE product_id=? AND is_field=1 ORDER BY id", (pid,))]
 
-    def supported(self) -> list[dict]:
-        """支持的保险公司：已入库非测试产品按公司分组，数字随库自动生成，不写死。"""
+    def supported_iter(self, insurer: str = ""):
+        """支持的保险公司：已入库非测试产品按公司分组，逐家流式产出，数字随库自动生成，不写死。
+
+        先查每家款数（几十行）定顺序，再逐家查产品，不把全部分组一次性攒进内存。
+        """
         self.reload()
-        groups: dict[str, list[dict]] = {}
-        for r in self.rows.values():
-            if r.get("kb_status") != "已入库" or r.get("is_test"):
-                continue
-            groups.setdefault(r["insurer"], []).append({
-                "name": r["product_name"], "category": r.get("category") or "",
-                "sales_status": r.get("sales_status") or "",
-                "clause_url": r.get("clause_url") or "",
-                "manual_url": r.get("manual_url") or "",
-                "updated_at": r.get("updated_at") or "",
-            })
-        out = [{"insurer": name, "product_count": len(items),
-                "products": sorted(items, key=lambda x: (x["category"], x["name"]))}
-               for name, items in groups.items()]
-        out.sort(key=lambda g: (-g["product_count"], g["insurer"]))
-        return out
+        with self._lock:
+            counts = self._conn.execute(
+                "SELECT insurer, COUNT(*) FROM products WHERE kb_status='已入库' AND is_test=0 "
+                + ("AND insurer=? " if insurer else "")
+                + "GROUP BY insurer ORDER BY COUNT(*) DESC, insurer",
+                (insurer,) if insurer else ()).fetchall()
+        for name, count in counts:
+            with self._lock:  # 只在取数时持锁，流式写出时不挡其他请求
+                items = [{
+                    "name": r["product_name"], "category": r["category"] or "",
+                    "sales_status": r["sales_status"] or "",
+                    "clause_url": r["clause_url"] or "",
+                    "manual_url": r["manual_url"] or "",
+                    "updated_at": r["updated_at"] or "",
+                } for r in self._conn.execute(
+                    "SELECT product_name, category, sales_status, clause_url, manual_url, updated_at "
+                    "FROM products WHERE kb_status='已入库' AND is_test=0 AND insurer=? "
+                    "ORDER BY category, product_name", (name,))]
+            yield {"insurer": name, "product_count": count, "products": items}
+
+    def supported(self) -> list[dict]:
+        return list(self.supported_iter())
+
+    def supported_counts(self) -> tuple[int, int]:
+        """(已入库公司数, 已入库产品数)，与 supported_iter 同口径。"""
+        self.reload()
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT COUNT(DISTINCT insurer), COUNT(*) FROM products "
+                "WHERE kb_status='已入库' AND is_test=0").fetchone()
+        return row[0], row[1]
 
 
 CAT = Catalog(CFG["catalog"])
@@ -820,6 +838,27 @@ class Handler(BaseHTTPRequestHandler):
     def json(self, status: int, obj: dict, extra=None):
         self.send(status, json.dumps(obj, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8", extra)
 
+    def send_stream(self, status: int, chunks, ctype: str, extra: list[tuple[str, str]] | None = None):
+        """流式写出（HTTP/1.0 无 Content-Length，关连接即结束），大响应不整包攒内存。"""
+        self.send_response(status)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
+        self.send_header("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+        self.send_header("Content-Security-Policy", CSP)
+        if hasattr(self, "_new_vid"):
+            self.send_header("Set-Cookie", self.cookie("hc_vid", self._new_vid, 31536000))
+        for k, v in extra or []:
+            self.send_header(k, v)
+        self.end_headers()
+        if self.command == "HEAD":
+            return
+        for chunk in chunks:
+            if chunk:
+                self.wfile.write(chunk if isinstance(chunk, bytes) else chunk.encode("utf-8"))
+
     def _grant_listed_pro(self, email: str, user_id: int) -> None:
         if email.lower() not in CFG["pro_emails"]:
             return
@@ -850,21 +889,25 @@ class Handler(BaseHTTPRequestHandler):
         self.send(status, text.encode("utf-8"), "text/html; charset=utf-8")
 
     def insurers_csv(self):
-        """产品列表下载：CSV 带 UTF-8 BOM，Excel 直接打开不乱码；?insurer= 只下该公司。"""
+        """产品列表下载：CSV 带 UTF-8 BOM，Excel 直接打开不乱码；?insurer= 只下该公司。逐行流式生成。"""
         wanted = (parse_qs(urlparse(self.path).query).get("insurer") or [""])[0]
-        buf = io.StringIO()
-        w = csv.writer(buf)
-        w.writerow(["保险公司", "产品名称", "险种", "在售状态", "条款出处链接", "产品说明书链接", "更新日期"])
-        for g in CAT.supported():
-            if wanted and g["insurer"] != wanted:
-                continue
-            for item in g["products"]:
-                w.writerow([g["insurer"], item["name"], item["category"], item["sales_status"],
-                            item["clause_url"], item["manual_url"], item["updated_at"]])
-        body = ("\ufeff" + buf.getvalue()).encode("utf-8")
+
+        def chunks():
+            buf = io.StringIO()
+            w = csv.writer(buf)
+            w.writerow(["保险公司", "产品名称", "险种", "在售状态", "条款出处链接", "产品说明书链接", "更新日期"])
+            yield "\ufeff" + buf.getvalue()
+            for g in CAT.supported_iter(wanted):
+                buf.seek(0)
+                buf.truncate()
+                for item in g["products"]:
+                    w.writerow([g["insurer"], item["name"], item["category"], item["sales_status"],
+                                item["clause_url"], item["manual_url"], item["updated_at"]])
+                yield buf.getvalue()
+
         fname = "zhiquan-insurers-products.csv"
-        return self.send(200, body, "text/csv; charset=utf-8",
-                         [("Content-Disposition", f'attachment; filename="{fname}"')])
+        return self.send_stream(200, chunks(), "text/csv; charset=utf-8",
+                                [("Content-Disposition", f'attachment; filename="{fname}"')])
 
     def redirect(self, to: str):
         self.send(302, b"", "text/plain", [("Location", to)])
@@ -1036,10 +1079,17 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             event(vid, uid, "page", "支持的保险公司")
             return self.page("insurers.html")
         if path == "/api/insurers":
-            groups = CAT.supported()
-            return self.json(200, {"ok": True, "insurer_count": len(groups),
-                                   "product_count": sum(g["product_count"] for g in groups),
-                                   "insurers": groups})
+            insurer_count, product_count = CAT.supported_counts()
+            # 逐家流式拼 JSON，不把全部分组和整包字符串同时攒进内存
+            def chunks():
+                yield ('{"ok": true, "insurer_count": %d, "product_count": %d, "insurers": ['
+                       % (insurer_count, product_count))
+                first = True
+                for g in CAT.supported_iter():
+                    yield ("" if first else ",") + json.dumps(g, ensure_ascii=False)
+                    first = False
+                yield "]}"
+            return self.send_stream(200, chunks(), "application/json; charset=utf-8")
         if path == "/api/insurers.csv":
             return self.insurers_csv()
         if path == "/apply":

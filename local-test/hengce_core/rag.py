@@ -7,6 +7,8 @@
 from __future__ import annotations
 
 import re
+import sqlite3
+import threading
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -94,22 +96,129 @@ def question_type(query: str) -> str:
     return "其他"
 
 
+_STOPWORDS = ("请问", "能不能", "可以", "有没有", "什么", "怎么", "如何", "一下", "多久", "多少",
+              "的", "是", "吗", "呢", "了", "我", "你")
+
+
+def _candidate_terms(query: str) -> list[str]:
+    """全局检索的候选词：词表/章节提示/专项字段命中优先，再补问题里的实词片段。
+
+    只用于 SQLite instr() 一遍扫描圈候选，最终排序仍用原来的 _score 精确打分。
+    """
+    terms: list[str] = []
+
+    def add(term: str) -> None:
+        if term and term not in terms and len(terms) < 10:
+            terms.append(term)
+
+    for phrase in _LEXICON:
+        if phrase in query:
+            add(phrase)
+    for asks, heads in _SECTION_HINTS:
+        if any(a in query for a in asks):
+            for head in heads:
+                add(head)
+    for field in asked_fields(query):
+        add(field)
+    cleaned = query
+    for word in _STOPWORDS:
+        cleaned = cleaned.replace(word, " ")
+    for run in re.findall(r"[0-9A-Za-z\u4e00-\u9fff]+", cleaned):
+        if 2 <= len(run) <= 8:
+            add(run)
+        elif len(run) > 8:
+            for i in range(0, len(run) - 2, 3):
+                add(run[i:i + 3])
+    if not terms:
+        for gram in sorted(_bigrams(query)):
+            add(gram)
+    return terms
+
+
 class KnowledgeIndex:
-    """内存检索索引。from_catalog() 从自建知识库加载；保留 folder 加载方式兼容旧测试站的 kb/md。"""
+    """检索索引。from_catalog() 懒加载：启动只读产品名（几千条），段落正文留在 SQLite，
+    检索时按产品或候选词按需查询——75 家/40 万段全量进内存会超 Render 免费档 512Mi 被杀。
+    保留 folder/passages 内存方式兼容旧测试站的 kb/md 与小库。"""
 
     def __init__(self, folder: Path | None = None, passages: list[Passage] | None = None) -> None:
         self.folder = Path(folder) if folder else None
         self.passages = passages if passages is not None else self._load()
         self.products = sorted({p.product for p in self.passages if p.product})
+        self._db_path: str | None = None
+        self._local = threading.local()
 
     @classmethod
     def from_catalog(cls, conn) -> "KnowledgeIndex":
-        rows = conn.execute(
-            "SELECT p.product_id, r.product_name, p.doctype, p.section, p.body, p.field, p.is_field "
-            "FROM passages p JOIN products r USING(product_id) WHERE r.kb_status='已入库' ORDER BY p.id").fetchall()
-        ps = [Passage(doc=r[0], title=f"{r[1]}｜{r[2]}｜{r[3]}", body=r[4], product=r[1], doctype=r[2], section=r[3],
-                      product_id=r[0], field=r[5], is_field=bool(r[6])) for r in rows]
-        return cls(passages=ps)
+        path = ""
+        for row in conn.execute("PRAGMA database_list"):
+            if row[1] == "main":
+                path = row[2] or ""
+        if not path:  # :memory: 小库没有文件可懒查，回退内存加载
+            rows = conn.execute(
+                "SELECT p.product_id, r.product_name, p.doctype, p.section, p.body, p.field, p.is_field "
+                "FROM passages p JOIN products r USING(product_id) WHERE r.kb_status='已入库' ORDER BY p.id")
+            ps = [Passage(doc=r[0], title=f"{r[1]}｜{r[2]}｜{r[3]}", body=r[4], product=r[1], doctype=r[2],
+                          section=r[3], product_id=r[0], field=r[5], is_field=bool(r[6])) for r in rows]
+            return cls(passages=ps)
+        self = cls(passages=[])
+        self._db_path = path
+        self.products = [r[0] for r in conn.execute(
+            "SELECT product_name FROM products WHERE kb_status='已入库' ORDER BY product_name")]
+        return self
+
+    @property
+    def lazy(self) -> bool:
+        return self._db_path is not None
+
+    def _conn(self) -> sqlite3.Connection:
+        """每线程一条只读连接；页缓存封顶 8Mi，不用 mmap（映射页会计入 RSS）。"""
+        conn = getattr(self._local, "conn", None)
+        if conn is None:
+            conn = sqlite3.connect(f"file:{self._db_path}?mode=ro", uri=True, timeout=10)
+            conn.execute("PRAGMA cache_size=-8000")
+            conn.execute("PRAGMA mmap_size=0")
+            conn.execute("PRAGMA temp_store=FILE")
+            conn.execute("PRAGMA query_only=ON")
+            self._local.conn = conn
+        return conn
+
+    @staticmethod
+    def _row_passage(r) -> Passage:
+        return Passage(doc=r[0], title=f"{r[1]}｜{r[2]}｜{r[3]}", body=r[4], product=r[1], doctype=r[2],
+                       section=r[3], product_id=r[0], field=r[5], is_field=bool(r[6]))
+
+    _COLS = ("p.product_id, r.product_name, p.doctype, p.section, p.body, p.field, p.is_field")
+
+    def _product_passages(self, product: str) -> list[Passage]:
+        rows = self._conn().execute(
+            f"SELECT {self._COLS} FROM passages p JOIN products r USING(product_id) "
+            "WHERE r.kb_status='已入库' AND r.product_name=? ORDER BY p.id", (product,))
+        return [self._row_passage(r) for r in rows]
+
+    def _candidates(self, query: str, allowed: set[str] | None) -> list[Passage]:
+        """SQLite instr() 一遍 C 扫描圈候选并粗排，只把上限内的段落读进内存再精确打分。"""
+        terms = _candidate_terms(query)
+        if not terms:
+            return []
+        hit = " + ".join(
+            "(CASE WHEN instr(p.section,?)>0 THEN 3 WHEN instr(p.body,?)>0 THEN 1 ELSE 0 END)"
+            for _ in terms)
+        where = " OR ".join("instr(p.section,?)>0 OR instr(p.body,?)>0" for _ in terms)
+        params: list = [t for term in terms for t in (term, term)]
+        sql = (f"SELECT {self._COLS}, ({hit}) AS rough FROM passages p "
+               "JOIN products r USING(product_id) WHERE r.kb_status='已入库' AND (" + where + ")")
+        params = params + params  # 粗分与 WHERE 各用一份词表参数
+        if allowed is not None and len(allowed) < 500:  # 免费版 30 款：SQL 内先过滤，候选不被全库挤掉
+            names = sorted(allowed)
+            sql += f" AND r.product_name IN ({','.join('?' * len(names))})"
+            params += names
+            limit = 600
+        else:
+            limit = 2000
+        sql += " ORDER BY rough DESC, p.id LIMIT ?"
+        params.append(limit)
+        rows = self._conn().execute(sql, params)
+        return [self._row_passage(r) for r in rows]
 
     def _load(self) -> list[Passage]:
         out: list[Passage] = []
@@ -169,17 +278,21 @@ class KnowledgeIndex:
         return bonus
 
     def search(self, query: str, top_k: int = 4, allowed: set[str] | None = None) -> dict:
-        pool_all = [p for p in self.passages if allowed is None or p.product in allowed]
         product, kind = self.match_product(query, allowed)
         if kind == "fuzzy":
             return {"product": "", "hits": [], "clarify": f"你问的是《{product}》吗"}
         if product:
-            pool = [p for p in pool_all if p.product == product]
+            pool = (self._product_passages(product) if self.lazy
+                    else [p for p in self.passages if p.product == product])
             q = query.replace(product, "") or query
             scored = [(self._score(q, p) + self._section_bonus(query, p), p) for p in pool]
             scored = sorted([s for s in scored if s[0] > 0], key=lambda s: s[0], reverse=True)
             if scored:
                 return {"product": product, "hits": scored[:top_k]}
+        pool_all = (self._candidates(query, allowed) if self.lazy
+                    else [p for p in self.passages if allowed is None or p.product in allowed])
+        if self.lazy and allowed is not None:
+            pool_all = [p for p in pool_all if p.product in allowed]
         scored = [(self._score(query, p), p) for p in pool_all]
         scored = sorted([s for s in scored if s[0] > 0], key=lambda s: s[0], reverse=True)
         return {"product": "", "hits": scored[:top_k]}

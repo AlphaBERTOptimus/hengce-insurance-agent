@@ -103,7 +103,7 @@ class SitePages(unittest.TestCase):
 
     def test_homepage_structure(self):
         text = read("index.html")
-        for marker in ["hero-center", "browser", "data-strip", "3,331", "403,313",
+        for marker in ["hero-center", "browser", "data-strip", "3,350", "405,764",
                        "demo-dark", "demo-toggle", "price-summary", 'id="faq"',
                        "cta-dark", 'id="pricing"', 'id="read"', 'id="change"',
                        "77万元", "不构成投保建议", "不推荐产品"]:
@@ -437,8 +437,8 @@ class SitePages(unittest.TestCase):
         self.assertNotIn("padding: 84px 0 0", gap_css)
         # 条款页：说明压成一句+小字，示例问题紧随标题
         library = read("library.html")
-        self.assertIn("3,331 款产品条款直接问", library)
-        self.assertLess(library.index("3,331 款"), library.index("data-q="))
+        self.assertIn("3,350 款产品条款直接问", library)
+        self.assertLess(library.index("3,350 款"), library.index("data-q="))
         self.assertNotIn("从这几句开始", library)
         # 机构页：三档价与开通入口在说明卡之前
         inst = read("institutions.html")
