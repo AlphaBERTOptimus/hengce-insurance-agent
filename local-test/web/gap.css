@@ -238,7 +238,7 @@ th, td { border-bottom: 1px solid var(--line); text-align: left; padding: 8px 6p
 #shot-dialog::backdrop { background: rgba(23, 53, 44, .45); }
 .side-nav button, .mobile-panes button { min-height: 44px; }
 .intro section:first-child { min-height: auto; padding-top: 18px; }
-.intro .photo img { max-height: 300px; object-fit: cover; width: 100%; }
+.intro .photo img { aspect-ratio: 3 / 2; object-fit: cover; object-position: center; width: 100%; height: auto; }
 .intro-kpis { display: flex; flex-wrap: wrap; gap: 10px; margin: 4px 0 0; }
 .intro-kpis span { background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: 8px 12px; font-size: 14px; color: var(--muted); }
 .intro-kpis b { color: var(--clay); font-size: 18px; }

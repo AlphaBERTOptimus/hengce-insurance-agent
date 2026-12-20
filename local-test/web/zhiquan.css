@@ -278,7 +278,7 @@ th, td { border-bottom: 1px solid var(--line); text-align: left; padding: 8px 6p
 .data-row span { color: var(--muted); font-size: 14px; }
 .split { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; }
 .photo { margin: 0; }
-.photo img { display: block; width: 100%; max-width: 700px; height: auto; aspect-ratio: 14 / 9; object-fit: cover; border-radius: 6px; }
+.photo img { display: block; width: 100%; max-width: 700px; height: auto; aspect-ratio: 3 / 2; object-fit: cover; object-position: center; border-radius: 6px; }
 .photo figcaption { margin-top: 6px; font-size: 11px; color: var(--muted); }
 .plain-list { padding-left: 20px; margin: 14px 0; }
 .plain-list li { margin-bottom: 8px; }
@@ -383,7 +383,7 @@ details p { margin-top: 10px; color: var(--ink-2); }
   .kpi-row { gap: 10px; }
   .kpi-row b { font-size: 24px; }
   .price-summary { grid-template-columns: 1fr; }
-  .photo img { aspect-ratio: 4 / 3; }
+  .photo img { aspect-ratio: 3 / 2; }
   .screen, .demo-dark, .cta-dark { padding: 36px 0; }
   .stream-view { height: 420px; padding: 16px 12px 20px; }
   .msg { max-width: 92%; }
