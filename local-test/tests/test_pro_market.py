@@ -1,6 +1,6 @@
 """专业版全市场产品：本地验收测试。  python3 tests/test_pro_market.py
 
-- 正式目录库 kb/catalog.db：目录 1,292 款、已入库 1,263 款（13 家保司、135,141 段，与网站口径一致），
+- 正式目录库 kb/catalog.db：目录 1,565 款、已入库 1,536 款（20 家保司、168,678 段，与网站口径一致），
   其中免费版范围 30 款，没有测试样例、没有虚构数量。目录更新时同步改这里的数字。
 - 临时副本里加入一款「测试样例」（虚构文本，只专业版可见），起本地服务（只监听 127.0.0.1），
   证明：免费账号问不到、专业账号问得到；专业版「责任免除 / 给付比例」入口免费账号 403。
@@ -67,19 +67,19 @@ class RealCatalog(unittest.TestCase):
     def test_catalog_is_the_30(self):
         c = cat.connect(ROOT / "kb" / "catalog.db")
         s = cat.stats(c)
-        self.assertEqual(s["catalog_products"], 1292)
-        self.assertEqual(s["kb_products"], 1263)
+        self.assertEqual(s["catalog_products"], 1565)
+        self.assertEqual(s["kb_products"], 1536)
         self.assertEqual(s["free_tier_products"], 30)
-        self.assertEqual(s["insurers"], 13)
-        self.assertEqual(s["passages"], 135141)
+        self.assertEqual(s["insurers"], 20)
+        self.assertEqual(s["passages"], 168678)
         self.assertEqual(s["test_products"], 0)
-        self.assertEqual(s["exclusion_in_kb"], 620)
-        self.assertEqual(s["ratio_in_kb"], 133)
+        self.assertEqual(s["exclusion_in_kb"], 824)
+        self.assertEqual(s["ratio_in_kb"], 164)
         cols = [r[1] for r in c.execute("PRAGMA table_info(products)")]
         for col in cat.CATALOG_COLUMNS + ("free_tier", "kb_status", "exclusion_status", "ratio_status"):
             self.assertIn(col, cols)
         self.assertEqual(len(cat.allowed_ids(c, "free")), 30)
-        self.assertEqual(len(cat.allowed_ids(c, "pro")), 1263)
+        self.assertEqual(len(cat.allowed_ids(c, "pro")), 1536)
         # 仓库只存 catalog.db.gz：只有 gz 时 connect 必须自动解压出可用库
         gz = ROOT / "kb" / "catalog.db.gz"
         self.assertTrue(gz.exists(), "kb/catalog.db.gz 缺失，仓库推送会丢条款库")
@@ -88,8 +88,8 @@ class RealCatalog(unittest.TestCase):
             target = Path(td) / "catalog.db"
             shutil.copy(gz, Path(str(target) + ".gz"))
             unpacked = cat.connect(target)
-            self.assertEqual(cat.stats(unpacked)["insurers"], 13)
-            self.assertEqual(cat.stats(unpacked)["kb_products"], 1263)
+            self.assertEqual(cat.stats(unpacked)["insurers"], 20)
+            self.assertEqual(cat.stats(unpacked)["kb_products"], 1536)
             unpacked.close()
 
 
@@ -154,8 +154,8 @@ class Tiers(unittest.TestCase):
         self.assertEqual(d["catalog"], "real")
         self.assertIs(d["fictional"], False)
         self.assertEqual(d["product_count"], 30)  # 免费账号可见范围
-        self.assertEqual(d["catalog_products"], 1292)
-        self.assertEqual(d["kb_products"], 1263)
+        self.assertEqual(d["catalog_products"], 1565)
+        self.assertEqual(d["kb_products"], 1536)
         self.assertIn("知全", d["note"])
         self.assertIn("真实在售产品（免费档 30 款）", d["note"])
         self.assertIn("HC-F30-15", d["benefit_products"])
@@ -168,7 +168,7 @@ class Tiers(unittest.TestCase):
         self.assertEqual((f["plan"], f["daily_limit"], f["trial_days_left"], f["pro_fields"]), ("free", 5, 0, False))
         self.assertEqual((p["plan"], p["daily_limit"], p["pro_fields"]), ("pro", 100, True))
         self.assertEqual(f["product_count"], 30)
-        self.assertEqual(p["product_count"], 1264)  # 已入库 1,263 款 + 临时测试样例
+        self.assertEqual(p["product_count"], 1537)  # 已入库 1,536 款 + 临时测试样例
 
     def test_product_lists(self):
         _, f = self.free.call("/api/products"); _, p = self.pro.call("/api/products")
@@ -195,7 +195,7 @@ class Tiers(unittest.TestCase):
         code, d = self.free.call("/api/pro/fields?product_id=HC-F30-01")
         self.assertEqual(code, 403)
         code, d = self.pro.call("/api/pro/fields")
-        self.assertEqual(code, 200); self.assertEqual(len(d["products"]), 1264)  # 1,263 款 + 测试样例
+        self.assertEqual(code, 200); self.assertEqual(len(d["products"]), 1537)  # 1,536 款 + 测试样例
         for pid, name in PICKS:
             code, d = self.pro.call("/api/pro/fields?product_id=" + pid)
             self.seen.append(json.dumps(d, ensure_ascii=False))
@@ -305,7 +305,7 @@ class Tiers(unittest.TestCase):
         self.assertEqual(out.returncode, 0, out.stderr)
         _, f = self.free.call("/api/me"); _, p = self.pro.call("/api/me")
         self.assertEqual(f["product_count"], 30)
-        self.assertEqual(p["product_count"], 1265)  # 1,263 款 + 两款测试样例
+        self.assertEqual(p["product_count"], 1538)  # 1,536 款 + 两款测试样例
         d = self.ask(self.pro, name2 + "的给付比例是多少？")
         self.assertEqual(d["product"], name2)
         d = self.ask(self.free, name2 + "的给付比例是多少？")

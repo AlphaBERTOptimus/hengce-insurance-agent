@@ -10,9 +10,9 @@ PAGES = ["index.html", "pricing.html", "gap.html", "gap-guide.html"]
 PHOTOS = {
     "photo-hero-wide.webp": "kaboompics / Pexels",
     "photo-meeting-advisor.webp": "Resume Genius / Pexels",
-    "photo-family-home.webp": "ShotPot / Pexels",
-    "photo-advisor-talk.webp": "Ivan S / Pexels",
-    "photo-pricing-advisor.webp": "Artem Podrez / Pexels",
+    "photo-family-home.webp": "Annushka Ahuja / Pexels",
+    "photo-advisor-talk.webp": "ANTONI SHKRABA production / Pexels",
+    "photo-pricing-advisor.webp": "RDNE Stock project / Pexels",
 }
 
 
@@ -55,7 +55,7 @@ class SitePages(unittest.TestCase):
         self.assertNotIn("Kampus Production", joined)
 
     def test_photos_keep_native_aspect_ratio(self):
-        # 四张交付图均为 2400x1600（3:2），首页超宽幅 3077x1330（eMoney 级 2 倍高清），容器同比例不拉伸
+        # 四张交付图均为 3077x2051（3:2，源图长边≥5472 向下缩，2 倍高清不拉大），首页超宽幅 3077x1330，容器同比例不拉伸
         css = read("zhiquan.css")
         self.assertIn("aspect-ratio: 3 / 2; object-fit: cover; object-position: center;", css)
         self.assertNotIn("aspect-ratio: 14 / 9", css)
@@ -64,7 +64,7 @@ class SitePages(unittest.TestCase):
         self.assertIn(".intro .photo img { aspect-ratio: 3 / 2;", gap_css)
         self.assertNotIn(".intro .photo img { max-height:", gap_css)
         joined = "".join(read(p) for p in PAGES)
-        self.assertEqual(joined.count('width="2400" height="1600"'), len(PHOTOS) - 1)
+        self.assertEqual(joined.count('width="3077" height="2051"'), len(PHOTOS) - 1)
         self.assertEqual(joined.count('width="3077" height="1330"'), 1)
         self.assertIn("aspect-ratio: 3077 / 1330", css)
         # 示例报告与测算方法不再放照片，产品界面和结论当主角
@@ -103,7 +103,7 @@ class SitePages(unittest.TestCase):
 
     def test_homepage_structure(self):
         text = read("index.html")
-        for marker in ["hero-center", "browser", "data-strip", "1,263", "135,141",
+        for marker in ["hero-center", "browser", "data-strip", "1,536", "168,678",
                        "demo-dark", "demo-toggle", "price-summary", 'id="faq"',
                        "cta-dark", 'id="pricing"', 'id="read"', 'id="change"',
                        "77万元", "不构成投保建议", "不推荐产品"]:
@@ -437,8 +437,8 @@ class SitePages(unittest.TestCase):
         self.assertNotIn("padding: 84px 0 0", gap_css)
         # 条款页：说明压成一句+小字，示例问题紧随标题
         library = read("library.html")
-        self.assertIn("1,263 款产品条款直接问", library)
-        self.assertLess(library.index("1,263 款"), library.index("data-q="))
+        self.assertIn("1,536 款产品条款直接问", library)
+        self.assertLess(library.index("1,536 款"), library.index("data-q="))
         self.assertNotIn("从这几句开始", library)
         # 机构页：三档价与开通入口在说明卡之前
         inst = read("institutions.html")
