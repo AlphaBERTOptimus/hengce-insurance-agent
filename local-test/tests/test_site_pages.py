@@ -53,6 +53,18 @@ class SitePages(unittest.TestCase):
             self.assertEqual(joined.count(filename), 1, filename)
         self.assertNotIn("Kampus Production", joined)
 
+    def test_photos_keep_native_aspect_ratio(self):
+        # 六张原图均为 1400x934（3:2），容器必须同比例，人物不拉伸、脸不裁
+        css = read("zhiquan.css")
+        self.assertIn("aspect-ratio: 3 / 2; object-fit: cover; object-position: center;", css)
+        self.assertNotIn("aspect-ratio: 14 / 9", css)
+        self.assertNotIn("aspect-ratio: 4 / 3", css)
+        gap_css = read("gap.css")
+        self.assertIn(".intro .photo img { aspect-ratio: 3 / 2;", gap_css)
+        self.assertNotIn(".intro .photo img { max-height:", gap_css)
+        joined = "".join(read(p) for p in PAGES)
+        self.assertEqual(joined.count('width="1400" height="934"'), len(PHOTOS))
+
     def test_dark_section_buttons_light_text(self):
         # 深绿底按钮必须是浅字：选择器权重须压过 a.btn-ghost 的深色字
         css = read("zhiquan.css")
@@ -343,12 +355,12 @@ class SitePages(unittest.TestCase):
                        ".sample-grid { display: grid; grid-template-columns: 1fr 1fr;",
                        ".sample-kpi, .sample-kpi-wide { grid-column: span 6; }"]:
             self.assertIn(marker, css, marker)
-        self.assertIn("/gap.css?v=20261220k", text)
+        self.assertIn("/gap.css?v=20261220l", text)
 
     def test_cache_busting_and_no_banned_terms(self):
         for name in PAGES:
             text = read(name)
-            self.assertIn("zhiquan.css?v=20261220k", text, name)
+            self.assertIn("zhiquan.css?v=20261220l", text, name)
             for banned in ["工小财", "工商银行"]:
                 self.assertNotIn(banned, text, f"{banned} in {name}")
 
@@ -358,13 +370,13 @@ class SitePages(unittest.TestCase):
         public = ["index.html", "pricing.html", "library.html", "institutions.html"]
         for name in public:
             text = read(name)
-            self.assertEqual(text.count('/gap-contact.js?v=20261220k'), 1, name)
+            self.assertEqual(text.count('/gap-contact.js?v=20261220l'), 1, name)
             # 留言弹窗人机校验靠 captcha.js，每页只引一次且在联系脚本之前
             self.assertEqual(text.count('src="/captcha.js"'), 1, name)
             self.assertLess(text.index('src="/captcha.js"'),
                             text.index("/gap-contact.js"), name)
             # 公开页只加载 zhiquan.css（组件样式已迁入），不为入口多加载 gap.css
-            self.assertIn("/zhiquan.css?v=20261220k", text, name)
+            self.assertIn("/zhiquan.css?v=20261220l", text, name)
             self.assertNotIn("/gap.css", text, name)
         # 条款页预约表单自己的验证码与留言弹窗互不干扰：各挂各的元素 id
         library = read("library.html")
@@ -375,17 +387,17 @@ class SitePages(unittest.TestCase):
         for name in ["gap.html", "gap-guide.html", "gap-data.html",
                      "gap-workbench.html"]:
             text = read(name)
-            self.assertEqual(text.count('/gap-contact.js?v=20261220k'), 1, name)
+            self.assertEqual(text.count('/gap-contact.js?v=20261220l'), 1, name)
             self.assertEqual(text.count('src="/captcha.js"'), 1, name)
-            self.assertIn("/zhiquan.css?v=20261220k", text, name)
-            self.assertIn("/gap.css?v=20261220k", text, name)
+            self.assertIn("/zhiquan.css?v=20261220l", text, name)
+            self.assertIn("/gap.css?v=20261220l", text, name)
         self.assertNotIn("gap-contact.js", read("gap-q.html"))
         # 全站 CSS/JS 引用同一版本号，防缓存拿到旧样式配新脚本
         for path in WEB.glob("*.html"):
             text = path.read_text(encoding="utf-8")
             for asset in ["zhiquan.css?v=", "gap.css?v=", "gap-contact.js?v="]:
                 for chunk in text.split(asset)[1:]:
-                    self.assertTrue(chunk.startswith("20261220k"),
+                    self.assertTrue(chunk.startswith("20261220l"),
                                     f"{path.name} {asset}{chunk[:12]}")
 
     def test_first_screen_compact_all_public_pages(self):
