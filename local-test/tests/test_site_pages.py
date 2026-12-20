@@ -5,13 +5,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
 PAGES = ["index.html", "pricing.html", "gap.html", "gap-guide.html"]
+# 全站只留 4 张照片（面谈 / 家庭 / 夫妻 / 定价信任位），源图长边均 ≥2400px，
+# 景深虚化背景 + 暖色调，亚洲客户正脸/三四分脸、眼神交流不看镜头。
 PHOTOS = {
-    "photo-meeting-advisor.webp": "MART PRODUCTION / Pexels",
-    "photo-family-home.webp": "ShotPot / Pexels",
-    "photo-advisor-talk.webp": "Mikhail Nilov / Pexels",
-    "photo-pricing-advisor.webp": "Mikhail Nilov / Pexels",
-    "photo-family-kitchen.webp": "Vanessa Loring / Pexels",
-    "photo-guide-advisor.webp": "Mikhail Nilov / Pexels",
+    "photo-meeting-advisor.webp": "MART Production / Pexels",
+    "photo-family-home.webp": "Annushka Ahuja / Pexels",
+    "photo-advisor-talk.webp": "Ivan S / Pexels",
+    "photo-pricing-advisor.webp": "Artem Podrez / Pexels",
 }
 
 
@@ -54,7 +54,7 @@ class SitePages(unittest.TestCase):
         self.assertNotIn("Kampus Production", joined)
 
     def test_photos_keep_native_aspect_ratio(self):
-        # 六张原图均为 1400x934（3:2），容器必须同比例，人物不拉伸、脸不裁
+        # 四张交付图均为 2400x1600（3:2，与原图比例一致），容器同比例，人物不拉伸
         css = read("zhiquan.css")
         self.assertIn("aspect-ratio: 3 / 2; object-fit: cover; object-position: center;", css)
         self.assertNotIn("aspect-ratio: 14 / 9", css)
@@ -63,7 +63,10 @@ class SitePages(unittest.TestCase):
         self.assertIn(".intro .photo img { aspect-ratio: 3 / 2;", gap_css)
         self.assertNotIn(".intro .photo img { max-height:", gap_css)
         joined = "".join(read(p) for p in PAGES)
-        self.assertEqual(joined.count('width="1400" height="934"'), len(PHOTOS))
+        self.assertEqual(joined.count('width="2400" height="1600"'), len(PHOTOS))
+        # 示例报告与测算方法不再放照片，产品界面和结论当主角
+        self.assertNotIn("photo-", read("gap.html"))
+        self.assertNotIn("photo-", read("gap-guide.html"))
 
     def test_dark_section_buttons_light_text(self):
         # 深绿底按钮必须是浅字：选择器权重须压过 a.btn-ghost 的深色字
