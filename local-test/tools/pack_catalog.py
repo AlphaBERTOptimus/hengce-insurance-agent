@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import gzip
 import shutil
+import sqlite3
 import tempfile
 from pathlib import Path
 
@@ -20,6 +21,11 @@ PART_SIZE = 15 * 1024 * 1024  # 15MB/片，留足余量（Blob API 上限约 20-
 def main() -> None:
     if not DB.exists():
         raise SystemExit(f"找不到 {DB}，先启动一次服务或入库生成原库")
+    # WAL 里未落盘的入库数据不在 .db 文件里，打包前必须 checkpoint，否则分片是旧库
+    conn = sqlite3.connect(DB)
+    conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+    conn.commit()
+    conn.close()
     with tempfile.NamedTemporaryFile(dir=DB.parent, suffix=".gz.tmp", delete=False) as raw:
         tmp = Path(raw.name)
         with open(DB, "rb") as src, gzip.GzipFile(filename="", mode="wb", compresslevel=9,
