@@ -152,8 +152,23 @@ class SitePages(unittest.TestCase):
         self.assertIn('class="gap-launcher-avatar"', launcher)
         self.assertIn('class="gap-launcher-label">问知全</span>', launcher)
         self.assertNotIn("logo-mark", launcher)
+        # 联系入口样式全站共享一份，住在 zhiquan.css；gap.css 不再重复定义，
+        # 免得 gap 页同时加载两份 CSS 时互相覆盖、公开页又没有样式
+        css = (WEB / "zhiquan.css").read_text(encoding="utf-8")
+        gap_css = (WEB / "gap.css").read_text(encoding="utf-8")
+        for gone in [".gap-launcher", ".gap-pop", ".gap-chat",
+                     ".has-gap-contact", ".gap-captcha"]:
+            self.assertNotIn(gone, gap_css, gone)
+        # 组件依赖的变量在 zhiquan.css 自带（公开页不加载 gap.css）
+        for var in ["--r-card: 4px;", "--r-control: 6px;", "--green-bg: #e7f3ec;"]:
+            self.assertIn(var, css, var)
+        # 留言发送按钮在公开页没有 gap.css 的 .primary 全局规则，自带深绿底
+        self.assertIn(".gap-pop-card .primary { min-height: 44px;", css)
+        self.assertIn("background: var(--pine); color: #fff;", css)
+        # 移动端尺寸与安全区和 gap 页同一套
+        self.assertIn("bottom: calc(12px + env(safe-area-inset-bottom)); height: 52px;", css)
+        self.assertIn(".has-gap-contact { padding-bottom: 80px; }", css)
         # 留言表单：同意勾选同行左对齐、验证码一行对齐（防 label grid 盖掉 flex）
-        css = (WEB / "gap.css").read_text(encoding="utf-8")
         for marker in [".gap-launcher { position: fixed; right: 20px;",
                        "height: 56px;", "border-radius: 999px;",
                        "background: var(--pine); color: #fff8e8;",
@@ -289,14 +304,50 @@ class SitePages(unittest.TestCase):
                        ".sample-grid { display: grid; grid-template-columns: 1fr 1fr;",
                        ".sample-kpi, .sample-kpi-wide { grid-column: span 6; }"]:
             self.assertIn(marker, css, marker)
-        self.assertIn("/gap.css?v=20261220g", text)
+        self.assertIn("/gap.css?v=20261220h", text)
 
     def test_cache_busting_and_no_banned_terms(self):
         for name in PAGES:
             text = read(name)
-            self.assertIn("zhiquan.css?v=20261220f", text, name)
+            self.assertIn("zhiquan.css?v=20261220h", text, name)
             for banned in ["工小财", "工商银行"]:
                 self.assertNotIn(banned, text, f"{banned} in {name}")
+
+    def test_contact_launcher_on_public_pages(self):
+        # 首页/定价/条款/机构是经纪人决定试用付费的地方，也要有「问知全」入口，
+        # 与 gap 系列页同一个 gap-contact.js，不另写一套
+        public = ["index.html", "pricing.html", "library.html", "institutions.html"]
+        for name in public:
+            text = read(name)
+            self.assertEqual(text.count('/gap-contact.js?v=20261220h'), 1, name)
+            # 留言弹窗人机校验靠 captcha.js，每页只引一次且在联系脚本之前
+            self.assertEqual(text.count('src="/captcha.js"'), 1, name)
+            self.assertLess(text.index('src="/captcha.js"'),
+                            text.index("/gap-contact.js"), name)
+            # 公开页只加载 zhiquan.css（组件样式已迁入），不为入口多加载 gap.css
+            self.assertIn("/zhiquan.css?v=20261220h", text, name)
+            self.assertNotIn("/gap.css", text, name)
+        # 条款页预约表单自己的验证码与留言弹窗互不干扰：各挂各的元素 id
+        library = read("library.html")
+        self.assertIn("mountCaptcha({img:'book-cap'", library)
+        contact = (WEB / "gap-contact.js").read_text(encoding="utf-8")
+        self.assertIn('img: "gap-captcha-img"', contact)
+        # gap 系列页保持原入口，版本与公开页一致；客户问卷页不放经纪人联系入口
+        for name in ["gap.html", "gap-guide.html", "gap-data.html",
+                     "gap-workbench.html"]:
+            text = read(name)
+            self.assertEqual(text.count('/gap-contact.js?v=20261220h'), 1, name)
+            self.assertEqual(text.count('src="/captcha.js"'), 1, name)
+            self.assertIn("/zhiquan.css?v=20261220h", text, name)
+            self.assertIn("/gap.css?v=20261220h", text, name)
+        self.assertNotIn("gap-contact.js", read("gap-q.html"))
+        # 全站 CSS/JS 引用同一版本号，防缓存拿到旧样式配新脚本
+        for path in WEB.glob("*.html"):
+            text = path.read_text(encoding="utf-8")
+            for asset in ["zhiquan.css?v=", "gap.css?v=", "gap-contact.js?v="]:
+                for chunk in text.split(asset)[1:]:
+                    self.assertTrue(chunk.startswith("20261220h"),
+                                    f"{path.name} {asset}{chunk[:12]}")
 
 
 if __name__ == "__main__":

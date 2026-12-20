@@ -53,7 +53,6 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 600; letter-spacing: 0; }
 }
 .brand { display: flex; gap: 12px; align-items: center; color: inherit; text-decoration: none; }
 .logo-lockup { height: 40px; width: auto; display: block; }
-.gap-pop-card h2 .logo-lockup, .gap-chat header .logo-lockup { height: 32px; width: auto; }
 .logo-mark { width: 36px; height: 36px; display: block; }
 .brand b { display: block; font-size: 18px; line-height: 1.1; }
 .brand small { color: var(--muted); font-size: 12px; }
@@ -216,7 +215,7 @@ th, td { border-bottom: 1px solid var(--line); text-align: left; padding: 8px 6p
 .ai-pill { margin-left: 6px; color: #7d5f2b; font-style: normal; font-size: 13px; }
 .ref-card p { margin: 4px 0; }
 .bar .over { background: #294564; }
-@media (prefers-reduced-motion: reduce) { .bar i, .gap-launcher { transition: none; } .gap-launcher:hover { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .bar i { transition: none; } }
 .bar .need { background: var(--pine); }
 .bar .support { background: #c9a45c; }
 .bar .gap { background: var(--clay); }
@@ -250,51 +249,7 @@ th, td { border-bottom: 1px solid var(--line); text-align: left; padding: 8px 6p
 .report-block p, .report-block li { font-size: 16px; }
 .limits { display: grid; gap: 12px; }
 .leave-row { margin: 28px 0 8px; }
-.has-gap-contact { padding-bottom: 88px; }
-.gap-pop { position: fixed; inset: 0; z-index: 80; background: rgba(24, 34, 30, 0.45); display: grid; place-items: center; padding: 16px; }
-.gap-pop[hidden], .gap-chat[hidden] { display: none; }
-.gap-pop-card, .gap-chat { background: var(--card); color: var(--ink); border-radius: var(--r-card); }
-.gap-pop-card { width: min(440px, 100%); max-height: calc(100vh - 32px); overflow: auto; padding: 20px; border: 1px solid var(--line); }
-.gap-pop-card h2 { margin: 0 0 8px; }
-.gap-pop-card label, .gap-chat form { display: grid; gap: 6px; margin: 10px 0; }
-.gap-pop-card input, .gap-pop-card select, .gap-pop-card textarea, .gap-chat input { min-height: 44px; border: 1px solid var(--line); border-radius: var(--r-control); padding: 8px 12px; font: inherit; }
-.gap-pop-card textarea { min-height: 96px; }
-.gap-pop-card label.gap-consent { display: flex; flex-direction: row; gap: 8px; align-items: center; text-align: left; }
-.gap-pop-card label.gap-consent input[type="checkbox"] { width: 18px; height: 18px; min-height: 0; flex: none; margin: 0; padding: 0; }
-.gap-pop-card label.gap-consent span { flex: 1 1 auto; min-width: 0; line-height: 1.55; }
-.gap-captcha { display: grid; gap: 6px; margin: 10px 0; }
-.gap-captcha-row { display: flex; align-items: center; gap: 8px; }
-.gap-captcha-row img { height: 44px; width: auto; flex: none; border: 1px solid var(--line); border-radius: var(--r-control); }
-.gap-captcha-row img[hidden], .gap-captcha-status[hidden] { display: none; }
-.gap-captcha-status { display: flex; align-items: center; min-height: 44px; padding: 6px 8px; border: 1px dashed var(--line); border-radius: var(--r-control); background: #fff; color: var(--muted); font-size: 13px; line-height: 1.45; }
-.gap-captcha-row input { flex: 1 1 auto; min-width: 0; letter-spacing: .12em; }
-.gap-captcha-row button { flex: none; min-height: 44px; }
-.gap-pop-actions, .gap-quick { display: flex; flex-wrap: wrap; gap: 8px; }
-.gap-pop-actions button { flex: 1 1 0; min-height: 44px; }
-.gap-note, .gap-disclaimer { color: var(--muted); font-size: 13px; line-height: 1.55; overflow-wrap: anywhere; }
-.gap-disclaimer { margin: 8px 0 0; }
-.gap-launcher { position: fixed; right: 20px; bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 60; height: 56px; display: inline-flex; align-items: center; gap: 9px; border: 1px solid rgba(255, 248, 232, .28); border-radius: 999px; padding: 6px 17px 6px 6px; background: var(--pine); color: #fff8e8; box-shadow: 0 10px 28px rgba(23, 53, 44, .28); cursor: pointer; transition: transform .16s ease, box-shadow .16s ease, background .16s ease; }
-.gap-launcher:hover { background: #1d4438; box-shadow: 0 13px 32px rgba(23, 53, 44, .34); transform: translateY(-2px); }
-.gap-launcher:focus-visible { outline: 3px solid #c9a45c; outline-offset: 3px; }
-.gap-launcher-avatar { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 50%; background: #f4f1ea; color: var(--pine); }
-.gap-launcher-avatar svg { width: 31px; height: 31px; display: block; }
-.gap-launcher-label { font-size: 15px; font-weight: 650; letter-spacing: .04em; white-space: nowrap; }
-.gap-pop-card h2 .logo-mark, .gap-chat header .logo-mark { width: 40px; height: 40px; display: block; }
-.gap-pop-card h2 { display: flex; align-items: center; gap: 8px; }
-.gap-pop-card h2 .logo-mark, .gap-chat header .logo-mark { width: 32px; height: 32px; }
-.gap-chat header { display: flex; align-items: center; gap: 8px; }
-body:has(#gap-chat:not([hidden])) .gap-launcher { display: none; }
-.gap-chat { position: fixed; right: 20px; bottom: 88px; z-index: 70; width: min(380px, calc(100vw - 24px)); max-height: min(560px, calc(100vh - 120px)); display: flex; flex-direction: column; border: 1px solid var(--line); padding: 12px; }
-.gap-chat header { display: flex; align-items: center; gap: 8px; }
-.gap-chat header span { color: var(--muted); font-size: 13px; }
-.gap-chat header button { margin-left: auto; min-height: 44px; }
-.gap-chat > * { flex: none; min-width: 0; }
-.gap-log { flex: 1 1 120px; min-height: 0; overflow: auto; display: grid; align-content: start; gap: 8px; margin: 8px 0; }
-.gap-log .mine, .gap-log .theirs, .gap-log .src { max-width: 100%; min-width: 0; margin: 0; overflow-wrap: anywhere; }
-.gap-log .mine { justify-self: end; max-width: 88%; background: var(--green-bg); border-radius: var(--r-card); padding: 8px 10px; }
-.gap-log .theirs, .gap-log .src { background: #f4f1ea; border-radius: var(--r-card); padding: 8px 10px; white-space: pre-wrap; }
-.gap-quick button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: left; }
-.gap-chat form input { min-width: 0; }
+/* 「问知全」悬浮联系入口（gap-contact.js）的样式在 zhiquan.css 全站共享，gap 页与公开页同一套，这里不再重复定义。 */
 
 @media (max-width: 800px) {
   .grid { grid-template-columns: 1fr; }
@@ -334,14 +289,7 @@ body:has(#gap-chat:not([hidden])) .gap-launcher { display: none; }
   .pane { display: none; }
   .pane.on { display: block; }
   .appendix { overflow-x: auto; }
-  .gap-chat { inset: 0; width: auto; max-height: none; bottom: 0; right: 0; border-radius: 0; }
-  .gap-launcher { right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); height: 52px; gap: 8px; padding: 5px 14px 5px 5px; }
-  .gap-launcher-avatar { width: 42px; height: 42px; }
-  .gap-launcher-avatar svg { width: 29px; height: 29px; }
-  .gap-launcher-label { font-size: 14px; }
-  .has-gap-contact { padding-bottom: 80px; }
   .toolbar > .more-menu { flex: 0 1 auto; max-width: calc(100% - 48px); }
-  .gap-pop-actions button, .gap-chat form button, .gap-quick button, #gap-chat-leave, #gap-pop-close { width: 100%; min-height: 48px; }
 }
 .know-box { margin: 12px 0 20px; padding: 14px 16px; border: 1px solid #c9a45c; border-radius: 4px; background: #fffefb; }
 .know-box .primary, .know-box .secondary { min-height: 44px; }

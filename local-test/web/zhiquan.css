@@ -17,6 +17,9 @@
   --serif: "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", "STSong", "SimSun", serif;
   --wrap: 1120px;
   --r: 4px;
+  --r-card: 4px;
+  --r-control: 6px;
+  --green-bg: #e7f3ec;
   --gap: 28px;
 }
 * { box-sizing: border-box; }
@@ -395,3 +398,66 @@ details p { margin-top: 10px; color: var(--ink-2); }
 .case-grid p { margin: 0 0 10px; color: var(--ink-2); }
 .case-grid a { font-weight: 650; }
 @media (max-width: 900px) { .case-grid { grid-template-columns: 1fr; } }
+
+/* ---- 「问知全」悬浮联系入口（gap-contact.js 注入，全站共享）----
+   首页/定价/条款/机构与 gap 系列页同一套：圆形客服头像+「问知全」标签、
+   自动回复窗、留言弹窗。样式只在这里定义一份，gap.css 不再重复，
+   免得 gap 页同时加载两份 CSS 时互相覆盖。太阳 logo 只出现在聊天头部
+   与留言弹窗标题，不作悬浮按钮。 */
+.gap-pop, .gap-chat, .gap-launcher { line-height: 1.65; }
+.gap-pop button, .gap-chat button, .gap-launcher { font: inherit; }
+.gap-pop button, .gap-chat button { color: inherit; }
+/* 公开页没有 gap.css 的 .primary 全局规则，留言发送按钮自带深绿底 */
+.gap-pop-card .primary { min-height: 44px; padding: 0 16px; border: 1px solid var(--pine); border-radius: var(--r-control); background: var(--pine); color: #fff; cursor: pointer; }
+.has-gap-contact { padding-bottom: 88px; }
+.gap-pop { position: fixed; inset: 0; z-index: 80; background: rgba(24, 34, 30, 0.45); display: grid; place-items: center; padding: 16px; }
+.gap-pop[hidden], .gap-chat[hidden] { display: none; }
+.gap-pop-card, .gap-chat { background: var(--card); color: var(--ink); border-radius: var(--r-card); }
+.gap-pop-card { width: min(440px, 100%); max-height: calc(100vh - 32px); overflow: auto; padding: 20px; border: 1px solid var(--line); }
+.gap-pop-card h2 { margin: 0 0 8px; font-size: 24px; color: var(--ink); display: flex; align-items: center; gap: 8px; }
+.gap-pop-card label, .gap-chat form { display: grid; gap: 6px; margin: 10px 0; }
+.gap-pop-card input, .gap-pop-card select, .gap-pop-card textarea, .gap-chat input { min-height: 44px; border: 1px solid var(--line); border-radius: var(--r-control); padding: 8px 12px; font: inherit; }
+.gap-pop-card textarea { min-height: 96px; }
+.gap-pop-card label.gap-consent { display: flex; flex-direction: row; gap: 8px; align-items: center; text-align: left; }
+.gap-pop-card label.gap-consent input[type="checkbox"] { width: 18px; height: 18px; min-height: 0; flex: none; margin: 0; padding: 0; }
+.gap-pop-card label.gap-consent span { flex: 1 1 auto; min-width: 0; line-height: 1.55; }
+.gap-captcha { display: grid; gap: 6px; margin: 10px 0; }
+.gap-captcha-row { display: flex; align-items: center; gap: 8px; }
+.gap-captcha-row img { height: 44px; width: auto; flex: none; border: 1px solid var(--line); border-radius: var(--r-control); }
+.gap-captcha-row img[hidden], .gap-captcha-status[hidden] { display: none; }
+.gap-captcha-status { display: flex; align-items: center; min-height: 44px; padding: 6px 8px; border: 1px dashed var(--line); border-radius: var(--r-control); background: #fff; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.gap-captcha-row input { flex: 1 1 auto; min-width: 0; letter-spacing: .12em; }
+.gap-captcha-row button { flex: none; min-height: 44px; }
+.gap-pop-actions, .gap-quick { display: flex; flex-wrap: wrap; gap: 8px; }
+.gap-pop-actions button { flex: 1 1 0; min-height: 44px; }
+.gap-note, .gap-disclaimer { color: var(--muted); font-size: 13px; line-height: 1.55; overflow-wrap: anywhere; }
+.gap-disclaimer { margin: 8px 0 0; }
+.gap-launcher { position: fixed; right: 20px; bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 60; height: 56px; display: inline-flex; align-items: center; gap: 9px; border: 1px solid rgba(255, 248, 232, .28); border-radius: 999px; padding: 6px 17px 6px 6px; background: var(--pine); color: #fff8e8; box-shadow: 0 10px 28px rgba(23, 53, 44, .28); cursor: pointer; transition: transform .16s ease, box-shadow .16s ease, background .16s ease; }
+.gap-launcher:hover { background: #1d4438; box-shadow: 0 13px 32px rgba(23, 53, 44, .34); transform: translateY(-2px); }
+.gap-launcher:focus-visible { outline: 3px solid #c9a45c; outline-offset: 3px; }
+.gap-launcher-avatar { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 50%; background: #f4f1ea; color: var(--pine); }
+.gap-launcher-avatar svg { width: 31px; height: 31px; display: block; }
+.gap-launcher-label { font-size: 15px; font-weight: 650; letter-spacing: .04em; white-space: nowrap; }
+.gap-pop-card h2 .logo-mark, .gap-chat header .logo-mark { width: 32px; height: 32px; display: block; }
+.gap-chat header { display: flex; align-items: center; gap: 8px; }
+body:has(#gap-chat:not([hidden])) .gap-launcher { display: none; }
+.gap-chat { position: fixed; right: 20px; bottom: 88px; z-index: 70; width: min(380px, calc(100vw - 24px)); max-height: min(560px, calc(100vh - 120px)); display: flex; flex-direction: column; border: 1px solid var(--line); padding: 12px; }
+.gap-chat header span { color: var(--muted); font-size: 13px; }
+.gap-chat header button { margin-left: auto; min-height: 44px; }
+.gap-chat > * { flex: none; min-width: 0; }
+.gap-log { flex: 1 1 120px; min-height: 0; overflow: auto; display: grid; align-content: start; gap: 8px; margin: 8px 0; }
+.gap-log .mine, .gap-log .theirs, .gap-log .src { max-width: 100%; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.gap-log .mine { justify-self: end; max-width: 88%; background: var(--green-bg); border-radius: var(--r-card); padding: 8px 10px; }
+.gap-log .theirs, .gap-log .src { background: #f4f1ea; border-radius: var(--r-card); padding: 8px 10px; white-space: pre-wrap; }
+.gap-quick button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: left; }
+.gap-chat form input { min-width: 0; }
+@media (prefers-reduced-motion: reduce) { .gap-launcher { transition: none; } .gap-launcher:hover { transform: none; } }
+@media (max-width: 800px) {
+  .gap-chat { inset: 0; width: auto; max-height: none; bottom: 0; right: 0; border-radius: 0; }
+  .gap-launcher { right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); height: 52px; gap: 8px; padding: 5px 14px 5px 5px; }
+  .gap-launcher-avatar { width: 42px; height: 42px; }
+  .gap-launcher-avatar svg { width: 29px; height: 29px; }
+  .gap-launcher-label { font-size: 14px; }
+  .has-gap-contact { padding-bottom: 80px; }
+  .gap-pop-actions button, .gap-chat form button, .gap-quick button, #gap-chat-leave, #gap-pop-close { width: 100%; min-height: 48px; }
+}
