@@ -30,7 +30,7 @@ class SitePages(unittest.TestCase):
     def test_unified_nav_all_pages(self):
         for name in PAGES:
             text = read(name)
-            for href, label in [("/", "首页"), ("/gap#report", "示例报告"),
+            for href, label in [("/", "首页"), ("/examples", "示例报告"),
                                 ("/gap/guide", "测算方法"), ("/pricing", "定价"),
                                 ("/login", "登录"), ("/register", "注册")]:
                 self.assertIn(f'href="{href}"', text, f"{name} missing {href}")

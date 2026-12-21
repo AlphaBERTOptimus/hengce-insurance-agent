@@ -493,6 +493,8 @@ body:has(#gap-chat:not([hidden])) .gap-launcher { display: none; }
 /* 功能墙：详情/对比大卡在前，其余新功能小卡；首屏后紧接数据条 */
 .feature-wall { display:grid; grid-template-columns:repeat(4,1fr); gap:18px; margin-top:24px; }
 .feature-wall-compact { grid-template-columns:1fr 1fr; }
+.feature-wall-3 { grid-template-columns:repeat(3,1fr); }
+@media (max-width:900px){ .feature-wall-3{grid-template-columns:1fr} }
 .feature-card { background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:20px; display:flex; flex-direction:column; gap:8px; }
 .feature-card h3 { margin:0; color:var(--pine); font-size:20px; }
 .feature-card p { margin:0; color:var(--ink-2); }

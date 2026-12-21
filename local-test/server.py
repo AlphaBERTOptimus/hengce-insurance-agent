@@ -919,7 +919,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             proto = "https" if self.https() else "http"
             base = f"{proto}://{host}"
             # 只列匿名访客打开就是 200 的页面。/apply、/app、/admin 会跳到登录，不放进来。
-            urls = ["/", "/pricing", "/privacy", "/terms", "/refund", "/gap", "/gap/workbench", "/gap/guide", "/gap/data", "/institutions", "/library", "/insurers", "/examples/product-detail", "/examples/product-compare"]
+            urls = ["/", "/pricing", "/privacy", "/terms", "/refund", "/gap", "/gap/workbench", "/gap/guide", "/gap/data", "/institutions", "/library", "/insurers", "/examples", "/examples/product-detail", "/examples/product-compare"]
             xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">" + "".join(
                 f"<url><loc>{base}{u}</loc></url>" for u in urls) + "</urlset>"
             return self.send(200, xml.encode("utf-8"), "application/xml; charset=utf-8")
@@ -1010,6 +1010,9 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         if path == "/pricing":
             event(vid, uid, "page", "定价页")
             return self.page("pricing.html")
+        if path == "/examples":
+            event(vid, uid, "page", "示例报告选择")
+            return self.page("examples.html")
         if path in ("/examples/product-detail", "/examples/product-compare"):
             event(vid, uid, "page", "产品报告示例")
             return self.sample_report("detail" if path.endswith("detail") else "compare")

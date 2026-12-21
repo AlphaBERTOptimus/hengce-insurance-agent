@@ -13,7 +13,7 @@ WEB = ROOT / "web"
 # 公开页 -> 导航里应高亮的 href（不在导航里的页面不高亮，如机构/隐私/找回密码）
 NAV_PAGES = {
     "index.html": "/",
-    "gap.html": "/gap#report",
+    "gap.html": "/examples",
     "gap-guide.html": "/gap/guide",
     "pricing.html": "/pricing",
     "library.html": "/library",
@@ -28,7 +28,7 @@ NAV_PAGES = {
 }
 EXPECTED_NAV = [
     ("/", "首页"),
-    ("/gap#report", "示例报告"),
+    ("/examples", "示例报告"),
     ("/gap/guide", "测算方法"),
     ("/pricing", "定价"),
     ("/library", "条款"),
