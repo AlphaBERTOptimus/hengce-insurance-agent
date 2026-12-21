@@ -376,7 +376,7 @@ class SitePages(unittest.TestCase):
     def test_cache_busting_and_no_banned_terms(self):
         for name in PAGES:
             text = read(name)
-            self.assertIn("zhiquan.css?v=20261221c", text, name)
+            self.assertIn("zhiquan.css?v=20261221d", text, name)
             for banned in ["工小财", "工商银行"]:
                 self.assertNotIn(banned, text, f"{banned} in {name}")
 
@@ -392,7 +392,7 @@ class SitePages(unittest.TestCase):
             self.assertLess(text.index('src="/captcha.js"'),
                             text.index("/gap-contact.js"), name)
             # 公开页只加载 zhiquan.css（组件样式已迁入），不为入口多加载 gap.css
-            self.assertIn("/zhiquan.css?v=20261221c", text, name)
+            self.assertIn("/zhiquan.css?v=20261221d", text, name)
             self.assertNotIn("/gap.css", text, name)
         # 条款页预约表单自己的验证码与留言弹窗互不干扰：各挂各的元素 id
         library = read("library.html")
@@ -405,7 +405,7 @@ class SitePages(unittest.TestCase):
             text = read(name)
             self.assertEqual(text.count('/gap-contact.js?v=20261221b'), 1, name)
             self.assertEqual(text.count('src="/captcha.js"'), 1, name)
-            self.assertIn("/zhiquan.css?v=20261221c", text, name)
+            self.assertIn("/zhiquan.css?v=20261221d", text, name)
             self.assertIn("/gap.css?v=20261221b", text, name)
         self.assertNotIn("gap-contact.js", read("gap-q.html"))
         # 全站 CSS/JS 引用同一版本号，防缓存拿到旧样式配新脚本
@@ -413,7 +413,7 @@ class SitePages(unittest.TestCase):
             text = path.read_text(encoding="utf-8")
             for asset in ["zhiquan.css?v=", "gap.css?v=", "gap-contact.js?v="]:
                 for chunk in text.split(asset)[1:]:
-                    self.assertTrue(chunk.startswith(("20261221b", "20261221c")),
+                    self.assertTrue(chunk.startswith(("20261221b", "20261221d")),
                                     f"{path.name} {asset}{chunk[:12]}")
 
     def test_first_screen_compact_all_public_pages(self):

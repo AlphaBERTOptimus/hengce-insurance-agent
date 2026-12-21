@@ -72,6 +72,26 @@ class FeatureEntry(unittest.TestCase):
         # 保单整理/年检只放专业版：定价对比表报告版列为 —
         self.assertIn("保单整理 / 家庭保障年检</td><td>—</td><td>—</td>", read("pricing.html"))
 
+    def test_screenshot_fixes_and_institution_pricing(self):
+        index = read("index.html")
+        self.assertNotIn("30 秒主演示，每功能 15 秒", index)
+        self.assertIn("report-detail-preview.png", index)
+        self.assertIn("report-compare-preview.png", index)
+        self.assertIn("insurer-badge", index)
+        css = read("zhiquan.css")
+        self.assertIn(".feature-card > .btn { margin-top:auto; }", css)
+        for name in ("pricing-cards.html", "pricing.html", "institutions.html", "terms.html", "index.html"):
+            text = read(name)
+            self.assertNotIn("¥149/人", text, name)
+            self.assertNotIn("¥119/人", text, name)
+            self.assertNotIn("¥99/人", text, name)
+        self.assertIn("3–9 人 ¥399/人/月", read("pricing-cards.html"))
+        self.assertIn("10–29 人 ¥349/人/月", read("pricing-cards.html"))
+        self.assertIn("30 人起 ¥299/人/月", read("pricing-cards.html"))
+        server = (ROOT / "server.py").read_text(encoding="utf-8")
+        self.assertIn("report-compare-preview.png", server)
+        self.assertIn("¥399/人/月", server)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -600,3 +600,10 @@ body:has(#gap-chat:not([hidden])) .gap-launcher { display: none; }
 .feat-demo-line small{display:block;color:var(--ink-2);margin-bottom:4px}
 .feat-demo-controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
 @media (prefers-reduced-motion:reduce){.feat-demo-line{transition:none;opacity:1;transform:none}}
+
+/* 截图修复 2026-12-21：小卡按钮底部对齐、报告预览图、保险公司文字徽标 */
+.feature-card > .btn { margin-top:auto; }
+.feature-preview { margin:6px 0 2px; }
+.feature-preview img { width:100%; height:auto; display:block; border:1px solid var(--line); border-radius:8px; }
+.feature-preview figcaption { font-size:13px; color:var(--muted); margin-top:6px; }
+.marquee-track .insurer-badge { display:inline-flex; align-items:center; justify-content:center; min-width:40px; height:40px; padding:0 6px; border-radius:9px; color:#fffefb; font-size:15px; font-weight:700; letter-spacing:.04em; flex:none; }

@@ -83,7 +83,7 @@ PLANS = {
 PLAN_OFFER = ("免费体验每天可问条款 5 次（免费库 30 款），注册送 1 份报告额度，可先看产品详情/对比报告完整示例；"
               "报告版 ¥39/份、10 份包 ¥299（12 个月有效），含家庭缺口、产品详情与产品对比报告；"
               "专业版月付 ¥249/月（主推，报告不限份，公平使用 60 份/月），年付优惠 ¥1,999/年（约 ¥167/月），另含话术库、保险金信托、税优双额度测算与保单整理/年检；"
-              "机构版 3–9 人 ¥149/人/月、10–29 人 ¥119/人/月、30 人起 ¥99/人/月，年付预付。"
+              "机构版 3–9 人 ¥399/人/月、10–29 人 ¥349/人/月、30 人起 ¥299/人/月，年付预付。"
               "在线支付尚未开通，不会自动扣款，付款后由管理员手动开通。")
 UPGRADE_HINT = "升级专业版月付 ¥249/月（年付优惠 ¥1,999/年，约 ¥167/月）可报告不限份、问答全库，并用话术库、保险金信托、税优测算和保单整理/年检；或先买 10 份报告包 ¥299。"
 CONTACT_PATH = "/library#contact"
@@ -2153,8 +2153,16 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             f'<a href="/app?ask={quote(ask, safe="")}" style="display:inline-block;background:#c9a45c;color:#241a05;'
             'font-weight:700;padding:12px 26px;border-radius:999px;text-decoration:none">生成我的报告</a>'
             '　<a href="/pricing" style="color:#f1ecdf">看定价</a></section>')
+        preview_src = ("/media/report-detail-preview.png?v=20261221d" if kind == "detail"
+                       else "/media/report-compare-preview.png?v=20261221d")
+        preview_alt = ("产品详情报告预览：KPI 卡、同类均值与免责标红" if kind == "detail"
+                       else "产品对比报告预览：两款 KPI、全维度事实表与差异高亮")
+        preview = (
+            '<figure style="margin:0 0 18px"><img src="' + preview_src + '" width="1280" height="860" '
+            'alt="' + preview_alt + '" style="width:100%;height:auto;display:block;border:1px solid #e5dfd3;border-radius:10px"/>'
+            '<figcaption style="font-size:13px;color:#57635c;margin-top:6px">报告预览（首屏样子）· 下方就是这份示例报告的完整版，数字同源。</figcaption></figure>')
         html_text = str(report)
-        html_text = html_text.replace("<main>", "<main>" + banner, 1) if "<main>" in html_text else banner + html_text
+        html_text = html_text.replace("<main>", "<main>" + banner + preview, 1) if "<main>" in html_text else banner + preview + html_text
         if "</main>" in html_text:
             html_text = html_text.replace("</main>", cta + "</main>", 1)
         else:
