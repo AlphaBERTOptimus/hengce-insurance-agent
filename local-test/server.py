@@ -378,7 +378,7 @@ def _accepted_brand(raw) -> dict | None:
 
 
 def _name_only_brand(pack: dict | None) -> dict | None:
-    """报告版贴牌仅名称：无论新上传还是已保存的 logo 都不采用，logo 贴牌仅专业版/机构版。"""
+    """旧口径保留函数：贴牌仅专业版（公司名称+logo）/机构版（统一品牌）。"""
     if not pack:
         return pack
     return {**pack, "logo": None}
@@ -2739,20 +2739,17 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             payload["product_picks"] = self._load_pick_cards(user["id"])
         forced = orgmod.brand_pack(db(), user["id"]) if orgmod.grants_pro(db(), user["id"]) else None
         if forced:
-            payload["branding"] = forced
-        elif not is_pro and not already and next_credit_source(db(), user["id"]) == "signup":
-            payload["branding"] = {"firm": brand()["name"], "logo": None}  # 注册赠送额度带知全标识
+            payload["branding"] = forced  # 机构统一品牌，成员不能改
+        elif not is_pro:
+            payload["branding"] = {"firm": brand()["name"], "logo": None}  # 免费/¥39报告版强制知全标识，不能用自己标识
         elif brand_pack:
-            if not is_pro:
-                brand_pack = _name_only_brand(brand_pack)
             orgmod.save_user_brand(db(), user["id"], str((data.get("brand") or {}).get("firm") or ""),
-                                   str((data.get("brand") or {}).get("logo") or "") if is_pro else "")
-            payload["branding"] = brand_pack
+                                   str((data.get("brand") or {}).get("logo") or ""))
+            payload["branding"] = brand_pack  # 专业版：你的公司名称 + logo 贴牌
         else:
             saved = orgmod.brand_pack(db(), user["id"])
             if saved:
-                # 非专业版（含已保存 logo）统一只采用名称贴牌，不保留存量兼容
-                payload["branding"] = saved if is_pro else _name_only_brand(saved)
+                payload["branding"] = saved
         body, filename, err = gap_pdf(payload)
         if err:
             return self.json(409, err)

@@ -260,7 +260,7 @@
       '<input id="import-file" type="file" accept="application/json,.json" hidden>',
       "</div>",
       '<p class="muted save-hint">本机保存不会自动跨设备同步，请导出备份。</p>',
-      `<p class="note" id="status-note">${esc(note)}</p>`,
+      note ? `<p class="note" id="status-note">${esc(note)}</p>` : "",
       panel === "overview" ? familyHtml() : "",
       panel === "priorities" ? prioritiesHtml() : "",
       panel === "analysis" ? analysisHtml() : "",
