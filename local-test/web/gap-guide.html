@@ -6,7 +6,7 @@
 <title>__BRAND_NAME__ · 测算方法</title>
 <meta name="description" content="知全测算方法：遗属需求法拆解、双十原则与生命价值法对照、假设与合规边界。不构成投保建议。"/>
 <link rel="icon" href="/favicon.ico?v=20261220c"/>
-<link rel="stylesheet" href="/zhiquan.css?v=20261221d"/>
+<link rel="stylesheet" href="/zhiquan.css?v=20261221k"/>
 <link rel="stylesheet" href="/gap.css?v=20261221b"/>
 </head>
 <body>
@@ -24,6 +24,7 @@
       <a href="/login">登录</a>
       <a href="/register">注册</a>
     </nav>
+    <span class="lang-switch"><span aria-current="true">简体</span><a href="/tw/guide" hreflang="zh-Hant">繁體</a><a href="/en" hreflang="en">EN</a></span>
     <a class="btn btn-primary" href="/gap/workbench">免费开始分析</a>
   </div>
 </header>
@@ -55,7 +56,7 @@
   </article>
   <article class="card">
     <h2>工作台四块</h2>
-    <p>不用看说明书，看一遍操作：载入家庭 → 定先聊什么 → 当场改年数重算 → 确认导出 PDF。</p>
+    <p>不用看说明书，看一遍操作：载入家庭 → 定先聊什么 → 当场改年数重算 → 预览 PDF → 下载。</p>
     <div class="guide-demo" data-stream-demo>
       <div class="stream-phone" aria-label="工作台四块流式演示（虚构示例）">
         <div class="stream-bar"><i></i><span>知全工作台 · 操作演示（虚构示例）</span><em>演示中</em></div>
@@ -72,9 +73,40 @@
           <p class="msg msg-agent"><small>知全智能体</small><span class="msg-text">张先生身故情景：需求 122 万元，已有支持 45 万元，缺口 77 万元。</span></p>
           <p class="msg msg-user"><small>客户</small><span class="msg-text">日常支出只算 3 年呢？</span></p>
           <p class="msg msg-agent"><small>知全智能体</small><span class="msg-text">改完立刻重算，3 年和 5 年并排对照。夫妻两人的缺口分开看，不相加；医疗和意外只核对有没有保障。</span></p>
-          <p class="msg-divider">第四块 · 报告确认</p>
+          <p class="msg-divider">第四块 · 预览 PDF 再下载</p>
           <p class="msg msg-broker"><small>经纪人</small><span class="msg-text">结论核对过了，我署名确认。</span></p>
-          <p class="msg msg-agent"><small>知全智能体</small><span class="msg-text">登录后用报告额度或专业版，就能导出 PDF。之后改了资料，重新确认一次再导出。</span></p>
+          <p class="msg msg-agent"><small>知全智能体</small><span class="msg-text">先预览 PDF，翻页确认没问题，再点下载。之后改了资料，重新确认一次再导出。</span></p>
+          <div class="msg pdf-preview" data-pdf-preview>
+            <h4>家庭保障缺口报告 · PDF 预览</h4>
+            <p class="pdf-note">虚构示例 · 共 3 页，点「下一页」翻看，确认后再下载。</p>
+            <div class="pdf-pages">
+              <div class="pdf-page on">
+                <span class="pdf-brand">知全 · 保险经纪人助手</span>
+                <h5>张先生一家家庭保障缺口报告</h5>
+                <p class="pdf-note">封面 · 经纪人署名确认后生成</p>
+                <div class="pdf-kpis"><div>需求<b>122万</b></div><div>已有支持<b>45万</b></div><div>身故缺口<b>77万</b></div></div>
+                <ul class="pdf-lines"><li>先聊顺序：房贷第一，教育第二</li><li>不构成投保建议，不推荐产品</li></ul>
+              </div>
+              <div class="pdf-page">
+                <span class="pdf-brand">客户版一页纸</span>
+                <h5>缺口怎么来的</h5>
+                <p class="pdf-note">房贷 90 万 + 教育 32 万 = 需求 122 万</p>
+                <div class="pdf-bar"><i style="width:37%"></i></div>
+                <ul class="pdf-lines"><li>已有支持 45 万，覆盖约 37%</li><li>身故缺口 77 万元，三种算法对照见明细</li></ul>
+              </div>
+              <div class="pdf-page">
+                <span class="pdf-brand">测算明细</span>
+                <h5>假设与未计入项</h5>
+                <ul class="pdf-lines"><li>日常支出按 3 年 / 5 年两档对照</li><li>重疾保额待核实，不当成 0 乱算</li><li>医疗、意外只核对有没有保障</li><li>结论经经纪人审核后再和客户讨论</li></ul>
+              </div>
+            </div>
+            <div class="pdf-controls">
+              <button type="button" data-pdf-prev disabled>上一页</button>
+              <span class="pdf-page-no" data-pdf-no>第 1 / 3 页</span>
+              <button type="button" data-pdf-next>下一页</button>
+              <a class="pdf-download" href="/gap/workbench">确认无误，下载 PDF</a>
+            </div>
+          </div>
         </div></div>
       </div>
       <button type="button" class="btn btn-ghost guide-demo-toggle" aria-pressed="false">暂停演示</button>
@@ -82,27 +114,7 @@
   </article>
   <article class="card">
     <h2>三个虚构案例</h2>
-    <p>都是编的家庭，数字可以随便改。先看演示，再点开任意一个自己试。</p>
-    <div class="guide-demo" data-stream-demo>
-      <div class="stream-phone" aria-label="三个虚构案例流式演示">
-        <div class="stream-bar"><i></i><span>三个案例 · 各看一个看点</span><em>演示中</em></div>
-        <div class="stream-view guide-stream-view"><div class="stream-feed">
-          <p class="msg-divider">张先生一家 · 双收入有孩</p>
-          <p class="msg msg-agent"><small>知全智能体</small><span class="msg-text">房贷还剩多少？孩子教育准备到几岁？已有存款和寿险呢？</span></p>
-          <p class="msg msg-user"><small>客户</small><span class="msg-text">房贷 90 万，存款 15 万，寿险 30 万。</span></p>
-          <p class="msg msg-agent"><small>报告结论</small><span class="msg-text">需求 122 万元，已有支持 45 万元，缺口 77 万元。看点：房贷和教育这两笔大责任怎么算，缺口怎么来的。</span></p>
-          <p class="msg-divider">李先生一家 · 单收入</p>
-          <p class="msg msg-agent"><small>知全智能体</small><span class="msg-text">家里只有一份收入。把保障年数从 3 年改到 5 年，看看缺口怎么变。</span></p>
-          <p class="msg msg-user"><small>客户</small><span class="msg-text">为什么年数拉长，缺口反而变大？</span></p>
-          <p class="msg msg-agent"><small>报告结论</small><span class="msg-text">原来的寿险会到期：只看 3 年它还在、能抵一部分；拉到 5 年它已经结束，帮不上忙。看点：已有保障到期后，缺口会变大。</span></p>
-          <p class="msg-divider">陈先生一家 · 信息没问全</p>
-          <p class="msg msg-agent"><small>知全智能体</small><span class="msg-text">已有重疾保额还记得吗？</span></p>
-          <p class="msg msg-user"><small>客户</small><span class="msg-text">不记得了，回去翻保单。</span></p>
-          <p class="msg msg-agent"><small>报告结论</small><span class="msg-text">先标「待核实」，不当成没有保障乱算。看点：答不上来不硬算，核实清楚再补进报告。</span></p>
-        </div></div>
-      </div>
-      <button type="button" class="btn btn-ghost guide-demo-toggle" aria-pressed="false">暂停演示</button>
-    </div>
+    <p>都是编的家庭，数字可以随便改。点开任意一个自己试。</p>
     <div class="case-grid">
       <article><h3>张先生一家</h3><p>看点：房贷和教育怎么算出 77 万元缺口。</p><a href="/gap/workbench?demo=dual-income">打开张先生一家 →</a></article>
       <article><h3>李先生一家</h3><p>看点：已有保障到期后，缺口怎么变大。</p><a href="/gap/workbench?demo=single-income">打开李先生一家 →</a></article>
@@ -118,6 +130,19 @@
     <div class="cta-row boundary-cta"><a class="primary" href="/gap/workbench">免费开始分析</a><button type="button" class="secondary" id="gap-leave">给我留言</button></div>
   </article>
 </main>
+<script>
+/* PDF 预览翻页：先翻看确认，再点下载 */
+document.querySelectorAll("[data-pdf-preview]").forEach(function(root){
+  var pages=root.querySelectorAll(".pdf-page"),prev=root.querySelector("[data-pdf-prev]"),
+      next=root.querySelector("[data-pdf-next]"),no=root.querySelector("[data-pdf-no]"),i=0;
+  function show(){pages.forEach(function(pg,j){pg.classList.toggle("on",j===i);});
+    no.textContent="第 "+(i+1)+" / "+pages.length+" 页";
+    prev.disabled=i===0; next.disabled=i===pages.length-1;}
+  prev.addEventListener("click",function(){if(i>0){i--;show();}});
+  next.addEventListener("click",function(){if(i<pages.length-1){i++;show();}});
+  show();
+});
+</script>
 <script>
 /* 测算方法页流式演示：逐行出现、循环播放、可暂停；减少动态偏好下静态展示完整对话 */
 document.querySelectorAll("[data-stream-demo]").forEach(function (root) {

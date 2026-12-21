@@ -75,6 +75,31 @@ button.btn.btn-primary, a.btn.btn-primary, .btn.btn-primary { background: var(--
 .btn-ghost, a.btn-ghost { background: transparent; border-color: var(--line-2); color: var(--ink); }
 .nav .btn { margin-left: 8px; }
 button.nav-toggle { display: none; }
+/* 中英切换 */
+.lang-switch { display:inline-flex; align-items:center; gap:6px; margin-left:14px; font-size:14px; white-space:nowrap; }
+.lang-switch span[aria-current] { font-weight:700; color:var(--pine); }
+.lang-switch a { color:var(--ink-2); text-decoration:none; padding:2px 8px; border:1px solid var(--line); border-radius:999px; }
+.lang-switch a:hover { color:var(--pine); border-color:var(--pine); }
+/* 对话框内 PDF 预览卡：缩略页翻页，确认后再下载 */
+.pdf-preview { background:#fff; color:var(--ink); border-radius:12px; padding:14px; }
+.pdf-preview h4 { margin:0 0 4px; color:var(--pine); font-size:16px; }
+.pdf-preview .pdf-note { margin:0 0 10px; font-size:13px; color:var(--ink-2); }
+.pdf-pages { position:relative; }
+.pdf-page { display:none; border:1px solid var(--line); border-radius:8px; padding:16px; min-height:190px; background:linear-gradient(180deg,#fffefb,#f7f3e8); }
+.pdf-page.on { display:block; }
+.pdf-page .pdf-brand { font-weight:700; color:var(--pine); letter-spacing:.06em; }
+.pdf-page h5 { margin:8px 0; font-size:18px; color:var(--ink); }
+.pdf-kpis { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:10px 0; }
+.pdf-kpis div { background:#fff; border:1px solid var(--line); border-top:3px solid var(--gold); border-radius:8px; padding:8px; font-size:12px; color:var(--ink-2); }
+.pdf-kpis b { display:block; font-size:18px; color:var(--pine); }
+.pdf-lines { margin:8px 0 0; padding-left:18px; font-size:13px; line-height:1.7; color:var(--ink-2); }
+.pdf-bar { height:8px; border-radius:99px; background:#e5dfd3; margin:8px 0; overflow:hidden; }
+.pdf-bar i { display:block; height:100%; background:var(--pine); }
+.pdf-controls { display:flex; align-items:center; gap:10px; margin-top:12px; flex-wrap:wrap; }
+.pdf-controls button { padding:7px 14px; border:1px solid var(--pine); border-radius:999px; background:#fff; color:var(--pine); font-weight:700; cursor:pointer; }
+.pdf-controls button:disabled { opacity:.35; cursor:default; }
+.pdf-page-no { font-size:13px; color:var(--ink-2); }
+.pdf-download { margin-left:auto; padding:9px 20px; border-radius:999px; background:var(--pine); color:#f4f1ea; font-weight:700; text-decoration:none; }
 
 .screen { padding: 40px 0; }
 .screen-tight { padding-top: 24px; }

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>支援的保險公司 · __BRAND_NAME__</title>
+<meta name="description" content="知全支援的保險公司與已入庫產品列表，可按公司展開檢視並下載 CSV。回答附條款原文出處。不構成投保建議，不推薦產品。"/>
+<link rel="icon" href="/favicon.ico?v=20261220c" sizes="32x32"/>
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=20261220c"/>
+<link rel="canonical" href="__CANONICAL__"/>
+<link rel="stylesheet" href="/zhiquan.css?v=20261221k"/>
+<style>
+.ins-tools{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:18px 0}
+.ins-tools input{flex:1 1 260px;padding:11px 14px;border:1px solid var(--line);border-radius:999px;font-size:15px;background:#fffefb;color:var(--ink)}
+.ins-summary{color:var(--ink-2)}
+.ins-card{border:1px solid var(--line);border-radius:14px;background:#fffefb;margin:10px 0;padding:4px 18px}
+.ins-card summary{cursor:pointer;padding:12px 0;font-weight:700;color:var(--pine);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ins-count{color:var(--ink-2);font-weight:400}
+.ins-table-wrap{overflow-x:auto}
+.ins-table{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0 14px}
+.ins-table th,.ins-table td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.ins-table th{color:var(--ink-2);font-weight:600;white-space:nowrap}
+.ins-dl{font-size:14px}
+.ins-tags{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+.ins-chip{border:1px solid var(--line);background:#fffefb;color:var(--pine);border-radius:999px;padding:7px 14px;font-size:14px;cursor:pointer}
+.ins-chip.on{background:var(--pine);color:#f1ecdf;border-color:var(--pine)}
+.ins-chip .n{opacity:.75;font-size:13px}
+.ins-tag-note{color:var(--ink-2);font-size:14px;margin:6px 0 0}
+.ins-trust{margin:4px 0 10px;padding:10px 14px;border-radius:10px;background:#f7ecd2;color:#5c4510;font-size:14px}
+.ins-trust a{color:#7a5a12}
+.p-tag{display:inline-block;padding:1px 8px;margin:1px 2px;border-radius:999px;background:#e3efe8;color:var(--pine);font-size:12px;white-space:nowrap}
+</style>
+</head>
+<body>
+<header class="nav" id="nav">
+  <div class="wrap">
+    <a class="logo" href="/tw"><img src="__BRAND_LOGO__" width="166" height="102" alt="__BRAND_NAME__"></a>
+    <button type="button" class="btn btn-ghost nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="site-nav">選單</button>
+    <nav id="site-nav">
+      <a href="/tw">首頁</a>
+      <a href="/tw/examples">示例報告</a>
+      <a href="/tw/guide">測算方法</a>
+      <a href="/tw/pricing">定價</a>
+      <a href="/tw/library">條款</a>
+      <a href="/tw/insurers" aria-current="page" class="on">支援的保險公司</a>
+      <a href="/login">登入</a>
+      <a href="/register">註冊</a>
+    </nav>
+    <span class="lang-switch"><a href="/tw/insurers" hreflang="zh-Hans">简体</a><span aria-current="true">繁體</span><a href="/en/insurers" hreflang="en">EN</a></span>
+    <a class="btn btn-primary" href="/gap/workbench">免費開始分析</a>
+  </div>
+</header>
+<main class="screen screen-tight">
+  <div class="wrap">
+    <p class="kicker">支援的保險公司</p>
+    <h1>支援的保險公司</h1>
+    <p class="page-lead" id="ins-summary">正在讀取已入庫的保險公司與產品…</p>
+    <p class="fine-line">點一家公司展開它的產品列表（產品名、險種、在售狀態，條款出處可點開核對）。列表隨資料庫自動更新。問答是需求分析輔助，不構成投保建議，不推薦產品。</p>
+    <div class="ins-tags" id="ins-tags" role="group" aria-label="按產品標籤篩選"></div>
+    <p class="ins-tag-note" id="ins-tag-note">標籤按條款庫實算。</p>
+    <div class="ins-tools">
+      <input id="ins-search" type="search" placeholder="搜公司名或產品名，如：泰康 / 重疾" aria-label="搜公司名或產品名">
+      <a class="btn btn-primary" href="/api/insurers.csv" download>下載全部產品列表（CSV）· 含標籤與信託門檻</a>
+    </div>
+    <div id="ins-list"><p class="ins-summary">載入中…</p></div>
+  </div>
+</main>
+<footer class="site"><div class="wrap"><p>不構成投保建議，不推薦產品，不銷售保險，不承諾收益。產品在售狀態以保險公司官網公開資訊披露為準。</p><div class="links"><a href="/tw">首頁</a><a href="/tw/examples">示例報告</a><a href="/tw/guide">測算方法</a><a href="/tw/pricing">定價</a><a href="/tw/library">條款</a><a href="/tw/insurers">支援的保險公司</a><a href="/login">登入</a><a href="/register">註冊</a><a href="/privacy">隱私政策</a><a href="/terms">服務與免責說明</a><a href="/refund">退款說明</a></div></div></footer>
+<script src="/insurer-logos.js"></script>
+<script>
+document.getElementById('nav-toggle').addEventListener('click', function () {
+  var open = document.getElementById('nav').classList.toggle('open');
+  this.setAttribute('aria-expanded', open ? 'true' : 'false');
+});
+const esc = s => String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let GROUPS = [];
+let FILTERS = [];
+let activeTag = '';
+function tagCount(label) {
+  let n = 0;
+  GROUPS.forEach(g => g.products.forEach(p => { if ((p.tags || []).includes(label)) n++; }));
+  return n;
+}
+function renderChips() {
+  const box = document.getElementById('ins-tags');
+  const chips = [{label: '', text: '全部'}].concat(FILTERS.filter(f => tagCount(f.label) > 0).map(f => ({label: f.label, text: f.label})));
+  box.innerHTML = chips.map(c => {
+    const n = c.label ? tagCount(c.label) : GROUPS.reduce((a, g) => a + g.product_count, 0);
+    const suffix = n + ' 款';
+    return `<button type="button" class="ins-chip ${activeTag === c.label ? 'on' : ''}" data-tag="${esc(c.label)}" aria-pressed="${activeTag === c.label}">${esc(c.text)} <span class="n">${suffix}</span></button>`;
+  }).join('');
+  box.querySelectorAll('[data-tag]').forEach(b => b.addEventListener('click', () => {
+    activeTag = b.getAttribute('data-tag');
+    const f = FILTERS.filter(x => x.label === activeTag)[0];
+    document.getElementById('ins-tag-note').textContent = f ? f.note : '標籤按條款庫實算。';
+    renderChips();
+    render(document.getElementById('ins-search').value);
+  }));
+}
+function render(keyword) {
+  const kw = (keyword || '').trim();
+  const box = document.getElementById('ins-list');
+  const shown = GROUPS.map(g => {
+    let products = g.products;
+    if (activeTag) products = products.filter(p => (p.tags || []).includes(activeTag));
+    if (kw) products = products.filter(p => g.insurer.includes(kw) || p.name.includes(kw) || (p.category || '').includes(kw));
+    return {insurer: g.insurer, total: g.product_count, trust: g.trust, products};
+  }).filter(g => g.products.length);
+  if (!shown.length) {
+    box.innerHTML = '<p class="ins-summary">沒有找到匹配的公司或產品，換個關鍵詞試試。</p>';
+    return;
+  }
+  box.innerHTML = shown.map(g => `
+    <details class="ins-card" ${(kw || activeTag) ? 'open' : ''}>
+      <summary><span class="ins-head">${window.insurerMark(g.insurer, esc)}${esc(g.insurer)}${g.trust ? ' <span class="p-tag">可對接保險金信託</span>' : ''}</span><span class="ins-count">${(kw || activeTag) && g.products.length !== g.total ? g.products.length + ' / ' : ''}${g.total} 款產品</span></summary>
+      ${g.trust ? `<p class="ins-trust">保險金信託：合作 ${esc(g.trust.trust_partner)}；門檻 ${esc(g.trust.threshold_text)}（查證 ${esc(g.trust.checked_date)}，<a href="${esc(g.trust.source_url)}" target="_blank" rel="noopener">來源：${esc(g.trust.source_name)}</a>）。具體產品能否對接以保司與信託公司當期口徑為準。</p>` : ''}
+      <p class="ins-dl"><a href="/api/insurers.csv?insurer=${encodeURIComponent(g.insurer)}" download>下載這家公司的產品列表（CSV）· 含標籤與信託門檻</a></p>
+      <div class="ins-table-wrap"><table class="ins-table">
+        <thead><tr><th>產品名稱</th><th>險種</th><th>標籤</th><th>在售狀態</th><th>條款出處</th></tr></thead>
+        <tbody>${g.products.map(p => `<tr><td>${esc(p.name)}</td><td>${esc(p.category || '—')}</td><td>${(p.tags || []).map(t => `<span class="p-tag">${esc(t)}</span>`).join('') || '—'}</td><td>${esc(p.sales_status || '—')}</td><td>${p.clause_url ? `<a href="${esc(p.clause_url)}" target="_blank" rel="noopener">官網條款</a>` : '—'}</td></tr>`).join('')}</tbody>
+      </table></div>
+    </details>`).join('');
+}
+fetch('/api/insurers').then(r => r.json()).then(d => {
+  GROUPS = d.insurers || [];
+  FILTERS = d.tag_filters || [];
+  renderChips();
+  document.getElementById('ins-summary').textContent =
+    `已支援 ${d.insurer_count} 家保險公司、${Number(d.product_count).toLocaleString('zh-CN')} 款產品條款已入庫。`;
+  render('');
+}).catch(() => {
+  document.getElementById('ins-summary').textContent = '列表暫時讀不出來，請重新整理頁面再試。';
+  document.getElementById('ins-list').innerHTML = '';
+});
+document.getElementById('ins-search').addEventListener('input', e => render(e.target.value));
+</script>
+<script src="/gap-contact.js?v=20261221b"></script>
+<script>
+/* 繁體頁動態名單轉換：公司/產品名由 API 回傳簡體，渲染後逐字轉繁體 */
+(function(){var M={"备": "備", "费": "費", "转": "轉", "医": "醫", "闻": "聞", "临": "臨", "爱": "愛", "银": "銀", "驾": "駕", "梦": "夢", "畅": "暢", "跃": "躍", "隽": "雋", "岭": "嶺", "变": "變", "鸿": "鴻", "万": "萬", "蓝": "藍", "兴": "興", "统": "統", "树": "樹", "奥": "奧", "节": "節", "联": "聯", "详": "詳", "礼": "禮", "儿": "兒", "应": "應", "舰": "艦", "祯": "禎", "题": "題", "伦": "倫", "余": "餘", "岚": "嵐", "农": "農", "税": "稅", "约": "約", "车": "車", "术": "術", "间": "間", "员": "員", "静": "靜", "宠": "寵", "类": "類", "绿": "綠", "诊": "診", "该": "該", "头": "頭", "恶": "惡", "广": "廣", "个": "個", "粤": "粵", "随": "隨", "坚": "堅", "贵": "貴", "温": "溫", "风": "風", "忧": "憂", "赢": "贏", "连": "連", "绣": "繡", "对": "對", "钻": "鑽", "邮": "郵", "刚": "剛", "现": "現", "荣": "榮", "贸": "貿", "标": "標", "创": "創", "龙": "龍", "径": "徑", "宝": "寶", "里": "裡", "价": "價", "仑": "侖", "鹏": "鵬", "险": "險", "开": "開", "鲤": "鯉", "亲": "親", "浏": "瀏", "顾": "顧", "赔": "賠", "恒": "恆", "细": "細", "禄": "祿", "会": "會", "准": "準", "灾": "災", "说": "說", "养": "養", "为": "為", "腾": "騰", "乡": "鄉", "总": "總", "产": "產", "尔": "爾", "阖": "闔", "贷": "貸", "柜": "櫃", "蛮": "蠻", "宁": "寧", "责": "責", "锋": "鋒", "预": "預", "丰": "豐", "驰": "馳", "缘": "緣", "来": "來", "续": "續", "荆": "荊", "忆": "憶", "马": "馬", "铂": "鉑", "众": "眾", "疗": "療", "设": "設", "无": "無", "给": "給", "玺": "璽", "后": "後", "远": "遠", "国": "國", "与": "與", "扬": "揚", "属": "屬", "驻": "駐", "伤": "傷", "岁": "歲", "轻": "輕", "凤": "鳳", "图": "圖", "领": "領", "肿": "腫", "账": "賬", "旧": "舊", "残": "殘", "览": "覽", "专": "專", "鹤": "鶴", "关": "關", "战": "戰", "浓": "濃", "样": "樣", "纳": "納", "贝": "貝", "级": "級", "启": "啟", "峡": "峽", "满": "滿", "动": "動", "谐": "諧", "亚": "亞", "资": "資", "记": "記", "态": "態", "荟": "薈", "营": "營", "怀": "懷", "称": "稱", "条": "條", "报": "報", "矿": "礦", "吴": "吳", "庆": "慶", "寿": "壽", "师": "師", "湾": "灣", "简": "簡", "换": "換", "云": "雲", "双": "雙", "荫": "蔭", "学": "學", "游": "遊", "阳": "陽", "槛": "檻", "锁": "鎖", "托": "託", "顶": "頂", "桥": "橋", "亿": "億", "补": "補", "务": "務", "体": "體", "传": "傳", "贴": "貼", "鳌": "鰲", "书": "書", "献": "獻", "锦": "錦", "驭": "馭", "实": "實", "电": "電", "调": "調", "链": "鏈", "护": "護", "顺": "順", "状": "狀", "绵": "綿", "盘": "盤", "鲸": "鯨", "黄": "黃", "绍": "紹", "达": "達", "婴": "嬰", "钜": "鉅", "长": "長", "横": "橫", "两": "兩", "骏": "駿", "础": "礎", "适": "適", "页": "頁", "卫": "衛", "骑": "騎", "规": "規", "偿": "償", "丽": "麗", "台": "臺", "结": "結", "挚": "摯", "侠": "俠", "脑": "腦", "优": "優", "筑": "築", "辆": "輛", "复": "復", "拦": "攔", "欢": "歡", "硕": "碩", "划": "劃", "斗": "鬥", "诚": "誠", "药": "藥", "种": "種", "肾": "腎", "离": "離", "齐": "齊", "鲲": "鯤", "灵": "靈", "区": "區", "业": "業", "过": "過", "东": "東", "时": "時", "颐": "頤", "纪": "紀", "强": "強", "侣": "侶", "递": "遞", "经": "經", "综": "綜", "号": "號", "润": "潤", "脉": "脈", "单": "單", "乐": "樂", "户": "戶", "焕": "煥", "铁": "鐵", "场": "場", "质": "質", "额": "額", "稳": "穩", "载": "載", "伞": "傘", "运": "運", "计": "計", "损": "損", "档": "檔", "齿": "齒", "气": "氣", "历": "歷", "栏": "欄", "严": "嚴", "选": "選", "悦": "悅", "圣": "聖", "园": "園", "证": "證", "诺": "諾", "财": "財", "沪": "滬", "华": "華", "辉": "輝", "陆": "陸", "愿": "願", "装": "裝", "门": "門", "当": "當", "妈": "媽", "发": "發", "龄": "齡", "团": "團", "际": "際", "红": "紅", "汇": "匯", "麦": "麥", "终": "終", "录": "錄", "泽": "澤", "网": "網"};
+function conv(node){if(node.nodeType===3){node.nodeValue=node.nodeValue.replace(/[\u4e00-\u9fff]/g,function(c){return M[c]||c;});}
+else if(node.nodeType===1&&node.tagName!=="SCRIPT"&&node.tagName!=="STYLE"){node.childNodes.forEach(conv);}}
+new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(conv);});})
+.observe(document.body,{childList:true,subtree:true});})();
+</script>
+</body>
+</html>

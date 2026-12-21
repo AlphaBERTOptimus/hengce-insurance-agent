@@ -301,10 +301,11 @@ class SitePages(unittest.TestCase):
         self.assertIn(".photo figcaption { margin-top: 6px; font-size: 11px; color: var(--muted); }", css)
         self.assertNotIn("#9aa39d", css)
         guide = read("gap-guide.html")
-        # 工作台四块与三个案例改流式演示：两段演示、可暂停、reduced-motion 静态
-        self.assertEqual(guide.count("data-stream-demo>"), 2)
+        # 工作台四块流式演示一段；三个案例只留案例卡（2026-12-21 用户要求删重复视频）
+        self.assertEqual(guide.count("data-stream-demo>"), 1)
         for marker in ["工作台四块", "不用看说明书，看一遍操作", "第一块 · 家庭总览",
-                       "第二块 · 优先事项", "第三块 · 情景分析", "第四块 · 报告确认",
+                       "第二块 · 优先事项", "第三块 · 情景分析", "第四块 · 预览 PDF 再下载",
+                       "data-pdf-preview", "下一页", "确认无误，下载 PDF",
                        "三个虚构案例", "点开任意一个自己试", "看点：房贷和教育怎么算出 77 万元缺口",
                        "看点：已有保障到期后，缺口怎么变大", "看点：答不上来标待核实，不乱算",
                        "暂停演示", "prefers-reduced-motion: reduce",

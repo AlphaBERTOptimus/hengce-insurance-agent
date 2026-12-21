@@ -1013,6 +1013,17 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         if path == "/examples":
             event(vid, uid, "page", "示例报告选择")
             return self.page("examples.html")
+        _i18n_pages = {
+            "/en": "en-home.html", "/en/examples": "en-examples.html",
+            "/en/pricing": "en-pricing.html", "/en/library": "en-library.html",
+            "/en/insurers": "en-insurers.html",
+            "/tw": "tw-home.html", "/tw/examples": "tw-examples.html",
+            "/tw/pricing": "tw-pricing.html", "/tw/library": "tw-library.html",
+            "/tw/insurers": "tw-insurers.html", "/tw/guide": "tw-guide.html",
+        }
+        if path in _i18n_pages:
+            event(vid, uid, "page", "三语页面 " + path)
+            return self.page(_i18n_pages[path])
         if path in ("/examples/product-detail", "/examples/product-compare"):
             event(vid, uid, "page", "产品报告示例")
             return self.sample_report("detail" if path.endswith("detail") else "compare")

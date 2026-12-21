@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>__BRAND_SIGNATURE__</title>
+<meta name="description" content="面向保險經紀人的家庭保障缺口分析：智慧體提問採集，一問一答問出家庭情況，生成客戶看得懂的報告。不構成投保建議，不推薦產品，不承諾收益。"/>
+<meta property="og:title" content="__BRAND_SIGNATURE__"/>
+<meta property="og:description" content="智慧體提問採集，生成客戶看得懂的家庭保障缺口報告。虛構案例免費體驗。"/>
+<meta property="og:type" content="website"/>
+<link rel="canonical" href="__CANONICAL__"/>
+<meta property="og:url" content="__CANONICAL__"/>
+<meta property="og:image" content="__ORIGIN__/og.png?v=20261221g"/>
+<meta property="og:image:width" content="1200"/>
+<meta property="og:image:height" content="630"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<link rel="icon" href="/favicon.ico?v=20261220c" sizes="32x32"/>
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=20261220c"/>
+<link rel="stylesheet" href="/zhiquan.css?v=20261221k"/>
+</head>
+<body>
+<header class="nav" id="nav">
+  <div class="wrap">
+    <a class="logo" href="/tw"><img src="__BRAND_LOGO__" width="166" height="102" alt="__BRAND_NAME__"></a>
+    <button type="button" class="btn btn-ghost nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="site-nav">選單</button>
+    <nav id="site-nav">
+      <a href="/tw" aria-current="page" class="on">首頁</a>
+      <a href="/tw/examples">示例報告</a>
+      <a href="/tw/guide">測算方法</a>
+      <a href="/tw/pricing">定價</a>
+      <a href="/tw/library">條款</a>
+      <a href="/tw/insurers">支援的保險公司</a>
+      <a href="/login">登入</a>
+      <a href="/register">註冊</a>
+    </nav>
+    <span class="lang-switch"><a href="/tw" hreflang="zh-Hans">简体</a><span aria-current="true">繁體</span><a href="/en" hreflang="en">EN</a></span>
+    <a class="btn btn-primary" href="/gap/workbench">免費開始分析</a>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero-center">
+    <div class="wrap">
+      <p class="kicker">保險經紀人助手</p>
+      <h1>客戶聽不懂缺口，<br/>面談就推不動。</h1>
+      <p class="hero-sub">智慧體一問一答問出家庭情況，算清身故、重疾缺口，出客戶看得懂的報告。虛構案例免費體驗。</p>
+      <div class="cta cta-center">
+        <a class="btn btn-primary" href="/gap/workbench">免費開始分析</a>
+        <a class="btn btn-ghost" href="/tw/examples">看示例報告</a>
+      </div>
+      <figure class="browser" aria-label="知全報告介面示例（虛構案例）">
+        <figcaption class="browser-bar"><i></i><i></i><i></i><span>張先生一家 · 家庭保障缺口報告（虛構案例）</span></figcaption>
+        <div class="browser-body">
+          <div class="kpi-row">
+            <div><small>家庭責任需求</small><b class="amt" data-slot="need">122萬元</b></div>
+            <div><small>已有支援</small><b class="amt" data-slot="support">45萬元</b></div>
+            <div class="kpi-gap"><small>張先生身故缺口</small><b class="amt" data-slot="gap">77萬元</b></div>
+          </div>
+          <div class="browser-cols">
+            <div>
+              <p class="browser-h">需求構成</p>
+              <div class="donut-wrap">
+                <div class="donut" style="background:conic-gradient(var(--pine) 0 74%, var(--gold) 74% 100%)" role="img" aria-label="房貸佔74%，教育佔26%"></div>
+                <div class="donut-legend">
+                  <span><i style="background:var(--pine)"></i>房貸本金 90萬元 · 74%</span>
+                  <span><i style="background:var(--gold)"></i>孩子教育 32萬元 · 26%</span>
+                  <span>日常支出準備 0（配偶收入已抵上）</span>
+                </div>
+              </div>
+              <div class="bars" id="hero-bars"></div>
+            </div>
+            <div>
+              <p class="browser-h">三種口徑對照</p>
+              <table class="cross-table">
+                <tr><td>遺屬需求法（本報告拆解）</td><td class="amt">77萬元</td></tr>
+                <tr><td>雙十原則</td><td class="amt">150萬元</td></tr>
+                <tr><td>生命價值法</td><td class="amt">189萬元</td></tr>
+                <tr class="cross-median"><td>建議參照中位數</td><td class="amt">150萬元</td></tr>
+              </table>
+              <p class="fine-note" id="hero-note">口徑不同，差在假設，不是算錯。選哪一檔，經紀人和客戶一起定。</p>
+            </div>
+          </div>
+        </div>
+      </figure>
+    </div>
+  </section>
+
+  <section class="photo-band" aria-label="面談場景">
+    <figure class="photo photo-wide">
+      <img src="/media/photo-hero-wide.webp?v=20261221g" width="3077" height="1330" alt="辦公室裡兩位亞洲商務女性抱著膝上型電腦和資料夾，正臉微笑，背景虛化" fetchpriority="high"/>
+      <figcaption>照片來源：Mikhail Nilov / Pexels</figcaption>
+    </figure>
+  </section>
+
+  <section class="data-strip" aria-label="條款規模">
+    <div class="wrap data-row">
+      <div><b class="amt">3,545</b><span>款產品條款已入庫</span></div>
+      <div><b class="amt">86</b><span>家保險公司</span></div>
+      <div><b class="amt">426,367</b><span>段條款原文可查出處</span></div>
+      <div><b class="amt">30</b><span>款免費庫，註冊即問</span></div>
+    </div>
+  </section>
+
+
+  <section class="screen" id="features">
+    <div class="wrap">
+      <p class="kicker">新功能 · 一句話直出</p>
+      <h2>先看示例，再生成你自己的</h2>
+      <p class="hero-sub">產品報告示例免登入看完整版；生成自己的報告才用額度。話術、信託、稅優與保單整理為專業版，點進去登入後直達一句話輸入。</p>
+      <div class="feature-wall">
+        <article class="feature-card feature-big tone-detail">
+          <span class="feature-tag">最重要 · 完整示例免登入</span>
+          <h3>產品詳情報告</h3>
+          <p>點名一款，生成保障圖解、免責逐條標紅、時間軸和同類均值對比。示例用真實庫產品，數字可復算。</p>
+          <p class="feature-ask">一句話示例：「生成中英人壽愛守護C款重大疾病保險的產品詳情報告」</p>
+          <p class="feature-gate">示例免費看；生成自己的 ¥39/份（註冊送 1 份，免費庫 30 款），專業版不限份查全庫 86 家 / 3,545 款。</p>
+          <figure class="feature-preview"><a href="/examples/product-detail"><img src="/media/report-detail-preview.png?v=20261221d" width="1280" height="860" alt="產品詳情報告預覽：KPI 卡、同類均值條形圖與免責標紅" loading="lazy"/></a><figcaption>詳情報告長這樣 · 點圖看完整示例</figcaption></figure>
+          <div class="cta"><a class="btn btn-primary" href="/examples/product-detail">看詳情報告示例</a><a class="btn btn-ghost" href="/app?ask=%E7%94%9F%E6%88%90%E4%B8%AD%E8%8B%B1%E4%BA%BA%E5%AF%BF%E7%88%B1%E5%AE%88%E6%8A%A4C%E6%AC%BE%E9%87%8D%E5%A4%A7%E7%96%BE%E7%97%85%E4%BF%9D%E9%99%A9%E7%9A%84%E4%BA%A7%E5%93%81%E8%AF%A6%E6%83%85%E6%8A%A5%E5%91%8A">生成我的</a></div>
+        </article>
+        <article class="feature-card feature-big tone-compare">
+          <span class="feature-tag">最重要 · 完整示例免登入</span>
+          <h3>產品對比報告</h3>
+          <p>2–3 款全維度事實對比，差異高亮、圖表呈現，只列事實不推薦。示例為中英人壽兩款真實重疾產品，兩邊都有給付比例與責任免除要點。</p>
+          <p class="feature-ask">一句話示例：「對比中英人壽愛守護C款重大疾病保險和中英人壽愛相伴（典藏版）重大疾病保險，生成產品對比報告」</p>
+          <p class="feature-gate">示例免費看；生成自己的 ¥39/份（註冊送 1 份，免費庫 30 款），專業版不限份查全庫 86 家 / 3,545 款。</p>
+          <figure class="feature-preview"><a href="/examples/product-compare"><img src="/media/report-compare-preview.png?v=20261221d" width="1280" height="860" alt="產品對比報告預覽：兩款 KPI、全維度事實表與差異高亮" loading="lazy"/></a><figcaption>對比報告長這樣 · 點圖看完整示例</figcaption></figure>
+          <div class="cta"><a class="btn btn-primary" href="/examples/product-compare">看對比報告示例</a><a class="btn btn-ghost" href="/app?ask=%E5%AF%B9%E6%AF%94%E4%B8%AD%E8%8B%B1%E4%BA%BA%E5%AF%BF%E7%88%B1%E5%AE%88%E6%8A%A4C%E6%AC%BE%E9%87%8D%E5%A4%A7%E7%96%BE%E7%97%85%E4%BF%9D%E9%99%A9%E5%92%8C%E4%B8%AD%E8%8B%B1%E4%BA%BA%E5%AF%BF%E7%88%B1%E7%9B%B8%E4%BC%B4%EF%BC%88%E5%85%B8%E8%97%8F%E7%89%88%EF%BC%89%E9%87%8D%E5%A4%A7%E7%96%BE%E7%97%85%E4%BF%9D%E9%99%A9%EF%BC%8C%E7%94%9F%E6%88%90%E4%BA%A7%E5%93%81%E5%AF%B9%E6%AF%94%E6%8A%A5%E5%91%8A">生成我的</a></div>
+        </article>
+        <article class="feature-card tone-sales"><span class="feature-tag">專業版</span><h3>話術庫</h3><p>異議處理、講稿、開場、朋友圈文案與異議預演。</p><p class="feature-ask">「客戶說太貴了怎麼回？給我異議處理話術」</p><a class="btn btn-ghost" href="/app?ask=%E5%AE%A2%E6%88%B7%E8%AF%B4%E5%A4%AA%E8%B4%B5%E4%BA%86%E6%80%8E%E4%B9%88%E5%9B%9E%EF%BC%9F%E7%BB%99%E6%88%91%E5%BC%82%E8%AE%AE%E5%A4%84%E7%90%86%E8%AF%9D%E6%9C%AF">去體驗</a></article>
+        <article class="feature-card tone-trust"><span class="feature-tag">專業版</span><h3>保險金信託</h3><p>門檻、架構、分配問答與場景模擬，不推薦信託公司。</p><p class="feature-ask">「保險金信託門檻多少？和家族信託有什麼區別？」</p><a class="btn btn-ghost" href="/app?ask=%E4%BF%9D%E9%99%A9%E9%87%91%E4%BF%A1%E6%89%98%E9%97%A8%E6%A7%9B%E5%A4%9A%E5%B0%91%EF%BC%9F%E5%92%8C%E5%AE%B6%E6%97%8F%E4%BF%A1%E6%89%98%E6%9C%89%E4%BB%80%E4%B9%88%E5%8C%BA%E5%88%AB%EF%BC%9F">去體驗</a></article>
+        <article class="feature-card tone-tax"><span class="feature-tag">專業版</span><h3>稅優雙額度測算</h3><p>個人養老金 + 稅優健康險，節稅額按扣除前後相減。</p><p class="feature-ask">「應納稅所得額50萬，個養繳滿、稅優2400有碼，省多少稅？」</p><a class="btn btn-ghost" href="/app?ask=%E7%A8%8E%E4%BC%98%E6%B5%8B%E7%AE%97%EF%BC%9A%E5%BA%94%E7%BA%B3%E7%A8%8E%E6%89%80%E5%BE%97%E9%A2%9D50%E4%B8%87%E5%85%83%EF%BC%8C%E4%B8%AA%E4%BA%BA%E5%85%BB%E8%80%81%E9%87%91%E7%BC%B4%E6%BB%A112000%E5%85%83%EF%BC%8C%E7%A8%8E%E4%BC%98%E5%81%A5%E5%BA%B7%E9%99%A9%E4%BF%9D%E8%B4%B92400%E5%85%83%EF%BC%8C%E6%9C%89%E7%A8%8E%E4%BC%98%E8%AF%86%E5%88%AB%E7%A0%81%EF%BC%8C%E4%B8%80%E5%B9%B4%E7%9C%81%E5%A4%9A%E5%B0%91%E7%A8%8E%EF%BC%9F">去體驗</a></article>
+        <article class="feature-card tone-policy"><span class="feature-tag">專業版 · 不存資料</span><h3>保單整理 / 年檢</h3><p>當場生成清單與繳費時間軸，關頁面即刪、不落庫。</p><p class="feature-ask">「保單整理：重疾險保額50萬年繳6000元交20年，醫療險保額200萬年繳800元」</p><a class="btn btn-ghost" href="/app?ask=%E4%BF%9D%E5%8D%95%E6%95%B4%E7%90%86%EF%BC%9A%E9%87%8D%E7%96%BE%E9%99%A9%E4%BF%9D%E9%A2%9D50%E4%B8%87%E5%B9%B4%E7%BC%B46000%E5%85%83%E4%BA%A420%E5%B9%B4%EF%BC%8C%E5%8C%BB%E7%96%97%E9%99%A9%E4%BF%9D%E9%A2%9D200%E4%B8%87%E5%B9%B4%E7%BC%B4800%E5%85%83">去體驗</a></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen" id="feature-demos">
+    <div class="wrap">
+      <p class="kicker">看它怎麼工作</p>
+            <div class="demo-video">
+        <h3>一句話，五個功能依次出結果</h3>
+        <p>對比報告、詳情報告、稅優測算、保險金信託、話術庫，一個影片看完；條款庫 86 家 / 3,545 款，只列事實、不推薦。</p>
+        <div class="demo-stage">
+        <video id="demo-video-el" controls preload="metadata" poster="/media/demo-compare-poster.jpg?v=20261221h" aria-label="功能展示影片：對比、詳情、稅優、信託、話術依次出結果">
+          <source src="/media/demo-compare-30s.mp4?v=20261221h" type="video/mp4">
+          瀏覽器不支援影片播放，可直接看示例報告。
+        </video>
+        <button type="button" class="demo-dot" style="left:79.84%" data-seek="0" aria-label="跳到對比報告" title="對比報告"></button><button type="button" class="demo-dot" style="left:83.28%" data-seek="7.2" aria-label="跳到詳情報告" title="詳情報告"></button><button type="button" class="demo-dot" style="left:86.72%" data-seek="14.4" aria-label="跳到稅優測算" title="稅優測算"></button><button type="button" class="demo-dot" style="left:90.16%" data-seek="21.6" aria-label="跳到保險金信託" title="保險金信託"></button><button type="button" class="demo-dot" style="left:93.59%" data-seek="28.8" aria-label="跳到話術庫" title="話術庫"></button>
+        </div>
+        <div class="demo-chapters" role="group" aria-label="影片功能跳轉"><button type="button" class="demo-chapter" data-seek="0"><span class="demo-chapter-dot"></span>對比報告</button><button type="button" class="demo-chapter" data-seek="7.2"><span class="demo-chapter-dot"></span>詳情報告</button><button type="button" class="demo-chapter" data-seek="14.4"><span class="demo-chapter-dot"></span>稅優測算</button><button type="button" class="demo-chapter" data-seek="21.6"><span class="demo-chapter-dot"></span>保險金信託</button><button type="button" class="demo-chapter" data-seek="28.8"><span class="demo-chapter-dot"></span>話術庫</button></div>
+        <p class="demo-hint">點圓點或功能名，直接跳到那一段。</p>
+        <script>
+        (function(){var v=document.getElementById('demo-video-el');if(!v)return;
+        var btns=[].slice.call(document.querySelectorAll('[data-seek]'));
+        btns.forEach(function(b){b.addEventListener('click',function(){v.currentTime=parseFloat(b.dataset.seek);v.play();});});
+        function sync(){var t=v.currentTime,cur=0;[0,7.2,14.4,21.6,28.8].forEach(function(s,i){if(t>=s)cur=i;});
+        btns.forEach(function(b,i){b.classList.toggle('on',i%5===cur&&t<36);});}
+        v.addEventListener('timeupdate',sync);sync();})();
+        </script>
+      </div>
+    </div>
+  </section>
+
+  <section class="marquee" id="insurers" aria-label="條款覆蓋的保險公司">
+    <div class="marquee-window"><div class="marquee-track" id="insurer-track"></div></div>
+  </section>
+
+  <section class="screen" id="scene">
+    <div class="wrap split split-photo">
+      <div>
+        <p class="kicker">面談現場</p>
+        <h2>把「你該買多少」換成「你家差多少」</h2>
+        <p>客戶抗拒的從來不是保障，是聽不懂的推銷。知全先把房貸、教育、日常支出逐項擺出來，已有保單和資產抵掉多少寫清楚，缺口自然浮出來——經紀人講的是賬，不是話術。</p>
+        <ul class="plain-list">
+          <li>沒核實的資訊標待核實，不當成 0，也不亂算</li>
+          <li>假設當場可改：保障年數、支出水平，改完立刻重算</li>
+          <li>結論只講保障型別和額度思路，不推薦具體產品</li>
+        </ul>
+        <p><a href="/tw/guide">測算方法怎麼定的 →</a></p>
+      </div>
+      <figure class="photo">
+        <img src="/media/photo-meeting-advisor.webp?v=20261221g" width="3077" height="2051" alt="兩位亞洲商務女性在窗邊一起翻看檔案，笑著交談，背景虛化" loading="lazy"/>
+        <figcaption>照片來源：Mikhail Nilov / Pexels</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="demo-dark" id="demo">
+    <div class="wrap">
+      <div class="demo-head">
+        <div>
+          <p class="kicker kicker-light">智慧體怎麼工作</p>
+          <h2>提問、生成、講解，一條鏈</h2>
+        </div>
+        <button type="button" class="btn btn-ghost btn-light" id="demo-toggle" aria-pressed="false">暫停演示</button>
+      </div>
+      <p class="sr-only">演示內容：智慧體一問一答採集家庭情況，生成需求 122 萬元、已有支援 45 萬元、缺口 77 萬元的報告，並給經紀人面談提綱與異議應答。以下對話為虛構示例。</p>
+      <div class="stream-wrap" id="demo-stream">
+        <ol class="stream-stages" aria-label="演示三步">
+          <li data-stage-dot="0" class="on"><button type="button" data-goto="0"><b>第一步 · 提問採集</b><span>不用填表，缺什麼問什麼，一次一問，選項化回答。</span></button></li>
+          <li data-stage-dot="1"><button type="button" data-goto="1"><b>第二步 · 生成報告</b><span>問完自動算，數字同源，PDF 一鍵匯出。</span></button></li>
+          <li data-stage-dot="2"><button type="button" data-goto="2"><b>第三步 · 面談講解</b><span>提綱和異議應答隨報告生成，數字引用本報告。</span></button></li>
+        </ol>
+        <div class="stream-phone" aria-label="智慧體流式問答演示（虛構示例）">
+          <div class="stream-bar"><i></i><span>知全智慧體 · 張先生一家（虛構示例）</span><em id="stream-live">演示中</em></div>
+          <div class="stream-view" id="stream-view">
+            <div class="stream-feed" id="stream-feed">
+              <p class="msg-divider" data-stage="0">第一步 · 提問採集</p>
+              <p class="msg msg-agent" data-stage="0"><small>知全智慧體</small><span class="msg-text">先問家裡幾口人？孩子多大了？</span><span class="msg-chips"><i>兩口之家</i><i class="picked">三口之家 · 孩子 6 歲</i><i>四口之家</i></span></p>
+              <p class="msg msg-user" data-stage="0"><small>客戶</small><span class="msg-text">三口之家，孩子 6 歲</span></p>
+              <p class="msg msg-agent" data-stage="0"><small>知全智慧體</small><span class="msg-text">兩人年收入大概多少？給個範圍就行，不用精確。</span></p>
+              <p class="msg msg-user" data-stage="0"><small>客戶</small><span class="msg-text">我 18 萬，太太 12 萬</span></p>
+              <p class="msg msg-agent" data-stage="0"><small>知全智慧體</small><span class="msg-text">房貸還剩多少本金？</span></p>
+              <p class="msg msg-user" data-stage="0"><small>客戶</small><span class="msg-text">90 萬左右</span></p>
+              <p class="msg msg-agent" data-stage="0"><small>知全智慧體</small><span class="msg-text">家裡能隨時動用的錢大概多少？已有壽險保額呢？</span></p>
+              <p class="msg msg-user" data-stage="0"><small>客戶</small><span class="msg-text">存款 15 萬，壽險 30 萬，保單照片發你</span></p>
+              <p class="msg msg-agent" data-stage="0"><small>知全智慧體</small><span class="msg-text">重疾險買過嗎？</span><span class="msg-chips"><i>買過</i><i class="picked">不記得了</i><i>沒買</i></span></p>
+              <p class="msg msg-user" data-stage="0"><small>客戶</small><span class="msg-text">不記得了</span></p>
+              <p class="msg msg-agent" data-stage="0"><small>知全智慧體</small><span class="msg-text">沒關係，先標待核實，不當成 0。資訊夠了，開始算。</span></p>
+              <p class="msg-divider" data-stage="1">第二步 · 生成報告</p>
+              <div class="msg msg-report" data-stage="1">
+                <small>張先生身故情景 · 報告生成中</small>
+                <p class="stream-line"><span>需求：房貸 90 萬 + 教育 32 萬 + 日常準備 0（配偶收入已抵上）</span><b class="amt">122萬元</b></p>
+                <p class="stream-line"><span>已有支援：資產 15 萬 + 已有壽險 30 萬</span><b class="amt">45萬元</b></p>
+                <p class="stream-line stream-gap"><span>缺口</span><b class="amt">77萬元</b></p>
+                <p class="stream-line"><span>三口徑對照：遺屬需求 77 萬 · 雙十原則 150 萬 · 生命價值 189 萬，建議參照中位數</span><b class="amt">150萬元</b></p>
+                <p class="stream-line fine-note">重疾已有保障待核實，未計入。虛構示例，假設可改、改完重算。</p>
+              </div>
+              <p class="msg-divider" data-stage="2">第三步 · 面談講解</p>
+              <p class="msg msg-broker" data-stage="2"><small>面談助手 · 給經紀人</small><span class="msg-text">提綱：先講底線 77 萬怎麼來的，再講中位數 150 萬，分兩步補，不用一次到位。</span></p>
+              <p class="msg msg-user" data-stage="2"><small>客戶</small><span class="msg-text">為什麼要補到 150 萬？太貴了。</span></p>
+              <p class="msg msg-broker" data-stage="2"><small>面談助手 · 異議應答</small><span class="msg-text">可以這樣答：77 萬隻算房貸和教育，是底線；150 萬是三種口徑的中位數。預算緊先補底線，額度思路先定下來。</span></p>
+              <p class="msg msg-user" data-stage="2"><small>客戶</small><span class="msg-text">甲狀腺癌賠不賠？</span></p>
+              <p class="msg msg-agent" data-stage="2"><small>知全智慧體</small><span class="msg-text">我查條款原文回答，附出處頁碼，你點開就能核對。</span></p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="demo-note">對話為虛構示例，數字與示例報告一致。結論只講保障型別和額度思路，不推薦具體產品。</p>
+    </div>
+  </section>
+
+  <section class="screen" id="questions">
+    <div class="wrap">
+      <h2>從客戶的問題開始</h2>
+      <div class="questions">
+        <a class="q-card" href="/gap/workbench?demo=dual-income#scene-death"><span>問題 01</span><h3>主要收入來源中斷，家庭生活怎麼繼續？</h3><p>開啟張先生一家的身故情景。</p></a>
+        <a class="q-card" href="/gap/workbench?demo=dual-income#calc-detail"><span>問題 02</span><h3>房貸與教育責任如何分別計入？</h3><p>開啟同一案例的計算明細，看房貸本金和教育支出各算一次。</p></a>
+        <a class="q-card" href="/gap/workbench?demo=unknown-fields#scene-pending"><span>問題 03</span><h3>哪些已有保障還沒有核實？</h3><p>開啟陳先生一家：答不上來的先標待核實，不當成沒有保障亂算。</p></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen screen-alt" id="read">
+    <div class="wrap split split-photo split-photo-rev">
+      <figure class="photo">
+        <img src="/media/photo-family-home.webp?v=20261221g" width="3077" height="2051" alt="一對亞洲夫妻在家中桌前看著膝上型電腦，正臉微笑，窗光柔和" loading="lazy"/>
+        <figcaption>照片來源：ANTONI SHKRABA production / Pexels</figcaption>
+      </figure>
+      <div>
+        <p class="kicker">示例摘要 · 虛構案例</p>
+        <h2>看懂一張分析</h2>
+        <p>張先生 35 歲年收入 18 萬元，張太太 36 歲年收入 12 萬元，孩子 6 歲。房貸本金 90 萬元，家庭年日常支出 16 萬元，可變現資產 15 萬元。張先生身故情景下，需求 122 萬元，已有支援 45 萬元，缺口 77 萬元。</p>
+        <div class="steps" id="read-steps"></div>
+        <div class="cta">
+          <a class="btn btn-primary" href="/gap#report">看完整示例報告</a>
+          <a class="btn btn-ghost" href="/gap/workbench?demo=dual-income#calc-detail">開啟計算依據</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen" id="change">
+    <div class="wrap split split-photo">
+      <div>
+        <h2>修改一個假設，看見變化</h2>
+        <p>李先生一家只有一份收入。把保障年數從 5 年改成 3 年，要準備的日常支出少一些，缺口也變小。面談時客戶自己動手改，比聽講解管用。</p>
+        <div class="switch" role="group" aria-label="保障年數">
+          <button type="button" class="btn on" data-years="5">5 年</button>
+          <button type="button" class="btn" data-years="3">3 年</button>
+        </div>
+        <p class="amt" id="change-out">正在計算…</p>
+        <p id="change-why"></p>
+        <p><a href="/gap/workbench?demo=single-income">在工作臺裡繼續調整李先生一家 →</a></p>
+      </div>
+      <figure class="photo">
+        <img src="/media/photo-advisor-talk.webp?v=20261221g" width="3077" height="2051" alt="亞洲商務女性坐在沙發上笑著交談，綠植背景虛化，眼睛清晰可見" loading="lazy"/>
+        <figcaption>照片來源：Alexander Suhorucov / Pexels</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="screen screen-alt" id="pricing">
+    <div class="wrap">
+      <p class="kicker">定價</p>
+      <h2>先免費試，覺得值再付費</h2>
+      <div class="price-summary">
+        <a href="/tw/pricing"><b>免費體驗</b><span class="amt">¥0</span><small>虛構案例 · 條款問答 5 次/天 · 註冊送 1 份報告 · 產品報告示例免登入</small></a>
+        <a href="/tw/pricing"><b>報告版</b><span class="amt">¥39<span>/份</span></span><small>10 份包 ¥299 · 含產品詳情/對比報告 · 報告掛你的名字</small></a>
+        <a href="/tw/pricing" class="price-hot"><b>專業版</b><span class="amt">¥249<span>/月</span></span><small>年付優惠 ¥1,999/年 · 報告不限份 · 話術/信託/稅優/保單整理</small></a>
+        <a href="/tw/pricing"><b>機構版</b><span class="amt">¥299<span>/人/月起</span></span><small>統一品牌 · 三級許可權 · 團隊看板 · 14 天試點</small></a>
+      </div>
+      <p class="fine-note">問答和測算結果是需求分析輔助，不構成投保建議，也不推薦產品，不承諾收益。退款口徑見<a href="/refund">退款說明</a>。</p>
+    </div>
+  </section>
+
+  <section class="screen" id="faq">
+    <div class="wrap">
+      <div class="faq-head"><p class="kicker">常見問題</p><h2>先說清，再開始</h2></div>
+      <div class="faq-grid">
+      <details><summary>知全會推薦具體產品嗎？</summary><p>不會。知全只做需求分析：算清缺口、講清依據、給出保障型別和額度思路。最終方案由持牌經紀人判斷，報告不構成投保建議，也不承諾收益。</p></details>
+      <details><summary>客戶資訊保安嗎？</summary><p>真實客戶只用稱呼，不收姓名、證件號、電話。案例儲存在本機，計算時傳送至伺服器處理，日誌和統計不記錄案例正文。</p></details>
+      <details><summary>客戶答不上來的資訊怎麼辦？</summary><p>標記待核實，不當成 0，也不會硬算出一個缺口。核實後補上，報告自動重算；待核實項沒清完，不能匯出正式 PDF。</p></details>
+      <details><summary>條款問答的答案靠譜嗎？</summary><p>回答附條款原文出處，可以點開核對。資料庫已入庫 3,545 款產品、426,367 段條款原文；沒收錄的會明說，不編造。</p></details>
+      <details><summary>怎麼開始？</summary><p>點「免費開始分析」免登入先算一遍，再註冊領取 1 份免費報告額度。專業版和機構版開通方式見<a href="/tw/pricing">定價頁</a>。</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="cta-dark">
+    <div class="wrap">
+      <h2>下一場面談，帶一份客戶看得懂的報告去。</h2>
+      <p>虛構案例免登入體驗，註冊送 1 份報告額度。</p>
+      <div class="cta cta-center">
+        <a class="btn btn-gold" href="/gap/workbench">免費開始分析</a>
+        <a class="btn btn-ghost btn-light" href="/tw/pricing">看定價</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <p>__BRAND_NAME__是保險經紀人的需求分析輔助工具。示例數字是虛構的。查詢僅供參考，不構成投保建議，不推薦產品，不銷售保險，不承諾收益。</p>
+    <div class="links">
+      <a href="/tw">首頁</a>
+      <a href="/tw/examples">示例報告</a>
+      <a href="/tw/guide">測算方法</a>
+      <a href="/tw/pricing">定價</a>
+      <a href="/tw/library">條款</a>
+      <a href="/gap">家庭缺口演示</a>
+      <a href="/institutions">檢視機構試點</a>
+      <a href="/login">登入</a>
+      <a href="/register">註冊</a>
+      <a href="/privacy">隱私政策</a>
+      <a href="/terms">服務與免責說明</a>
+      <a href="/refund">退款說明</a>
+    </div>
+  </div>
+</footer>
+<script>
+document.getElementById("nav-toggle").addEventListener("click", function () {
+  var open = document.getElementById("nav").classList.toggle("open");
+  this.setAttribute("aria-expanded", open ? "true" : "false");
+});
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; }); }
+function yuanTalk(exact) {
+  var n = Number(exact);
+  if (!isFinite(n)) return "—";
+  return Math.round(n / 10000) + "萬元";
+}
+function member(result, kind, label) {
+  return result[kind].members.filter(function (item) { return item.label === label; })[0];
+}
+function bar(label, cls, exact, scale) {
+  var width = Math.max(2, Math.round(Number(exact) / scale / 0.01));
+  return '<div class="bar-row"><span>' + label + '</span><i class="' + cls + '" style="width:' + width + '%"></i><b class="amt">' + yuanTalk(exact) + '</b></div>';
+}
+function paintCase(result) {
+  var item = member(result, "death", "張先生");
+  var need = item.need_exact_yuan, support = item.offset_exact_yuan, gap = item.gap_exact_yuan;
+  document.querySelector("[data-slot=need]").textContent = yuanTalk(need);
+  document.querySelector("[data-slot=support]").textContent = yuanTalk(support);
+  document.querySelector("[data-slot=gap]").textContent = yuanTalk(gap);
+  var scale = Math.max(Number(need), Number(support), Number(gap), 1);
+  document.getElementById("hero-bars").innerHTML =
+    bar("需求", "need", need, scale) + bar("已有支援", "support", support, scale) + bar("缺口", "gap", gap, scale);
+  var report = result.report || {};
+  var scene = (report.death || []).filter(function (row) { return row.label === "張先生"; })[0];
+  function itemRows(items, cls) {
+    return (items || []).map(function (row) {
+      var width = Math.max(2, parseInt(row.share, 10) || 0);
+      return "<div class='rpt-row'><span>" + esc(row.label) + "</span><i class='" + cls + "' style='width:" + width + "%'></i><b class='amt'>" + esc(row.talk) + "</b><small>" + esc(row.share) + " · " + esc(row.note) + "</small></div>";
+    }).join("");
+  }
+  document.getElementById("read-steps").innerHTML = scene ? [
+    "<article class='rpt-block'><b>需求構成 " + esc(scene.need_talk) + "</b>" + itemRows(scene.need_items, "need") + "</article>",
+    "<article class='rpt-block'><b>可計支援 " + esc(scene.support_talk) + "（覆蓋需求 " + esc(scene.coverage_share) + "）</b>" + itemRows(scene.support_items, "support") + "</article>",
+    "<article class='rpt-block'><b>缺口 " + esc(scene.gap_talk_yuan) + "</b><p>" + esc(scene.conclusion) + "</p></article>"
+  ].join("") : "";
+}
+function paintYears(result, years, other) {
+  var item = member(result, "death", "李先生");
+  var otherItem = member(other, "death", "李先生");
+  document.getElementById("change-out").innerHTML = "李先生家庭責任缺口：<span class=\"nowrap\">" + item.gap_talk_yuan + "</span>";
+  document.getElementById("change-why").textContent = years + " 年的溝通值是 " + item.gap_talk_yuan + "，另一檔是 " + otherItem.gap_talk_yuan + "。李先生一家的日常支出沒有被第二份收入抵掉，縮短保障年數會減少要準備的支出，所以缺口變小。精確到分的數字在工作臺明細裡。";
+}
+fetch("/api/gap/demos/dual-income").then(function (r) { return r.json(); }).then(function (demo) {
+  return fetch("/api/gap/calculate", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({case: demo.case})});
+}).then(function (r) { return r.json(); }).then(function (data) {
+  if (!data.ok) throw new Error("calc");
+  paintCase(data.result);
+}).catch(function () {
+  document.getElementById("hero-note").textContent = "示例數字為虛構案例的計算結果。開啟工作臺可現場重算。";
+});
+function runYears(years) {
+  document.querySelectorAll("[data-years]").forEach(function (btn) {
+    btn.classList.toggle("on", btn.getAttribute("data-years") === String(years));
+  });
+  fetch("/api/gap/demos/single-income").then(function (r) { return r.json(); }).then(function (demo) {
+    var otherYears = years === 5 ? 3 : 5;
+    function once(year) {
+      var copy = JSON.parse(JSON.stringify(demo.case));
+      copy.assumptions = {living_years: year};
+      return fetch("/api/gap/calculate", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({case: copy})}).then(function (r) { return r.json(); });
+    }
+    return Promise.all([once(years), once(otherYears)]);
+  }).then(function (pair) { paintYears(pair[0].result, years, pair[1].result); }).catch(function () {
+    document.getElementById("change-out").textContent = "這次沒有算出結果。";
+  });
+}
+document.querySelectorAll("[data-years]").forEach(function (btn) {
+  btn.addEventListener("click", function () { runYears(Number(btn.getAttribute("data-years"))); });
+});
+runYears(5);
+/* 流式問答演示：逐字輸出、迴圈播放、離屏暫停；減少動態偏好下靜態展示完整對話 */
+(function () {
+  var feed = document.getElementById("stream-feed");
+  var view = document.getElementById("stream-view");
+  var toggle = document.getElementById("demo-toggle");
+  var live = document.getElementById("stream-live");
+  var stageDots = document.querySelectorAll("[data-stage-dot]");
+  if (!feed || !view || !toggle) return;
+  var steps = Array.prototype.slice.call(feed.children);
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var timer = null, pending = null, playing = false, userPaused = false, autoPaused = false;
+  var idx = 0, charIdx = 0;
+
+  function scrollDown() { view.scrollTop = view.scrollHeight; }
+  function setStage(n) {
+    stageDots.forEach(function (d, j) { d.classList.toggle("on", j === n); });
+  }
+  function schedule(fn, delay) {
+    pending = fn;
+    clearTimeout(timer);
+    timer = setTimeout(function () { pending = null; fn(); }, delay);
+  }
+  function textEl(step) { return step.querySelector(".msg-text"); }
+  function fullText(step) { var t = textEl(step); return t ? t.getAttribute("data-full") : ""; }
+
+  function prepare() {
+    steps.forEach(function (step) {
+      var t = textEl(step);
+      if (t && !t.getAttribute("data-full")) t.setAttribute("data-full", t.textContent);
+    });
+  }
+  function reset(fromStage) {
+    feed.classList.add("anim");
+    feed.setAttribute("aria-hidden", "true");
+    steps.forEach(function (step) {
+      step.classList.remove("shown", "typing");
+      var t = textEl(step); if (t) t.textContent = "";
+      step.querySelectorAll(".stream-line, .msg-chips").forEach(function (el) { el.classList.remove("shown"); });
+    });
+    idx = 0;
+    if (fromStage) {
+      while (idx < steps.length && Number(steps[idx].getAttribute("data-stage")) < fromStage) idx++;
+    }
+    charIdx = 0;
+    view.scrollTop = 0;
+  }
+  function finishStep(step, done) {
+    var chips = step.querySelector(".msg-chips");
+    var lines = step.querySelectorAll(".stream-line");
+    if (lines.length) {
+      var i = 0;
+      (function nextLine() {
+        if (i >= lines.length) { schedule(done, 700); return; }
+        lines[i].classList.add("shown"); i++; scrollDown();
+        schedule(nextLine, 620);
+      })();
+    } else if (chips) {
+      schedule(function () { chips.classList.add("shown"); scrollDown(); schedule(done, 650); }, 350);
+    } else {
+      schedule(done, step.classList.contains("msg-divider") ? 500 : 620);
+    }
+  }
+  function runStep() {
+    if (!playing) return;
+    if (idx >= steps.length) {
+      schedule(function () {
+        feed.classList.add("resetting");
+        schedule(function () {
+          feed.classList.remove("resetting");
+          reset(0); runStep();
+        }, 480);
+      }, 3800);
+      return;
+    }
+    var step = steps[idx];
+    setStage(Number(step.getAttribute("data-stage")) || 0);
+    step.classList.add("shown");
+    scrollDown();
+    var text = fullText(step);
+    if (!text) { finishStep(step, advance); return; }
+    step.classList.add("typing");
+    var t = textEl(step);
+    var speed = step.classList.contains("msg-user") ? 46 : 30;
+    (function type() {
+      if (!playing) return;
+      charIdx = Math.min(text.length, charIdx + 1);
+      t.textContent = text.slice(0, charIdx);
+      scrollDown();
+      if (charIdx < text.length) { schedule(type, speed); }
+      else { step.classList.remove("typing"); finishStep(step, advance); }
+    })();
+  }
+  function advance() { idx++; charIdx = 0; runStep(); }
+  function play(fromStage) {
+    prepare();
+    if (fromStage !== undefined) reset(fromStage);
+    playing = true; userPaused = false; autoPaused = false;
+    toggle.textContent = "暫停演示";
+    toggle.setAttribute("aria-pressed", "false");
+    if (live) live.textContent = "演示中";
+    if (pending) { var fn = pending; schedule(fn, 80); }
+    else if (fromStage !== undefined) runStep();
+  }
+  function pause(byUser) {
+    playing = false;
+    clearTimeout(timer);
+    if (byUser) userPaused = true; else autoPaused = true;
+    toggle.textContent = "繼續演示";
+    toggle.setAttribute("aria-pressed", "true");
+    if (live) live.textContent = "已暫停";
+  }
+  toggle.addEventListener("click", function () {
+    if (playing) pause(true);
+    else if (!feed.classList.contains("anim")) play(0);
+    else play();
+  });
+  document.querySelectorAll("[data-goto]").forEach(function (btn) {
+    btn.addEventListener("click", function () { play(Number(btn.getAttribute("data-goto"))); });
+  });
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting && playing) pause(false);
+        else if (entry.isIntersecting && autoPaused && !userPaused) play();
+      });
+    }, {threshold: 0.15}).observe(document.getElementById("demo"));
+  }
+  if (reduced) {
+    toggle.textContent = "播放演示";
+    toggle.setAttribute("aria-pressed", "true");
+    if (live) live.textContent = "靜態展示";
+    view.scrollTop = 0;
+  } else {
+    play(0);
+  }
+})();
+</script>
+<script src="/insurer-logos.js"></script>
+<script>
+fetch("/gap-insurers.json").then(function (r) { return r.json(); }).then(function (data) {
+  var track = document.getElementById("insurer-track");
+  var names = (data && data.insurers) || [];
+  if (!track || !names.length) return;
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; }); }
+  function item(name) {
+    return '<span class="insurer-name">' + window.insurerMark(name, esc) + esc(name) + '</span>';
+  }
+  track.innerHTML = names.concat(names).map(item).join("");
+}).catch(function () {});
+</script>
+<script src="/captcha.js"></script>
+<script src="/gap-contact.js?v=20261221b"></script>
+</body>
+</html>
