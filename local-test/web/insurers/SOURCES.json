@@ -1,0 +1,416 @@
+{
+ "三峡人寿保险股份有限公司": {
+  "file": "sanxia-life.png",
+  "source_url": "https://www.tg-life.com.cn/front_statics/images/header_new/d2e2ee60762f0a48500193a6c2cd4b35.png",
+  "homepage": "https://www.tg-life.com.cn/",
+  "plate": false
+ },
+ "上海人寿保险股份有限公司": {
+  "file": "shanghai-life.png",
+  "source_url": "https://www.shanghailife.com.cn/_nuxt/img/9a1ecbf.jpg",
+  "homepage": "https://www.shanghailife.com.cn/",
+  "plate": true
+ },
+ "东吴人寿保险股份有限公司": {
+  "file": "soochow-life.png",
+  "source_url": "https://www.soochowlife.net/uiFramework/commonResource/image/2018102500563639187.png",
+  "homepage": "https://www.soochowlife.net/cs/",
+  "plate": false
+ },
+ "东方嘉富人寿保险有限公司": {
+  "file": "dongfang-jiafu-life.png",
+  "source_url": "https://www.sinokorealife.com.cn/r/cms/www/default/images/index/logo-foot-x2-3.png",
+  "homepage": "https://www.sinokorealife.com.cn/",
+  "plate": true
+ },
+ "中华联合人寿保险股份有限公司": {
+  "file": "cic-life.png",
+  "source_url": "https://life.cic.cn/media/images/logo.png",
+  "homepage": "https://life.cic.cn/",
+  "plate": false
+ },
+ "中国人民健康保险股份有限公司": {
+  "file": "picc-health.png",
+  "source_url": "https://www.picchealth.com/picchealth/webfile//resoures/computer/image/logo.png",
+  "homepage": "https://www.picchealth.com/",
+  "plate": false
+ },
+ "中宏人寿保险有限公司": {
+  "file": "manulife-sinochem.png",
+  "source_url": "https://www.manulife-sinochem.com/html/zh/static/image/logo-green_2022.png",
+  "homepage": "https://www.manulife-sinochem.com/",
+  "plate": false
+ },
+ "中汇人寿保险股份有限公司": {
+  "file": "zhonghui-life.png",
+  "source_url": "https://www.zhonghuilife.com/webfile/upload/2023/07-27/17-29-420955-1038614281.png",
+  "homepage": "https://www.zhonghuilife.com/",
+  "plate": false
+ },
+ "中美联泰大都会人寿保险有限公司": {
+  "fail": "官网 www.metlife.com.cn 首页及内页 curl 多次返回 403 Service unavailable（WAF 拦截，桌面/移动 UA、http/https 均然），无法抓取官网 logo 文件，保留文字徽标"
+ },
+ "中荷人寿保险有限公司": {
+  "file": "zhonghe-life.png",
+  "source_url": "https://www.bob-cardif.com/images//public/logo.png",
+  "homepage": "https://www.bob-cardif.com/",
+  "plate": false
+ },
+ "中邮人寿保险股份有限公司": {
+  "file": "chinapost-life.png",
+  "source_url": "https://www.chinapost-life.com/images/trs_sub_logo.png",
+  "homepage": "https://www.chinapost-life.com/",
+  "plate": false
+ },
+ "中银三星人寿保险有限公司": {
+  "file": "boc-samsung-life.png",
+  "source_url": "https://www.boc-samsunglife.cn/static/newCompanylogo.b1cb5292.png",
+  "homepage": "https://www.boc-samsunglife.cn/",
+  "plate": false
+ },
+ "交银人寿保险有限公司": {
+  "file": "bocomm-life.png",
+  "source_url": "https://www.bocommlife.com/static/image/logo.png",
+  "homepage": "https://www.bocommlife.com/",
+  "plate": false
+ },
+ "信泰人寿保险股份有限公司": {
+  "file": "sinatay-life.png",
+  "source_url": "https://www.xintai.com/common/logo.png",
+  "homepage": "https://www.xintai.com/",
+  "plate": false
+ },
+ "信美人寿相互保险社": {
+  "file": "xinmei-life.png",
+  "source_url": "https://www.trustlife.com/images/communityCenter/xinmeilogo.png",
+  "homepage": "https://www.trustlife.com/",
+  "plate": false
+ },
+ "光大永明人寿保险有限公司": {
+  "file": "sunlife-everbright.png",
+  "source_url": "https://www.sunlife-everbright.com/sleb/resource/cms/2020/09/img_pc_site/2020091111021695244.png",
+  "homepage": "https://www.sunlife-everbright.com/",
+  "plate": true
+ },
+ "农银人寿保险股份有限公司": {
+  "file": "abc-life.png",
+  "source_url": "https://www.abchinalife.com/images/logo.jpg",
+  "homepage": "https://www.abchinalife.com/",
+  "plate": true
+ },
+ "利安人寿保险股份有限公司": {
+  "file": "lian-life.png",
+  "source_url": "https://www.lianlife.com/static/Companylogo.db2b974c.png",
+  "homepage": "https://www.lianlife.com/",
+  "plate": false
+ },
+ "前海人寿保险股份有限公司": {
+  "fail": "官网 www.foresealife.com 阿里云WAF拦截，curl首页及内页均返回405（browser.open同样405），无法取得官网logo文件"
+ },
+ "北京人寿保险股份有限公司": {
+  "file": "beijing-life.png",
+  "source_url": "https://www.beijinglife.com.cn/publicTools/html/images/phone/logo.png",
+  "homepage": "https://www.beijinglife.com.cn/index.html",
+  "plate": false
+ },
+ "北大方正人寿保险有限公司": {
+  "file": "pku-founder-life.png",
+  "source_url": "https://www.pkufi.com/_nuxt/img/logo.b840318.png",
+  "homepage": "https://www.pkufi.com/",
+  "plate": false
+ },
+ "华泰人寿保险股份有限公司": {
+  "file": "huatai-life.png",
+  "source_url": "https://life.ehuatai.com/Uploads/Picture/2025/03/06/s67c99b7a0ae0d.png",
+  "homepage": "https://life.ehuatai.com/",
+  "plate": false
+ },
+ "华贵人寿保险股份有限公司": {
+  "fail": "官网 www.huaguilife.cn 阿里云WAF拦截，curl首页及信息披露内页均返回405（browser.open同样405），无法取得官网logo文件"
+ },
+ "友邦人寿保险有限公司": {
+  "file": "aia-life.png",
+  "source_url": "https://www.aia.com.cn/content/dam/cn/zh-cn/icons/icon_aia_logo@2x.png",
+  "homepage": "https://www.aia.com.cn/zh-cn/index",
+  "plate": true
+ },
+ "合众人寿保险股份有限公司": {
+  "fail": "官网 www.unionlife.com.cn 多次curl连接超时/空响应（http/https、无www均失败，browser.open同样网络错误），无法取得官网logo文件"
+ },
+ "君龙人寿保险有限公司": {
+  "file": "junlong-life.png",
+  "source_url": "https://www.junlonglife.com.cn/material/images/logo.png",
+  "homepage": "https://www.junlonglife.com.cn/",
+  "plate": false
+ },
+ "和泰人寿保险股份有限公司": {
+  "file": "hetai-life.png",
+  "source_url": "https://www.htlic.com/static/img/9ad509d.png",
+  "homepage": "https://www.htlic.com/",
+  "plate": false
+ },
+ "和谐健康保险股份有限公司": {
+  "file": "hexie-health.png",
+  "source_url": "https://www.hexiehealth.com/images/LOGO.png",
+  "homepage": "https://www.hexiehealth.com/",
+  "plate": false
+ },
+ "国华人寿保险股份有限公司": {
+  "file": "guohua-life.png",
+  "source_url": "https://www.95549.cn/public/newimages/logo-1.png",
+  "homepage": "https://www.95549.cn/",
+  "plate": false
+ },
+ "国宝人寿保险股份有限公司": {
+  "file": "guobao-life.png",
+  "source_url": "https://www.panda-assets.com/Attached/20191226/191226094318321253.png",
+  "homepage": "https://www.panda-assets.com/",
+  "plate": false
+ },
+ "国富人寿保险股份有限公司": {
+  "file": "guofu-life.png",
+  "source_url": "http://www.e-guofu.com/upload/images/logo.png",
+  "homepage": "https://www.e-guofu.com/",
+  "plate": false
+ },
+ "国民养老保险股份有限公司": {
+  "fail": "官网域名应为 www.guominpension.com（任务给的 guomin-pension.com 无响应）；官网首页为 SPA，静态 JS/图片资源被腾讯云 WAF 拦截（403），浏览器 UA 抓不到 logo 文件，保留文字徽标"
+ },
+ "国联人寿保险股份有限公司": {
+  "file": "guolian-life.png",
+  "source_url": "https://www.guolian-life.com/web/assets/headerlogo-1-MHTgAxmT.png",
+  "homepage": "https://www.guolian-life.com/",
+  "plate": false
+ },
+ "复星保德信人寿保险有限公司": {
+  "file": "fosun-plic.png",
+  "source_url": "https://www.pflife.com.cn/fbofficialweb/assets/logo-N7t2FOTP.png",
+  "homepage": "https://www.pflife.com.cn/",
+  "plate": false
+ },
+ "复星联合健康保险股份有限公司": {
+  "file": "fosun-uhi.png",
+  "source_url": "https://www.fosun-uhi.com/wj/wwwroot/fxopen/images/img-logo.png",
+  "homepage": "https://www.fosun-uhi.com/",
+  "plate": false
+ },
+ "大家人寿保险股份有限公司": {
+  "file": "dajia-life.png",
+  "source_url": "https://life.djbx.com/images/7/rslogo.svg",
+  "homepage": "https://life.djbx.com/",
+  "plate": false
+ },
+ "大家养老保险股份有限公司": {
+  "file": "dajia-pension.png",
+  "source_url": "https://annuity.djbx.com/images/35/yllogo.svg",
+  "homepage": "https://annuity.djbx.com/",
+  "plate": false
+ },
+ "太平人寿保险有限公司": {
+  "file": "taiping-life.png",
+  "source_url": "https://life.cntaiping.com/tplresource/cms/www/taiping/img/v20/life/ts_logo.png",
+  "homepage": "https://life.cntaiping.com/",
+  "plate": false
+ },
+ "太平养老保险股份有限公司": {
+  "file": "taiping-pension.png",
+  "source_url": "https://tppension.cntaiping.com/tplresource/cms/www/taiping/img/v20/tppension/yl_logo.png",
+  "homepage": "https://tppension.cntaiping.com/",
+  "plate": false
+ },
+ "太平洋健康保险股份有限公司": {
+  "file": "cpic-health.png",
+  "source_url": "https://www.cpic.com.cn/images2/logoNEW_03.jpg",
+  "homepage": "https://www.cpic.com.cn/jkx/",
+  "plate": true
+ },
+ "安联人寿保险有限公司": {
+  "file": "allianz-life.png",
+  "source_url": "https://www.allianz.com.cn/img/ic_logo_bottom@2x.d17bbb88.png",
+  "homepage": "https://www.allianz.com.cn/",
+  "plate": false
+ },
+ "富泽人寿保险股份有限公司": {
+  "file": "fuze-life.png",
+  "source_url": "https://www.fzlife.com/images/logos_foot.png",
+  "homepage": "https://www.fzlife.com/",
+  "plate": true
+ },
+ "小康人寿保险有限责任公司": {
+  "file": "xiaokang-life.png",
+  "source_url": "https://www.livit-life.com/1/static/image/20210907103125311-cc03hf53.png",
+  "homepage": "https://www.livit-life.com/",
+  "plate": true
+ },
+ "平安健康保险股份有限公司": {
+  "file": "pingan-health.png",
+  "source_url": "https://health.pingan.com/health_new/_nuxt/logo.DUz7Db6s.png",
+  "homepage": "https://health.pingan.com/",
+  "plate": false
+ },
+ "平安养老保险股份有限公司": {
+  "file": "pingan-pension.png",
+  "source_url": "https://yl.pingan.com/static/images/jtlogo.png",
+  "homepage": "https://yl.pingan.com/",
+  "plate": false
+ },
+ "幸福人寿保险股份有限公司": {
+  "file": "happy-life.png",
+  "source_url": "https://www.happyinsurance.com.cn/static/images/footer-logo.png",
+  "homepage": "https://www.happyinsurance.com.cn/",
+  "plate": false
+ },
+ "建信人寿保险股份有限公司": {
+  "file": "ccb-life.png",
+  "source_url": "https://www.ccb-life.com.cn/html/6182/static/image/ccblife-logo.png",
+  "homepage": "https://www.ccb-life.com.cn/",
+  "plate": false
+ },
+ "弘康人寿保险股份有限公司": {
+  "file": "hongkang-life.png",
+  "source_url": "https://www.hongkang-life.com/hongkang/images/logo_05.png",
+  "homepage": "https://www.hongkang-life.com/hongkang/index.html",
+  "plate": false
+ },
+ "德华安顾人寿保险有限公司": {
+  "file": "ergo-china-life.png",
+  "source_url": "https://www.ergo-life.cn/img/logo1.386134c1.png",
+  "homepage": "https://www.ergo-life.cn/",
+  "plate": false
+ },
+ "恒安标准人寿保险有限公司": {
+  "file": "hengan-standard-life.png",
+  "source_url": "https://www.hengansl.com/uiFramework/commonResource/image/2021042316063887096.png",
+  "homepage": "https://www.hengansl.com/",
+  "plate": false
+ },
+ "招商信诺人寿保险有限公司": {
+  "file": "cigna-cmb-life.png",
+  "source_url": "https://www.cignacmb.com/public/images/comm2023/logo.png",
+  "homepage": "https://www.cignacmb.com/",
+  "plate": false
+ },
+ "招商局仁和人寿保险股份有限公司": {
+  "file": "cmrh-life.png",
+  "source_url": "https://www.cmrh.com/image/icon.png",
+  "homepage": "https://www.cmrh.com/index.shtml",
+  "plate": false
+ },
+ "新华人寿保险股份有限公司": {
+  "file": "new-china-life.png",
+  "source_url": "https://static-cdn.newchinalife.com/ncl/nci/assets/img/header-logo-A6Ey0v6QO.png",
+  "homepage": "https://www.newchinalife.com/",
+  "plate": false
+ },
+ "新华养老保险股份有限公司": {
+  "file": "new-china-pension.png",
+  "source_url": "https://www.newchinapension.com/xhylbx/template/common/top/logo.png",
+  "homepage": "https://www.newchinapension.com/",
+  "plate": true
+ },
+ "昆仑健康保险股份有限公司": {
+  "fail": "官网 www.kunlunhealth.com.cn WAF 403 阻断（浏览器UA/移动UA/蜘蛛UA、http/https 均被拦），无法抓取官网logo文件"
+ },
+ "横琴人寿保险有限公司": {
+  "file": "hengqin-life.png",
+  "source_url": "https://www.hqins.cn/static/img/hqlogo.ecd0bfe5.png",
+  "homepage": "https://www.hqins.cn/",
+  "plate": true
+ },
+ "民生人寿保险股份有限公司": {
+  "file": "minsheng-life.png",
+  "source_url": "https://www.minshenglife.com/pc/img/home/ms-logo.png",
+  "homepage": "https://www.minshenglife.com/",
+  "plate": false
+ },
+ "汇丰人寿保险有限公司": {
+  "file": "hsbc-life.png",
+  "source_url": "https://www.hsbcinsurance.com.cn/content/dam/hsbc/insh/images/logos/HSBC-Life-Logo-EN-SC-RGB_New.png",
+  "homepage": "https://www.hsbcinsurance.com.cn/",
+  "plate": false
+ },
+ "泰康养老保险股份有限公司": {
+  "file": "taikang-pension.png",
+  "source_url": "https://www.tkpension.com/image/common/icon_thirty_logo.png",
+  "homepage": "https://www.tkpension.com/",
+  "plate": false
+ },
+ "海保人寿保险股份有限公司": {
+  "fail": "官网 www.haibao-life.com 腾讯云WAF 403 拦截（浏览器UA/移动UA/蜘蛛UA、http/https/index.shtml 均被拦），无法抓取官网logo文件"
+ },
+ "海港人寿保险股份有限公司": {
+  "file": "harbour-life.png",
+  "source_url": "https://hgrs-website.cn-shenzhen-finance.oss.aliyuncs.com/website/upload/2023-11-30/17013377870448a2388328c1f6d45805018c1fa26aa40157.png",
+  "homepage": "https://www.harbourlife.com.cn/",
+  "plate": false
+ },
+ "渤海人寿保险股份有限公司": {
+  "file": "bohai-life.png",
+  "source_url": "http://www.bohailife.net/image/logo.png",
+  "homepage": "http://www.bohailife.net/",
+  "plate": false
+ },
+ "爱心人寿保险股份有限公司": {
+  "fail": "官网核实为 aixin-ins.com（任务给的 aixinalife.com 无响应）；首页可取但页眉组件/静态图 img/logo.png 被腾讯云WAF 403拦截，无法取得官网logo文件"
+ },
+ "珠江人寿保险股份有限公司": {
+  "file": "pearl-river-life.png",
+  "source_url": "https://www.prlife.com.cn/publics/assets/images/logo.png",
+  "homepage": "https://www.prlife.com.cn/",
+  "plate": false
+ },
+ "瑞众人寿保险有限责任公司": {
+  "fail": "官网核实为 ruiinsurance.com（任务给的 ruizhonglife.com 非官网）；首页及子页均403 Forbidden WAF拦截"
+ },
+ "瑞华健康保险股份有限公司": {
+  "file": "ruihua-health.png",
+  "source_url": "https://www.rhassurance.com/rhOffic/static/img/logo@2x.png",
+  "homepage": "https://www.rhassurance.com/",
+  "plate": false
+ },
+ "瑞泰人寿保险有限公司": {
+  "file": "oldmutual-guodian.png",
+  "source_url": "https://www.ruitailife.com/res/v4/img/logo_c.jpg",
+  "homepage": "https://www.ruitailife.com/",
+  "plate": false
+ },
+ "百年人寿保险股份有限公司": {
+  "file": "aeon-life.png",
+  "source_url": "https://www.aeonlife.com.cn/images/common/logo_aeon.png",
+  "homepage": "https://www.aeonlife.com.cn/",
+  "plate": false
+ },
+ "英大泰和人寿保险股份有限公司": {
+  "fail": "官网核实为 ydthlife.sgcc.com.cn（任务给的 ydlife.com.cn 无响应）；http 412 WAF拦截、https超时无响应"
+ },
+ "财信吉祥人寿保险股份有限公司": {
+  "file": "caixin-jixiang-life.png",
+  "source_url": "https://life.hnchasing.com/upload/2025/10-20/12-14-360687189549826.png",
+  "homepage": "https://www.jxlife.com.cn/",
+  "plate": false
+ },
+ "长城人寿保险股份有限公司": {
+  "file": "greatwall-life.png",
+  "source_url": "https://www.greatlife.cn/common/image/new/logo_03.png",
+  "homepage": "https://www.greatlife.cn/",
+  "plate": false
+ },
+ "长生人寿保险有限公司": {
+  "fail": "官网 gwcslife.com 核实无误；https/http均超时无响应（000），首页无法取得"
+ },
+ "阳光人寿保险股份有限公司": {
+  "file": "sunshine-life.png",
+  "source_url": "https://l047-prod.cn-shenzhen-finance.oss.aliyuncs.com/wechat/sl-web-life/images/logo.png",
+  "homepage": "https://life.sinosig.com/",
+  "plate": false
+ },
+ "陆家嘴国泰人寿保险有限责任公司": {
+  "fail": "官网 cathaylife.cn 核实无误；首页及 /publish/main/index.html 均412 WAF人机验证页拦截"
+ },
+ "鼎诚人寿保险有限责任公司": {
+  "file": "dingcheng-life.png",
+  "source_url": "https://www.dingchenglife.com.cn/image/phone_logo_img.png",
+  "homepage": "https://www.dingchenglife.com.cn/",
+  "plate": false
+ }
+}

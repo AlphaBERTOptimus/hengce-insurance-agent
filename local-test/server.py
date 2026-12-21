@@ -929,6 +929,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             "/apple-touch-icon.png": ("apple-touch-icon.png", "image/png"),
             "/og.png": ("og.png", "image/png"),
             "/captcha.js": ("captcha.js", "text/javascript; charset=utf-8"),
+            "/insurer-logos.js": ("insurer-logos.js", "text/javascript; charset=utf-8"),
             "/gap-locale.js": ("gap-locale.js", "text/javascript; charset=utf-8"),
             "/brand.json": ("brand.json", "application/json; charset=utf-8"),
             "/zhiquan.css": ("zhiquan.css", "text/css; charset=utf-8"),

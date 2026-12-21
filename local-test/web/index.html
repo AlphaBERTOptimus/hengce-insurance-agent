@@ -560,36 +560,15 @@ runYears(5);
   }
 })();
 </script>
+<script src="/insurer-logos.js"></script>
 <script>
 fetch("/gap-insurers.json").then(function (r) { return r.json(); }).then(function (data) {
   var track = document.getElementById("insurer-track");
   var names = (data && data.insurers) || [];
   if (!track || !names.length) return;
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; }); }
-  var logos = {
-    "中信保诚人寿保险有限公司": {src: "/insurers/citic-prudential.png", plate: true},
-    "中国人寿保险股份有限公司": {src: "/insurers/china-life.png"},
-    "中国人民人寿保险股份有限公司": {src: "/insurers/picc-life.png"},
-    "中意人寿保险有限公司": {src: "/insurers/generali-china.png"},
-    "中英人寿保险有限公司": {src: "/insurers/aviva-cofco.jpeg"},
-    "同方全球人寿保险有限公司": {src: "/insurers/aegon-thtf.png", plate: true},
-    "太保寿险": {src: "/insurers/cpic-life.jpg"},
-    "富德生命人寿保险股份有限公司": {src: "/insurers/funde-sino-life.png"},
-    "平安人寿保险股份有限公司": {src: "/insurers/pingan-life.png"},
-    "工银安盛人寿保险有限公司": {src: "/insurers/icbc-axa-life.jpg"},
-    "泰康人寿保险有限责任公司": {src: "/insurers/taikang-life.png"}
-  };
-  var badgeColors = ["#0f6655","#2b5a87","#74456a","#8a5a12","#a44a2e","#556b2f","#17352c"];
-  function shortName(name) {
-    var s = name.replace(/保险股份有限公司|人寿保险有限公司|保险有限公司|人寿保险股份有限公司|相互保险社|养老保险股份有限公司|健康保险股份有限公司/g, "");
-    return s.slice(0, 2) || name.slice(0, 2);
-  }
   function item(name) {
-    var logo = logos[name];
-    if (logo) return '<span class="insurer-name"><img src="' + esc(logo.src) + '" alt="' + esc(name) + ' logo"' + (logo.plate ? ' class="plate"' : '') + '>' + esc(name) + '</span>';
-    var h = 0; for (var i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
-    var badge = '<span class="insurer-badge" style="background:' + badgeColors[h % badgeColors.length] + '" aria-hidden="true">' + esc(shortName(name)) + '</span>';
-    return '<span class="insurer-name">' + badge + esc(name) + '</span>';
+    return '<span class="insurer-name">' + window.insurerMark(name, esc) + esc(name) + '</span>';
   }
   track.innerHTML = names.concat(names).map(item).join("");
 }).catch(function () {});

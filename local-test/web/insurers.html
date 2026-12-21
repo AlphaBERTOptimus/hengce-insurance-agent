@@ -65,6 +65,7 @@
   </div>
 </main>
 <footer class="site"><div class="wrap"><p>不构成投保建议，不推荐产品，不销售保险，不承诺收益。产品在售状态以保险公司官网公开信息披露为准。</p><div class="links"><a href="/">首页</a><a href="/gap#report">示例报告</a><a href="/gap/guide">测算方法</a><a href="/pricing">定价</a><a href="/library">条款</a><a href="/insurers">支持的保险公司</a><a href="/login">登录</a><a href="/register">注册</a><a href="/privacy">隐私政策</a><a href="/terms">服务与免责说明</a><a href="/refund">退款说明</a></div></div></footer>
+<script src="/insurer-logos.js"></script>
 <script>
 document.getElementById('nav-toggle').addEventListener('click', function () {
   var open = document.getElementById('nav').classList.toggle('open');
@@ -112,7 +113,7 @@ function render(keyword) {
   }
   box.innerHTML = shown.map(g => `
     <details class="ins-card" ${(kw || activeTag) ? 'open' : ''}>
-      <summary><span>${esc(g.insurer)}${g.trust ? ' <span class="p-tag">可对接保险金信托</span>' : ''}</span><span class="ins-count">${(kw || activeTag) && g.products.length !== g.total ? g.products.length + ' / ' : ''}${g.total} 款产品</span></summary>
+      <summary><span class="ins-head">${window.insurerMark(g.insurer, esc)}${esc(g.insurer)}${g.trust ? ' <span class="p-tag">可对接保险金信托</span>' : ''}</span><span class="ins-count">${(kw || activeTag) && g.products.length !== g.total ? g.products.length + ' / ' : ''}${g.total} 款产品</span></summary>
       ${g.trust ? `<p class="ins-trust">保险金信托：合作 ${esc(g.trust.trust_partner)}；门槛 ${esc(g.trust.threshold_text)}（查证 ${esc(g.trust.checked_date)}，<a href="${esc(g.trust.source_url)}" target="_blank" rel="noopener">来源：${esc(g.trust.source_name)}</a>）。具体产品能否对接以保司与信托公司当期口径为准。</p>` : ''}
       <p class="ins-dl"><a href="/api/insurers.csv?insurer=${encodeURIComponent(g.insurer)}" download>下载这家公司的产品列表（CSV）· 含标签与信托门槛</a></p>
       <div class="ins-table-wrap"><table class="ins-table">

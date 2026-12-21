@@ -607,3 +607,7 @@ body:has(#gap-chat:not([hidden])) .gap-launcher { display: none; }
 .feature-preview img { width:100%; height:auto; display:block; border:1px solid var(--line); border-radius:8px; }
 .feature-preview figcaption { font-size:13px; color:var(--muted); margin-top:6px; }
 .marquee-track .insurer-badge { display:inline-flex; align-items:center; justify-content:center; min-width:40px; height:40px; padding:0 6px; border-radius:9px; color:#fffefb; font-size:15px; font-weight:700; letter-spacing:.04em; flex:none; }
+.ins-head { display:inline-flex; align-items:center; gap:10px; }
+.ins-head img { height:32px; width:auto; max-width:170px; object-fit:contain; }
+.ins-head img.plate { background:#17352c; border-radius:6px; padding:3px 7px; box-sizing:content-box; }
+.ins-head .insurer-badge { display:inline-flex; align-items:center; justify-content:center; min-width:36px; height:36px; padding:0 6px; border-radius:8px; color:#fffefb; font-size:14px; font-weight:700; flex:none; }
