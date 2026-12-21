@@ -370,7 +370,7 @@ class SitePages(unittest.TestCase):
                        ".sample-grid { display: grid; grid-template-columns: 1fr 1fr;",
                        ".sample-kpi, .sample-kpi-wide { grid-column: span 6; }"]:
             self.assertIn(marker, css, marker)
-        self.assertIn("/gap.css?v=20261221b", text)
+        self.assertIn("/gap.css?v=20261221c", text)
 
     def test_cache_busting_and_no_banned_terms(self):
         for name in PAGES:
@@ -405,7 +405,7 @@ class SitePages(unittest.TestCase):
             self.assertEqual(text.count('/gap-contact.js?v=20261221b'), 1, name)
             self.assertEqual(text.count('src="/captcha.js"'), 1, name)
             self.assertIn("/zhiquan.css?v=20261221", text, name)
-            self.assertIn("/gap.css?v=20261221b", text, name)
+            self.assertIn("/gap.css?v=20261221c", text, name)
         self.assertNotIn("gap-contact.js", read("gap-q.html"))
         # 全站 CSS/JS 引用同一版本号，防缓存拿到旧样式配新脚本
         for path in WEB.glob("*.html"):

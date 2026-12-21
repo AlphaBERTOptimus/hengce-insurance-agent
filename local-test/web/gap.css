@@ -82,21 +82,27 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 600; letter-spacing: 0; }
   cursor: pointer;
   background: #fff;
 }
-.primary, .toolbar button.primary, .steps button.on, a.primary {
+/* button.primary 必须压过上面的 button[data-action] 白底，否则白底白字看不见 */
+.primary, button.primary, button[data-action].primary, .toolbar button.primary, .steps button.on, a.primary {
   background: var(--pine);
   color: #fff;
   border-color: var(--pine);
 }
-.secondary, .steps button, .toolbar button {
+.secondary, button.secondary, button[data-action].secondary, .steps button, .toolbar button {
   background: #fff;
   color: var(--pine);
   border-color: var(--line);
 }
-.danger, .toolbar button.danger {
+.danger, button.danger, button[data-action].danger, .toolbar button.danger {
   background: #fff;
   color: var(--clay);
   border-color: #e4c8bf;
 }
+button[data-action]:not(.primary):not(.secondary):not(.danger):not(.on) {
+  color: var(--pine);
+  border-color: var(--line);
+}
+button[aria-pressed="true"] { background: var(--pine); color: #fff; border-color: var(--pine); }
 a.primary, a.secondary {
   display: inline-flex;
   align-items: center;

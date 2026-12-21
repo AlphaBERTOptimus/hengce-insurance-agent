@@ -44,6 +44,13 @@ class UiCopy(unittest.TestCase):
         self.assertIn(".price-grid { grid-template-columns: repeat(2, 1fr); }", css)
         self.assertIn("@media (max-width: 640px)", css)
 
+    def test_primary_button_not_white_on_white(self):
+        # button[data-action] 白底权重高，primary 必须用更高权重压过，否则白底白字
+        css = read("gap.css")
+        self.assertIn("button[data-action].primary", css)
+        self.assertIn("button[data-action].secondary", css)
+        self.assertNotIn("本机设置", read("gap.js"))
+
     def test_years_button_feedback(self):
         js = read("gap.js")
         self.assertIn("yearsFeedback", js)
