@@ -20,7 +20,7 @@ class FeatureEntry(unittest.TestCase):
         self.assertEqual(wall.count("feature-big"), 2)
         for marker in ("/examples/product-detail", "/examples/product-compare",
                        "话术库", "保险金信托", "税优双额度测算", "保单整理 / 年检",
-                       "¥39/份额度", "注册送 1 份", "86 家 / 3,545 款", "/app?ask="):
+                       "生成自己的 ¥39/份", "注册送 1 份", "86 家 / 3,545 款", "/app?ask="):
             self.assertIn(marker, wall, marker)
 
     def test_pricing_lists_new_features_by_tier(self):
@@ -65,6 +65,12 @@ class FeatureEntry(unittest.TestCase):
         self.assertIn("一键生成你自己的报告", server)
         self.assertIn('mode in ("sales", "trust", "tax", "policy")', server)
         self.assertIn('"/examples/product-detail", "/examples/product-compare"', server)  # sitemap
+        # 对比示例两款都有给付比例要点（免费库内），内部词不露客户面
+        self.assertIn('["HC-F30-01", "HC-F30-02"]', server)
+        self.assertNotIn("看定价与门控", server)
+        self.assertNotIn("门控：", read("index.html"))
+        # 保单整理/年检只放专业版：定价对比表报告版列为 —
+        self.assertIn("保单整理 / 家庭保障年检</td><td>—</td><td>—</td>", read("pricing.html"))
 
 
 if __name__ == "__main__":

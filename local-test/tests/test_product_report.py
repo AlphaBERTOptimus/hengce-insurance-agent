@@ -220,7 +220,8 @@ class ConsumerReviewLayer(unittest.TestCase):
         self.assertTrue(report.review["ok"])
         self.assertTrue(report.review["findings"])          # 审核记录可查
         self.assertNotIn("必赔", report)
-        self.assertIn("消费者保护审核记录", report)
+        self.assertIn("本报告只整理条款事实，不推荐产品", report)
+        self.assertNotIn("消费者保护审核记录", report)
 
 
 class ReportContent(unittest.TestCase):

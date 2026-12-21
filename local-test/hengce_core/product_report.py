@@ -247,6 +247,10 @@ def benefit_comparable(summaries: list) -> tuple[bool, str]:
         return False, "所选产品都没有可展示的利益演示数据，利益指标未计入。"
     if len(have) != len(summaries):
         return False, "只有部分产品有利益演示数据，利益指标不可横比，未并排展示收益率数字。"
+    if not any(point.get("irr") is not None for summary in summaries
+               for point in (summary.get("points") or [])):
+        return False, ("各产品现金价值表按基本保险金额列示、未收录年交保费，"
+                       "内部收益率算不出来，未并排展示收益率数字。")
     keys = {_benefit_condition(s) for s in summaries}
     if len(keys) != 1 or None in keys:
         return False, "各产品利益演示的示例条件（年龄 / 性别 / 交费期）不同，利益指标不可横比，未并排展示收益率数字。"
@@ -370,6 +374,17 @@ def _status_badge(status: str) -> str:
     return '<span class="badge wait">状态待核实</span>'
 
 
+def _status_cell(status: str) -> str:
+    """状态只显示一次：徽标 + 核对日期，不再把原文整句重复一遍。"""
+    badge = _status_badge(status)
+    m = re.search(r"(\d{4}-\d{2}-\d{2})", status or "")
+    if m:
+        return badge + f' <span class="sub">官网核对：{m.group(1)}</span>'
+    if not status:
+        return badge + ' <span class="sub">投保前请向保险公司核实</span>'
+    return badge
+
+
 def _source_links(product: dict) -> str:
     links = []
     if product["clause_url"]:
@@ -405,24 +420,42 @@ def _benefit_detail_html(summary) -> str:
     if not summary:
         return (f'<p class="missing">利益演示数据{NOT_COUNTED}：没有可展示的现金价值表，'
                 f'本报告不展示利益数字，也不做推算。</p>')
+    points = summary.get("points") or []
+    has_irr = any(point.get("irr") is not None for point in points)
+    has_gold = any(point.get("gold") is not None for point in points)
     rows = []
-    for point in summary.get("points") or []:
-        irr = point.get("irr")
-        gold = point.get("gold")
-        rows.append(
-            f'<tr><td>第 {esc(point.get("year"))} 年</td>'
-            f'<td>{fmt_pct(None if irr is None else round_half_up(irr, 2), 2)}</td>'
-            f'<td>{NOT_COUNTED if gold is None else fmt_num(gold, 2) + " 倍"}</td>'
-            f'<td>{fmt_int(point.get("cash_value"))} 元</td></tr>')
-    breakeven = summary.get("breakeven_year")
+    for point in points:
+        cells = [f'<td>第 {esc(point.get("year"))} 年</td>']
+        if has_irr:
+            irr = point.get("irr")
+            cells.append(f'<td>{fmt_pct(None if irr is None else round_half_up(irr, 2), 2)}</td>')
+        if has_gold:
+            gold = point.get("gold")
+            cells.append(f'<td>{NOT_COUNTED if gold is None else fmt_num(gold, 2) + " 倍"}</td>')
+        cells.append(f'<td>{fmt_int(point.get("cash_value"))} 元</td>')
+        rows.append("<tr>" + "".join(cells) + "</tr>")
+    head = "<th>保单年度</th>"
+    if has_irr:
+        head += "<th>内部收益率</th>"
+    if has_gold:
+        head += "<th>含金量</th>"
+    head += "<th>现金价值</th>"
+    if has_irr or has_gold:
+        explain = ("内部收益率为本工具按说明书现金价值计算，含金量为现金价值 ÷ 累计已交保费；"
+                   "演示数字不等于保证收益，分红（如有）不计入保证部分。")
+        breakeven = summary.get("breakeven_year")
+        tail = (f'<p>现金价值首次达到累计已交保费的年度：'
+                f'{("第 " + str(breakeven) + " 年") if breakeven else NOT_COUNTED + "（表内年度未达到或数据缺失）"}。</p>')
+    else:
+        # 现金价值表按基本保险金额列示、未收录该条件年交保费时，
+        # 内部收益率与含金量算不出来：整列不展示并说明，不留「未计入」空列。
+        explain = ("现金价值表按基本保险金额列示，未收录这一示例条件的年交保费，"
+                   "内部收益率和含金量需要保费才能算，本报告不展示这两项，也不推算；"
+                   "演示数字不等于保证收益，分红（如有）不计入保证部分。")
+        tail = ""
     return (
-        f'<p>示例条件：{esc(summary.get("condition_text") or "未标注")}。'
-        f'内部收益率为本工具按说明书现金价值计算，含金量为现金价值 ÷ 累计已交保费；'
-        f'演示数字不等于保证收益，分红（如有）不计入保证部分。</p>'
-        f'<table><tr><th>保单年度</th><th>内部收益率</th><th>含金量</th><th>现金价值</th></tr>'
-        + "".join(rows) + "</table>"
-        + f'<p>现金价值首次达到累计已交保费的年度：'
-          f'{("第 " + str(breakeven) + " 年") if breakeven else NOT_COUNTED + "（表内年度未达到或数据缺失）"}。</p>')
+        f'<p>示例条件：{esc(summary.get("condition_text") or "未标注")}。{explain}</p>'
+        f'<table><tr>{head}</tr>' + "".join(rows) + "</table>" + tail)
 
 
 def _shell(title: str, body: str, generated_on: str, state_footer: str = "") -> str:
@@ -455,11 +488,10 @@ def _finish(html_text: str, data: dict, model=None) -> ReportHTML:
     deleted = sum(1 for f in findings if f["action"] == "删除违规句")
     rewritten = sum(1 for f in findings if f["action"] == "改中性表述")
     if findings:
-        note = (f'消费者保护审核记录：规则扫描命中 {len(findings)} 处'
-                f'（删除违规句 {deleted} 处、改中性表述 {rewritten} 处），'
-                f'修订后复扫{"无命中" if result["ok"] else "仍有命中，请勿发布"}。')
+        note = (f'本报告只整理条款事实，不推荐产品、不承诺收益；'
+                f'发布前已检查表述，改写 {deleted + rewritten} 处。')
     else:
-        note = "消费者保护审核记录：规则扫描未发现违规表述。"
+        note = "本报告只整理条款事实，不推荐产品、不承诺收益。"
     final = result["revised"].replace(
         _REVIEW_PLACEHOLDER, f'<section class="review">{esc(note)}</section>')
     out = ReportHTML(final)
@@ -556,8 +588,7 @@ def detail_report(conn, pid: str, field_groups=None, benefit_summary=None,
     body = (
         f'<h1>{esc(product["product_name"])}</h1>'
         f'<p class="sub">{esc(product["insurer"])} · 产品详情报告（事实整理）</p>'
-        f'<p>{_status_badge(product["sales_status"])} '
-        f'<span class="sub">{esc(product["sales_status"] or "在售状态未标注，投保前请向保险公司核实。")}</span></p>'
+        f'<p>{_status_cell(product["sales_status"])}</p>'
         f'<div class="kpis">{kpi_html}</div>'
         '<div class="charts">'
         + donut("要点覆盖（责任免除 / 给付比例）", facts["coverage_pct"],
@@ -644,8 +675,7 @@ def compare_report(conn, pids, field_groups_by_pid=None, benefit_summaries=None,
         row("备案号", plain([f["product"]["filing_no"] or "未标注" for f in facts_list])),
         row("备案年份", plain([f'{f["filing_year"]} 年' if f["filing_year"] else MISSING
                                for f in facts_list])),
-        row("在售状态", [f'{_status_badge(f["product"]["sales_status"])} '
-                         f'{esc(f["product"]["sales_status"] or "未标注，待核实")}'
+        row("在售状态", [_status_cell(f["product"]["sales_status"])
                          for f in facts_list],
             raw=[f["product"]["sales_status"] for f in facts_list]),
         row("条款段数", plain([f'{fmt_int(f["passage_count"])} 段' for f in facts_list]),

@@ -581,3 +581,24 @@ body:has(#gap-chat:not([hidden])) .gap-launcher { display: none; }
 .compare-table tr.feat-compare td:first-child { color:var(--c-compare); box-shadow:inset 4px 0 0 var(--c-compare); }
 .compare-table tr.feat-sales td:first-child { color:var(--c-sales); box-shadow:inset 4px 0 0 var(--c-sales); }
 .compare-table tr.feat-policy td:first-child { color:var(--c-policy); box-shadow:inset 4px 0 0 var(--c-policy); }
+
+/* 功能演示：主视频 30 秒 + 每功能 15 秒流式演示 */
+.demo-video{margin-top:28px;background:var(--pine);border-radius:var(--r);padding:22px;color:#f1ecdf}
+.demo-video h3{margin:0 0 6px;color:#f1ecdf;font-size:24px}
+.demo-video p{margin:0 0 14px;color:#cfd8d2}
+.demo-video video{width:100%;aspect-ratio:16/9;border-radius:12px;background:#0f2a22;display:block}
+.feat-demo{margin-top:28px}
+.feat-demo-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.feat-demo-tab{border:1px solid var(--line);background:var(--card);color:var(--pine);border-radius:999px;padding:8px 16px;font-size:15px;cursor:pointer}
+.feat-demo-tab.on{background:var(--pine);color:#f1ecdf;border-color:var(--pine)}
+.feat-demo-stage{border:1px solid var(--line);border-radius:var(--r);background:var(--card);padding:20px;min-height:300px}
+.feat-demo-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
+.feat-demo-head b{color:var(--pine);font-size:18px}
+.feat-demo-progress{height:6px;border-radius:999px;background:#e8e4d8;margin:14px 0;overflow:hidden}
+.feat-demo-progress i{display:block;height:100%;width:0;background:var(--gold)}
+.feat-demo-line{margin:10px 0;padding:12px 14px;border-radius:12px;background:var(--paper);color:var(--ink);opacity:0;transform:translateY(6px);transition:opacity .35s,transform .35s;overflow-wrap:anywhere}
+.feat-demo-line.shown{opacity:1;transform:none}
+.feat-demo-line.me{background:#e3efe8}
+.feat-demo-line small{display:block;color:var(--ink-2);margin-bottom:4px}
+.feat-demo-controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+@media (prefers-reduced-motion:reduce){.feat-demo-line{transition:none;opacity:1;transform:none}}
