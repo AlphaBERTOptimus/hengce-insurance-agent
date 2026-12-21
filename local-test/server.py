@@ -58,6 +58,7 @@ from hengce_core import product_report as reportmod  # noqa: E402
 from hengce_core import product_status as statusmod  # noqa: E402
 from hengce_core import sales_script as salesmod  # noqa: E402
 from hengce_core import insurance_trust as trustmod  # noqa: E402
+from hengce_core import product_tags as tagmod  # noqa: E402
 from hengce_core import tax_benefit as taxmod  # noqa: E402
 from hengce_core import policy_organize as policymod  # noqa: E402
 from hengce_core import market_data as datamod  # noqa: E402
@@ -226,11 +227,13 @@ class Catalog:
                     "clause_url": r["clause_url"] or "",
                     "manual_url": r["manual_url"] or "",
                     "updated_at": r["updated_at"] or "",
+                    "tags": tagmod.product_tags(name, r["product_name"], r["category"] or ""),
                 } for r in self._conn.execute(
                     "SELECT product_name, category, sales_status, clause_url, manual_url, updated_at "
                     "FROM products WHERE kb_status='已入库' AND is_test=0 AND insurer=? "
                     "ORDER BY category, product_name", (name,))]
-            yield {"insurer": name, "product_count": count, "products": items}
+            yield {"insurer": name, "product_count": count, "products": items,
+                   "trust": tagmod.trust_info(name)}
 
     def supported(self) -> list[dict]:
         return list(self.supported_iter())
@@ -828,13 +831,16 @@ class Handler(BaseHTTPRequestHandler):
         def chunks():
             buf = io.StringIO()
             w = csv.writer(buf)
-            w.writerow(["保险公司", "产品名称", "险种", "在售状态", "条款出处链接", "产品说明书链接", "更新日期"])
+            w.writerow(["保险公司", "产品名称", "险种", "在售状态", "产品标签", "保险金信托门槛", "条款出处链接", "产品说明书链接", "更新日期"])
             yield "\ufeff" + buf.getvalue()
             for g in CAT.supported_iter(wanted):
                 buf.seek(0)
                 buf.truncate()
                 for item in g["products"]:
+                    trust = g.get("trust") or {}
                     w.writerow([g["insurer"], item["name"], item["category"], item["sales_status"],
+                                "、".join(item.get("tags") or []),
+                                trust.get("threshold_text", ""),
                                 item["clause_url"], item["manual_url"], item["updated_at"]])
                 yield buf.getvalue()
 
@@ -950,10 +956,11 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
                     ".jpeg": "image/jpeg",
                     ".webp": "image/webp",
                     ".png": "image/png",
+                    ".mp4": "video/mp4",
                 }.get(file.suffix.lower())
                 if kind:
                     return self.send(200, file.read_bytes(), kind)
-            return self.error_page(404, "页面不存在", "没有这张图片。")
+            return self.error_page(404, "页面不存在", "没有这个文件。")
         if path.startswith("/brand/"):
             name = path[len("/brand/"):]
             file = WEB / "brand" / name
@@ -1016,8 +1023,9 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             insurer_count, product_count = CAT.supported_counts()
             # 逐家流式拼 JSON，不把全部分组和整包字符串同时攒进内存
             def chunks():
-                yield ('{"ok": true, "insurer_count": %d, "product_count": %d, "insurers": ['
-                       % (insurer_count, product_count))
+                yield ('{"ok": true, "insurer_count": %d, "product_count": %d, "tag_filters": '
+                       % (insurer_count, product_count)) + json.dumps(
+                           list(tagmod.TAG_FILTERS), ensure_ascii=False) + ', "insurers": ['
                 first = True
                 for g in CAT.supported_iter():
                     yield ("" if first else ",") + json.dumps(g, ensure_ascii=False)

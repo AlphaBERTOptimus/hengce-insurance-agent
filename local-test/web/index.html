@@ -16,7 +16,7 @@
 <meta name="twitter:card" content="summary_large_image"/>
 <link rel="icon" href="/favicon.ico?v=20261220c" sizes="32x32"/>
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=20261220c"/>
-<link rel="stylesheet" href="/zhiquan.css?v=20261221b"/>
+<link rel="stylesheet" href="/zhiquan.css?v=20261221c"/>
 </head>
 <body>
 <header class="nav" id="nav">
@@ -127,6 +127,35 @@
         <article class="feature-card tone-trust"><span class="feature-tag">专业版</span><h3>保险金信托</h3><p>门槛、架构、分配问答与场景模拟，不推荐信托公司。</p><p class="feature-ask">「保险金信托门槛多少？和家族信托有什么区别？」</p><a class="btn btn-ghost" href="/app?ask=%E4%BF%9D%E9%99%A9%E9%87%91%E4%BF%A1%E6%89%98%E9%97%A8%E6%A7%9B%E5%A4%9A%E5%B0%91%EF%BC%9F%E5%92%8C%E5%AE%B6%E6%97%8F%E4%BF%A1%E6%89%98%E6%9C%89%E4%BB%80%E4%B9%88%E5%8C%BA%E5%88%AB%EF%BC%9F">去体验</a></article>
         <article class="feature-card tone-tax"><span class="feature-tag">专业版</span><h3>税优双额度测算</h3><p>个人养老金 + 税优健康险，节税额按扣除前后相减。</p><p class="feature-ask">「应纳税所得额50万，个养缴满、税优2400有码，省多少税？」</p><a class="btn btn-ghost" href="/app?ask=%E7%A8%8E%E4%BC%98%E6%B5%8B%E7%AE%97%EF%BC%9A%E5%BA%94%E7%BA%B3%E7%A8%8E%E6%89%80%E5%BE%97%E9%A2%9D50%E4%B8%87%E5%85%83%EF%BC%8C%E4%B8%AA%E4%BA%BA%E5%85%BB%E8%80%81%E9%87%91%E7%BC%B4%E6%BB%A112000%E5%85%83%EF%BC%8C%E7%A8%8E%E4%BC%98%E5%81%A5%E5%BA%B7%E9%99%A9%E4%BF%9D%E8%B4%B92400%E5%85%83%EF%BC%8C%E6%9C%89%E7%A8%8E%E4%BC%98%E8%AF%86%E5%88%AB%E7%A0%81%EF%BC%8C%E4%B8%80%E5%B9%B4%E7%9C%81%E5%A4%9A%E5%B0%91%E7%A8%8E%EF%BC%9F">去体验</a></article>
         <article class="feature-card tone-policy"><span class="feature-tag">专业版 · 不存数据</span><h3>保单整理 / 年检</h3><p>当场生成清单与缴费时间轴，关页面即删、不落库。</p><p class="feature-ask">「保单整理：重疾险保额50万年缴6000元交20年，医疗险保额200万年缴800元」</p><a class="btn btn-ghost" href="/app?ask=%E4%BF%9D%E5%8D%95%E6%95%B4%E7%90%86%EF%BC%9A%E9%87%8D%E7%96%BE%E9%99%A9%E4%BF%9D%E9%A2%9D50%E4%B8%87%E5%B9%B4%E7%BC%B46000%E5%85%83%E4%BA%A420%E5%B9%B4%EF%BC%8C%E5%8C%BB%E7%96%97%E9%99%A9%E4%BF%9D%E9%A2%9D200%E4%B8%87%E5%B9%B4%E7%BC%B4800%E5%85%83">去体验</a></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen" id="feature-demos">
+    <div class="wrap">
+      <p class="kicker">看它怎么工作</p>
+      <h2>30 秒主演示，每功能 15 秒</h2>
+      <div class="demo-video">
+        <h3>主演示：一句话出对比报告（30 秒）</h3>
+        <p>经纪人输入一句话，知全查 86 家 / 3,545 款条款库，生成只列事实、不推荐的对比报告。</p>
+        <video controls preload="metadata" poster="/media/demo-compare-poster.jpg?v=20261221c" aria-label="30 秒演示：一句话生成产品对比报告">
+          <source src="/media/demo-compare-30s.mp4?v=20261221c" type="video/mp4">
+          浏览器不支持视频播放，可直接看下方流式演示。
+        </video>
+      </div>
+      <div class="feat-demo" id="feat-demo">
+        <h3>每功能 15 秒流式演示</h3>
+        <p class="hero-sub">点一个功能，看它一句话怎么出结果。演示为示例对话，数字口径与示例报告一致。</p>
+        <div class="feat-demo-tabs" role="tablist" aria-label="功能演示选择"></div>
+        <div class="feat-demo-stage" aria-live="polite">
+          <div class="feat-demo-head"><b id="feat-demo-title"></b><span id="feat-demo-clock">15 秒</span></div>
+          <div class="feat-demo-progress"><i id="feat-demo-bar"></i></div>
+          <div id="feat-demo-lines"></div>
+          <div class="feat-demo-controls">
+            <button type="button" class="btn btn-primary" id="feat-demo-play">播放 15 秒演示</button>
+            <a class="btn btn-ghost" id="feat-demo-cta" href="/examples/product-compare">看完整示例</a>
+          </div>
+        </div>
       </div>
     </div>
   </section>
@@ -559,5 +588,95 @@ fetch("/gap-insurers.json").then(function (r) { return r.json(); }).then(functio
 </script>
 <script src="/captcha.js"></script>
 <script src="/gap-contact.js?v=20261221b"></script>
+<script>
+/* 每功能 15 秒流式演示：顺序 对比/详情/税优/信托/话术；逐行流出，进度条同步 15 秒 */
+(function () {
+  var DEMOS = [
+    {key:"compare", name:"产品对比报告", cta:"看对比示例", href:"/examples/product-compare", lines:[
+      ["经纪人","对比中英人寿爱守护C款和爱相伴（典藏版），生成产品对比报告"],
+      ["知全","正在查条款库：两款都在 86 家 / 3,545 款内，给付比例要点各 1 条。"],
+      ["知全","差异高亮完成：保障结构、免责逐条标红、同类均值实算。"],
+      ["知全","结论页只陈述差异，不推荐。示例免登录看，生成自己的 ¥39/份。"]]},
+    {key:"detail", name:"产品详情报告", cta:"看详情示例", href:"/examples/product-detail", lines:[
+      ["经纪人","生成中英人寿爱守护C款重大疾病保险的产品详情报告"],
+      ["知全","保障图解与时间轴生成中，责任免除逐条标红。"],
+      ["知全","同类均值按真实库实算：同险种款数、覆盖率、本款位置。"],
+      ["知全","保险金信托字段待核实已标注，不编造。报告可下载。"]]},
+    {key:"tax", name:"税优双额度测算", cta:"去体验税优测算", href:"/app?ask=" + encodeURIComponent("税优测算：应纳税所得额50万元，个人养老金缴满12000元，税优健康险保费2400元，有税优识别码，一年省多少税？"), lines:[
+      ["经纪人","应纳税所得额 50 万，个养缴满、税优 2400 有码，省多少税？"],
+      ["知全","节税额按扣除前后税额相减，不用 14,400 乘边际税率。"],
+      ["知全","当年少缴 4,320 元；个养领取 3% 税单独列，不混算。"],
+      ["知全","只有年收入时只出情景表，不报精确数。"]]},
+    {key:"trust", name:"保险金信托", cta:"去体验保险金信托", href:"/app?ask=" + encodeURIComponent("保险金信托门槛多少？和家族信托有什么区别？"), lines:[
+      ["经纪人","保险金信托门槛多少？和家族信托有什么区别？"],
+      ["知全","对照表首批 7 家标来源与查证日期：平安、招商信诺门槛查证 100 万元。"],
+      ["知全","其余 5 家现行门槛待核实，不拿行业口径冒充。"],
+      ["知全","可做直接给付与信托分期分配的场景模拟；不推荐信托公司、不代办。"]]},
+    {key:"sales", name:"话术库", cta:"去体验话术库", href:"/app?ask=" + encodeURIComponent("客户说太贵了怎么回？给我异议处理话术"), lines:[
+      ["经纪人","客户说太贵了怎么回？给我异议处理话术"],
+      ["知全","异议处理 11 类可选，先接住情绪，再回到家庭缺口账。"],
+      ["知全","附报告讲解讲稿、面谈开场、朋友圈文案与异议预演。"],
+      ["知全","话术不推产品、不承诺收益，发出前经纪人确认。"]]}
+  ];
+  var tabs = document.querySelector(".feat-demo-tabs");
+  var title = document.getElementById("feat-demo-title");
+  var clock = document.getElementById("feat-demo-clock");
+  var bar = document.getElementById("feat-demo-bar");
+  var linesBox = document.getElementById("feat-demo-lines");
+  var playBtn = document.getElementById("feat-demo-play");
+  var cta = document.getElementById("feat-demo-cta");
+  if (!tabs || !title) return;
+  var current = 0, timers = [], raf = null;
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+  function clearTimers(){ timers.forEach(clearTimeout); timers=[]; if(raf) cancelAnimationFrame(raf); }
+  function select(i, autoplay){
+    clearTimers(); current=i;
+    var demo=DEMOS[i];
+    tabs.querySelectorAll("button").forEach(function(b,j){
+      b.classList.toggle("on", j===i); b.setAttribute("aria-selected", j===i ? "true":"false");
+    });
+    title.textContent = demo.name + " · 15 秒演示";
+    cta.textContent = demo.cta; cta.href = demo.href;
+    linesBox.innerHTML = demo.lines.map(function(l){
+      return '<p class="feat-demo-line' + (l[0]==="经纪人" ? " me":"") + '"><small>' + esc(l[0]) + "</small>" + esc(l[1]) + "</p>";
+    }).join("");
+    bar.style.width = "0"; clock.textContent = "15 秒";
+    playBtn.textContent = "播放 15 秒演示";
+    if (reduced) {
+      linesBox.querySelectorAll(".feat-demo-line").forEach(function(el){el.classList.add("shown");});
+      bar.style.width = "100%"; clock.textContent = "静态展示";
+      return;
+    }
+    if (autoplay) play();
+  }
+  function play(){
+    clearTimers();
+    var demo=DEMOS[current];
+    var els=linesBox.querySelectorAll(".feat-demo-line");
+    els.forEach(function(el){el.classList.remove("shown");});
+    playBtn.textContent = "重播 15 秒演示";
+    var start=performance.now(), total=15000;
+    demo.lines.forEach(function(_,j){
+      timers.push(setTimeout(function(){ els[j].classList.add("shown"); }, 600 + j*3400));
+    });
+    (function tick(now){
+      var p=Math.min(1,(now-start)/total);
+      bar.style.width=(p*100)+"%";
+      clock.textContent = p>=1 ? "演示完" : "剩 " + Math.ceil(15*(1-p)) + " 秒";
+      if(p<1) raf=requestAnimationFrame(tick);
+    })(start);
+  }
+  DEMOS.forEach(function(demo,i){
+    var b=document.createElement("button");
+    b.type="button"; b.className="feat-demo-tab"; b.textContent=demo.name;
+    b.setAttribute("role","tab");
+    b.addEventListener("click",function(){ select(i,true); });
+    tabs.appendChild(b);
+  });
+  playBtn.addEventListener("click",play);
+  select(0,false);
+})();
+</script>
 </body>
 </html>
