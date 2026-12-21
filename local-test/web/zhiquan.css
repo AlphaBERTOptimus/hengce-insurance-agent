@@ -639,3 +639,14 @@ body:has(#gap-chat:not([hidden])) .gap-launcher { display: none; }
 .ins-head img { height:32px; width:auto; max-width:170px; object-fit:contain; }
 .ins-head img.plate { background:#17352c; border-radius:6px; padding:3px 7px; box-sizing:content-box; }
 .ins-head .insurer-badge { display:inline-flex; align-items:center; justify-content:center; min-width:36px; height:36px; padding:0 6px; border-radius:8px; color:#fffefb; font-size:14px; font-weight:700; flex:none; }
+
+.demo-stage{position:relative}
+.demo-dot{position:absolute;top:6.4%;width:36px;height:36px;transform:translate(-50%,-50%);border:0;border-radius:50%;background:transparent;cursor:pointer;padding:0}
+.demo-dot:hover,.demo-dot:focus-visible{background:rgba(212,175,55,.35);outline:2px solid #d4af37;outline-offset:-2px}
+.demo-chapters{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.demo-chapter{display:inline-flex;align-items:center;gap:7px;border:1px solid rgba(241,236,223,.45);background:transparent;color:#f1ecdf;border-radius:999px;padding:7px 14px;font-size:14px;cursor:pointer}
+.demo-chapter-dot{width:9px;height:9px;border-radius:50%;background:#5a786c;flex:none}
+.demo-chapter:hover,.demo-chapter:focus-visible{border-color:#d4af37}
+.demo-chapter.on{border-color:#d4af37;color:#fff}
+.demo-chapter.on .demo-chapter-dot{background:#d4af37}
+.demo-hint{margin:8px 0 0!important;font-size:13px}

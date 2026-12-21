@@ -16,7 +16,7 @@
 <meta name="twitter:card" content="summary_large_image"/>
 <link rel="icon" href="/favicon.ico?v=20261220c" sizes="32x32"/>
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=20261220c"/>
-<link rel="stylesheet" href="/zhiquan.css?v=20261221f"/>
+<link rel="stylesheet" href="/zhiquan.css?v=20261221i"/>
 </head>
 <body>
 <header class="nav" id="nav">
@@ -139,10 +139,23 @@
             <div class="demo-video">
         <h3>一句话，五个功能依次出结果</h3>
         <p>对比报告、详情报告、税优测算、保险金信托、话术库，一个视频看完；条款库 86 家 / 3,545 款，只列事实、不推荐。</p>
-        <video controls preload="metadata" poster="/media/demo-compare-poster.jpg?v=20261221h" aria-label="功能展示视频：对比、详情、税优、信托、话术依次出结果">
+        <div class="demo-stage">
+        <video id="demo-video-el" controls preload="metadata" poster="/media/demo-compare-poster.jpg?v=20261221h" aria-label="功能展示视频：对比、详情、税优、信托、话术依次出结果">
           <source src="/media/demo-compare-30s.mp4?v=20261221h" type="video/mp4">
           浏览器不支持视频播放，可直接看示例报告。
         </video>
+        <button type="button" class="demo-dot" style="left:79.84%" data-seek="0" aria-label="跳到对比报告" title="对比报告"></button><button type="button" class="demo-dot" style="left:83.28%" data-seek="7.2" aria-label="跳到详情报告" title="详情报告"></button><button type="button" class="demo-dot" style="left:86.72%" data-seek="14.4" aria-label="跳到税优测算" title="税优测算"></button><button type="button" class="demo-dot" style="left:90.16%" data-seek="21.6" aria-label="跳到保险金信托" title="保险金信托"></button><button type="button" class="demo-dot" style="left:93.59%" data-seek="28.8" aria-label="跳到话术库" title="话术库"></button>
+        </div>
+        <div class="demo-chapters" role="group" aria-label="视频功能跳转"><button type="button" class="demo-chapter" data-seek="0"><span class="demo-chapter-dot"></span>对比报告</button><button type="button" class="demo-chapter" data-seek="7.2"><span class="demo-chapter-dot"></span>详情报告</button><button type="button" class="demo-chapter" data-seek="14.4"><span class="demo-chapter-dot"></span>税优测算</button><button type="button" class="demo-chapter" data-seek="21.6"><span class="demo-chapter-dot"></span>保险金信托</button><button type="button" class="demo-chapter" data-seek="28.8"><span class="demo-chapter-dot"></span>话术库</button></div>
+        <p class="demo-hint">点圆点或功能名，直接跳到那一段。</p>
+        <script>
+        (function(){var v=document.getElementById('demo-video-el');if(!v)return;
+        var btns=[].slice.call(document.querySelectorAll('[data-seek]'));
+        btns.forEach(function(b){b.addEventListener('click',function(){v.currentTime=parseFloat(b.dataset.seek);v.play();});});
+        function sync(){var t=v.currentTime,cur=0;[0,7.2,14.4,21.6,28.8].forEach(function(s,i){if(t>=s)cur=i;});
+        btns.forEach(function(b,i){b.classList.toggle('on',i%5===cur&&t<36);});}
+        v.addEventListener('timeupdate',sync);sync();})();
+        </script>
       </div>
     </div>
   </section>
