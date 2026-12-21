@@ -16,7 +16,7 @@
 <meta name="twitter:card" content="summary_large_image"/>
 <link rel="icon" href="/favicon.ico?v=20261220c" sizes="32x32"/>
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=20261220c"/>
-<link rel="stylesheet" href="/zhiquan.css?v=20261221d"/>
+<link rel="stylesheet" href="/zhiquan.css?v=20261221e"/>
 </head>
 <body>
 <header class="nav" id="nav">
@@ -139,21 +139,27 @@
             <div class="demo-video">
         <h3>主演示：一句话出对比报告（30 秒）</h3>
         <p>经纪人输入一句话，知全查 86 家 / 3,545 款条款库，生成只列事实、不推荐的对比报告。</p>
-        <video controls preload="metadata" poster="/media/demo-compare-poster.jpg?v=20261221d" aria-label="30 秒演示：一句话生成产品对比报告">
-          <source src="/media/demo-compare-30s.mp4?v=20261221d" type="video/mp4">
+        <video controls preload="metadata" poster="/media/demo-compare-poster.jpg?v=20261221e" aria-label="30 秒演示：一句话生成产品对比报告">
+          <source src="/media/demo-compare-30s.mp4?v=20261221e" type="video/mp4">
           浏览器不支持视频播放，可直接看下方流式演示。
         </video>
       </div>
       <div class="feat-demo" id="feat-demo">
-        <h3>每功能 15 秒流式演示</h3>
-        <p class="hero-sub">点一个功能，看它一句话怎么出结果。演示为示例对话，数字口径与示例报告一致。</p>
+        <h3>每功能流式演示</h3>
+        <p class="hero-sub">点一个功能，看它一句话怎么出结果；对比演示约 10 秒，其余约 15 秒，结尾统一展示报告、签单画面与知全标志。</p>
         <div class="feat-demo-tabs" role="tablist" aria-label="功能演示选择"></div>
         <div class="feat-demo-stage" aria-live="polite">
-          <div class="feat-demo-head"><b id="feat-demo-title"></b><span id="feat-demo-clock">15 秒</span></div>
+          <div class="feat-demo-head"><b id="feat-demo-title"></b><span id="feat-demo-clock">10 秒</span></div>
           <div class="feat-demo-progress"><i id="feat-demo-bar"></i></div>
-          <div id="feat-demo-lines"></div>
+          <div class="feat-demo-body">
+            <div class="feat-demo-chat" aria-label="对话演示">
+              <div id="feat-demo-lines"></div>
+              <div class="feat-demo-input" aria-hidden="true"><span>一句话告诉知全…</span><b>发送</b></div>
+            </div>
+            <div class="feat-demo-visual" id="feat-demo-visual" aria-live="polite"></div>
+          </div>
           <div class="feat-demo-controls">
-            <button type="button" class="btn btn-primary" id="feat-demo-play">播放 15 秒演示</button>
+            <button type="button" class="btn btn-primary" id="feat-demo-play">播放 10 秒演示</button>
             <a class="btn btn-ghost" id="feat-demo-cta" href="/examples/product-compare">看完整示例</a>
           </div>
         </div>
@@ -576,30 +582,37 @@ fetch("/gap-insurers.json").then(function (r) { return r.json(); }).then(functio
 <script src="/captcha.js"></script>
 <script src="/gap-contact.js?v=20261221b"></script>
 <script>
-/* 每功能 15 秒流式演示：顺序 对比/详情/税优/信托/话术；逐行流出，进度条同步 15 秒 */
+/* 功能流式演示：对比约10秒（15秒节奏快进1.5倍），其余约15秒；统一报告/签单/原版logo结尾 */
 (function () {
+  var SIGNING = "/media/photo-meeting-advisor.webp?v=20261220p";
+  var LOGO = "/brand/logo-horizontal.svg?v=20261220c";
   var DEMOS = [
-    {key:"compare", name:"产品对比报告", cta:"看对比示例", href:"/examples/product-compare", lines:[
+    {key:"compare", name:"产品对比报告", seconds:10, cta:"看对比示例", href:"/examples/product-compare",
+     resultTitle:"完整对比报告", resultText:"KPI · 全维度事实表 · 差异高亮", image:"/media/report-compare-preview.png?v=20261221d", lines:[
       ["经纪人","对比中英人寿爱守护C款和爱相伴（典藏版），生成产品对比报告"],
       ["知全","正在查条款库：两款都在 86 家 / 3,545 款内，给付比例要点各 1 条。"],
       ["知全","差异高亮完成：保障结构、免责逐条标红、同类均值实算。"],
       ["知全","结论页只陈述差异，不推荐。示例免登录看，生成自己的 ¥39/份。"]]},
-    {key:"detail", name:"产品详情报告", cta:"看详情示例", href:"/examples/product-detail", lines:[
+    {key:"detail", name:"产品详情报告", seconds:15, cta:"看详情示例", href:"/examples/product-detail",
+     resultTitle:"完整详情报告", resultText:"保障图解 · 免责标红 · 同类均值", image:"/media/report-detail-preview.png?v=20261221d", lines:[
       ["经纪人","生成中英人寿爱守护C款重大疾病保险的产品详情报告"],
       ["知全","保障图解与时间轴生成中，责任免除逐条标红。"],
       ["知全","同类均值按真实库实算：同险种款数、覆盖率、本款位置。"],
       ["知全","保险金信托字段待核实已标注，不编造。报告可下载。"]]},
-    {key:"tax", name:"税优双额度测算", cta:"去体验税优测算", href:"/app?ask=" + encodeURIComponent("税优测算：应纳税所得额50万元，个人养老金缴满12000元，税优健康险保费2400元，有税优识别码，一年省多少税？"), lines:[
+    {key:"tax", name:"税优双额度测算", seconds:15, cta:"去体验税优测算", href:"/app?ask=" + encodeURIComponent("税优测算：应纳税所得额50万元，个人养老金缴满12000元，税优健康险保费2400元，有税优识别码，一年省多少税？"),
+     resultTitle:"当年少缴 4,320 元", resultText:"扣除前后税额相减 · 领取 3% 单独列", lines:[
       ["经纪人","应纳税所得额 50 万，个养缴满、税优 2400 有码，省多少税？"],
       ["知全","节税额按扣除前后税额相减，不用 14,400 乘边际税率。"],
       ["知全","当年少缴 4,320 元；个养领取 3% 税单独列，不混算。"],
       ["知全","只有年收入时只出情景表，不报精确数。"]]},
-    {key:"trust", name:"保险金信托", cta:"去体验保险金信托", href:"/app?ask=" + encodeURIComponent("保险金信托门槛多少？和家族信托有什么区别？"), lines:[
+    {key:"trust", name:"保险金信托", seconds:15, cta:"去体验保险金信托", href:"/app?ask=" + encodeURIComponent("保险金信托门槛多少？和家族信托有什么区别？"),
+     resultTitle:"门槛有来源才写", resultText:"平安、招商信诺查证 100 万元 · 其余待核实", lines:[
       ["经纪人","保险金信托门槛多少？和家族信托有什么区别？"],
       ["知全","对照表首批 7 家标来源与查证日期：平安、招商信诺门槛查证 100 万元。"],
       ["知全","其余 5 家现行门槛待核实，不拿行业口径冒充。"],
       ["知全","可做直接给付与信托分期分配的场景模拟；不推荐信托公司、不代办。"]]},
-    {key:"sales", name:"话术库", cta:"去体验话术库", href:"/app?ask=" + encodeURIComponent("客户说太贵了怎么回？给我异议处理话术"), lines:[
+    {key:"sales", name:"话术库", seconds:15, cta:"去体验话术库", href:"/app?ask=" + encodeURIComponent("客户说太贵了怎么回？给我异议处理话术"),
+     resultTitle:"先接住，再讲账", resultText:"异议处理 · 讲稿 · 开场 · 朋友圈文案", lines:[
       ["经纪人","客户说太贵了怎么回？给我异议处理话术"],
       ["知全","异议处理 11 类可选，先接住情绪，再回到家庭缺口账。"],
       ["知全","附报告讲解讲稿、面谈开场、朋友圈文案与异议预演。"],
@@ -610,47 +623,75 @@ fetch("/gap-insurers.json").then(function (r) { return r.json(); }).then(functio
   var clock = document.getElementById("feat-demo-clock");
   var bar = document.getElementById("feat-demo-bar");
   var linesBox = document.getElementById("feat-demo-lines");
+  var visual = document.getElementById("feat-demo-visual");
   var playBtn = document.getElementById("feat-demo-play");
   var cta = document.getElementById("feat-demo-cta");
-  if (!tabs || !title) return;
+  if (!tabs || !title || !visual) return;
   var current = 0, timers = [], raf = null;
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
   function clearTimers(){ timers.forEach(clearTimeout); timers=[]; if(raf) cancelAnimationFrame(raf); }
+  function showResult(demo){
+    visual.className = "feat-demo-visual is-result";
+    visual.innerHTML = (demo.image ? '<img src="' + demo.image + '" alt="' + esc(demo.resultTitle) + '完整样子">' : '<div class="feat-demo-result-mark">知全</div>') +
+      '<div class="feat-demo-caption"><b>' + esc(demo.resultTitle) + '</b><span>' + esc(demo.resultText) + '</span></div>';
+  }
+  function showSigning(){
+    visual.className = "feat-demo-visual is-signing";
+    visual.innerHTML = '<img src="' + SIGNING + '" alt="经纪人与客户面谈，客户笑着确认方案">' +
+      '<div class="feat-demo-caption"><b>客户看懂，达成协议</b><span>经纪人确认方案，顺利签单</span></div>';
+  }
+  function showLogo(){
+    visual.className = "feat-demo-visual is-logo";
+    visual.innerHTML = '<img src="' + LOGO + '" alt="知全原版标志">' +
+      '<div class="feat-demo-caption"><b>知全</b><span>保险经纪人的需求分析助理</span></div>';
+  }
   function select(i, autoplay){
     clearTimers(); current=i;
     var demo=DEMOS[i];
     tabs.querySelectorAll("button").forEach(function(b,j){
       b.classList.toggle("on", j===i); b.setAttribute("aria-selected", j===i ? "true":"false");
     });
-    title.textContent = demo.name + " · 15 秒演示";
+    title.textContent = demo.name + " · " + demo.seconds + " 秒演示";
     cta.textContent = demo.cta; cta.href = demo.href;
-    linesBox.innerHTML = demo.lines.map(function(l){
-      return '<p class="feat-demo-line' + (l[0]==="经纪人" ? " me":"") + '"><small>' + esc(l[0]) + "</small>" + esc(l[1]) + "</p>";
-    }).join("");
-    bar.style.width = "0"; clock.textContent = "15 秒";
-    playBtn.textContent = "播放 15 秒演示";
+    linesBox.innerHTML = demo.lines.map(function(l,j){
+      return '<p class="feat-demo-line' + (l[0]==="经纪人" ? " me":"") + (j===0 ? " shown":"") + '"><small>' + esc(l[0]) + "</small>" + esc(l[1]) + "</p>";
+    }).join("") + '<p class="feat-demo-typing"><span></span><span></span><span></span>知全正在整理</p>';
+    showResult(demo);
+    bar.style.width = "0"; clock.textContent = demo.seconds + " 秒";
+    playBtn.textContent = "播放 " + demo.seconds + " 秒演示";
     if (reduced) {
       linesBox.querySelectorAll(".feat-demo-line").forEach(function(el){el.classList.add("shown");});
-      bar.style.width = "100%"; clock.textContent = "静态展示";
+      var typing=linesBox.querySelector(".feat-demo-typing"); if(typing) typing.remove();
+      showLogo(); bar.style.width = "100%"; clock.textContent = "静态展示";
       return;
     }
     if (autoplay) play();
   }
   function play(){
     clearTimers();
-    var demo=DEMOS[current];
+    var demo=DEMOS[current], total=demo.seconds*1000;
     var els=linesBox.querySelectorAll(".feat-demo-line");
-    els.forEach(function(el){el.classList.remove("shown");});
-    playBtn.textContent = "重播 15 秒演示";
-    var start=performance.now(), total=15000;
-    demo.lines.forEach(function(_,j){
-      timers.push(setTimeout(function(){ els[j].classList.add("shown"); }, 600 + j*3400));
+    var typing=linesBox.querySelector(".feat-demo-typing");
+    els.forEach(function(el,j){el.classList.toggle("shown", j===0);});
+    if(typing) typing.classList.remove("hidden");
+    showResult(demo);
+    playBtn.textContent = "重播 " + demo.seconds + " 秒演示";
+    var lineTimes = demo.seconds===10 ? [1300,2500,3700] : [2200,4400,6600];
+    lineTimes.forEach(function(ms,j){
+      timers.push(setTimeout(function(){ els[j+1].classList.add("shown"); }, ms));
     });
+    var resultAt = demo.seconds===10 ? 5200 : 9200;
+    var signingAt = demo.seconds===10 ? 7200 : 11600;
+    var logoAt = demo.seconds===10 ? 8800 : 13600;
+    timers.push(setTimeout(function(){ if(typing) typing.classList.add("hidden"); showResult(demo); }, resultAt));
+    timers.push(setTimeout(showSigning, signingAt));
+    timers.push(setTimeout(showLogo, logoAt));
+    var start=performance.now();
     (function tick(now){
       var p=Math.min(1,(now-start)/total);
       bar.style.width=(p*100)+"%";
-      clock.textContent = p>=1 ? "演示完" : "剩 " + Math.ceil(15*(1-p)) + " 秒";
+      clock.textContent = p>=1 ? "演示完" : "剩 " + Math.ceil(demo.seconds*(1-p)) + " 秒";
       if(p<1) raf=requestAnimationFrame(tick);
     })(start);
   }

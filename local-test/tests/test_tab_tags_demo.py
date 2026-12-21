@@ -1,4 +1,4 @@
-"""TAB 标签丰富 + 功能墙 15 秒流式演示 + 30 秒主视频。"""
+"""TAB 标签丰富 + 功能墙流式演示 + 30 秒主视频。"""
 import sqlite3
 import unittest
 from pathlib import Path
@@ -60,11 +60,16 @@ class FeatureDemos(unittest.TestCase):
         self.assertIn('id="feature-demos"', text)
         self.assertIn("/media/demo-compare-30s.mp4", text)
         self.assertIn("30 秒", text)
-        demo_js = text.split("每功能 15 秒流式演示", 1)[1]
+        demo_js = text.split("功能流式演示", 1)[1]
         order = [demo_js.index(x) for x in
                  ('key:"compare"', 'key:"detail"', 'key:"tax"', 'key:"trust"', 'key:"sales"')]
         self.assertEqual(order, sorted(order))
-        self.assertIn("15000", text)
+        self.assertIn('seconds:10', text)  # 对比 15 秒节奏快进 1.5 倍
+        self.assertEqual(text.count('seconds:15'), 4)
+        for marker in ("feat-demo-visual", "showSigning", "showLogo",
+                       "photo-meeting-advisor.webp", "logo-horizontal.svg",
+                       "report-compare-preview.png", "客户看懂，达成协议"):
+            self.assertIn(marker, text, marker)
         video = WEB / "media" / "demo-compare-30s.mp4"
         poster = WEB / "media" / "demo-compare-poster.jpg"
         self.assertTrue(video.is_file() and video.stat().st_size > 50000)
