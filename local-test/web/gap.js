@@ -265,10 +265,6 @@
       panel === "priorities" ? prioritiesHtml() : "",
       panel === "analysis" ? analysisHtml() : "",
       panel === "confirm" ? confirmHtml() : "",
-      '<details class="fold settings"><summary>本机设置</summary>',
-      "<p class=\"muted\">清除只影响这台浏览器里的案例。已导出的文件还在。</p>",
-      '<button type="button" class="danger" data-action="clear">清除本机案例</button>',
-      "</details>",
       "</section>"
     ].join("");
   }
