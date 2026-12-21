@@ -16,7 +16,7 @@
 <meta name="twitter:card" content="summary_large_image"/>
 <link rel="icon" href="/favicon.ico?v=20261220c" sizes="32x32"/>
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=20261220c"/>
-<link rel="stylesheet" href="/zhiquan.css?v=20261221e"/>
+<link rel="stylesheet" href="/zhiquan.css?v=20261221f"/>
 </head>
 <body>
 <header class="nav" id="nav">
@@ -86,7 +86,7 @@
 
   <section class="photo-band" aria-label="面谈场景">
     <figure class="photo photo-wide">
-      <img src="/media/photo-hero-wide.webp?v=20261220o" width="3077" height="1330" alt="窗边办公室里，经纪人与客户隔着笔记本电脑交谈，背景绿植虚化" fetchpriority="high"/>
+      <img src="/media/photo-hero-wide.webp?v=20261221f" width="3077" height="1330" alt="窗边办公室里，经纪人与客户隔着笔记本电脑交谈，背景绿植虚化" fetchpriority="high"/>
       <figcaption>照片来源：kaboompics / Pexels</figcaption>
     </figure>
   </section>
@@ -139,8 +139,8 @@
             <div class="demo-video">
         <h3>主演示：一句话出对比报告（30 秒）</h3>
         <p>经纪人输入一句话，知全查 86 家 / 3,545 款条款库，生成只列事实、不推荐的对比报告。</p>
-        <video controls preload="metadata" poster="/media/demo-compare-poster.jpg?v=20261221e" aria-label="30 秒演示：一句话生成产品对比报告">
-          <source src="/media/demo-compare-30s.mp4?v=20261221e" type="video/mp4">
+        <video controls preload="metadata" poster="/media/demo-compare-poster.jpg?v=20261221f" aria-label="30 秒演示：一句话生成产品对比报告">
+          <source src="/media/demo-compare-30s.mp4?v=20261221f" type="video/mp4">
           浏览器不支持视频播放，可直接看下方流式演示。
         </video>
       </div>
@@ -185,7 +185,7 @@
         <p><a href="/gap/guide">测算方法怎么定的 →</a></p>
       </div>
       <figure class="photo">
-        <img src="/media/photo-meeting-advisor.webp?v=20261220p" width="3077" height="2051" alt="经纪人与客户在木质书架旁的桌前交谈，客户笑着比划，前景虚化" loading="lazy"/>
+        <img src="/media/photo-meeting-advisor.webp?v=20261221f" width="3077" height="2051" alt="经纪人与客户在木质书架旁的桌前交谈，客户笑着比划，前景虚化" loading="lazy"/>
         <figcaption>照片来源：Resume Genius / Pexels</figcaption>
       </figure>
     </div>
@@ -260,7 +260,7 @@
   <section class="screen screen-alt" id="read">
     <div class="wrap split split-photo split-photo-rev">
       <figure class="photo">
-        <img src="/media/photo-family-home.webp?v=20261220p" width="3077" height="2051" alt="一对夫妻在家中相拥大笑，前景绿植虚化，暖黄色上衣" loading="lazy"/>
+        <img src="/media/photo-family-home.webp?v=20261221f" width="3077" height="2051" alt="一对夫妻在家中相拥大笑，前景绿植虚化，暖黄色上衣" loading="lazy"/>
         <figcaption>照片来源：Annushka Ahuja / Pexels</figcaption>
       </figure>
       <div>
@@ -290,7 +290,7 @@
         <p><a href="/gap/workbench?demo=single-income">在工作台里继续调整李先生一家 →</a></p>
       </div>
       <figure class="photo">
-        <img src="/media/photo-advisor-talk.webp?v=20261220p" width="3077" height="2051" alt="一对夫妻在家中桌前一起看笔记本电脑，抬头笑着，背景虚化" loading="lazy"/>
+        <img src="/media/photo-advisor-talk.webp?v=20261221f" width="3077" height="2051" alt="一对夫妻在家中桌前一起看笔记本电脑，抬头笑着，背景虚化" loading="lazy"/>
         <figcaption>照片来源：ANTONI SHKRABA production / Pexels</figcaption>
       </figure>
     </div>
@@ -584,8 +584,8 @@ fetch("/gap-insurers.json").then(function (r) { return r.json(); }).then(functio
 <script>
 /* 功能流式演示：对比约10秒（15秒节奏快进1.5倍），其余约15秒；统一报告/签单/原版logo结尾 */
 (function () {
-  var SIGNING = "/media/photo-meeting-advisor.webp?v=20261220p";
-  var LOGO = "/brand/logo-horizontal.svg?v=20261220c";
+  var SIGNING = "/media/photo-handshake.webp?v=20261221f";
+  var LOGO = "/brand/logo-horizontal-on-dark.svg?v=20261221f";
   var DEMOS = [
     {key:"compare", name:"产品对比报告", seconds:10, cta:"看对比示例", href:"/examples/product-compare",
      resultTitle:"完整对比报告", resultText:"KPI · 全维度事实表 · 差异高亮", image:"/media/report-compare-preview.png?v=20261221d", lines:[
@@ -612,11 +612,11 @@ fetch("/gap-insurers.json").then(function (r) { return r.json(); }).then(functio
       ["知全","其余 5 家现行门槛待核实，不拿行业口径冒充。"],
       ["知全","可做直接给付与信托分期分配的场景模拟；不推荐信托公司、不代办。"]]},
     {key:"sales", name:"话术库", seconds:15, cta:"去体验话术库", href:"/app?ask=" + encodeURIComponent("客户说太贵了怎么回？给我异议处理话术"),
-     resultTitle:"先接住，再讲账", resultText:"异议处理 · 讲稿 · 开场 · 朋友圈文案", lines:[
+     resultTitle:"照着说就行", resultText:"完整异议话术 · 发出前经纪人确认", lines:[
       ["经纪人","客户说太贵了怎么回？给我异议处理话术"],
-      ["知全","异议处理 11 类可选，先接住情绪，再回到家庭缺口账。"],
-      ["知全","附报告讲解讲稿、面谈开场、朋友圈文案与异议预演。"],
-      ["知全","话术不推产品、不承诺收益，发出前经纪人确认。"]]}
+      ["知全","「您说贵，我完全理解。咱们先不看保费，看这笔钱买的是什么：万一收入中断，房贷和孩子教育每月还要照付。」"],
+      ["知全","「刚才缺口报告算过，家里还差 77 万元。这份保单分 20 年交，每年 6,000 元，摊到每天约 16 元。」"],
+      ["知全","「如果预算紧，我们先把保额调到能覆盖房贷的那一档，保费降下来，保障不断。您看先按这个数算一版？」"]]}
   ];
   var tabs = document.querySelector(".feat-demo-tabs");
   var title = document.getElementById("feat-demo-title");
@@ -639,12 +639,12 @@ fetch("/gap-insurers.json").then(function (r) { return r.json(); }).then(functio
   function showSigning(){
     visual.className = "feat-demo-visual is-signing";
     visual.innerHTML = '<img src="' + SIGNING + '" alt="经纪人与客户面谈，客户笑着确认方案">' +
-      '<div class="feat-demo-caption"><b>客户看懂，达成协议</b><span>经纪人确认方案，顺利签单</span></div>';
+      '<div class="feat-demo-caption"><b>达成交易</b><span>客户看懂差异，握手签单</span></div>';
   }
   function showLogo(){
     visual.className = "feat-demo-visual is-logo";
-    visual.innerHTML = '<img src="' + LOGO + '" alt="知全原版标志">' +
-      '<div class="feat-demo-caption"><b>知全</b><span>保险经纪人的需求分析助理</span></div>';
+    visual.innerHTML = '<div class="feat-demo-brand"><img src="' + LOGO + '" alt="知全原版标志">' +
+      '<span class="feat-demo-slogan">保险经纪人助手</span><i class="feat-demo-rule"></i></div>';
   }
   function select(i, autoplay){
     clearTimers(); current=i;

@@ -61,9 +61,13 @@ def contain_image(path, size, bg=CREAM):
 
 def load_logo(tmp):
     raw = Path(tmp) / "logo.png"
+    # Rasterise the vector at 4x so edges stay crisp (ffmpeg decodes SVG small).
+    svg = (WEB / "brand/logo-horizontal-on-dark.svg").read_text()
+    big = Path(tmp) / "logo-big.svg"
+    big.write_text(svg.replace("<svg ", '<svg width="8800" height="5600" ', 1))
     subprocess.run([
-        "ffmpeg", "-y", "-v", "error", "-i", str(WEB / "brand/logo-horizontal.svg"),
-        "-vf", "scale=1600:-1", str(raw),
+        "ffmpeg", "-y", "-v", "error", "-i", str(big),
+        "-vf", "scale=2400:-1:flags=lanczos", str(raw),
     ], check=True)
     im = Image.open(raw).convert("RGBA")
     bbox = im.getchannel("A").getbbox()
@@ -153,22 +157,69 @@ def signing_frame(t, photo):
     d.ellipse((58, 548, 126, 616), fill=GOLD)
     d.line((76, 582, 94, 600), fill=PINE, width=8)
     d.line((94, 600, 114, 564), fill=PINE, width=8)
-    d.text((150, 544), "客户看懂差异，达成协议", font=font(40, True), fill=(255, 254, 251))
+    d.text((150, 544), "达成交易", font=font(40, True), fill=(255, 254, 251))
     d.text((152, 604), "经纪人确认方案，顺利签单", font=font(27), fill=(224, 232, 225))
     return Image.alpha_composite(im.convert("RGBA"), overlay).convert("RGB")
 
 
-def logo_frame(logo):
-    im = Image.new("RGB", (W, H), CREAM)
-    shown = logo.copy()
-    shown.thumbnail((620, 390), Image.LANCZOS)
-    im.paste(shown, ((W - shown.width) // 2, 150), shown)
+_LOGO_BG = None
+
+def _logo_bg():
+    global _LOGO_BG
+    if _LOGO_BG is not None:
+        return _LOGO_BG
+    # Cinematic deep-green gradient with a soft centre glow and vignette.
+    import numpy as np
+    yy, xx = np.mgrid[0:H, 0:W].astype("float32")
+    glow = np.exp(-(((xx - W / 2) / 620) ** 2 + ((yy - 330) / 380) ** 2))
+    vig = 1 - 0.45 * np.clip(((xx - W / 2) / (W / 2)) ** 2 + ((yy - H / 2) / (H / 2)) ** 2 - 0.55, 0, 1)
+    top = np.array([13, 38, 30], "float32"); bot = np.array([7, 24, 19], "float32")
+    base = top[None, None, :] + (bot - top)[None, None, :] * (yy / H)[:, :, None]
+    base += glow[:, :, None] * np.array([26, 34, 22], "float32")[None, None, :]
+    _LOGO_BG = Image.fromarray(np.clip(base * vig[:, :, None], 0, 255).astype("uint8"))
+    return _LOGO_BG
+
+
+def logo_frame(logo, t=29.0):
+    """Brand finale: logo slow push + fade-in, slogan tracking out, gold sweep, hold."""
+    p = min(1.0, max(0.0, (t - 27.0) / 1.4))          # entrance progress
+    ease = 1 - (1 - p) ** 3
+    im = _logo_bg().copy().convert("RGBA")
+    width = int(430 * (0.94 + 0.06 * ease))            # moderate size, slow push-in
+    shown = logo.resize((width, int(logo.height * width / logo.width)), Image.LANCZOS)
+    alpha = shown.getchannel("A").point(lambda a: int(a * ease))
+    shown.putalpha(alpha)
+    x, y = (W - width) // 2, 205
+    im.alpha_composite(shown, (x, y))
+    # Gold light sweeping once across the logo.
+    sweep = min(1.0, max(0.0, (t - 27.7) / 1.1))
+    if 0 < sweep < 1:
+        import numpy as np
+        band = Image.new("L", shown.size, 0)
+        bd = ImageDraw.Draw(band)
+        cx = int(shown.width * sweep)
+        for dx in range(-70, 71, 4):
+            bd.line((cx + dx, shown.height, cx + dx + 90, 0),
+                    fill=int(120 * (1 - abs(dx) / 70)), width=4)
+        mask = Image.composite(band, Image.new("L", shown.size, 0), alpha)
+        gold = Image.new("RGBA", shown.size, (232, 199, 130, 0)); gold.putalpha(mask)
+        im.alpha_composite(gold, (x, y))
     d = ImageDraw.Draw(im)
-    text = "保险经纪人的需求分析助理"
-    fnt = font(34, True)
-    d.text(((W - d.textlength(text, font=fnt)) / 2, 540), text, font=fnt, fill=PINE)
-    d.rectangle((590, 606, 690, 612), fill=GOLD)
-    return im
+    # Slogan with letter-spacing expanding as it fades in.
+    text, fnt = "保险经纪人助手", font(30)
+    spacing = 6 + 16 * ease
+    widths = [d.textlength(c, font=fnt) for c in text]
+    total = sum(widths) + spacing * (len(text) - 1)
+    cx = (W - total) / 2
+    col = (232, 226, 210, int(255 * ease))
+    for c, w in zip(text, widths):
+        d.text((cx, y + shown.height + 42), c, font=fnt, fill=col)
+        cx += w + spacing
+    # Thin gold rule grows under the slogan, then everything holds.
+    rule = int(120 * ease)
+    d.rectangle(((W - rule) // 2, y + shown.height + 104, (W + rule) // 2,
+                 y + shown.height + 107), fill=(201, 164, 92, int(255 * ease)))
+    return im.convert("RGB")
 
 
 def main():
@@ -189,16 +240,16 @@ def main():
             elif t < 23:
                 frame = report_frame(t, report)
             elif t < 27:
-                frame = signing_frame(t, WEB / "media/photo-meeting-advisor.webp")
+                frame = signing_frame(t, WEB / "media/photo-handshake.webp")
             else:
-                frame = logo_frame(logo)
+                frame = logo_frame(logo, t)
             if abs(t - 12) < 0.5 / FPS:
                 poster = frame.copy()
             proc.stdin.write(frame.tobytes())
         proc.stdin.close()
         if proc.wait():
             raise SystemExit("ffmpeg failed")
-        (poster or logo_frame(logo)).save(POSTER, quality=88)
+        (poster or logo_frame(logo, 29.5)).save(POSTER, quality=88)
 
 
 if __name__ == "__main__":
