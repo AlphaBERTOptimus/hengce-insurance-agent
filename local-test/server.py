@@ -2189,7 +2189,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         preview = (
             '<figure style="margin:0 0 18px"><img src="' + preview_src + '" width="1280" height="860" '
             'alt="' + preview_alt + '" style="width:100%;height:auto;display:block;border:1px solid #e5dfd3;border-radius:10px"/>'
-            '<figcaption style="font-size:13px;color:#57635c;margin-top:6px">报告预览（首屏样子）· 下方就是这份示例报告的完整版，数字同源。</figcaption></figure>')
+            '<figcaption style="font-size:13px;color:#57635c;margin-top:6px">报告预览（首屏样子）· 下方就是这份示例报告的完整版，和下面完整版数字一致。</figcaption></figure>')
         html_text = str(report)
         html_text = html_text.replace("<main>", "<main>" + breadcrumb + banner + preview, 1) if "<main>" in html_text else breadcrumb + banner + preview + html_text
         if "</main>" in html_text:

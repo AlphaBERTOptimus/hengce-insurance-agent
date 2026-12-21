@@ -253,7 +253,7 @@
       '<button type="button" class="primary" data-action="next">查看分析</button>',
       '<button type="button" class="secondary" data-action="export">保存或备份</button>',
       '<details class="more-menu"><summary>更多</summary><div class="menu">',
-      DEMOS.map(([id, label]) => `<button type="button" class="secondary" data-action="demo" data-id="${id}">载入${label}</button>`).join(""),
+      DEMOS.map(([id, label]) => `<button type="button" class="secondary" data-action="demo" data-id="${id}">打开${label}</button>`).join(""),
       '<button type="button" class="secondary" data-action="import">导入案例文件</button>',
       '<button type="button" class="secondary" data-action="export">导出案例文件</button>',
       "</div></details>",
@@ -755,11 +755,11 @@
       "</article>"
     ].join("");
     const cross = (report.crosscheck || []).length ? [
-      "<h3>三种口径对照（身故）</h3>",
+      "<h3>三种算法对照（身故）</h3>",
       '<div class="scroll"><table><thead><tr><th>成员</th><th>双十原则</th><th>生命价值法</th><th>遗属需求法（本报告）</th><th>中位数</th></tr></thead><tbody>',
       report.crosscheck.map((row) => `<tr><td>${esc(row.label)}</td><td>${esc(row.double_ten)}</td><td>${esc(row.human_life)}</td><td>${esc(row.survivor)}</td><td>${esc(row.median)}</td></tr>`).join(""),
       "</tbody></table></div>",
-      `<p class="muted">${esc(report.crosscheck[0].note)}口径不同，差在假设，不是算错；选哪一档由经纪人和客户一起定。</p>`
+      `<p class="muted">${esc(report.crosscheck[0].note)}算法不同，差在假设，不是算错；选哪一档由经纪人和客户一起定。</p>`
     ].join("") : "";
     const sens = ((report.sensitivity || {}).rows || []).map((row) => `<li>${esc(row.detail)}</li>`).join("");
     const balance = report.balance_sheet || {};
@@ -951,15 +951,15 @@
     ].join("");
   }
 
-  // ---- 智能体提问采集：缺什么问什么，一次一问，答不上标记待核实 ----
+  // ---- 一问一答收集情况：缺什么问什么，一次一问，答不上标记待核实 ----
   function agentBox() {
     if (sessionPlan !== "pro") {
-      return '<section class="agent-chat"><h2>智能体提问采集</h2><p class="muted">不用填表：智能体一问一答问出家庭情况，问完自动生成报告。专业版功能。</p></section>';
+      return '<section class="agent-chat"><h2>一问一答收集情况</h2><p class="muted">不用填表：智能体一问一答问出家庭情况，问完自动生成报告。专业版功能。</p></section>';
     }
     if (!agent) {
-      return '<section class="agent-chat"><h2>智能体提问采集</h2>' +
+      return '<section class="agent-chat"><h2>一问一答收集情况</h2>' +
         '<p class="muted">不用填表。智能体按缺口测算需要的信息一问一答：能点选就不打字，答不上来选「不清楚」，会标记待核实、不会猜。问完自动算出报告。只用称呼，不要写姓名、证件号、手机号。</p>' +
-        '<button type="button" class="primary" data-action="agent-start">开始提问采集</button></section>';
+        '<button type="button" class="primary" data-action="agent-start">开始一问一答</button></section>';
     }
     const log = agent.log.map((row) => '<div class="' + row.who + '">' + esc(row.text) + "</div>").join("");
     let current = "";
@@ -977,7 +977,7 @@
       current = '<p><b>问完了。</b>' + esc(agent.done) + '</p>' +
         '<p><button type="button" class="primary" data-action="agent-restart">再采一位客户</button></p>';
     }
-    return '<section class="agent-chat"><h2>智能体提问采集</h2><div class="agent-log">' + log + current + "</div></section>";
+    return '<section class="agent-chat"><h2>一问一答收集情况</h2><div class="agent-log">' + log + current + "</div></section>";
   }
 
   function agentMoney(field, wan) {
@@ -1127,7 +1127,7 @@
       agent.done = pending.length
         ? "还有 " + pending.length + " 项不清楚（" + pending.join("、") + "），已标记待核实、没有猜。先按已问到的算，面谈时补齐再重算。"
         : "关键信息都问到了，正在生成报告。数字是口述待确认，面谈时逐项核对。";
-      state.local_log.push({ at: new Date().toISOString(), reason: "智能体提问采集完成" });
+      state.local_log.push({ at: new Date().toISOString(), reason: "一问一答收集情况完成" });
       persist();
       panel = "analysis";
       render();
@@ -1469,7 +1469,7 @@
       '<article class="ref-card">',
       `<h3>${esc(item.title)}</h3>`,
       `<p>${esc(item.blurb)}</p>`,
-      `<button type="button" class="secondary" data-action="stencil-apply" data-id="${esc(item.id)}">载入这份示例</button>`,
+      `<button type="button" class="secondary" data-action="stencil-apply" data-id="${esc(item.id)}">打开这份示例</button>`,
       "</article>"
     ].join(""));
     return `<div class="ref-grid" id="stencil-picker">${cards.join("")}</div>`;
@@ -1670,7 +1670,7 @@
     const response = await fetch("/api/gap/stencils/" + encodeURIComponent(id));
     const data = await response.json();
     if (!response.ok || !data.ok || !data.case) {
-      note = data.message || "模板没有载入，当前案例未改动。";
+      note = data.message || "模板没有打开，当前案例未改动。";
       render();
       return;
     }
@@ -1682,7 +1682,7 @@
     aiMarks = [];
     know.picker = false;
     persist();
-    note = data.note || "已载入示例假设。请修改后再计算。";
+    note = data.note || "已打开示例假设。请修改后再计算。";
     render();
   }
 
@@ -1698,7 +1698,7 @@
       const response = await fetch("/api/gap/demos/" + id);
       const data = await response.json();
       if (!response.ok || !data.ok) {
-        note = "虚构案例没有载入，当前案例未改动。";
+        note = "虚构案例没有打开，当前案例未改动。";
         render();
         return;
       }
@@ -1711,7 +1711,7 @@
       await calculate();
       return;
     } catch (err) {
-      note = "虚构案例没有载入，当前案例未改动。";
+      note = "虚构案例没有打开，当前案例未改动。";
       render();
     }
   }
@@ -1885,7 +1885,7 @@
       aiMarks = data.highlights || [];
       panel = "overview";
       note = "AI 识别，请核对。核对后再计算。" + ((data.followup_questions || []).length
-        ? "还差 " + data.followup_questions.length + " 项没问到：" + data.followup_questions.join(" ") + "可以用上面的智能体提问采集逐项补，或直接在表单里改。"
+        ? "还差 " + data.followup_questions.length + " 项没问到：" + data.followup_questions.join(" ") + "可以用上面的一问一答收集情况逐项补，或直接在表单里改。"
         : "关键信息都识别到了。");
       persist();
       render();

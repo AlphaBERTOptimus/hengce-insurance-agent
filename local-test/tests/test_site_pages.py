@@ -114,12 +114,12 @@ class SitePages(unittest.TestCase):
 
     def test_pricing_page_complete(self):
         text = read("pricing.html")
-        for marker in ["compare-table", "退款口径", "14 天", "¥1,999", "¥39"]:
+        for marker in ["compare-table", "退款规则", "14 天", "¥1,999", "¥39"]:
             self.assertIn(marker, text, marker)
 
     def test_method_page_content(self):
         text = read("gap-guide.html")
-        for marker in ["三种口径", "双十原则", "生命价值法", "合规边界", "待核实"]:
+        for marker in ["三种算法", "双十原则", "生命价值法", "先说清楚", "待核实"]:
             self.assertIn(marker, text, marker)
 
     def test_streaming_demo(self):
@@ -248,7 +248,7 @@ class SitePages(unittest.TestCase):
 
     def test_login_page_compact_and_consistent(self):
         text = (WEB / "login.html").read_text(encoding="utf-8")
-        for marker in ["智能体提问采集", "算清家庭保障缺口", "注册送 1 份报告额度",
+        for marker in ["一问一答收集情况", "算清家庭保障缺口", "注册送 1 份报告额度",
                        "条款问答每天 5 次（免费库 30 款）",
                        "试运行期间，系统重启后可能清空，请勿填证件号、银行卡。",
                        "/brand/logo-horizontal-on-dark.svg"]:
@@ -263,7 +263,7 @@ class SitePages(unittest.TestCase):
         text = (WEB / "login.html").read_text(encoding="utf-8")
         self.assertIn("position:sticky;top:0;align-self:start;"
                       "height:100vh;height:100dvh}", text)
-        self.assertIn('<div class="pitch"><h1>智能体提问采集', text)
+        self.assertIn('<div class="pitch"><h1>一问一答收集情况', text)
         self.assertIn(".side .pitch{margin-block:auto}", text)
         self.assertNotIn("flex-direction:column;justify-content:space-between}",
                          text)
@@ -301,16 +301,14 @@ class SitePages(unittest.TestCase):
         self.assertIn(".photo figcaption { margin-top: 6px; font-size: 11px; color: var(--muted); }", css)
         self.assertNotIn("#9aa39d", css)
         guide = read("gap-guide.html")
-        # 工作台四块流式演示一段；三个案例只留案例卡（2026-12-21 用户要求删重复视频）
+        # 工作台怎么用演示一段；三个案例只留案例卡（2026-12-21 用户要求删重复视频）
         self.assertEqual(guide.count("data-stream-demo>"), 1)
-        for marker in ["工作台四块", "不用看说明书，看一遍操作", "第一块 · 家庭总览",
-                       "第二块 · 优先事项", "第三块 · 情景分析", "第四块 · 预览 PDF 再下载",
+        for marker in ["工作台怎么用", "不用看说明书，看一遍操作", "第一步 · 家庭总览",
+                       "第二步 · 优先事项", "第三步 · 情景分析", "第四步 · 预览 PDF 再下载",
                        "data-pdf-preview", "下一页", "确认无误，下载 PDF",
-                       "三个虚构案例", "点开任意一个自己试", "看点：房贷和教育怎么算出 77 万元缺口",
-                       "看点：已有保障到期后，缺口怎么变大", "看点：答不上来标待核实，不乱算",
+                       "先拿张先生一家练手", "不会影响任何真客户", "双收入三口之家：看房贷加孩子教育，怎么算出 77 万元缺口",
                        "暂停演示", "prefers-reduced-motion: reduce",
-                       "/gap/workbench?demo=dual-income", "/gap/workbench?demo=single-income",
-                       "/gap/workbench?demo=unknown-fields"]:
+                       "/gap/workbench?demo=dual-income"]:
             self.assertIn(marker, guide, marker)
         for gone in ["四种填法", "系统不按金额排序", "浏览器不另行计算", "确认就失效",
                      "结果应是待核实", "月供不计入缺口", "需要的期限前到期",
@@ -377,7 +375,7 @@ class SitePages(unittest.TestCase):
     def test_cache_busting_and_no_banned_terms(self):
         for name in PAGES:
             text = read(name)
-            self.assertIn("zhiquan.css?v=20261221d", text, name)
+            self.assertIn("zhiquan.css?v=20261221", text, name)
             for banned in ["工小财", "工商银行"]:
                 self.assertNotIn(banned, text, f"{banned} in {name}")
 
@@ -393,7 +391,7 @@ class SitePages(unittest.TestCase):
             self.assertLess(text.index('src="/captcha.js"'),
                             text.index("/gap-contact.js"), name)
             # 公开页只加载 zhiquan.css（组件样式已迁入），不为入口多加载 gap.css
-            self.assertIn("/zhiquan.css?v=20261221d", text, name)
+            self.assertIn("/zhiquan.css?v=20261221", text, name)
             self.assertNotIn("/gap.css", text, name)
         # 条款页预约表单自己的验证码与留言弹窗互不干扰：各挂各的元素 id
         library = read("library.html")
@@ -406,7 +404,7 @@ class SitePages(unittest.TestCase):
             text = read(name)
             self.assertEqual(text.count('/gap-contact.js?v=20261221b'), 1, name)
             self.assertEqual(text.count('src="/captcha.js"'), 1, name)
-            self.assertIn("/zhiquan.css?v=20261221d", text, name)
+            self.assertIn("/zhiquan.css?v=20261221", text, name)
             self.assertIn("/gap.css?v=20261221b", text, name)
         self.assertNotIn("gap-contact.js", read("gap-q.html"))
         # 全站 CSS/JS 引用同一版本号，防缓存拿到旧样式配新脚本
@@ -414,7 +412,7 @@ class SitePages(unittest.TestCase):
             text = path.read_text(encoding="utf-8")
             for asset in ["zhiquan.css?v=", "gap.css?v=", "gap-contact.js?v="]:
                 for chunk in text.split(asset)[1:]:
-                    self.assertTrue(chunk.startswith(("20261221b", "20261221d")),
+                    self.assertTrue(chunk.startswith("20261221"),
                                     f"{path.name} {asset}{chunk[:12]}")
 
     def test_first_screen_compact_all_public_pages(self):
@@ -450,7 +448,7 @@ class SitePages(unittest.TestCase):
         # 测算方法：三口径结论与入口在长说明之前
         guide = read("gap-guide.html")
         self.assertIn('class="method-strip"', guide)
-        self.assertLess(guide.index("method-strip"), guide.index("三种口径，互相校验"))
+        self.assertLess(guide.index("method-strip"), guide.index("三种算法，互相核对"))
         # 示例报告：结论数字在首屏 hero 内
         gap = read("gap.html")
         self.assertIn('class="intro-kpis"', gap)

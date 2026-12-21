@@ -57,7 +57,7 @@
     <p class="page-lead" id="ins-summary">正在读取已入库的保险公司与产品…</p>
     <p class="fine-line">点一家公司展开它的产品列表（产品名、险种、在售状态，条款出处可点开核对）。列表随资料库自动更新。问答是需求分析辅助，不构成投保建议，不推荐产品。</p>
     <div class="ins-tags" id="ins-tags" role="group" aria-label="按产品标签筛选"></div>
-    <p class="ins-tag-note" id="ins-tag-note">标签按条款库实算。</p>
+    <p class="ins-tag-note" id="ins-tag-note">标签按已收录的条款统计。</p>
     <div class="ins-tools">
       <input id="ins-search" type="search" placeholder="搜公司名或产品名，如：泰康 / 重疾" aria-label="搜公司名或产品名">
       <a class="btn btn-primary" href="/api/insurers.csv" download>下载全部产品列表（CSV）· 含标签与信托门槛</a>
@@ -92,7 +92,7 @@ function renderChips() {
   box.querySelectorAll('[data-tag]').forEach(b => b.addEventListener('click', () => {
     activeTag = b.getAttribute('data-tag');
     const f = FILTERS.filter(x => x.label === activeTag)[0];
-    document.getElementById('ins-tag-note').textContent = f ? f.note : '标签按条款库实算。';
+    document.getElementById('ins-tag-note').textContent = f ? f.note : '标签按已收录的条款统计。';
     renderChips();
     render(document.getElementById('ins-search').value);
   }));
@@ -113,7 +113,7 @@ function render(keyword) {
   box.innerHTML = shown.map(g => `
     <details class="ins-card" ${(kw || activeTag) ? 'open' : ''}>
       <summary><span class="ins-head">${window.insurerMark(g.insurer, esc)}${esc(g.insurer)}${g.trust ? ' <span class="p-tag">可对接保险金信托</span>' : ''}</span><span class="ins-count">${(kw || activeTag) && g.products.length !== g.total ? g.products.length + ' / ' : ''}${g.total} 款产品</span></summary>
-      ${g.trust ? `<p class="ins-trust">保险金信托：合作 ${esc(g.trust.trust_partner)}；门槛 ${esc(g.trust.threshold_text)}（查证 ${esc(g.trust.checked_date)}，<a href="${esc(g.trust.source_url)}" target="_blank" rel="noopener">来源：${esc(g.trust.source_name)}</a>）。具体产品能否对接以保司与信托公司当期口径为准。</p>` : ''}
+      ${g.trust ? `<p class="ins-trust">保险金信托：合作 ${esc(g.trust.trust_partner)}；门槛 ${esc(g.trust.threshold_text)}（查证 ${esc(g.trust.checked_date)}，<a href="${esc(g.trust.source_url)}" target="_blank" rel="noopener">来源：${esc(g.trust.source_name)}</a>）。具体产品能否对接以保险公司和信托公司当时公布的为准。</p>` : ''}
       <p class="ins-dl"><a href="/api/insurers.csv?insurer=${encodeURIComponent(g.insurer)}" download>下载这家公司的产品列表（CSV）· 含标签与信托门槛</a></p>
       <div class="ins-table-wrap"><table class="ins-table">
         <thead><tr><th>产品名称</th><th>险种</th><th>标签</th><th>在售状态</th><th>条款出处</th></tr></thead>
