@@ -55,25 +55,29 @@ class TabTags(unittest.TestCase):
 
 
 class FeatureDemos(unittest.TestCase):
-    def test_demo_order_and_video(self):
+    def test_single_video_showcase(self):
         text = (WEB / "index.html").read_text(encoding="utf-8")
         self.assertIn('id="feature-demos"', text)
         self.assertIn("/media/demo-compare-30s.mp4", text)
-        self.assertIn("30 秒", text)
-        demo_js = text.split("功能流式演示", 1)[1]
-        order = [demo_js.index(x) for x in
-                 ('key:"compare"', 'key:"detail"', 'key:"tax"', 'key:"trust"', 'key:"sales"')]
-        self.assertEqual(order, sorted(order))
-        self.assertIn('seconds:10', text)  # 对比 15 秒节奏快进 1.5 倍
-        self.assertEqual(text.count('seconds:15'), 4)
-        for marker in ("feat-demo-visual", "showSigning", "showLogo",
-                       "photo-meeting-advisor.webp", "logo-horizontal.svg",
-                       "report-compare-preview.png", "客户看懂，达成协议"):
+        self.assertIn("保险经纪人助手", text)
+        self.assertNotIn("需求分析助理", text)
+        self.assertNotIn("每功能流式演示", text)
+        self.assertNotIn("feat-demo", text)
+        self.assertEqual(text.count("<video"), 1)
+        for marker in ("对比报告、详情报告、税优测算、保险金信托、话术库",
+                       "report-compare-preview.png"):
             self.assertIn(marker, text, marker)
         video = WEB / "media" / "demo-compare-30s.mp4"
         poster = WEB / "media" / "demo-compare-poster.jpg"
         self.assertTrue(video.is_file() and video.stat().st_size > 50000)
         self.assertTrue(poster.is_file())
+        tool = (ROOT / "tools" / "make_demo_video.py").read_text(encoding="utf-8")
+        order = [tool.index(x) for x in
+                 ("产品对比报告", "产品详情报告", "税优双额度测算", "保险金信托", "话术库")]
+        self.assertEqual(order, sorted(order))
+        for marker in ("当年少缴 4,320 元", "门槛查证 100 万元", "照着说就行",
+                       "signing_frame", "logo_frame", "保险经纪人助手"):
+            self.assertIn(marker, tool, marker)
         server = (ROOT / "server.py").read_text(encoding="utf-8")
         self.assertIn('".mp4": "video/mp4"', server)
 

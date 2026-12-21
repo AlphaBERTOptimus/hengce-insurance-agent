@@ -77,7 +77,7 @@ class FeatureEntry(unittest.TestCase):
         self.assertNotIn("30 秒主演示，每功能 15 秒", index)
         self.assertIn("report-detail-preview.png", index)
         self.assertIn("report-compare-preview.png", index)
-        self.assertIn("insurer-badge", index)
+        self.assertIn("insurer-badge", read("insurer-logos.js"))
         css = read("zhiquan.css")
         self.assertIn(".feature-card > .btn { margin-top:auto; }", css)
         for name in ("pricing-cards.html", "pricing.html", "institutions.html", "terms.html", "index.html"):

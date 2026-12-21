@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render the 30s dialogue-style compare demo with report/signing/logo finale."""
+"""Render the single feature-showcase video: compare/detail/tax/trust/scripts, then report/signing/logo finale."""
 from pathlib import Path
 import math
 import subprocess
@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
 OUT = WEB / "media" / "demo-compare-30s.mp4"
 POSTER = WEB / "media" / "demo-compare-poster.jpg"
-W, H, FPS, DURATION = 1280, 720, 30, 30
+W, H, FPS, DURATION = 1280, 720, 30, 46
 PINE = (23, 53, 44)
 CREAM = (244, 241, 234)
 PAPER = (255, 254, 251)
@@ -128,10 +128,70 @@ def chat_frame(t, report):
     return im
 
 
+SEGMENTS = [
+    ("产品对比报告", "对比中英人寿爱守护C款和爱相伴（典藏版），生成产品对比报告",
+     ["正在查条款库：两款都在 86 家 / 3,545 款内，给付比例要点各 1 条。",
+      "差异高亮完成，结论页只陈述差异，不推荐。"],
+     "完整对比报告", "KPI · 事实表 · 差异高亮", "compare"),
+    ("产品详情报告", "生成中英人寿爱守护C款重大疾病保险的产品详情报告",
+     ["保障图解与时间轴生成中，责任免除逐条标红。",
+      "同类均值按真实库实算，信托字段待核实已标注，不编造。"],
+     "完整详情报告", "保障图解 · 免责标红 · 同类均值", "detail"),
+    ("税优双额度测算", "应纳税所得额 50 万，个养缴满、税优 2400 有码，省多少税？",
+     ["节税额按扣除前后税额相减，不用 14,400 乘边际税率。",
+      "当年少缴 4,320 元；个养领取 3% 税单独列，不混算。"],
+     "当年少缴 4,320 元", "扣除前后税额相减 · 领取 3% 单独列", None),
+    ("保险金信托", "保险金信托门槛多少？和家族信托有什么区别？",
+     ["对照表首批 7 家标来源：平安、招商信诺门槛查证 100 万元。",
+      "其余 5 家待核实，不拿行业口径冒充；不推荐信托公司。"],
+     "门槛查证 100 万元", "平安 · 招商信诺 · 其余待核实", None),
+    ("话术库", "客户说太贵了怎么回？给我异议处理话术",
+     ["「您说贵，我完全理解。先不看保费，看这笔钱买的是什么：万一收入中断，房贷和孩子教育每月还要照付。」",
+      "「缺口还差 77 万元，保单每年 6,000 元，摊到每天约 16 元。预算紧先调保额，保障不断。」"],
+     "照着说就行", "完整异议话术 · 发出前经纪人确认", None),
+]
+SEG_LEN = 7.2
+
+def segment_frame(t, images):
+    idx = min(4, int(t // SEG_LEN)); lt = t - idx * SEG_LEN
+    name, ask, answers, rtitle, rtext, imgkey = SEGMENTS[idx]
+    im = Image.new("RGB", (W, H), CREAM); d = ImageDraw.Draw(im)
+    d.rectangle((0, 0, W, 92), fill=PINE)
+    d.text((48, 24), f"知全 · {name}", font=font(34, True), fill=(241, 236, 223))
+    for i in range(5):
+        cx = 1010 + i * 44
+        d.ellipse((cx, 34, cx + 24, 58), fill=GOLD if i == idx else (90, 120, 108))
+    rounded(d, (790, 122, 1232, 650), 22, PAPER, (224, 218, 203), 2)
+    if imgkey:
+        im.paste(images[imgkey].resize((414, 278), Image.LANCZOS), (804, 150))
+        ty = 452
+    else:
+        rounded(d, (820, 170, 1202, 400), 20, GREEN_BG)
+        for j, line in enumerate(wrap(d, rtitle, font(40, True), 340)):
+            d.text((850, 230 + j * 54), line, font=font(40, True), fill=PINE)
+        ty = 452
+    d.text((820, ty), rtitle, font=font(30, True), fill=PINE)
+    for j, line in enumerate(wrap(d, rtext, font(23), 380)):
+        d.text((820, ty + 48 + j * 32), line, font=font(23), fill=MUTED)
+    rounded(d, (48, 642, 752, 696), 27, PAPER, (224, 218, 203), 2)
+    d.text((76, 655), "一句话告诉知全…", font=font(23), fill=MUTED)
+    rounded(d, (648, 650, 736, 688), 19, PINE)
+    d.text((670, 655), "发送", font=font(22), fill=(241, 236, 223))
+    msgs = [(0.3, "经纪人", ask, True), (2.4, "知全", answers[0], False), (4.6, "知全", answers[1], False)]
+    y = 122
+    for start, who, text, mine in msgs:
+        if lt < start:
+            rounded(d, (48, y, 300, y + 72), 20, PAPER, (224, 218, 203), 2)
+            d.text((76, y + 18), "知全正在整理" + "." * (1 + int(lt * 3) % 3), font=font(24), fill=MUTED)
+            break
+        y += bubble(d, 112 if mine else 48, y, 640, who, text, mine) + 18
+    return im
+
+
 def report_frame(t, report):
     im = Image.new("RGB", (W, H), CREAM)
     # Slow push-in, whole report remains visible.
-    scale = 1.0 + min(0.025, max(0, t - 17) * 0.004)
+    scale = 1.0 + min(0.025, max(0, t - 36) * 0.004)
     size = (int(1180 * scale), int(648 * scale))
     shown = report.resize(size, Image.LANCZOS)
     im.paste(shown, ((W - size[0]) // 2, 28))
@@ -149,7 +209,7 @@ def signing_frame(t, photo):
     if _SIGNING_BASE is None:
         _SIGNING_BASE = fit_image(photo, (1420, 720))
     base = _SIGNING_BASE
-    x = int(70 + min(55, max(0, t - 23) * 12))
+    x = int(70 + min(55, max(0, t - 40) * 12))
     im = base.crop((x, 0, x + W, H))
     overlay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(overlay)
@@ -180,9 +240,9 @@ def _logo_bg():
     return _LOGO_BG
 
 
-def logo_frame(logo, t=29.0):
+def logo_frame(logo, t=45.0):
     """Brand finale: logo slow push + fade-in, slogan tracking out, gold sweep, hold."""
-    p = min(1.0, max(0.0, (t - 27.0) / 1.4))          # entrance progress
+    p = min(1.0, max(0.0, (t - 43.0) / 1.4))          # entrance progress
     ease = 1 - (1 - p) ** 3
     im = _logo_bg().copy().convert("RGBA")
     width = int(430 * (0.94 + 0.06 * ease))            # moderate size, slow push-in
@@ -192,7 +252,7 @@ def logo_frame(logo, t=29.0):
     x, y = (W - width) // 2, 205
     im.alpha_composite(shown, (x, y))
     # Gold light sweeping once across the logo.
-    sweep = min(1.0, max(0.0, (t - 27.7) / 1.1))
+    sweep = min(1.0, max(0.0, (t - 43.7) / 1.1))
     if 0 < sweep < 1:
         import numpy as np
         band = Image.new("L", shown.size, 0)
@@ -224,6 +284,8 @@ def logo_frame(logo, t=29.0):
 
 def main():
     report = contain_image(WEB / "media/report-compare-preview.png", (1180, 648))
+    images = {"compare": Image.open(WEB / "media/report-compare-preview.png").convert("RGB"),
+              "detail": Image.open(WEB / "media/report-detail-preview.png").convert("RGB")}
     with tempfile.TemporaryDirectory() as tmp:
         logo = load_logo(tmp)
         proc = subprocess.Popen([
@@ -235,21 +297,21 @@ def main():
         poster = None
         for i in range(FPS * DURATION):
             t = i / FPS
-            if t < 17:
-                frame = chat_frame(t, report)
-            elif t < 23:
+            if t < 36:
+                frame = segment_frame(t, images)
+            elif t < 40:
                 frame = report_frame(t, report)
-            elif t < 27:
+            elif t < 43:
                 frame = signing_frame(t, WEB / "media/photo-handshake.webp")
             else:
                 frame = logo_frame(logo, t)
-            if abs(t - 12) < 0.5 / FPS:
+            if abs(t - 6) < 0.5 / FPS:
                 poster = frame.copy()
             proc.stdin.write(frame.tobytes())
         proc.stdin.close()
         if proc.wait():
             raise SystemExit("ffmpeg failed")
-        (poster or logo_frame(logo, 29.5)).save(POSTER, quality=88)
+        (poster or logo_frame(logo, 45.5)).save(POSTER, quality=88)
 
 
 if __name__ == "__main__":
