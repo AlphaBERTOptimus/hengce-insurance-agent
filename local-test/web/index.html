@@ -86,8 +86,8 @@
 
   <section class="photo-band" aria-label="面谈场景">
     <figure class="photo photo-wide">
-      <img src="/media/photo-hero-wide.webp?v=20261221f" width="3077" height="1330" alt="窗边办公室里，经纪人与客户隔着笔记本电脑交谈，背景绿植虚化" fetchpriority="high"/>
-      <figcaption>照片来源：kaboompics / Pexels</figcaption>
+      <img src="/media/photo-hero-wide.webp?v=20261221g" width="3077" height="1330" alt="办公室里两位亚洲商务女性抱着笔记本电脑和文件夹，正脸微笑，背景虚化" fetchpriority="high"/>
+      <figcaption>照片来源：Mikhail Nilov / Pexels</figcaption>
     </figure>
   </section>
 
@@ -139,8 +139,8 @@
             <div class="demo-video">
         <h3>主演示：一句话出对比报告（30 秒）</h3>
         <p>经纪人输入一句话，知全查 86 家 / 3,545 款条款库，生成只列事实、不推荐的对比报告。</p>
-        <video controls preload="metadata" poster="/media/demo-compare-poster.jpg?v=20261221f" aria-label="30 秒演示：一句话生成产品对比报告">
-          <source src="/media/demo-compare-30s.mp4?v=20261221f" type="video/mp4">
+        <video controls preload="metadata" poster="/media/demo-compare-poster.jpg?v=20261221g" aria-label="30 秒演示：一句话生成产品对比报告">
+          <source src="/media/demo-compare-30s.mp4?v=20261221g" type="video/mp4">
           浏览器不支持视频播放，可直接看下方流式演示。
         </video>
       </div>
@@ -185,8 +185,8 @@
         <p><a href="/gap/guide">测算方法怎么定的 →</a></p>
       </div>
       <figure class="photo">
-        <img src="/media/photo-meeting-advisor.webp?v=20261221f" width="3077" height="2051" alt="经纪人与客户在木质书架旁的桌前交谈，客户笑着比划，前景虚化" loading="lazy"/>
-        <figcaption>照片来源：Resume Genius / Pexels</figcaption>
+        <img src="/media/photo-meeting-advisor.webp?v=20261221g" width="3077" height="2051" alt="两位亚洲商务女性在窗边一起翻看文件，笑着交谈，背景虚化" loading="lazy"/>
+        <figcaption>照片来源：Mikhail Nilov / Pexels</figcaption>
       </figure>
     </div>
   </section>
@@ -260,8 +260,8 @@
   <section class="screen screen-alt" id="read">
     <div class="wrap split split-photo split-photo-rev">
       <figure class="photo">
-        <img src="/media/photo-family-home.webp?v=20261221f" width="3077" height="2051" alt="一对夫妻在家中相拥大笑，前景绿植虚化，暖黄色上衣" loading="lazy"/>
-        <figcaption>照片来源：Annushka Ahuja / Pexels</figcaption>
+        <img src="/media/photo-family-home.webp?v=20261221g" width="3077" height="2051" alt="一对亚洲夫妻在家中桌前看着笔记本电脑，正脸微笑，窗光柔和" loading="lazy"/>
+        <figcaption>照片来源：ANTONI SHKRABA production / Pexels</figcaption>
       </figure>
       <div>
         <p class="kicker">示例摘要 · 虚构案例</p>
@@ -290,8 +290,8 @@
         <p><a href="/gap/workbench?demo=single-income">在工作台里继续调整李先生一家 →</a></p>
       </div>
       <figure class="photo">
-        <img src="/media/photo-advisor-talk.webp?v=20261221f" width="3077" height="2051" alt="一对夫妻在家中桌前一起看笔记本电脑，抬头笑着，背景虚化" loading="lazy"/>
-        <figcaption>照片来源：ANTONI SHKRABA production / Pexels</figcaption>
+        <img src="/media/photo-advisor-talk.webp?v=20261221g" width="3077" height="2051" alt="亚洲商务女性坐在沙发上笑着交谈，绿植背景虚化，眼睛清晰可见" loading="lazy"/>
+        <figcaption>照片来源：Alexander Suhorucov / Pexels</figcaption>
       </figure>
     </div>
   </section>
@@ -584,7 +584,7 @@ fetch("/gap-insurers.json").then(function (r) { return r.json(); }).then(functio
 <script>
 /* 功能流式演示：对比约10秒（15秒节奏快进1.5倍），其余约15秒；统一报告/签单/原版logo结尾 */
 (function () {
-  var SIGNING = "/media/photo-handshake.webp?v=20261221f";
+  var SIGNING = "/media/photo-handshake.webp?v=20261221g";
   var LOGO = "/brand/logo-horizontal-on-dark.svg?v=20261221f";
   var DEMOS = [
     {key:"compare", name:"产品对比报告", seconds:10, cta:"看对比示例", href:"/examples/product-compare",
@@ -638,7 +638,7 @@ fetch("/gap-insurers.json").then(function (r) { return r.json(); }).then(functio
   }
   function showSigning(){
     visual.className = "feat-demo-visual is-signing";
-    visual.innerHTML = '<img src="' + SIGNING + '" alt="经纪人与客户面谈，客户笑着确认方案">' +
+    visual.innerHTML = '<img src="' + SIGNING + '" alt="亚洲经纪人与客户握手达成交易，两人笑着确认方案">' +
       '<div class="feat-demo-caption"><b>达成交易</b><span>客户看懂差异，握手签单</span></div>';
   }
   function showLogo(){

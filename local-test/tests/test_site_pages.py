@@ -8,10 +8,10 @@ PAGES = ["index.html", "pricing.html", "gap.html", "gap-guide.html"]
 # 全站 5 张照片（首页超宽幅 / 面谈 / 家庭 / 夫妻 / 定价信任位），源图长边均 ≥3077px，
 # 编辑级选图：前景清晰背景虚化、窗光、暖色调，亚洲客户真实场景不摆拍。
 PHOTOS = {
-    "photo-hero-wide.webp": "kaboompics / Pexels",
-    "photo-meeting-advisor.webp": "Resume Genius / Pexels",
-    "photo-family-home.webp": "Annushka Ahuja / Pexels",
-    "photo-advisor-talk.webp": "ANTONI SHKRABA production / Pexels",
+    "photo-hero-wide.webp": "Mikhail Nilov / Pexels",
+    "photo-meeting-advisor.webp": "Mikhail Nilov / Pexels",
+    "photo-family-home.webp": "ANTONI SHKRABA production / Pexels",
+    "photo-advisor-talk.webp": "Alexander Suhorucov / Pexels",
     "photo-pricing-advisor.webp": "RDNE Stock project / Pexels",
 }
 
