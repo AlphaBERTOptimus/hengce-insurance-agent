@@ -259,13 +259,21 @@ _CSS = """
 *{box-sizing:border-box}body{margin:0;background:#f4f1e8;color:#22312b;
 font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;line-height:1.65}
 main{max-width:960px;margin:0 auto;padding:28px 20px 48px}
-.ai-label{background:#17352c;color:#f1ecdf;border-radius:10px;padding:10px 16px;font-size:14px}
+.ai-label{background:linear-gradient(90deg,#17352c,#0f6655);color:#f1ecdf;border-radius:10px;padding:10px 16px;font-size:14px}
 h1{font-family:"Songti SC","SimSun",serif;font-size:30px;margin:22px 0 4px;color:#17352c}
-h2{font-size:20px;margin:34px 0 12px;color:#17352c;border-left:4px solid #b08d3e;padding-left:10px}
+h2{font-size:20px;margin:34px 0 12px;color:#17352c;border-left:5px solid #b08d3e;padding-left:10px}
+h2:nth-of-type(4n+2){border-left-color:#0f6655}h2:nth-of-type(4n+3){border-left-color:#2b5a87}
+h2:nth-of-type(4n){border-left-color:#74456a}h2:nth-of-type(4n+1){border-left-color:#a44a2e}
 .sub{color:#5c6b63;font-size:14px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:18px 0}
-.kpi{background:#fffefb;border:1px solid #e5dfd3;border-radius:14px;padding:14px 16px}
-.kpi .k{font-size:13px;color:#7a857c}.kpi .v{font-size:22px;font-weight:700;color:#17352c;word-break:break-all}
+.kpi{background:#fffefb;border:1px solid #e5dfd3;border-top:4px solid #b08d3e;border-radius:14px;padding:14px 16px}
+.kpi:nth-child(6n+1){border-top-color:#0f6655;background:#eef6f2}.kpi:nth-child(6n+1) .v{color:#0f6655}
+.kpi:nth-child(6n+2){border-top-color:#2b5a87;background:#eef3f9}.kpi:nth-child(6n+2) .v{color:#2b5a87}
+.kpi:nth-child(6n+3){border-top-color:#8a5a12;background:#fbf4e2}.kpi:nth-child(6n+3) .v{color:#8a5a12}
+.kpi:nth-child(6n+4){border-top-color:#74456a;background:#f7eff5}.kpi:nth-child(6n+4) .v{color:#74456a}
+.kpi:nth-child(6n+5){border-top-color:#b3261e;background:#fdf0ef}.kpi:nth-child(6n+5) .v{color:#b3261e}
+.kpi:nth-child(6n){border-top-color:#556b2f;background:#f2f5e8}.kpi:nth-child(6n) .v{color:#556b2f}
+.kpi .k{font-size:13px;color:#4d5a52;font-weight:600}.kpi .v{font-size:22px;font-weight:700;color:#17352c;word-break:break-all}
 .kpi .v.small{font-size:15px;font-weight:600}
 .card{background:#fffefb;border:1px solid #e5dfd3;border-radius:14px;padding:16px 18px;margin:12px 0}
 .excl{background:#fdf1f0;border:1px solid #d98a80;border-left:5px solid #b3261e;border-radius:10px;
@@ -277,16 +285,22 @@ padding:12px 16px;margin:10px 0}
 .missing{color:#8a6d1f;background:#fbf4dd;border:1px dashed #cbb26a;border-radius:10px;padding:10px 14px}
 table{border-collapse:collapse;width:100%;background:#fffefb;font-size:14px}
 th,td{border:1px solid #e5dfd3;padding:9px 11px;text-align:left;vertical-align:top;word-break:break-word}
-th{background:#efe9da;color:#17352c}
-tr.diff td{background:#fdf6e0}
+th{background:#17352c;color:#f4f1ea}
+tr.diff td{background:#fdeec3;font-weight:600;color:#22312b}
+tr.diff th{background:#8a5a12;color:#fff}
+tr.diff th::after{content:" 差异";background:#f4f1ea;color:#8a5a12;border-radius:999px;padding:0 7px;font-size:11px;font-weight:700;white-space:nowrap}
 .badge{display:inline-block;border-radius:999px;padding:1px 10px;font-size:12px;font-weight:700}
 .badge.stop{background:#b3261e;color:#fff}.badge.sale{background:#2e6b4f;color:#fff}
 .badge.wait{background:#8a6d1f;color:#fff}
 .timeline{list-style:none;padding:0;margin:0}
 .timeline li{display:flex;gap:14px;padding:10px 0;border-bottom:1px dashed #ddd5c2}
 .timeline .dot{flex:0 0 12px;width:12px;height:12px;border-radius:50%;background:#b08d3e;margin-top:7px}
+.timeline li:nth-child(4n+1) .dot{background:#0f6655}.timeline li:nth-child(4n+2) .dot{background:#2b5a87}
+.timeline li:nth-child(4n+3) .dot{background:#74456a}.timeline li:nth-child(4n) .dot{background:#a44a2e}
 .timeline .lab{flex:0 0 96px;font-weight:700;color:#17352c}
 .charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.charts .card{border-top:4px solid #0f6655}.charts .card:nth-child(4n+2){border-top-color:#2b5a87}
+.charts .card:nth-child(4n+3){border-top-color:#74456a}.charts .card:nth-child(4n){border-top-color:#a44a2e}
 .src{font-size:13px;color:#5c6b63}.src a{color:#2e6b4f}
 footer{margin-top:40px;font-size:13px;color:#5c6b63;border-top:1px solid #ddd5c2;padding-top:16px}
 .review{background:#eef4ef;border:1px solid #b9cec0;border-radius:10px;padding:10px 14px;font-size:13px}
@@ -312,17 +326,19 @@ def bar_chart(title: str, series: list[tuple[str, Optional[float], str]],
     top = top or 1
     width, label_w, bar_h, gap = 420, 118, 22, 10
     height = max(30, len(series) * (bar_h + gap) + 6)
-    colors = ("#2e6b4f", "#b08d3e", "#5c7a8a", "#8a5c7a")
+    colors = ("#0f6655", "#2b5a87", "#c07a1a", "#74456a", "#a44a2e", "#556b2f")
     rows = []
     for i, (label, value, display) in enumerate(series):
         y = 4 + i * (bar_h + gap)
         w = 0 if value is None else max(2.0, (width - label_w - 76) * min(value, top) / top)
         rows.append(
             f'<text x="0" y="{y + 15}" font-size="12" fill="#22312b">{esc(label[:12])}</text>'
+            f'<rect x="{label_w}" y="{y}" width="{width - label_w - 76}" height="{bar_h}" rx="4" '
+            f'fill="#ece5d5"/>'
             f'<rect x="{label_w}" y="{y}" width="{w:.1f}" height="{bar_h}" rx="4" '
             f'fill="{colors[i % len(colors)]}"/>'
-            f'<text x="{label_w + w + 6:.1f}" y="{y + 15}" font-size="12" fill="#22312b">'
-            f'{esc(display)}</text>')
+            f'<text x="{label_w + w + 6:.1f}" y="{y + 15}" font-size="12" font-weight="700" '
+            f'fill="{colors[i % len(colors)]}">{esc(display)}</text>')
     return (f'<div class="card"><div><strong>{esc(title)}</strong></div>'
             f'<svg viewBox="0 0 {width} {height}" width="100%" role="img" '
             f'aria-label="{esc(title)}">' + "".join(rows) + "</svg></div>")
@@ -334,9 +350,10 @@ def donut(title: str, percent: Optional[float], center_text: str) -> str:
     filled = 0.0 if percent is None else c * max(0.0, min(100.0, percent)) / 100.0
     return (f'<div class="card"><div><strong>{esc(title)}</strong></div>'
             f'<svg viewBox="0 0 140 120" width="160" role="img" aria-label="{esc(title)}">'
-            f'<circle cx="60" cy="60" r="{r}" fill="none" stroke="#e5dfd3" stroke-width="14"/>'
-            f'<circle cx="60" cy="60" r="{r}" fill="none" stroke="#2e6b4f" stroke-width="14" '
-            f'stroke-dasharray="{filled:.1f} {c:.1f}" transform="rotate(-90 60 60)"/>'
+            f'<circle cx="60" cy="60" r="{r}" fill="none" stroke="#e8d9b8" stroke-width="14"/>'
+            f'<circle cx="60" cy="60" r="{r}" fill="none" stroke="#0f6655" stroke-width="14" '
+            f'stroke-linecap="round" stroke-dasharray="{filled:.1f} {c:.1f}" '
+            f'transform="rotate(-90 60 60)"/>'
             f'<text x="60" y="66" text-anchor="middle" font-size="17" font-weight="700" '
             f'fill="#17352c">{esc(center_text)}</text></svg></div>')
 

@@ -504,3 +504,78 @@ body:has(#gap-chat:not([hidden])) .gap-launcher { display: none; }
 .feature-card .cta { margin-top:auto; }
 @media (max-width:900px){ .feature-wall{grid-template-columns:1fr 1fr} .feature-big{grid-column:span 2} }
 @media (max-width:640px){ .feature-wall,.feature-wall-compact{grid-template-columns:1fr} .feature-big{grid-column:span 1} }
+
+/* ---- 色彩层（2026-12-21）：深绿米白品牌底不变，功能各一主题色 ----
+   详情=青绿 对比=蓝 话术=紫 保险金信托=琥珀 税优=陶土 保单/年检=橄榄。
+   主题色只用于顶边、标签、标题、示例底与按钮描边；正文仍墨色保对比度。 */
+:root {
+  --c-detail:#0f6655; --c-detail-bg:#e7f2ee;
+  --c-compare:#2b5a87; --c-compare-bg:#e9eff6;
+  --c-sales:#74456a; --c-sales-bg:#f4ebf2;
+  --c-trust:#8a5a12; --c-trust-bg:#faf0da;
+  --c-tax:#a44a2e; --c-tax-bg:#f9ede7;
+  --c-policy:#556b2f; --c-policy-bg:#eff3e3;
+}
+.feature-card { border-top:4px solid var(--gold); }
+.feature-card .feature-tag { display:inline-block; align-self:flex-start; padding:2px 10px; border-radius:999px; font-size:13px; }
+.feature-card.tone-detail { border-top-color:var(--c-detail); background:linear-gradient(180deg,var(--c-detail-bg),var(--card) 55%); }
+.feature-card.tone-compare { border-top-color:var(--c-compare); background:linear-gradient(180deg,var(--c-compare-bg),var(--card) 55%); }
+.feature-card.tone-sales { border-top-color:var(--c-sales); }
+.feature-card.tone-trust { border-top-color:var(--c-trust); }
+.feature-card.tone-tax { border-top-color:var(--c-tax); }
+.feature-card.tone-policy { border-top-color:var(--c-policy); }
+.tone-detail .feature-tag { background:var(--c-detail); color:#fff; }
+.tone-compare .feature-tag { background:var(--c-compare); color:#fff; }
+.tone-sales .feature-tag { background:var(--c-sales-bg); color:var(--c-sales); }
+.tone-trust .feature-tag { background:var(--c-trust-bg); color:var(--c-trust); }
+.tone-tax .feature-tag { background:var(--c-tax-bg); color:var(--c-tax); }
+.tone-policy .feature-tag { background:var(--c-policy-bg); color:var(--c-policy); }
+.tone-detail h3 { color:var(--c-detail); } .tone-compare h3 { color:var(--c-compare); }
+.tone-sales h3 { color:var(--c-sales); } .tone-trust h3 { color:var(--c-trust); }
+.tone-tax h3 { color:var(--c-tax); } .tone-policy h3 { color:var(--c-policy); }
+.tone-detail .feature-ask { background:var(--c-detail-bg); }
+.tone-compare .feature-ask { background:var(--c-compare-bg); }
+.tone-sales .feature-ask { background:var(--c-sales-bg); }
+.tone-trust .feature-ask { background:var(--c-trust-bg); }
+.tone-tax .feature-ask { background:var(--c-tax-bg); }
+.tone-policy .feature-ask { background:var(--c-policy-bg); }
+.tone-detail .btn-primary { background:var(--c-detail); }
+.tone-compare .btn-primary { background:var(--c-compare); }
+.tone-sales .btn-ghost { border-color:var(--c-sales); color:var(--c-sales); }
+.tone-trust .btn-ghost { border-color:var(--c-trust); color:var(--c-trust); }
+.tone-tax .btn-ghost { border-color:var(--c-tax); color:var(--c-tax); }
+.tone-policy .btn-ghost { border-color:var(--c-policy); color:var(--c-policy); }
+
+/* 定价：四档各一色，新功能行带同色底与勾 */
+.price-card.tone-teal header { background:var(--c-detail-bg); box-shadow:inset 0 4px 0 var(--c-detail); }
+.price-card.tone-amber header { background:var(--c-trust-bg); box-shadow:inset 0 4px 0 var(--c-trust); }
+.price-card.tone-blue header { background:var(--c-compare-bg); box-shadow:inset 0 4px 0 var(--c-compare); }
+.price-card.tone-clay header { background:var(--pine); box-shadow:inset 0 4px 0 var(--gold); }
+.price-card.tone-teal .tier,.price-card.tone-teal .amt { color:var(--c-detail); }
+.price-card.tone-amber .tier,.price-card.tone-amber .amt { color:var(--c-trust); }
+.price-card.tone-blue .tier,.price-card.tone-blue .amt { color:var(--c-compare); }
+.price-card li.feat { border-radius:6px; padding:6px 9px; margin-left:-9px; margin-right:-9px; }
+.price-card li.feat-detail { background:var(--c-detail-bg); }
+.price-card li.feat-compare { background:var(--c-compare-bg); }
+.price-card li.feat-sales { background:var(--c-sales-bg); }
+.price-card li.feat-trust { background:var(--c-trust-bg); }
+.price-card li.feat-tax { background:var(--c-tax-bg); }
+.price-card li.feat-policy { background:var(--c-policy-bg); }
+.price-card li.feat-detail .tick,.price-card li.feat-detail strong { color:var(--c-detail); }
+.price-card li.feat-compare .tick,.price-card li.feat-compare strong { color:var(--c-compare); }
+.price-card li.feat-sales .tick,.price-card li.feat-sales strong { color:var(--c-sales); }
+.price-card li.feat-trust .tick,.price-card li.feat-trust strong { color:var(--c-trust); }
+.price-card li.feat-tax .tick,.price-card li.feat-tax strong { color:var(--c-tax); }
+.price-card li.feat-policy .tick,.price-card li.feat-policy strong { color:var(--c-policy); }
+
+/* 定价对比表：表头深绿，新功能行首列同色标记、整行浅底 */
+.compare-table th { background:var(--pine); color:#f4f1ea; }
+.compare-table tr.feat-detail td { background:var(--c-detail-bg); }
+.compare-table tr.feat-compare td { background:var(--c-compare-bg); }
+.compare-table tr.feat-sales td { background:var(--c-sales-bg); }
+.compare-table tr.feat-policy td { background:var(--c-policy-bg); }
+.compare-table tr.feat-row td:first-child { box-shadow:inset 4px 0 0 var(--gold); }
+.compare-table tr.feat-detail td:first-child { color:var(--c-detail); box-shadow:inset 4px 0 0 var(--c-detail); }
+.compare-table tr.feat-compare td:first-child { color:var(--c-compare); box-shadow:inset 4px 0 0 var(--c-compare); }
+.compare-table tr.feat-sales td:first-child { color:var(--c-sales); box-shadow:inset 4px 0 0 var(--c-sales); }
+.compare-table tr.feat-policy td:first-child { color:var(--c-policy); box-shadow:inset 4px 0 0 var(--c-policy); }
