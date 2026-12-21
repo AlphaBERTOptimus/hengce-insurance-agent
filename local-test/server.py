@@ -2097,7 +2097,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
                     CAT._conn, ids, field_groups_by_pid=groups, benefit_summaries=summaries)
         if not report.review["ok"]:
             return self.json(500, {"ok": False, "error": "consumer_review_failed",
-                                   "message": "报告未通过消费者保护审核，未发布、未扣额度。"})
+                                   "message": "报告未通过合规检查，未发布、未扣额度。"})
         with _write_lock:
             is_pro, already, _credits = self._report_state(user["id"], input_hash)
             if not self._charge_report(user["id"], input_hash, is_pro, already):
@@ -2117,7 +2117,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
     def sample_report(self, kind: str):
         """免登录完整示例：真实库产品动态生成（数字可复算），标示例，底部一键生成自己的。
         示例不扣额度；生成自己的报告才走 ¥39 额度 / 专业版不限份门控。"""
-        ids = ["HC-F30-01"] if kind == "detail" else ["HC-F30-01", "HC-F30-11"]
+        ids = ["HC-F30-01"] if kind == "detail" else ["HC-F30-01", "HC-F30-02"]
         groups = {pid: field_groups(pid, CAT.rows[pid]) for pid in ids}
         summaries = {pid: benmod.summary(BENEFIT, pid) for pid in ids}
         with CAT._lock:
@@ -2128,7 +2128,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
                 report = reportmod.compare_report(
                     CAT._conn, ids, field_groups_by_pid=groups, benefit_summaries=summaries)
         if not report.review["ok"]:
-            return self.error_page(500, "示例报告暂不可用", "示例未通过消费者保护审核，未发布。")
+            return self.error_page(500, "示例报告暂不可用", "示例未通过合规检查，未发布。")
         names = "、".join(CAT.rows[pid]["product_name"] for pid in ids)
         ask = (f"生成{CAT.rows[ids[0]]['product_name']}的产品详情报告" if kind == "detail"
                else f"对比{CAT.rows[ids[0]]['product_name']}和{CAT.rows[ids[1]]['product_name']}，生成产品对比报告")
@@ -2144,7 +2144,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             '免费库 30 款可用注册赠送额度体验，全库 86 家 / 3,545 款为专业版。</p>'
             f'<a href="/app?ask={quote(ask, safe="")}" style="display:inline-block;background:#c9a45c;color:#241a05;'
             'font-weight:700;padding:12px 26px;border-radius:999px;text-decoration:none">生成我的报告</a>'
-            '　<a href="/pricing" style="color:#f1ecdf">看定价与门控</a></section>')
+            '　<a href="/pricing" style="color:#f1ecdf">看定价</a></section>')
         html_text = str(report)
         html_text = html_text.replace("<main>", "<main>" + banner, 1) if "<main>" in html_text else banner + html_text
         if "</main>" in html_text:
