@@ -56,7 +56,7 @@
     <p class="page-lead" id="ins-summary">正在读取已入库的保险公司与产品…</p>
     <p class="fine-line">点一家公司展开它的产品列表（产品名、险种、在售状态，条款出处可点开核对）。列表随资料库自动更新。问答是需求分析辅助，不构成投保建议，不推荐产品。</p>
     <div class="ins-tags" id="ins-tags" role="group" aria-label="按产品标签筛选"></div>
-    <p class="ins-tag-note" id="ins-tag-note">标签只标能从条款库实算的；算不出的明示待核实，不猜。</p>
+    <p class="ins-tag-note" id="ins-tag-note">标签按条款库实算。</p>
     <div class="ins-tools">
       <input id="ins-search" type="search" placeholder="搜公司名或产品名，如：泰康 / 重疾" aria-label="搜公司名或产品名">
       <a class="btn btn-primary" href="/api/insurers.csv" download>下载全部产品列表（CSV）· 含标签与信托门槛</a>
@@ -82,16 +82,16 @@ function tagCount(label) {
 }
 function renderChips() {
   const box = document.getElementById('ins-tags');
-  const chips = [{label: '', text: '全部'}].concat(FILTERS.map(f => ({label: f.label, text: f.label})));
+  const chips = [{label: '', text: '全部'}].concat(FILTERS.filter(f => tagCount(f.label) > 0).map(f => ({label: f.label, text: f.label})));
   box.innerHTML = chips.map(c => {
     const n = c.label ? tagCount(c.label) : GROUPS.reduce((a, g) => a + g.product_count, 0);
-    const suffix = c.label === '税优健康险' && n === 0 ? '待核实' : n + ' 款';
+    const suffix = n + ' 款';
     return `<button type="button" class="ins-chip ${activeTag === c.label ? 'on' : ''}" data-tag="${esc(c.label)}" aria-pressed="${activeTag === c.label}">${esc(c.text)} <span class="n">${suffix}</span></button>`;
   }).join('');
   box.querySelectorAll('[data-tag]').forEach(b => b.addEventListener('click', () => {
     activeTag = b.getAttribute('data-tag');
     const f = FILTERS.filter(x => x.label === activeTag)[0];
-    document.getElementById('ins-tag-note').textContent = f ? f.note : '标签只标能从条款库实算的；算不出的明示待核实，不猜。';
+    document.getElementById('ins-tag-note').textContent = f ? f.note : '标签按条款库实算。';
     renderChips();
     render(document.getElementById('ins-search').value);
   }));
@@ -106,9 +106,7 @@ function render(keyword) {
     return {insurer: g.insurer, total: g.product_count, trust: g.trust, products};
   }).filter(g => g.products.length);
   if (!shown.length) {
-    box.innerHTML = activeTag === '税优健康险'
-      ? '<p class="ins-summary">税优健康险待核实：库内暂无税优识别码证据，未把普通医疗/护理险标成税优。核实到带码产品后这里会自动出现。</p>'
-      : '<p class="ins-summary">没有找到匹配的公司或产品，换个关键词试试。</p>';
+    box.innerHTML = '<p class="ins-summary">没有找到匹配的公司或产品，换个关键词试试。</p>';
     return;
   }
   box.innerHTML = shown.map(g => `

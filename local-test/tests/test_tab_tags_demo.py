@@ -19,6 +19,8 @@ class TabTags(unittest.TestCase):
         # 普通养老年金不冒充个人养老金，普通医疗不冒充税优
         self.assertNotIn("个人养老金保险", t.product_tags("某公司", "某养老年金保险", "年金"))
         self.assertNotIn("税优健康险", t.product_tags("某公司", "某医疗保险", "医疗"))
+        # 名称明示税优才标，入库后前端按款数自动显示该筛选
+        self.assertIn("税优健康险", t.product_tags("某公司", "某税优健康保险", "医疗"))
         # 信托公司级：对照表 7 家命中，其余不编
         self.assertIsNotNone(t.trust_info("平安人寿保险股份有限公司"))
         self.assertIsNotNone(t.trust_info("太保寿险"))
@@ -45,9 +47,12 @@ class TabTags(unittest.TestCase):
 
     def test_page_csv_and_api(self):
         page = (WEB / "insurers.html").read_text(encoding="utf-8")
-        for marker in ('id="ins-tags"', "ins-chip", "待核实", "可对接保险金信托",
+        for marker in ('id="ins-tags"', "ins-chip", "tagCount(f.label) > 0", "可对接保险金信托",
                        "保险金信托：合作", "含标签与信托门槛", "p.tags", "g.trust"):
             self.assertIn(marker, page, marker)
+        # 税优待核实标签与解释已隐藏（款数为 0 时不渲染）
+        self.assertNotIn("税优健康险待核实", page)
+        self.assertNotIn("库内暂无税优识别码", page)
         server = (ROOT / "server.py").read_text(encoding="utf-8")
         for marker in ("product_tags", "tag_filters", '"产品标签"', '"保险金信托门槛"',
                        "trust_info"):

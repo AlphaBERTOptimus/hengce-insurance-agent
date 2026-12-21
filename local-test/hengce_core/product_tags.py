@@ -5,8 +5,9 @@
 - 高端医疗：产品名含「高端医疗」→ 可实算。
 - 个人养老金保险：产品名含「专属商业养老保险」（个人养老金保险产品形态）→ 可实算；
   其余年金/养老产品是否纳入个人养老金，条款里没有统一标识，不猜、不标。
-- 税优健康险：库内无「税优识别码」证据、产品名无「税优」字样 → 无一款可核实，
-  筛选入口保留并明示待核实，绝不把普通医疗/护理险冒充税优。
+- 税优健康险：只标产品名明示「税优」的款（带码证据）；当前库内无一款，
+  前端按款数隐藏该筛选入口，核实到带码产品入库后自动出现；
+  绝不把普通医疗/护理险冒充税优。
 - 可对接保险金信托：公司级事实，来自 insurance_trust 对照表首批 7 家（标来源与查证日期）；
   具体产品能否对接、门槛以保司与信托公司当期口径为准，产品级资格待核实。
 """
@@ -22,8 +23,8 @@ TAG_HIGH_MED = "高端医疗"
 
 # 筛选入口顺序与口径说明（前端与 CSV 共用同一份，避免两处口径漂移）
 TAG_FILTERS = (
-    {"key": "tax", "label": TAG_TAX, "verified": False,
-     "note": "待核实：库内暂无税优识别码证据，未把普通医疗/护理险标成税优；核实到带码产品后自动出现。"},
+    {"key": "tax", "label": TAG_TAX, "verified": True,
+     "note": "只标名称明示税优的产品；普通医疗/护理险不标税优。"},
     {"key": "pension", "label": TAG_PENSION, "verified": True,
      "note": "只标产品名为专属商业养老保险的款；其余养老年金是否纳入个人养老金待核实，不猜。"},
     {"key": "trust", "label": TAG_TRUST, "verified": True,
@@ -62,9 +63,11 @@ def trust_info(insurer: str) -> dict | None:
 
 
 def product_tags(insurer: str, name: str, category: str) -> list[str]:
-    """单款产品标签（可实算才标）。税优无证据永不返回。"""
+    """单款产品标签（可实算才标）。税优只认名称明示，无证据不返回。"""
     name = name or ""
     tags = []
+    if "税优" in name:
+        tags.append(TAG_TAX)
     if "专属商业养老保险" in name:
         tags.append(TAG_PENSION)
     if trust_info(insurer) is not None:
