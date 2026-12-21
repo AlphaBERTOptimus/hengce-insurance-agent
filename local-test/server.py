@@ -2144,6 +2144,20 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         names = "、".join(CAT.rows[pid]["product_name"] for pid in ids)
         ask = (f"生成{CAT.rows[ids[0]]['product_name']}的产品详情报告" if kind == "detail"
                else f"对比{CAT.rows[ids[0]]['product_name']}和{CAT.rows[ids[1]]['product_name']}，生成产品对比报告")
+        crumb_label = "产品详情报告" if kind == "detail" else "产品对比报告"
+        breadcrumb = (
+            '<nav aria-label="面包屑" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;'
+            'margin:0 0 14px;font-size:14px;color:#57635c">'
+            '<a href="/" style="color:#17352c;font-weight:600;text-decoration:none">首页</a><span>›</span>'
+            '<a href="/examples" style="color:#17352c;font-weight:600;text-decoration:none">示例报告</a><span>›</span>'
+            f'<span aria-current="page">{crumb_label}</span></nav>'
+            '<p style="margin:0 0 16px"><a href="/examples" style="display:inline-block;padding:10px 20px;'
+            'border:1px solid #17352c;border-radius:999px;color:#17352c;font-weight:700;text-decoration:none;'
+            'background:#fff">← 返回示例报告选择</a></p>')
+        back_bottom = (
+            '<p style="margin:22px 0 6px"><a href="/examples" style="display:inline-block;padding:10px 20px;'
+            'border:1px solid #17352c;border-radius:999px;color:#17352c;font-weight:700;text-decoration:none;'
+            'background:#fff">← 返回示例报告选择，看其他报告</a></p>')
         banner = (
             '<div style="background:#17352c;color:#f1ecdf;padding:14px 18px;border-radius:10px;margin:0 0 18px">'
             '<b>完整示例 · 免登录</b>　这是用真实库产品生成的示例报告：'
@@ -2166,11 +2180,11 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             'alt="' + preview_alt + '" style="width:100%;height:auto;display:block;border:1px solid #e5dfd3;border-radius:10px"/>'
             '<figcaption style="font-size:13px;color:#57635c;margin-top:6px">报告预览（首屏样子）· 下方就是这份示例报告的完整版，数字同源。</figcaption></figure>')
         html_text = str(report)
-        html_text = html_text.replace("<main>", "<main>" + banner + preview, 1) if "<main>" in html_text else banner + preview + html_text
+        html_text = html_text.replace("<main>", "<main>" + breadcrumb + banner + preview, 1) if "<main>" in html_text else breadcrumb + banner + preview + html_text
         if "</main>" in html_text:
-            html_text = html_text.replace("</main>", cta + "</main>", 1)
+            html_text = html_text.replace("</main>", cta + back_bottom + "</main>", 1)
         else:
-            html_text = html_text.replace("</body>", cta + "</body>", 1)
+            html_text = html_text.replace("</body>", cta + back_bottom + "</body>", 1)
         title = "产品详情报告示例" if kind == "detail" else "产品对比报告示例"
         html_text = html_text.replace("<title>", f"<title>{title} · ", 1)
         return self.send(200, html_text.encode("utf-8"), "text/html; charset=utf-8")

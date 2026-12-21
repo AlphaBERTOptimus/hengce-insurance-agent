@@ -504,6 +504,17 @@ body:has(#gap-chat:not([hidden])) .gap-launcher { display: none; }
 .feature-ask { background:var(--paper); border-radius:8px; padding:10px 12px; font-size:14px; overflow-wrap:anywhere; }
 .feature-gate { font-size:14px; font-weight:600; color:var(--pine) !important; }
 .feature-card .cta { margin-top:auto; }
+/* 示例选择页三卡：示例句框贴底对齐等高，按钮同一水平线 */
+.feature-wall-3 .feature-ask { margin-top:auto; min-height:44px; display:flex; align-items:center; }
+.feature-wall-3 .cta { margin-top:0; }
+/* 面包屑 + 返回示例选择 */
+.breadcrumb { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0 0 14px; font-size:14px; color:var(--ink-2); }
+.breadcrumb a { color:var(--pine); font-weight:600; text-decoration:none; }
+.breadcrumb a:hover { text-decoration:underline; }
+.breadcrumb .sep { color:var(--line); }
+.back-examples { display:inline-block; padding:10px 20px; border:1px solid var(--pine); border-radius:999px; color:var(--pine); font-weight:700; text-decoration:none; background:var(--card); }
+.back-examples:hover { background:var(--pine); color:#f1ecdf; }
+.back-examples-row { margin:22px 0 6px; }
 @media (max-width:900px){ .feature-wall{grid-template-columns:1fr 1fr} .feature-big{grid-column:span 2} }
 @media (max-width:640px){ .feature-wall,.feature-wall-compact{grid-template-columns:1fr} .feature-big{grid-column:span 1} }
 
