@@ -103,9 +103,30 @@ td.r,th.r{text-align:right}
   <a class="brand" href="/"><img class="logo-lockup" style="height:40px;width:auto" src="__BRAND_LOGO__" width="166" height="102" alt="__BRAND_NAME__"></a>
   <div class="right"><span class="pill" id="plan">…</span><span class="pill gold" id="quota">…</span><span id="who"></span><a class="btn btn-ghost hidden" id="adminlink" href="/admin">运营页</a><a class="btn btn-ghost" id="upg" href="/apply">升级专业版</a><button class="btn btn-ghost" id="logout">退出</button></div>
 </header>
-<nav class="tabs"><button id="tab-chat" class="on">条款问答</button><button id="tab-gap">保障缺口测算</button><button id="tab-pro" class="hidden">责任免除 / 给付比例</button><button id="tab-cmp" class="hidden">产品对比</button><button id="tab-ben" class="hidden">利益演示</button><button id="tab-acq" class="hidden">获客</button></nav>
+<nav class="tabs"><button id="tab-ask">一句话直出</button><button id="tab-chat" class="on">条款问答</button><button id="tab-gap">保障缺口测算</button><button id="tab-pro" class="hidden">责任免除 / 给付比例</button><button id="tab-cmp" class="hidden">产品对比</button><button id="tab-ben" class="hidden">利益演示</button><button id="tab-acq" class="hidden">获客</button></nav>
 <div class="renewal" id="renewal"></div>
 <div class="banner" id="banner"></div>
+
+
+<section id="v-ask" class="hidden" style="padding:16px 28px 28px">
+  <div class="panel">
+    <b style="font-size:18px">一句话直出：产品报告、话术、信托、税优、保单整理</b>
+    <p class="note" style="margin-top:6px">产品详情/对比报告：生成用报告额度 ¥39/份（注册送 1 份，免费库 30 款；专业版不限份、公平使用 60 份/月、全库 86 家 / 3,545 款）。先看完整示例不扣额度：<a href="/examples/product-detail" target="_blank" rel="noopener">详情报告示例</a> · <a href="/examples/product-compare" target="_blank" rel="noopener">对比报告示例</a>。话术库、保险金信托、税优测算、保单整理/年检为专业版。</p>
+    <div class="form2" style="margin-top:12px">
+      <div><label>选产品生成详情报告</label><select id="ask-p1"></select></div>
+      <div><label>再选一款做对比（可选）</label><select id="ask-p2"></select></div>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
+      <button class="btn btn-ghost" id="ask-detail" type="button">用所选产品生成详情报告</button>
+      <button class="btn btn-ghost" id="ask-compare" type="button">用所选两款生成对比报告</button>
+    </div>
+    <label for="ask-box" style="margin-top:16px">或者直接说一句话</label>
+    <div class="ask"><textarea id="ask-box" maxlength="1000" placeholder="例如：生成中英人寿爱守护C款重大疾病保险的产品详情报告"></textarea><button class="btn btn-primary" id="ask-send" type="button">生成</button></div>
+    <div class="chips" id="ask-chips"></div>
+    <div class="msg" id="ask-msg"></div>
+    <div id="ask-result" style="margin-top:14px"></div>
+  </div>
+</section>
 
 <section id="v-chat" class="grid">
   <aside class="panel"><b>可查询的产品</b> <small id="pcount" style="color:var(--muted)"></small>
@@ -228,8 +249,8 @@ function trialStopped(d){ if (d.error !== 'trial_expired') return false;
   const offer = d.offer ? '<p class="offer">' + esc(d.offer) + '</p>' : '';
   const link = d.contact_path ? '<p><a class="btn btn-primary" href="' + esc(d.contact_path) + '">' + esc(d.contact_label || '回复邮件或联系我们开通') + '</a></p>' : '';
   return '<div class="renewal show" style="margin:0"><h3>先续用，再继续</h3><p>' + esc(d.message || '') + '</p>' + offer + link + '</div>'; }
-function tab(name){ ['chat','gap','pro','cmp','ben','acq'].forEach(n => { $('tab-'+n).classList.toggle('on', n===name); $('v-'+n).classList.toggle('hidden', n!==name); }); }
-$('tab-chat').onclick = () => tab('chat'); $('tab-gap').onclick = () => tab('gap'); $('tab-pro').onclick = () => { tab('pro'); loadFieldList(); }; $('tab-cmp').onclick = () => { tab('cmp'); loadCmpList(); }; $('tab-ben').onclick = () => { tab('ben'); loadBen(); }; $('tab-acq').onclick = () => { tab('acq'); acq('plans'); };
+function tab(name){ ['ask','chat','gap','pro','cmp','ben','acq'].forEach(n => { $('tab-'+n).classList.toggle('on', n===name); $('v-'+n).classList.toggle('hidden', n!==name); }); }
+$('tab-ask').onclick = () => tab('ask'); $('tab-chat').onclick = () => tab('chat'); $('tab-gap').onclick = () => tab('gap'); $('tab-pro').onclick = () => { tab('pro'); loadFieldList(); }; $('tab-cmp').onclick = () => { tab('cmp'); loadCmpList(); }; $('tab-ben').onclick = () => { tab('ben'); loadBen(); }; $('tab-acq').onclick = () => { tab('acq'); acq('plans'); };
 $('logout').onclick = async () => { await api('/api/logout', {}); location.href = '/'; };
 
 let products = [];
@@ -367,6 +388,82 @@ async function loadDash(){ const d = await api('/api/pro/dashboard'); const box 
     + ((d.followup_suggestions || []).length ? '<h4>智能体跟进建议</h4><ul>' + d.followup_suggestions.map(s => '<li>' + esc(s) + '</li>').join('') + '</ul>' : '')
     + '<p class="note">' + esc(d.note) + '</p>'; }
 
+
+// ---- 一句话直出（产品详情/对比报告 + 话术/信托/税优/保单整理）
+const ASK_EX = [
+ '生成中英人寿爱守护C款重大疾病保险的产品详情报告',
+ '对比中英人寿爱守护C款重大疾病保险和中意能量魔方重大疾病保险，生成产品对比报告',
+ '客户说太贵了怎么回？给我异议处理话术',
+ '保险金信托门槛多少？和家族信托有什么区别？',
+ '税优测算：应纳税所得额50万元，个人养老金缴满12000元，税优健康险保费2400元，有税优识别码，一年省多少税？',
+ '保单整理：重疾险保额50万年缴6000元交20年，医疗险保额200万年缴800元',
+ '有哪些重疾产品？先列个列表'
+];
+$('ask-chips').innerHTML = ASK_EX.map(e => '<button type="button">' + esc(e) + '</button>').join('');
+$('ask-chips').querySelectorAll('button').forEach(b => b.onclick = () => { $('ask-box').value = b.textContent; $('ask-box').focus(); });
+function fillAskProducts(){
+  const opts = products.map(p => '<option value="' + esc(p.name) + '">' + esc(p.name) + '</option>').join('');
+  $('ask-p1').innerHTML = opts; $('ask-p2').innerHTML = '<option value="">不选第二款</option>' + opts;
+  if (products[1]) $('ask-p2').selectedIndex = 2;
+}
+$('ask-detail').onclick = () => { const n = $('ask-p1').value; if (n) { $('ask-box').value = '生成' + n + '的产品详情报告'; askDirect(); } };
+$('ask-compare').onclick = () => { const a = $('ask-p1').value, b = $('ask-p2').value;
+  if (!a || !b || a === b) { const m = $('ask-msg'); m.className = 'msg err'; m.textContent = '请选两款不同的产品再生成对比报告。'; return; }
+  $('ask-box').value = '对比' + a + '和' + b + '，生成产品对比报告'; askDirect(); };
+function askPreview(html, filename){
+  const box = $('ask-result');
+  box.innerHTML = '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px"><button class="btn btn-primary" id="ask-dl" type="button">下载这份报告</button><span class="note">下方为报告预览；同一份报告再次生成不重复扣额度。</span></div><iframe id="ask-frame" title="报告预览" style="width:100%;height:720px;border:1px solid var(--line);border-radius:12px;background:#fff"></iframe>';
+  $('ask-frame').srcdoc = html;
+  $('ask-dl').onclick = () => { const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([html], {type:'text/html;charset=utf-8'})); a.download = filename || 'zhiquan-report.html'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
+}
+function askJson(d){
+  const box = $('ask-result'); let h = '';
+  if (d.label) h += '<p class="note">已识别：' + esc(d.label) + (d.ai_label ? ' · ' + esc(d.ai_label) : '') + '</p>';
+  if (d.title) h += '<h3 style="font-family:var(--serif)">' + esc(d.title) + '</h3>';
+  if (d.script) h += '<pre>' + esc(d.script) + '</pre>';
+  if (d.dont_say && d.dont_say.length) h += '<h4>不要这样说</h4><ul>' + d.dont_say.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
+  if (d.answer) h += '<pre>' + esc(d.answer) + '</pre>';
+  if (d.tax_saving != null) h += '<p><b>一年少缴税：' + esc(d.tax_saving) + ' 元</b></p>';
+  if (d.follow_up_question) h += '<p><b>' + esc(d.follow_up_question) + '</b></p>';
+  if (d.needs_clarification && d.clarifying_question) h += '<p><b>' + esc(d.clarifying_question) + '</b></p>';
+  if (d.products) h += '<p>共 ' + esc(d.total) + ' 款，先列前 ' + d.products.length + ' 款：</p><ul>' + d.products.map(p => '<li>' + esc(p.insurer) + ' · ' + esc(p.name) + '（' + esc(p.category) + '）</li>').join('') + '</ul>';
+  if (d.note) h += '<p class="note">' + esc(d.note) + '</p>';
+  if (d.privacy_note) h += '<p class="note">' + esc(d.privacy_note) + '</p>';
+  if (d.message && !d.script && !d.answer) h += '<p>' + esc(d.message) + '</p>';
+  if (d.entry) h += '<p><a href="' + esc(d.entry) + '">去对应入口 →</a></p>';
+  if (d.disclaimer) h += '<p class="note">' + esc(d.disclaimer) + '</p>';
+  box.innerHTML = h || '<pre>' + esc(JSON.stringify(d, null, 2)) + '</pre>';
+  if (d.report_html) askPreview(d.report_html, 'zhiquan-report.html');
+}
+async function askDirect(){
+  const q = $('ask-box').value.trim(); const m = $('ask-msg'); m.className = 'msg'; m.textContent = '';
+  if (q.length < 2) { m.className = 'msg err'; m.textContent = '请先写一句话，或点上面的示例。'; return; }
+  $('ask-send').disabled = true; $('ask-result').innerHTML = '<span class="spin"></span>正在生成…';
+  try {
+    const r = await fetch('/api/report/ask', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({question: q})});
+    if (r.status === 401) { location.href = '/login?next=' + encodeURIComponent('/app?ask=' + q); return; }
+    const ct = r.headers.get('content-type') || '';
+    if (ct.includes('text/html')) {
+      const html = await r.text();
+      const cd = r.headers.get('content-disposition') || '';
+      const fn = (cd.match(/filename="([^"]+)"/) || [])[1] || 'zhiquan-report.html';
+      askPreview(html, fn); return;
+    }
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || d.ok === false) {
+      $('ask-result').innerHTML = '<b style="color:var(--clay)">' + esc(d.message || '生成失败，请稍后再试。') + '</b>'
+        + (d.contact_path ? '<p><a class="btn btn-primary" href="' + esc(d.contact_path) + '">' + esc(d.contact_label || '查看定价') + '</a></p>' : '')
+        + (d.offer ? '<p class="note">' + esc(d.offer) + '</p>' : '');
+      return;
+    }
+    askJson(d);
+  } catch (_) { $('ask-result').innerHTML = '<b style="color:var(--clay)">网络错误，报告没有生成，也不会扣额度。</b>'; }
+  finally { $('ask-send').disabled = false; }
+}
+$('ask-send').onclick = askDirect;
+$('ask-box').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); askDirect(); } });
+
 const EX = ['中英人寿爱守护C款重大疾病保险的保障计划是什么？','中英人寿爱守护C款重大疾病保险轻症的给付比例是多少？','中意一生容安重大疾病保险的等待期是多久？','中信保诚「爱满分」两全保险哪些情况不赔？','中意e外保意外伤害保险（2026）的投保年龄？'];
 $('chips').innerHTML = EX.map(e => '<button>' + esc(e) + '</button>').join('');
 $('chips').querySelectorAll('button').forEach(b => b.onclick = () => { $('qbox').value = b.textContent; $('qbox').focus(); });
@@ -407,7 +504,9 @@ $('gcalc').onclick = async () => { const m = $('gmsg'); m.className = 'msg'; con
   $('gres').innerHTML = '<b>测算结果</b> <small style="color:var(--muted)">' + esc(d.result.age) + ' 岁 · 单位：万元</small><table style="margin-top:10px"><thead><tr><th>险种</th><th>应备</th><th>已备</th><th>已备占比</th><th>缺口</th><th>取整到10万</th></tr></thead><tbody>' + rows + '</tbody></table><p class="note">测算仅供参考，不构成投保建议，具体以保险合同和保险公司核保结果为准。</p>' + (d.warnings?.length ? '<p class="note" style="color:var(--clay)">' + esc(d.warnings.join('；')) + '</p>' : '') + '<pre style="margin-top:14px">' + esc(d.text) + '</pre>'; };
 
 (async () => { me = await api('/api/me'); if (!me.logged_in) return; renderMe(); $('tab-pro').classList.toggle('hidden', !me.pro_fields); $('tab-cmp').classList.toggle('hidden', !me.pro_fields); ['ben','acq'].forEach(n => $('tab-'+n).classList.toggle('hidden', !me.pro_tools)); $('upg').classList.toggle('hidden', !!me.pro_fields);
-  const p = await api('/api/products'); products = p.products || []; $('pcount').textContent = products.length + ' 款'; renderProducts();
-  const q = new URLSearchParams(location.search).get('q');
-  if (q) { if (/测算|缺口/.test(q) && /收入/.test(q)) { tab('gap'); $('g-text').value = q.replace(/^.*?[:：]/, ''); } else $('qbox').value = q; } })();
+  const p = await api('/api/products'); products = p.products || []; $('pcount').textContent = products.length + ' 款'; renderProducts(); fillAskProducts();
+  const params = new URLSearchParams(location.search);
+  const askQ = params.get('ask'); const q = params.get('q');
+  if (askQ) { tab('ask'); $('ask-box').value = askQ; $('ask-box').focus(); }
+  else if (q) { if (/测算|缺口/.test(q) && /收入/.test(q)) { tab('gap'); $('g-text').value = q.replace(/^.*?[:：]/, ''); } else $('qbox').value = q; } })();
 </script></body></html>

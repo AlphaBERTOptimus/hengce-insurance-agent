@@ -79,12 +79,12 @@ PLANS = {
     "basic": {"label": "基础版（已停售）", "daily": FREE_DAILY},
     "pro": {"label": "专业版", "daily": PRO_DAILY},
 }
-PLAN_OFFER = ("免费体验每天可问条款 5 次（免费库 30 款），注册送 1 份报告额度；"
-              "报告版 ¥39/份、10 份包 ¥299（12 个月有效）；"
-              "专业版年付 ¥1,999/年（主推，报告不限份，公平使用 60 份/月）、月付 ¥249/月；"
+PLAN_OFFER = ("免费体验每天可问条款 5 次（免费库 30 款），注册送 1 份报告额度，可先看产品详情/对比报告完整示例；"
+              "报告版 ¥39/份、10 份包 ¥299（12 个月有效），含家庭缺口、产品详情与产品对比报告；"
+              "专业版月付 ¥249/月（主推，报告不限份，公平使用 60 份/月），年付优惠 ¥1,999/年（约 ¥167/月），另含话术库、保险金信托、税优双额度测算与保单整理/年检；"
               "机构版 3–9 人 ¥149/人/月、10–29 人 ¥119/人/月、30 人起 ¥99/人/月，年付预付。"
               "在线支付尚未开通，不会自动扣款，付款后由管理员手动开通。")
-UPGRADE_HINT = "升级专业版年付 ¥1,999（约 ¥167/月）可报告不限份、问答全库、问卷二维码和一句话出报告；或先买 10 份报告包 ¥299。"
+UPGRADE_HINT = "升级专业版月付 ¥249/月（年付优惠 ¥1,999/年，约 ¥167/月）可报告不限份、问答全库，并用话术库、保险金信托、税优测算和保单整理/年检；或先买 10 份报告包 ¥299。"
 CONTACT_PATH = "/library#contact"
 CONTACT_LABEL = "回复邮件或联系我们开通"
 SESSION_DAYS = 14
@@ -264,7 +264,7 @@ def _published_benefit() -> dict:
 
 
 BENEFIT = _published_benefit()
-PRO_ONLY_MSG = "这是专业版功能。" + "升级专业版年付 ¥1,999（约 ¥167/月）可报告不限份、问答全库、问卷二维码和一句话出报告。"
+PRO_ONLY_MSG = "这是专业版功能。" + "升级专业版月付 ¥249/月（年付优惠 ¥1,999/年）可报告不限份、问答全库、问卷二维码和一句话出报告。"
 
 
 def field_groups(pid: str, m) -> dict:
@@ -448,11 +448,13 @@ def event(visitor, user_id, kind, name, detail=""):
 
 
 def app_login_next(path: str) -> str:
-    """未登录访问 /app 时，把示例问题 q 放进登录后的回跳地址。"""
-    raw = (parse_qs(urlparse(path).query).get("q") or [""])[0]
-    raw = raw.replace("\r", " ").replace("\n", " ").strip()
-    if raw and len(raw) <= 500:
-        return "/app?q=" + quote(raw, safe="")
+    """未登录访问 /app 时，把示例问题 q / 一句话 ask 放进登录后的回跳地址。"""
+    query = parse_qs(urlparse(path).query)
+    for key in ("ask", "q"):
+        raw = (query.get(key) or [""])[0]
+        raw = raw.replace("\r", " ").replace("\n", " ").strip()
+        if raw and len(raw) <= 500:
+            return f"/app?{key}=" + quote(raw, safe="")
     return "/app"
 
 
@@ -911,7 +913,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             proto = "https" if self.https() else "http"
             base = f"{proto}://{host}"
             # 只列匿名访客打开就是 200 的页面。/apply、/app、/admin 会跳到登录，不放进来。
-            urls = ["/", "/pricing", "/privacy", "/terms", "/refund", "/gap", "/gap/workbench", "/gap/guide", "/gap/data", "/institutions", "/library", "/insurers"]
+            urls = ["/", "/pricing", "/privacy", "/terms", "/refund", "/gap", "/gap/workbench", "/gap/guide", "/gap/data", "/institutions", "/library", "/insurers", "/examples/product-detail", "/examples/product-compare"]
             xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">" + "".join(
                 f"<url><loc>{base}{u}</loc></url>" for u in urls) + "</urlset>"
             return self.send(200, xml.encode("utf-8"), "application/xml; charset=utf-8")
@@ -1000,6 +1002,9 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         if path == "/pricing":
             event(vid, uid, "page", "定价页")
             return self.page("pricing.html")
+        if path in ("/examples/product-detail", "/examples/product-compare"):
+            event(vid, uid, "page", "产品报告示例")
+            return self.sample_report("detail" if path.endswith("detail") else "compare")
         if path == "/institutions":
             return self.page("institutions.html")
         if path == "/library":
@@ -2109,6 +2114,47 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
                           ("X-Consumer-Review-Findings",
                            str(len(report.review["findings"])))])
 
+    def sample_report(self, kind: str):
+        """免登录完整示例：真实库产品动态生成（数字可复算），标示例，底部一键生成自己的。
+        示例不扣额度；生成自己的报告才走 ¥39 额度 / 专业版不限份门控。"""
+        ids = ["HC-F30-01"] if kind == "detail" else ["HC-F30-01", "HC-F30-11"]
+        groups = {pid: field_groups(pid, CAT.rows[pid]) for pid in ids}
+        summaries = {pid: benmod.summary(BENEFIT, pid) for pid in ids}
+        with CAT._lock:
+            if kind == "detail":
+                report = reportmod.detail_report(
+                    CAT._conn, ids[0], groups[ids[0]], benefit_summary=summaries[ids[0]])
+            else:
+                report = reportmod.compare_report(
+                    CAT._conn, ids, field_groups_by_pid=groups, benefit_summaries=summaries)
+        if not report.review["ok"]:
+            return self.error_page(500, "示例报告暂不可用", "示例未通过消费者保护审核，未发布。")
+        names = "、".join(CAT.rows[pid]["product_name"] for pid in ids)
+        ask = (f"生成{CAT.rows[ids[0]]['product_name']}的产品详情报告" if kind == "detail"
+               else f"对比{CAT.rows[ids[0]]['product_name']}和{CAT.rows[ids[1]]['product_name']}，生成产品对比报告")
+        banner = (
+            '<div style="background:#17352c;color:#f1ecdf;padding:14px 18px;border-radius:10px;margin:0 0 18px">'
+            '<b>完整示例 · 免登录</b>　这是用真实库产品生成的示例报告：'
+            f'{names}。数字来自已入库条款原文与整理要点，可按出处复算；不是虚构数字。'
+            '生成你自己的报告时才用报告额度（¥39/份，注册送 1 份；专业版不限份，公平使用 60 份/月）。</div>')
+        cta = (
+            '<section style="background:#17352c;color:#f1ecdf;padding:22px;border-radius:12px;margin:28px 0 8px;text-align:center">'
+            '<h2 style="color:#f1ecdf;margin:0 0 8px">一键生成你自己的报告</h2>'
+            '<p style="margin:0 0 14px">登录后一句话说清产品名即可；未登录会先引导注册/登录，登录后直达输入框。'
+            '免费库 30 款可用注册赠送额度体验，全库 86 家 / 3,545 款为专业版。</p>'
+            f'<a href="/app?ask={quote(ask, safe="")}" style="display:inline-block;background:#c9a45c;color:#241a05;'
+            'font-weight:700;padding:12px 26px;border-radius:999px;text-decoration:none">生成我的报告</a>'
+            '　<a href="/pricing" style="color:#f1ecdf">看定价与门控</a></section>')
+        html_text = str(report)
+        html_text = html_text.replace("<main>", "<main>" + banner, 1) if "<main>" in html_text else banner + html_text
+        if "</main>" in html_text:
+            html_text = html_text.replace("</main>", cta + "</main>", 1)
+        else:
+            html_text = html_text.replace("</body>", cta + "</body>", 1)
+        title = "产品详情报告示例" if kind == "detail" else "产品对比报告示例"
+        html_text = html_text.replace("<title>", f"<title>{title} · ", 1)
+        return self.send(200, html_text.encode("utf-8"), "text/html; charset=utf-8")
+
     def report_detail_get(self, u):
         if not u:
             return self.json(401, {"ok": False, "error": "login_required", "message": "请先登录。"})
@@ -2176,6 +2222,13 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         else:
             mode = "other"
 
+        if mode in ("sales", "trust", "tax", "policy") and self.plan_of(user) != "pro":
+            names = {"sales": "话术库", "trust": "保险金信托", "tax": "税优双额度测算",
+                     "policy": "保单整理 / 家庭保障年检"}
+            return self.json(403, {**meta, "ok": False, "error": "pro_only",
+                                   "message": f"「{names[mode]}」是专业版功能。" + UPGRADE_HINT,
+                                   "offer": PLAN_OFFER, "contact_path": "/pricing",
+                                   "contact_label": "查看专业版"})
         if mode in ("detail", "compare"):
             allowed = self.allowed(user)
             matched, outside = self._match_products(question, allowed)
