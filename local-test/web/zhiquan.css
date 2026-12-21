@@ -491,3 +491,18 @@ body:has(#gap-chat:not([hidden])) .gap-launcher { display: none; }
 .tier-strip .amt span { font-size: 13px; font-weight: 500; }
 #plans.screen { padding-top: 20px; }
 @media (max-width: 800px) { .method-strip, .tier-strip { grid-template-columns: 1fr; } }
+
+/* 功能墙：详情/对比大卡在前，其余新功能小卡；首屏后紧接数据条 */
+.feature-wall { display:grid; grid-template-columns:repeat(4,1fr); gap:18px; margin-top:24px; }
+.feature-wall-compact { grid-template-columns:1fr 1fr; }
+.feature-card { background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:20px; display:flex; flex-direction:column; gap:8px; }
+.feature-card h3 { margin:0; color:var(--pine); font-size:20px; }
+.feature-card p { margin:0; color:var(--ink-2); }
+.feature-big { grid-column:span 2; border-top:4px solid var(--gold); background:#fffefb; }
+.feature-big h3 { font-size:26px; }
+.feature-tag { color:var(--brass); font-size:13px; font-weight:700; letter-spacing:.04em; }
+.feature-ask { background:var(--paper); border-radius:8px; padding:10px 12px; font-size:14px; overflow-wrap:anywhere; }
+.feature-gate { font-size:14px; font-weight:600; color:var(--pine) !important; }
+.feature-card .cta { margin-top:auto; }
+@media (max-width:900px){ .feature-wall{grid-template-columns:1fr 1fr} .feature-big{grid-column:span 2} }
+@media (max-width:640px){ .feature-wall,.feature-wall-compact{grid-template-columns:1fr} .feature-big{grid-column:span 1} }
