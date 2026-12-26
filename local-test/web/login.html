@@ -43,6 +43,9 @@ label{font-size:13px;color:var(--ink-2);font-weight:600;display:block;margin:0 0
 .cap button{height:40px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:0 10px;white-space:nowrap}
 #cap-answer{flex:1;min-width:0;font-size:16px;letter-spacing:.12em}
 .card .btn{width:100%;margin-top:6px}
+.google-block{margin:0 0 14px}
+.google-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:40px;padding:0 12px;border:1px solid #747775;border-radius:4px;background:#fff;color:#1f1f1f;text-decoration:none;font-family:Roboto,Arial,sans-serif;font-size:14px;font-weight:500;line-height:20px}
+.google-btn svg{flex:none}
 .alt{margin-top:18px;border-top:1px dashed var(--line);padding-top:14px;font-size:13px;color:var(--muted)}
 .alt .wx{display:flex;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin-top:8px;color:var(--muted)}
 .consent{font-weight:400;display:flex;gap:8px;align-items:flex-start;line-height:1.55;margin:0}
@@ -81,6 +84,7 @@ h2.continue{font-family:var(--serif);font-size:22px;line-height:1.35;margin:0 0 
 <main class="main"><div class="card">
   <h2 class="continue" id="apply-next" hidden>登录后继续申请专业版</h2>
   <div class="tabs"><button type="button" id="t-login">登录</button><button type="button" id="t-reg">注册</button></div>
+  __GOOGLE_BUTTON__
   <p class="demo-note">试运行期间，系统重启后可能清空，请勿填证件号、银行卡。</p>
   <form id="f" novalidate>
     <div class="field"><label for="email">邮箱</label><input id="email" type="email" autocomplete="email" placeholder="name@example.com" required/></div>
@@ -120,9 +124,15 @@ function safeDest(raw) {
   }
   if (u.pathname === '/apply') {
     const plan = u.searchParams.get('plan');
-    if (plan === 'basic' || plan === 'pro') return '/apply?plan=' + plan;
-    return '/apply';
+    if (plan === 'basic' || plan === 'pro') return '/order?plan=pro';
+    return '/order';
   }
+  if (u.pathname === '/order') {
+    const plan = u.searchParams.get('plan');
+    if (plan === 'report' || plan === 'pro') return '/order?plan=' + plan;
+    return '/order';
+  }
+  if (u.pathname === '/account' || u.pathname === '/pricing') return u.pathname;
   return u.pathname || '/app';
 }
 const next = new URLSearchParams(location.search).get('next');
@@ -134,7 +144,10 @@ function setMode(m){ mode = m; $('t-login').classList.toggle('on', m==='login');
   $('pw').autocomplete = m==='login' ? 'current-password' : 'new-password'; $('pwhint').textContent = m==='reg' ? '密码为 8 到 128 位。密码不会以原文保存。' : '';
   $('msg').className='msg'; history.replaceState(null,'', (m==='login'?'/login':'/register') + location.search); }
 $('t-login').onclick = () => setMode('login'); $('t-reg').onclick = () => setMode('reg'); setMode(mode);
-if (dest === '/apply' || dest.indexOf('/apply?') === 0) { $('apply-next').hidden = false; document.title = '登录后继续申请专业版 · __BRAND_NAME__'; }
+if (dest === '/order' || dest.indexOf('/order?') === 0) { $('apply-next').hidden = false; $('apply-next').textContent = '登录后继续下单'; document.title = '登录后继续下单 · __BRAND_NAME__'; }
+const googleFlag = new URLSearchParams(location.search).get('google');
+if (googleFlag === 'unverified') { $('msg').className = 'msg err'; $('msg').textContent = '这个 Google 账号的邮箱还没有完成验证，暂时不能用来登录。'; }
+else if (googleFlag === 'state' || googleFlag === 'failed') { $('msg').className = 'msg err'; $('msg').textContent = 'Google 登录没有完成，请再试一次。'; }
 const cap = mountCaptcha({img:'cap', status:'cap-status', button:'cap-new'});
 fetch('/api/me').then(r=>r.json()).then(me => { if (me.logged_in) location.href = dest; }).catch(() => {});
 $('f').onsubmit = async e => { e.preventDefault(); const m = $('msg');

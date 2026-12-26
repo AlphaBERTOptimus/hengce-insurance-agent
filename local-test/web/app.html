@@ -101,7 +101,7 @@ td.r,th.r{text-align:right}
 </style></head><body>
 <header class="top">
   <a class="brand" href="/"><img class="logo-lockup" style="height:40px;width:auto" src="__BRAND_LOGO__" width="166" height="102" alt="__BRAND_NAME__"></a>
-  <div class="right"><span class="pill" id="plan">…</span><span class="pill gold" id="quota">…</span><span id="who"></span><a class="btn btn-ghost hidden" id="adminlink" href="/admin">运营页</a><a class="btn btn-ghost" id="upg" href="/apply">升级专业版</a><button class="btn btn-ghost" id="logout">退出</button></div>
+  <div class="right"><span class="pill" id="plan">…</span><span class="pill gold" id="quota">…</span><span id="who"></span><a class="btn btn-ghost hidden" id="adminlink" href="/admin">运营页</a><a class="btn btn-ghost" href="/account">我的账户</a><a class="btn btn-ghost" id="upg" href="/order">开通或续费</a><button class="btn btn-ghost" id="logout">退出</button></div>
 </header>
 <nav class="tabs"><button id="tab-ask">一句话出结果</button><button id="tab-chat" class="on">条款问答</button><button id="tab-gap">保障缺口测算</button><button id="tab-pro" class="hidden">责任免除 / 给付比例</button><button id="tab-cmp" class="hidden">产品对比</button><button id="tab-ben" class="hidden">利益演示</button><button id="tab-acq" class="hidden">获客</button></nav>
 <div class="renewal" id="renewal"></div>
@@ -236,11 +236,15 @@ function renderMe(){ if (!me) return;
   renderRenewal(me.renewal);
   if (me.renewal) { p.className = 'pill warn'; p.textContent = me.renewal.title; }
   else { p.className = 'pill'; p.textContent = me.plan_label + (me.plan === 'free' ? ' · 报告额度 ' + me.report_credits + ' 份' : ''); banner(me.upgrade_hint ? me.upgrade_hint.message : ''); }
+  renderNotices(me);
   if (me.trial_notice) { showNotice(me.trial_notice); api('/api/trial-notice', {key: me.trial_notice.key}); }
   setQuota(me.used_today, me.daily_limit); }
 function setQuota(u, l){ const q = $('quota'); q.textContent = '今日 ' + u + ' / ' + l + ' 次'; q.className = 'pill ' + (u >= l ? 'warn' : 'gold'); if (me){ me.used_today = u; } }
 function banner(t){ const b = $('banner'); b.className = 'banner' + (t ? ' show' : ''); b.textContent = t || ''; }
 function showNotice(n){ const b = $('banner'); b.className = 'banner show soon'; b.innerHTML = esc(n.message) + ' <a href="' + esc(n.href) + '">' + esc(n.cta) + '</a>'; }
+function renderNotices(me){ const bits = [me.expiry_notice, me.usage_notice].filter(Boolean); if (!bits.length || me.renewal) return;
+  const b = $('banner'); b.className = 'banner show soon';
+  b.innerHTML = bits.map(n => esc(n.message) + ' <a href="' + esc(n.href || '/order') + '">' + esc(n.cta || '去开通') + '</a>').join('<br>'); }
 function renderRenewal(n){ const box = $('renewal'); if (!n) { box.className = 'renewal'; box.innerHTML = ''; return; }
   box.className = 'renewal show';
   const offer = n.offer ? '<p class="offer">' + esc(n.offer) + '</p>' : '';
