@@ -160,7 +160,7 @@ main h2 { margin-top: 48px; }
     </article>
 
     <h2 id="trail-heading">合规留痕</h2>
-    <p>每导出一份报告，这里记下经办人、生成时间、客户称呼、测算假设和计算规则，以及和报告编号相同的前 12 位校验码。管理员看全部，主管只看本组。除了称呼，不保存其他客户信息。</p>
+    <p>每导出一份报告，这里记下经办人、生成时间、客户称呼、测算假设和计算规则，以及和报告编号相同的前 12 位核对码。管理员看全部，主管只看本组。除了称呼，不保存其他客户信息。</p>
     <div id="trail"></div>
   </div>
 </main>
@@ -234,8 +234,8 @@ function paintTrail(rows) {
   }
   const code = (hash) => esc(String(hash || "").slice(0, 12));
   const body = list.map((item) => `<tr><td>${esc(item.operator || "未填写")}</td><td>${esc(item.generated_at)}</td><td>${esc(item.appellation || "未填写称呼")}</td><td>${esc(item.assumption_version)}</td><td>${esc(item.rule_version)}</td><td class="hash">${code(item.input_hash)}</td></tr>`).join("");
-  const cards = list.map((item) => `<article class="person-card"><p class="person-mail">${esc(item.operator || "未填写")} · ${esc(item.generated_at)}</p><p class="person-stat">称呼 ${esc(item.appellation || "未填写称呼")}</p><p class="person-stat">测算假设 ${esc(item.assumption_version)}</p><p class="person-stat">计算规则 ${esc(item.rule_version)}</p><p class="person-stat hash">报告校验码 ${code(item.input_hash)}</p></article>`).join("");
-  document.getElementById("trail").innerHTML = `<div class="only-wide"><table><thead><tr><th>经办人</th><th>生成时间</th><th>称呼</th><th>测算假设</th><th>计算规则</th><th>报告校验码</th></tr></thead><tbody>${body}</tbody></table></div><div class="only-narrow">${cards}</div>`;
+  const cards = list.map((item) => `<article class="person-card"><p class="person-mail">${esc(item.operator || "未填写")} · ${esc(item.generated_at)}</p><p class="person-stat">称呼 ${esc(item.appellation || "未填写称呼")}</p><p class="person-stat">测算假设说明 ${esc(item.assumption_version)}</p><p class="person-stat">计算说明 ${esc(item.rule_version)}</p><p class="person-stat hash">报告核对码 ${code(item.input_hash)}</p></article>`).join("");
+  document.getElementById("trail").innerHTML = `<div class="only-wide"><table><thead><tr><th>经办人</th><th>生成时间</th><th>称呼</th><th>测算假设</th><th>计算规则</th><th>报告核对码</th></tr></thead><tbody>${body}</tbody></table></div><div class="only-narrow">${cards}</div>`;
 }
 async function loadOrg() {
   const response = await fetch("/api/org");

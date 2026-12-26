@@ -13,7 +13,7 @@ WEB = ROOT / "web"
 # 公开页 -> 导航里应高亮的 href（不在导航里的页面不高亮，如机构/隐私/找回密码）
 NAV_PAGES = {
     "index.html": "/",
-    "gap.html": "/gap#report",
+    "gap.html": "/examples",
     "gap-guide.html": "/gap/guide",
     "pricing.html": "/pricing",
     "library.html": "/library",
@@ -28,7 +28,7 @@ NAV_PAGES = {
 }
 EXPECTED_NAV = [
     ("/", "首页"),
-    ("/gap#report", "示例报告"),
+    ("/examples", "示例报告"),
     ("/gap/guide", "测算方法"),
     ("/pricing", "定价"),
     ("/library", "条款"),
@@ -87,10 +87,10 @@ class NavConsistency(unittest.TestCase):
         free_daily = int(re.search(r"^FREE_DAILY = (\d+)", server, re.M).group(1))
         login = read("login.html")  # /register 与 /login 同页
         self.assertIn(f"每天 {free_daily} 次", login)
-        self.assertIn("免费库 30 款", login)
+        self.assertIn("全市场 86 家 / 3,545 款", login)
         self.assertNotIn("30 次", login)
         # 定价页免费档与门控同一口径
-        self.assertIn(f"{free_daily} 次/天，免费库 30 款", read("pricing.html"))
+        self.assertIn(f"{free_daily} 次/天，全市场 86 家 / 3,545 款", read("pricing.html"))
 
     def test_library_has_no_duplicate_pricing_cards(self):
         library = read("library.html")

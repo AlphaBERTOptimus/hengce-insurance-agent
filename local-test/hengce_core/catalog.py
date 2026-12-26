@@ -4,7 +4,7 @@
 - documents：每款产品登记的文件（产品说明书 / 保险条款 / 条款要点），记录本地来源文件与官方链接。
 - passages：正文切段。field 标记「责任免除」「给付比例」两类专项段落，is_field=1 表示来自整理好的要点文件。
 
-档位：免费版只能检索 free_tier=1 且已入库的产品；专业版检索所有已入库产品（不含测试样例以外的限制）。
+档位：免费版与专业版都检索全部已入库产品（全市场 86 家/3,545 款，完整结果不阉割）；付费墙只在报告份数、贴牌与专业功能。free_tier 字段仅保留历史标记，不再作门控。
 说明书和条款正文只用于站内检索、展示带出处的摘录，不提供原文下载。
 """
 from __future__ import annotations
@@ -229,11 +229,12 @@ def refresh_status(conn, pid: str) -> None:
 
 
 def allowed_ids(conn, plan: str) -> list[str]:
-    """档位 → 可检索产品。两条路径分开写，以后新增保司产品时专业版自动可见，免费版仍只有标记的 30 款。"""
+    """档位 → 可检索产品。免费版与专业版同查全市场全部已入库产品，完整结果不阉割；
+    付费墙只在报告份数、贴牌与专业功能（话术/信托/税优/保单整理年检）。"""
     if plan == "pro":
         sql = "SELECT product_id FROM products WHERE kb_status=? ORDER BY product_id"
-    else:
-        sql = "SELECT product_id FROM products WHERE kb_status=? AND free_tier=1 ORDER BY product_id"
+    else:  # 免费版同查全市场真实产品；测试样例不进免费版
+        sql = "SELECT product_id FROM products WHERE kb_status=? AND is_test=0 ORDER BY product_id"
     return [r[0] for r in conn.execute(sql, (KB_IN,))]
 
 

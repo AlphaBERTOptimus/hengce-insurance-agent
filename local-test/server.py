@@ -1,7 +1,7 @@
 """条款查询与家庭缺口的本地开发版（只用 Python 标准库）。
 
 与测试站的区别：产品目录和正文知识库改为自建 SQLite 库 kb/catalog.db（hengce_core/catalog.py），
-免费版只检索 free_tier=1 的 30 款，专业版检索库里全部已入库产品；专业版另有「责任免除 / 给付比例」要点入口。
+免费版与专业版都检索全市场全部已入库产品（86 家/3,545 款，完整结果不阉割）；付费墙只在报告份数、贴牌与专业功能。
 
 
 启动：python server.py      本机没有 PORT 时打开 http://127.0.0.1:8765
@@ -82,12 +82,12 @@ PLANS = {
     "basic": {"label": "基础版（已停售）", "daily": FREE_DAILY},
     "pro": {"label": "专业版", "daily": PRO_DAILY},
 }
-PLAN_OFFER = ("免费体验每天可问条款 5 次（免费库 30 款），注册送 1 份报告额度，可先看产品详情/对比报告完整示例；"
+PLAN_OFFER = ("免费体验每天可问条款 5 次（全市场 86 家/3,545 款），注册送 1 份报告额度，可先看产品详情/对比报告完整示例；"
               "报告版 ¥39/份、10 份包 ¥299（12 个月有效），含家庭缺口、产品详情与产品对比报告；"
               "专业版月付 ¥249/月（主推，报告不限份，公平使用 60 份/月），年付优惠 ¥1,999/年（约 ¥167/月），另含话术库、保险金信托、税优双额度测算与保单整理/年检；"
               "机构版 3–9 人 ¥399/人/月、10–29 人 ¥349/人/月、30 人起 ¥299/人/月，年付预付。"
               "在线支付尚未开通，不会自动扣款，付款后由管理员手动开通。")
-UPGRADE_HINT = "升级专业版月付 ¥249/月（年付优惠 ¥1,999/年，约 ¥167/月）可报告不限份、问答全库，并用话术库、保险金信托、税优测算和保单整理/年检；或先买 10 份报告包 ¥299。"
+UPGRADE_HINT = "升级专业版月付 ¥249/月（年付优惠 ¥1,999/年，约 ¥167/月）可报告不限份、问答次数更多，并用话术库、保险金信托、税优测算和保单整理/年检；或先买 10 份报告包 ¥299。"
 CONTACT_PATH = "/library#contact"
 CONTACT_LABEL = "回复邮件或联系我们开通"
 SESSION_DAYS = 14
@@ -201,7 +201,7 @@ class Catalog:
 
     def allowed_names(self, plan: str) -> set[str]:
         self.reload()
-        key = "pro" if plan == "pro" else "free"  # 两条路径：free 只看 free_tier=1；pro 看全部已入库
+        key = "pro" if plan == "pro" else "free"  # 两档同查全市场全部已入库，付费墙只在报告份数/贴牌/专业功能
         return {self.rows[i]["product_name"] for i in self.ids[key]}
 
     def fields(self, pid: str) -> list:
@@ -269,7 +269,7 @@ def _published_benefit() -> dict:
 
 
 BENEFIT = _published_benefit()
-PRO_ONLY_MSG = "这是专业版功能。" + "升级专业版月付 ¥249/月（年付优惠 ¥1,999/年）可报告不限份、问答全库、问卷二维码和一句话出报告。"
+PRO_ONLY_MSG = "这是专业版功能。" + "升级专业版月付 ¥249/月（年付优惠 ¥1,999/年）可报告不限份、问答次数更多、问卷二维码和一句话出报告。"
 
 
 def field_groups(pid: str, m) -> dict:
@@ -391,7 +391,7 @@ def _accepted_brand(raw) -> dict | None:
 
 
 def _name_only_brand(pack: dict | None) -> dict | None:
-    """报告版贴牌仅名称：无论新上传还是已保存的 logo 都不采用，logo 贴牌仅专业版/机构版。"""
+    """旧口径保留函数：贴牌仅专业版（公司名称+logo）/机构版（统一品牌）。"""
     if not pack:
         return pack
     return {**pack, "logo": None}
@@ -1003,7 +1003,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             proto = "https" if self.https() else "http"
             base = f"{proto}://{host}"
             # 只列匿名访客打开就是 200 的页面。/apply、/app、/admin 会跳到登录，不放进来。
-            urls = ["/", "/pricing", "/privacy", "/terms", "/refund", "/gap", "/gap/workbench", "/gap/guide", "/gap/data", "/institutions", "/library", "/insurers", "/examples/product-detail", "/examples/product-compare"]
+            urls = ["/", "/pricing", "/privacy", "/terms", "/refund", "/gap", "/gap/workbench", "/gap/guide", "/gap/data", "/institutions", "/library", "/insurers", "/examples", "/examples/product-detail", "/examples/product-compare"]
             xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">" + "".join(
                 f"<url><loc>{base}{u}</loc></url>" for u in urls) + "</urlset>"
             return self.send(200, xml.encode("utf-8"), "application/xml; charset=utf-8")
@@ -1095,6 +1095,20 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         if path == "/pricing":
             event(vid, uid, "page", "定价页")
             return self.page("pricing.html")
+        if path == "/examples":
+            event(vid, uid, "page", "示例报告选择")
+            return self.page("examples.html")
+        _i18n_pages = {
+            "/en": "en-home.html", "/en/examples": "en-examples.html",
+            "/en/pricing": "en-pricing.html", "/en/library": "en-library.html",
+            "/en/insurers": "en-insurers.html",
+            "/tw": "tw-home.html", "/tw/examples": "tw-examples.html",
+            "/tw/pricing": "tw-pricing.html", "/tw/library": "tw-library.html",
+            "/tw/insurers": "tw-insurers.html", "/tw/guide": "tw-guide.html",
+        }
+        if path in _i18n_pages:
+            event(vid, uid, "page", "三语页面 " + path)
+            return self.page(_i18n_pages[path])
         if path in ("/examples/product-detail", "/examples/product-compare"):
             event(vid, uid, "page", "产品报告示例")
             return self.sample_report("detail" if path.endswith("detail") else "compare")
@@ -1285,7 +1299,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
     def meta(self):
         """健康检查。标明这是自助站、真实在售产品，不是旧演示里的 27 款虚构产品。"""
         st = CAT.stats
-        n = st["free_tier_products"]
+        n = st["kb_products"]
         return self.json(200, {
             "ok": True,
             "name": brand()["name"],
@@ -1298,7 +1312,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             "catalog_products": st["catalog_products"],
             "kb_products": st["kb_products"],
             "benefit_products": sorted(set(BENEFIT) | {pid for pid, book in benmod.CASH.items() if book.rows or book.kind == "formula"}),
-            "note": f"{brand()['name']}。条款收录的是真实在售产品（免费档 {n} 款）。家庭缺口的虚构案例可免费体验；真实客户案例只用称呼，导出 PDF 按份开通。",
+            "note": f"{brand()['name']}。条款收录的是真实在售产品（全市场 {n} 款，免费版同查完整结果）。家庭缺口的虚构案例可免费体验；真实客户案例只用称呼，导出 PDF 按份开通。",
         })
 
     # ---- account
@@ -1414,7 +1428,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         if u["plan"] == "pro" and st["plan"] != "pro":
             return {
                 "title": "专业版期限已到",
-                "message": "你仍然可以登录并查看工作台，免费体验每天可问条款 5 次（免费库 30 款）。续费之后可以继续使用专业版。",
+                "message": "你仍然可以登录并查看工作台，免费体验每天可问条款 5 次（全市场 86 家/3,545 款）。续费之后可以继续使用专业版。",
                 "offer": "",
                 "cta": "去续费",
                 "href": "/order?plan=pro",
@@ -1436,7 +1450,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
                 "product_count": len(self.allowed(u)), "pro_fields": plan == "pro", "pro_tools": plan == "pro"}
 
     def plan_of(self, u) -> str:
-        """专业版且未过期，或所在机构仍在启用，才检索全市场。"""
+        """专业版且未过期，或所在机构仍在启用。检索范围两档相同（全市场），此函数只决定专业功能与报告份数。"""
         if u and orgmod.grants_pro(db(), u["id"]):
             return "pro"
         if not u or u["plan"] != "pro":
@@ -2262,7 +2276,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             event(self.visitor(), u["id"] if u else None, "page", name)
         return self.json(200, {"ok": True})
 
-    # ---- gate: login + daily quota (server side). 免费档每天 5 次（免费库），专业版 100 次合计。
+    # ---- gate: login + daily quota (server side). 免费档每天 5 次（全市场），专业版 100 次合计。
     def gate(self, kind: str):
         u = self.user()
         if not u:
@@ -2280,7 +2294,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
                 if st["plan"] == "pro":
                     message = f"今天的 {st['daily_limit']} 次已用完（问答和测算合计），明天 00:00（北京时间）恢复。"
                 else:
-                    message = (f"免费体验今天的 {st['daily_limit']} 次已用完（免费库 30 款），明天 00:00（北京时间）恢复。"
+                    message = (f"免费体验今天的 {st['daily_limit']} 次已用完（全市场 86 家/3,545 款），明天 00:00（北京时间）恢复。"
                                + UPGRADE_HINT)
                 self.json(429, {"ok": False, "error": "daily_limit", "message": message,
                                 "used_today": st["used_today"], "daily_limit": st["daily_limit"],
@@ -2341,7 +2355,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         if self.plan_of(u) == "free":
             outside = [name for name in CAT.by_name if name and name in q and name not in allowed]
             if outside:
-                notes.append(f"「{outside[0]}」不在免费库 30 款内，专业版可查全库。" + UPGRADE_HINT)
+                notes.append(f"「{outside[0]}」还没有入库，暂时查不到条款原文。")
         answer = llm_answer(q, hits)
         mode = "llm" if answer else "excerpt"
         if answer:
@@ -2467,7 +2481,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
 
     def _match_products(self, question: str, allowed: set) -> tuple[list, list]:
         """从问题里匹配库内产品名（全名包含匹配 + 去公司前缀的核心名匹配）。
-        返回 (可用范围内命中行, 免费库外全名命中行)，按出现位置排序。"""
+        返回 (库内命中行, 未入库命中行)，按出现位置排序。"""
         matched, outside = [], []
         for m in CAT.rows.values():
             name = m["product_name"]
@@ -2565,6 +2579,20 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         names = "、".join(CAT.rows[pid]["product_name"] for pid in ids)
         ask = (f"生成{CAT.rows[ids[0]]['product_name']}的产品详情报告" if kind == "detail"
                else f"对比{CAT.rows[ids[0]]['product_name']}和{CAT.rows[ids[1]]['product_name']}，生成产品对比报告")
+        crumb_label = "产品详情报告" if kind == "detail" else "产品对比报告"
+        breadcrumb = (
+            '<nav aria-label="面包屑" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;'
+            'margin:0 0 14px;font-size:14px;color:#57635c">'
+            '<a href="/" style="color:#17352c;font-weight:600;text-decoration:none">首页</a><span>›</span>'
+            '<a href="/examples" style="color:#17352c;font-weight:600;text-decoration:none">示例报告</a><span>›</span>'
+            f'<span aria-current="page">{crumb_label}</span></nav>'
+            '<p style="margin:0 0 16px"><a href="/examples" style="display:inline-block;padding:10px 20px;'
+            'border:1px solid #17352c;border-radius:999px;color:#17352c;font-weight:700;text-decoration:none;'
+            'background:#fff">← 返回示例报告选择</a></p>')
+        back_bottom = (
+            '<p style="margin:22px 0 6px"><a href="/examples" style="display:inline-block;padding:10px 20px;'
+            'border:1px solid #17352c;border-radius:999px;color:#17352c;font-weight:700;text-decoration:none;'
+            'background:#fff">← 返回示例报告选择，看其他报告</a></p>')
         banner = (
             '<div style="background:#17352c;color:#f1ecdf;padding:14px 18px;border-radius:10px;margin:0 0 18px">'
             '<b>完整示例 · 免登录</b>　这是用真实库产品生成的示例报告：'
@@ -2574,7 +2602,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             '<section style="background:#17352c;color:#f1ecdf;padding:22px;border-radius:12px;margin:28px 0 8px;text-align:center">'
             '<h2 style="color:#f1ecdf;margin:0 0 8px">一键生成你自己的报告</h2>'
             '<p style="margin:0 0 14px">登录后一句话说清产品名即可；未登录会先引导注册/登录，登录后直达输入框。'
-            '免费库 30 款可用注册赠送额度体验，全库 86 家 / 3,545 款为专业版。</p>'
+            '全市场 86 家 / 3,545 款都可用注册赠送额度生成；报告份数、贴牌与专业功能为付费墙。</p>'
             f'<a href="/app?ask={quote(ask, safe="")}" style="display:inline-block;background:#c9a45c;color:#241a05;'
             'font-weight:700;padding:12px 26px;border-radius:999px;text-decoration:none">生成我的报告</a>'
             '　<a href="/pricing" style="color:#f1ecdf">看定价</a></section>')
@@ -2585,13 +2613,13 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         preview = (
             '<figure style="margin:0 0 18px"><img src="' + preview_src + '" width="1280" height="860" '
             'alt="' + preview_alt + '" style="width:100%;height:auto;display:block;border:1px solid #e5dfd3;border-radius:10px"/>'
-            '<figcaption style="font-size:13px;color:#57635c;margin-top:6px">报告预览（首屏样子）· 下方就是这份示例报告的完整版，数字同源。</figcaption></figure>')
+            '<figcaption style="font-size:13px;color:#57635c;margin-top:6px">报告预览（首屏样子）· 下方就是这份示例报告的完整版，和下面完整版数字一致。</figcaption></figure>')
         html_text = str(report)
-        html_text = html_text.replace("<main>", "<main>" + banner + preview, 1) if "<main>" in html_text else banner + preview + html_text
+        html_text = html_text.replace("<main>", "<main>" + breadcrumb + banner + preview, 1) if "<main>" in html_text else breadcrumb + banner + preview + html_text
         if "</main>" in html_text:
-            html_text = html_text.replace("</main>", cta + "</main>", 1)
+            html_text = html_text.replace("</main>", cta + back_bottom + "</main>", 1)
         else:
-            html_text = html_text.replace("</body>", cta + "</body>", 1)
+            html_text = html_text.replace("</body>", cta + back_bottom + "</body>", 1)
         title = "产品详情报告示例" if kind == "detail" else "产品对比报告示例"
         html_text = html_text.replace("<title>", f"<title>{title} · ", 1)
         return self.send(200, html_text.encode("utf-8"), "text/html; charset=utf-8")
@@ -2674,8 +2702,8 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             allowed = self.allowed(user)
             matched, outside = self._match_products(question, allowed)
             if not matched and outside:
-                return self.json(200, {**meta, "ok": False, "error": "outside_free_library",
-                                       "message": f"「{outside[0]['product_name']}」不在免费库 30 款内，专业版可查全库。" + UPGRADE_HINT})
+                return self.json(200, {**meta, "ok": False, "error": "not_in_library",
+                                       "message": f"「{outside[0]['product_name']}」还没有入库，暂时生成不了报告。可以换一款已入库产品（全市场 86 家/3,545 款都可生成）。"})
             need = 1 if mode == "detail" else 2
             if len(matched) < need:
                 ask = str(cls.get("clarifying_question") or "").strip()
@@ -3135,20 +3163,17 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             payload["product_picks"] = self._load_pick_cards(user["id"])
         forced = orgmod.brand_pack(db(), user["id"]) if orgmod.grants_pro(db(), user["id"]) else None
         if forced:
-            payload["branding"] = forced
-        elif not is_pro and not already and next_credit_source(db(), user["id"]) == "signup":
-            payload["branding"] = {"firm": brand()["name"], "logo": None}  # 注册赠送额度带知全标识
+            payload["branding"] = forced  # 机构统一品牌，成员不能改
+        elif not is_pro:
+            payload["branding"] = {"firm": brand()["name"], "logo": None}  # 免费/¥39报告版强制知全标识，不能用自己标识
         elif brand_pack:
-            if not is_pro:
-                brand_pack = _name_only_brand(brand_pack)
             orgmod.save_user_brand(db(), user["id"], str((data.get("brand") or {}).get("firm") or ""),
-                                   str((data.get("brand") or {}).get("logo") or "") if is_pro else "")
-            payload["branding"] = brand_pack
+                                   str((data.get("brand") or {}).get("logo") or ""))
+            payload["branding"] = brand_pack  # 专业版：你的公司名称 + logo 贴牌
         else:
             saved = orgmod.brand_pack(db(), user["id"])
             if saved:
-                # 非专业版（含已保存 logo）统一只采用名称贴牌，不保留存量兼容
-                payload["branding"] = saved if is_pro else _name_only_brand(saved)
+                payload["branding"] = saved
         body, filename, err = gap_pdf(payload)
         if err:
             return self.json(409, err)
@@ -3857,7 +3882,7 @@ def main():
     st = CAT.stats
     shown = "127.0.0.1" if host in ("0.0.0.0", "::") else host
     print(f" {brand()['name']} 已启动： http://{shown}:{port}")
-    print(f" 目录 {st['catalog_products']} 款 / 已入库正文 {st['kb_products']} 款 / 免费版范围 {st['free_tier_products']} 款 / 段落 {st['passages']} 个"
+    print(f" 目录 {st['catalog_products']} 款 / 已入库正文 {st['kb_products']} 款（免费版同查全市场）/ 段落 {st['passages']} 个"
           + (f"（另有测试样例 {st['test_products']} 款）" if st["test_products"] else ""))
     print(f" 责任免除要点 {st['exclusion_in_kb']} 款，给付比例要点 {st['ratio_in_kb']} 款")
     print(f" 回答模式：{'模型生成 + 原文出处' if CFG['llm_key'] else '直接展示检索到的原文段落（未配置模型密钥）'}")

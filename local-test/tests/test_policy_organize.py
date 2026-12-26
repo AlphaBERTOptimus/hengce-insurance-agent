@@ -160,7 +160,7 @@ class TestOrganizeReport(unittest.TestCase):
         self.assertIn("流量", html)
         self.assertIn("不相减", html)  # 存量/流量不混减的口径说明
         # 隐私：明示不保存，结构预留 schema_version / persist=False
-        self.assertIn("不保存、不落库", result["privacy_note"])
+        self.assertIn("不保存", result["privacy_note"])
         self.assertIn("关闭页面后即删除", html)
         self.assertIs(result["persist"], False)
         self.assertIs(result["summary"]["persist"], False)

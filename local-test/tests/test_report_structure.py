@@ -59,7 +59,7 @@ class ReportStructureTest(unittest.TestCase):
     def test_homepage_and_workbench_render_report(self):
         index = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
         self.assertIn("result.report", index)
-        self.assertIn("三种口径对照", index)
+        self.assertIn("三种算法对照", index)
         gap_js = (ROOT / "web" / "gap.js").read_text(encoding="utf-8")
         self.assertIn("reportHtml", gap_js)
         self.assertIn("报告解读", gap_js)
@@ -97,6 +97,6 @@ class ReportBenchmarkTest(unittest.TestCase):
         self.assertTrue(any("日常支出" in q for q in questions))
         self.assertTrue(any("年收入" in q for q in questions))
         gap_js = (ROOT / "web" / "gap.js").read_text(encoding="utf-8")
-        self.assertIn("智能体提问采集", gap_js)
+        self.assertIn("一问一答收集情况", gap_js)
         self.assertIn("不清楚，先跳过", gap_js)
         self.assertIn("agentBuildQueue", gap_js)

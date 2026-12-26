@@ -75,6 +75,31 @@ button.btn.btn-primary, a.btn.btn-primary, .btn.btn-primary { background: var(--
 .btn-ghost, a.btn-ghost { background: transparent; border-color: var(--line-2); color: var(--ink); }
 .nav .btn { margin-left: 8px; }
 button.nav-toggle { display: none; }
+/* 中英切换 */
+.lang-switch { display:inline-flex; align-items:center; gap:6px; margin-left:14px; font-size:14px; white-space:nowrap; }
+.lang-switch span[aria-current] { font-weight:700; color:var(--pine); }
+.lang-switch a { color:var(--ink-2); text-decoration:none; padding:2px 8px; border:1px solid var(--line); border-radius:999px; }
+.lang-switch a:hover { color:var(--pine); border-color:var(--pine); }
+/* 对话框内 PDF 预览卡：缩略页翻页，确认后再下载 */
+.pdf-preview { background:#fff; color:var(--ink); border-radius:12px; padding:14px; }
+.pdf-preview h4 { margin:0 0 4px; color:var(--pine); font-size:16px; }
+.pdf-preview .pdf-note { margin:0 0 10px; font-size:13px; color:var(--ink-2); }
+.pdf-pages { position:relative; }
+.pdf-page { display:none; border:1px solid var(--line); border-radius:8px; padding:16px; min-height:190px; background:linear-gradient(180deg,#fffefb,#f7f3e8); }
+.pdf-page.on { display:block; }
+.pdf-page .pdf-brand { font-weight:700; color:var(--pine); letter-spacing:.06em; }
+.pdf-page h5 { margin:8px 0; font-size:18px; color:var(--ink); }
+.pdf-kpis { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:10px 0; }
+.pdf-kpis div { background:#fff; border:1px solid var(--line); border-top:3px solid var(--gold); border-radius:8px; padding:8px; font-size:12px; color:var(--ink-2); }
+.pdf-kpis b { display:block; font-size:18px; color:var(--pine); }
+.pdf-lines { margin:8px 0 0; padding-left:18px; font-size:13px; line-height:1.7; color:var(--ink-2); }
+.pdf-bar { height:8px; border-radius:99px; background:#e5dfd3; margin:8px 0; overflow:hidden; }
+.pdf-bar i { display:block; height:100%; background:var(--pine); }
+.pdf-controls { display:flex; align-items:center; gap:10px; margin-top:12px; flex-wrap:wrap; }
+.pdf-controls button { padding:7px 14px; border:1px solid var(--pine); border-radius:999px; background:#fff; color:var(--pine); font-weight:700; cursor:pointer; }
+.pdf-controls button:disabled { opacity:.35; cursor:default; }
+.pdf-page-no { font-size:13px; color:var(--ink-2); }
+.pdf-download { margin-left:auto; padding:9px 20px; border-radius:999px; background:var(--pine); color:#f4f1ea; font-weight:700; text-decoration:none; }
 
 .screen { padding: 40px 0; }
 .screen-tight { padding-top: 24px; }
@@ -495,6 +520,8 @@ body:has(#gap-chat:not([hidden])) .gap-launcher { display: none; }
 /* 功能墙：详情/对比大卡在前，其余新功能小卡；首屏后紧接数据条 */
 .feature-wall { display:grid; grid-template-columns:repeat(4,1fr); gap:18px; margin-top:24px; }
 .feature-wall-compact { grid-template-columns:1fr 1fr; }
+.feature-wall-3 { grid-template-columns:repeat(3,1fr); }
+@media (max-width:900px){ .feature-wall-3{grid-template-columns:1fr} }
 .feature-card { background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:20px; display:flex; flex-direction:column; gap:8px; }
 .feature-card h3 { margin:0; color:var(--pine); font-size:20px; }
 .feature-card p { margin:0; color:var(--ink-2); }
@@ -504,6 +531,17 @@ body:has(#gap-chat:not([hidden])) .gap-launcher { display: none; }
 .feature-ask { background:var(--paper); border-radius:8px; padding:10px 12px; font-size:14px; overflow-wrap:anywhere; }
 .feature-gate { font-size:14px; font-weight:600; color:var(--pine) !important; }
 .feature-card .cta { margin-top:auto; }
+/* 示例选择页三卡：示例句框贴底对齐等高，按钮同一水平线 */
+.feature-wall-3 .feature-ask { margin-top:auto; min-height:44px; display:flex; align-items:center; }
+.feature-wall-3 .cta { margin-top:0; }
+/* 面包屑 + 返回示例选择 */
+.breadcrumb { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0 0 14px; font-size:14px; color:var(--ink-2); }
+.breadcrumb a { color:var(--pine); font-weight:600; text-decoration:none; }
+.breadcrumb a:hover { text-decoration:underline; }
+.breadcrumb .sep { color:var(--line); }
+.back-examples { display:inline-block; padding:10px 20px; border:1px solid var(--pine); border-radius:999px; color:var(--pine); font-weight:700; text-decoration:none; background:var(--card); }
+.back-examples:hover { background:var(--pine); color:#f1ecdf; }
+.back-examples-row { margin:22px 0 6px; }
 @media (max-width:900px){ .feature-wall{grid-template-columns:1fr 1fr} .feature-big{grid-column:span 2} }
 @media (max-width:640px){ .feature-wall,.feature-wall-compact{grid-template-columns:1fr} .feature-big{grid-column:span 1} }
 
@@ -641,3 +679,14 @@ body:has(#gap-chat:not([hidden])) .gap-launcher { display: none; }
 .ins-head img { height:32px; width:auto; max-width:170px; object-fit:contain; }
 .ins-head img.plate { background:#17352c; border-radius:6px; padding:3px 7px; box-sizing:content-box; }
 .ins-head .insurer-badge { display:inline-flex; align-items:center; justify-content:center; min-width:36px; height:36px; padding:0 6px; border-radius:8px; color:#fffefb; font-size:14px; font-weight:700; flex:none; }
+
+.demo-stage{position:relative}
+.demo-dot{position:absolute;top:6.4%;width:36px;height:36px;transform:translate(-50%,-50%);border:0;border-radius:50%;background:transparent;cursor:pointer;padding:0}
+.demo-dot:hover,.demo-dot:focus-visible{background:rgba(212,175,55,.35);outline:2px solid #d4af37;outline-offset:-2px}
+.demo-chapters{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.demo-chapter{display:inline-flex;align-items:center;gap:7px;border:1px solid rgba(241,236,223,.45);background:transparent;color:#f1ecdf;border-radius:999px;padding:7px 14px;font-size:14px;cursor:pointer}
+.demo-chapter-dot{width:9px;height:9px;border-radius:50%;background:#5a786c;flex:none}
+.demo-chapter:hover,.demo-chapter:focus-visible{border-color:#d4af37}
+.demo-chapter.on{border-color:#d4af37;color:#fff}
+.demo-chapter.on .demo-chapter-dot{background:#d4af37}
+.demo-hint{margin:8px 0 0!important;font-size:13px}

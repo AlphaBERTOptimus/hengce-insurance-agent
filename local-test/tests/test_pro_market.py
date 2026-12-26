@@ -1,9 +1,9 @@
 """专业版全市场产品：本地验收测试。  python3 tests/test_pro_market.py
 
 - 正式目录库 kb/catalog.db：目录 2,206 款、已入库 2,177 款（75 家保司、403,313 段，与网站口径一致），
-  其中免费版范围 30 款，没有测试样例、没有虚构数量。目录更新时同步改这里的数字。
+  免费版与专业版同查全市场 3,545 款完整结果（free_tier 历史标记 30 款不再作门控），没有测试样例、没有虚构数量。目录更新时同步改这里的数字。
 - 临时副本里加入一款「测试样例」（虚构文本，只专业版可见），起本地服务（只监听 127.0.0.1），
-  证明：免费账号问不到、专业账号问得到；专业版「责任免除 / 给付比例」入口免费账号 403。
+  证明：免费账号查全市场真实产品、问不到测试样例，专业账号问得到；专业版「责任免除 / 给付比例」入口免费账号 403。
 - 抽 4 款产品问责任免除、给付比例：要点已入库的命中要点文件段落；
   给付比例要点未入库的（覆盖缺口，见 ratio_status）如实标注，不冒充要点。
 - 页面和回答里没有禁用词。
@@ -78,7 +78,7 @@ class RealCatalog(unittest.TestCase):
         cols = [r[1] for r in c.execute("PRAGMA table_info(products)")]
         for col in cat.CATALOG_COLUMNS + ("free_tier", "kb_status", "exclusion_status", "ratio_status"):
             self.assertIn(col, cols)
-        self.assertEqual(len(cat.allowed_ids(c, "free")), 30)
+        self.assertEqual(len(cat.allowed_ids(c, "free")), 3545)
         self.assertEqual(len(cat.allowed_ids(c, "pro")), 3545)
         # 仓库只存 catalog.db.gz 分片（每片 <20MB）：只有分片时 connect 必须自动拼接解压出可用库
         parts = sorted((ROOT / "kb").glob("catalog.db.gz.part*"))
@@ -149,18 +149,18 @@ class Tiers(unittest.TestCase):
         self.assertIn(f"127.0.0.1:{self.port}", out)
         self.assertNotIn(f"0.0.0.0:{self.port}", out)
 
-    def test_meta_is_self_service_real_30(self):
+    def test_meta_is_self_service_real_full_market(self):
         code, d = self.free.call("/api/meta")
         self.assertEqual(code, 200, d)
         self.assertTrue(d["ok"])
         self.assertEqual(d["site"], "self-service")
         self.assertEqual(d["catalog"], "real")
         self.assertIs(d["fictional"], False)
-        self.assertEqual(d["product_count"], 30)  # 免费账号可见范围
+        self.assertEqual(d["product_count"], 3545)  # 免费版同查全市场
         self.assertEqual(d["catalog_products"], 3574)
         self.assertEqual(d["kb_products"], 3545)
         self.assertIn("知全", d["note"])
-        self.assertIn("真实在售产品（免费档 30 款）", d["note"])
+        self.assertIn("真实在售产品（全市场 3545 款，免费版同查完整结果）", d["note"])
         self.assertIn("HC-F30-15", d["benefit_products"])
         self.assertIn("HC-F30-01", d["benefit_products"])
         self.assertNotIn("HC-F30-24", d["benefit_products"])
@@ -170,13 +170,13 @@ class Tiers(unittest.TestCase):
         # 当前定价口径：免费每天 5 次；专业版每天 100 次（公平使用）
         self.assertEqual((f["plan"], f["daily_limit"], f["trial_days_left"], f["pro_fields"]), ("free", 5, 0, False))
         self.assertEqual((p["plan"], p["daily_limit"], p["pro_fields"]), ("pro", 100, True))
-        self.assertEqual(f["product_count"], 30)
+        self.assertEqual(f["product_count"], 3545)
         self.assertEqual(p["product_count"], 3546)  # 已入库 3545 款 + 临时测试样例
 
     def test_product_lists(self):
         _, f = self.free.call("/api/products"); _, p = self.pro.call("/api/products")
         fn = {x["name"] for x in f["products"]}; pn = {x["name"] for x in p["products"]}
-        self.assertEqual(len(fn), 30); self.assertNotIn(SAMPLE, fn)
+        self.assertEqual(len(fn), 3545); self.assertNotIn(SAMPLE, fn)
         self.assertIn(SAMPLE, pn); self.assertTrue(fn < pn)
 
     def test_pro_only_sample(self):
@@ -293,13 +293,18 @@ class Tiers(unittest.TestCase):
                     report.append(f"{pid} {field}：要点未入库，返回原文段落《{top['product']}》{top['section']}")
         print("\n" + "\n".join(report))
 
-    def test_free_still_answers_free30(self):
+    def test_free_answers_full_market(self):
         d = self.ask(self.free, "中英人寿爱守护C款重大疾病保险哪些情况不赔？")
         self.assertEqual(d["product"], "中英人寿爱守护C款重大疾病保险")
         self.assertEqual(d["passages"][0]["field"], "责任免除")
+        # 非原免费 30 款（free_tier=0）也完整出结果，不阉割
+        d = self.ask(self.free, "三峡小福星优享版少儿重大疾病保险哪些情况不赔？责任免除有哪些？")
+        self.assertEqual(d["product"], "三峡小福星优享版少儿重大疾病保险")
+        self.assertTrue(d["passages"])
+        self.assertEqual(d["passages"][0]["product"], "三峡小福星优享版少儿重大疾病保险")
 
     def test_z_new_insurer_auto_visible_to_pro_only(self):
-        """服务运行中再入库一款（仍是测试样例）：不用重启，专业版自动能查到，免费版仍是 30 款。"""
+        """服务运行中再入库一款（仍是测试样例）：不用重启，专业版自动能查到，免费版仍是全市场真实 3,545 款。"""
         name2 = "【测试样例】二号演示产品（虚构）"
         out = subprocess.run([sys.executable, str(ROOT / "tools" / "ingest.py"), "--catalog", str(self.catalog),
                               "--insurer", "测试样例保险公司（虚构）", "--name", name2, "--category", "医疗",
@@ -307,7 +312,7 @@ class Tiers(unittest.TestCase):
                              capture_output=True, text=True)
         self.assertEqual(out.returncode, 0, out.stderr)
         _, f = self.free.call("/api/me"); _, p = self.pro.call("/api/me")
-        self.assertEqual(f["product_count"], 30)
+        self.assertEqual(f["product_count"], 3545)
         self.assertEqual(p["product_count"], 3547)  # 3545 款 + 两款测试样例
         d = self.ask(self.pro, name2 + "的给付比例是多少？")
         self.assertEqual(d["product"], name2)
