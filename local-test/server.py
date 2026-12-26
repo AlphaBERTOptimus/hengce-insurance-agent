@@ -1,7 +1,7 @@
 """条款查询与家庭缺口的本地开发版（只用 Python 标准库）。
 
 与测试站的区别：产品目录和正文知识库改为自建 SQLite 库 kb/catalog.db（hengce_core/catalog.py），
-免费版只检索 free_tier=1 的 30 款，专业版检索库里全部已入库产品；专业版另有「责任免除 / 给付比例」要点入口。
+免费版与专业版都检索全市场全部已入库产品（86 家/3,545 款，完整结果不阉割）；付费墙只在报告份数、贴牌与专业功能。
 
 
 启动：python server.py      本机没有 PORT 时打开 http://127.0.0.1:8765
@@ -80,12 +80,12 @@ PLANS = {
     "basic": {"label": "基础版（已停售）", "daily": FREE_DAILY},
     "pro": {"label": "专业版", "daily": PRO_DAILY},
 }
-PLAN_OFFER = ("免费体验每天可问条款 5 次（免费库 30 款），注册送 1 份报告额度，可先看产品详情/对比报告完整示例；"
+PLAN_OFFER = ("免费体验每天可问条款 5 次（全市场 86 家/3,545 款），注册送 1 份报告额度，可先看产品详情/对比报告完整示例；"
               "报告版 ¥39/份、10 份包 ¥299（12 个月有效），含家庭缺口、产品详情与产品对比报告；"
               "专业版月付 ¥249/月（主推，报告不限份，公平使用 60 份/月），年付优惠 ¥1,999/年（约 ¥167/月），另含话术库、保险金信托、税优双额度测算与保单整理/年检；"
               "机构版 3–9 人 ¥399/人/月、10–29 人 ¥349/人/月、30 人起 ¥299/人/月，年付预付。"
               "在线支付尚未开通，不会自动扣款，付款后由管理员手动开通。")
-UPGRADE_HINT = "升级专业版月付 ¥249/月（年付优惠 ¥1,999/年，约 ¥167/月）可报告不限份、问答全库，并用话术库、保险金信托、税优测算和保单整理/年检；或先买 10 份报告包 ¥299。"
+UPGRADE_HINT = "升级专业版月付 ¥249/月（年付优惠 ¥1,999/年，约 ¥167/月）可报告不限份、问答次数更多，并用话术库、保险金信托、税优测算和保单整理/年检；或先买 10 份报告包 ¥299。"
 CONTACT_PATH = "/library#contact"
 CONTACT_LABEL = "回复邮件或联系我们开通"
 SESSION_DAYS = 14
@@ -199,7 +199,7 @@ class Catalog:
 
     def allowed_names(self, plan: str) -> set[str]:
         self.reload()
-        key = "pro" if plan == "pro" else "free"  # 两条路径：free 只看 free_tier=1；pro 看全部已入库
+        key = "pro" if plan == "pro" else "free"  # 两档同查全市场全部已入库，付费墙只在报告份数/贴牌/专业功能
         return {self.rows[i]["product_name"] for i in self.ids[key]}
 
     def fields(self, pid: str) -> list:
@@ -267,7 +267,7 @@ def _published_benefit() -> dict:
 
 
 BENEFIT = _published_benefit()
-PRO_ONLY_MSG = "这是专业版功能。" + "升级专业版月付 ¥249/月（年付优惠 ¥1,999/年）可报告不限份、问答全库、问卷二维码和一句话出报告。"
+PRO_ONLY_MSG = "这是专业版功能。" + "升级专业版月付 ¥249/月（年付优惠 ¥1,999/年）可报告不限份、问答次数更多、问卷二维码和一句话出报告。"
 
 
 def field_groups(pid: str, m) -> dict:
@@ -1192,7 +1192,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
     def meta(self):
         """健康检查。标明这是自助站、真实在售产品，不是旧演示里的 27 款虚构产品。"""
         st = CAT.stats
-        n = st["free_tier_products"]
+        n = st["kb_products"]
         return self.json(200, {
             "ok": True,
             "name": brand()["name"],
@@ -1205,7 +1205,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             "catalog_products": st["catalog_products"],
             "kb_products": st["kb_products"],
             "benefit_products": sorted(set(BENEFIT) | {pid for pid, book in benmod.CASH.items() if book.rows or book.kind == "formula"}),
-            "note": f"{brand()['name']}。条款收录的是真实在售产品（免费档 {n} 款）。家庭缺口的虚构案例可免费体验；真实客户案例只用称呼，导出 PDF 按份开通。",
+            "note": f"{brand()['name']}。条款收录的是真实在售产品（全市场 {n} 款，免费版同查完整结果）。家庭缺口的虚构案例可免费体验；真实客户案例只用称呼，导出 PDF 按份开通。",
         })
 
     # ---- account
@@ -1317,7 +1317,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         if u["plan"] == "pro" and st["plan"] != "pro":
             return {
                 "title": "专业版期限已到",
-                "message": "你仍然可以登录并查看工作台，免费体验每天可问条款 5 次（免费库 30 款）。",
+                "message": "你仍然可以登录并查看工作台，免费体验每天可问条款 5 次（全市场 86 家/3,545 款）。",
                 "offer": "",
                 "cta": CONTACT_LABEL,
                 "href": CONTACT_PATH,
@@ -1339,7 +1339,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
                 "product_count": len(self.allowed(u)), "pro_fields": plan == "pro", "pro_tools": plan == "pro"}
 
     def plan_of(self, u) -> str:
-        """专业版且未过期，或所在机构仍在启用，才检索全市场。"""
+        """专业版且未过期，或所在机构仍在启用。检索范围两档相同（全市场），此函数只决定专业功能与报告份数。"""
         if u and orgmod.grants_pro(db(), u["id"]):
             return "pro"
         if not u or u["plan"] != "pro":
@@ -1852,7 +1852,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             event(self.visitor(), u["id"] if u else None, "page", name)
         return self.json(200, {"ok": True})
 
-    # ---- gate: login + daily quota (server side). 免费档每天 5 次（免费库），专业版 100 次合计。
+    # ---- gate: login + daily quota (server side). 免费档每天 5 次（全市场），专业版 100 次合计。
     def gate(self, kind: str):
         u = self.user()
         if not u:
@@ -1870,7 +1870,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
                 if st["plan"] == "pro":
                     message = f"今天的 {st['daily_limit']} 次已用完（问答和测算合计），明天 00:00（北京时间）恢复。"
                 else:
-                    message = (f"免费体验今天的 {st['daily_limit']} 次已用完（免费库 30 款），明天 00:00（北京时间）恢复。"
+                    message = (f"免费体验今天的 {st['daily_limit']} 次已用完（全市场 86 家/3,545 款），明天 00:00（北京时间）恢复。"
                                + UPGRADE_HINT)
                 self.json(429, {"ok": False, "error": "daily_limit", "message": message,
                                 "used_today": st["used_today"], "daily_limit": st["daily_limit"],
@@ -1931,7 +1931,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         if self.plan_of(u) == "free":
             outside = [name for name in CAT.by_name if name and name in q and name not in allowed]
             if outside:
-                notes.append(f"「{outside[0]}」不在免费库 30 款内，专业版可查全库。" + UPGRADE_HINT)
+                notes.append(f"「{outside[0]}」还没有入库，暂时查不到条款原文。")
         answer = llm_answer(q, hits)
         mode = "llm" if answer else "excerpt"
         if answer:
@@ -2057,7 +2057,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
 
     def _match_products(self, question: str, allowed: set) -> tuple[list, list]:
         """从问题里匹配库内产品名（全名包含匹配 + 去公司前缀的核心名匹配）。
-        返回 (可用范围内命中行, 免费库外全名命中行)，按出现位置排序。"""
+        返回 (库内命中行, 未入库命中行)，按出现位置排序。"""
         matched, outside = [], []
         for m in CAT.rows.values():
             name = m["product_name"]
@@ -2178,7 +2178,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             '<section style="background:#17352c;color:#f1ecdf;padding:22px;border-radius:12px;margin:28px 0 8px;text-align:center">'
             '<h2 style="color:#f1ecdf;margin:0 0 8px">一键生成你自己的报告</h2>'
             '<p style="margin:0 0 14px">登录后一句话说清产品名即可；未登录会先引导注册/登录，登录后直达输入框。'
-            '免费库 30 款可用注册赠送额度体验，全库 86 家 / 3,545 款为专业版。</p>'
+            '全市场 86 家 / 3,545 款都可用注册赠送额度生成；报告份数、贴牌与专业功能为付费墙。</p>'
             f'<a href="/app?ask={quote(ask, safe="")}" style="display:inline-block;background:#c9a45c;color:#241a05;'
             'font-weight:700;padding:12px 26px;border-radius:999px;text-decoration:none">生成我的报告</a>'
             '　<a href="/pricing" style="color:#f1ecdf">看定价</a></section>')
@@ -2278,8 +2278,8 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             allowed = self.allowed(user)
             matched, outside = self._match_products(question, allowed)
             if not matched and outside:
-                return self.json(200, {**meta, "ok": False, "error": "outside_free_library",
-                                       "message": f"「{outside[0]['product_name']}」不在免费库 30 款内，专业版可查全库。" + UPGRADE_HINT})
+                return self.json(200, {**meta, "ok": False, "error": "not_in_library",
+                                       "message": f"「{outside[0]['product_name']}」还没有入库，暂时生成不了报告。可以换一款已入库产品（全市场 86 家/3,545 款都可生成）。"})
             need = 1 if mode == "detail" else 2
             if len(matched) < need:
                 ask = str(cls.get("clarifying_question") or "").strip()
@@ -3457,7 +3457,7 @@ def main():
     st = CAT.stats
     shown = "127.0.0.1" if host in ("0.0.0.0", "::") else host
     print(f" {brand()['name']} 已启动： http://{shown}:{port}")
-    print(f" 目录 {st['catalog_products']} 款 / 已入库正文 {st['kb_products']} 款 / 免费版范围 {st['free_tier_products']} 款 / 段落 {st['passages']} 个"
+    print(f" 目录 {st['catalog_products']} 款 / 已入库正文 {st['kb_products']} 款（免费版同查全市场）/ 段落 {st['passages']} 个"
           + (f"（另有测试样例 {st['test_products']} 款）" if st["test_products"] else ""))
     print(f" 责任免除要点 {st['exclusion_in_kb']} 款，给付比例要点 {st['ratio_in_kb']} 款")
     print(f" 回答模式：{'模型生成 + 原文出处' if CFG['llm_key'] else '直接展示检索到的原文段落（未配置模型密钥）'}")

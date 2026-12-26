@@ -87,10 +87,10 @@ class NavConsistency(unittest.TestCase):
         free_daily = int(re.search(r"^FREE_DAILY = (\d+)", server, re.M).group(1))
         login = read("login.html")  # /register 与 /login 同页
         self.assertIn(f"每天 {free_daily} 次", login)
-        self.assertIn("免费库 30 款", login)
+        self.assertIn("全市场 86 家 / 3,545 款", login)
         self.assertNotIn("30 次", login)
         # 定价页免费档与门控同一口径
-        self.assertIn(f"{free_daily} 次/天，免费库 30 款", read("pricing.html"))
+        self.assertIn(f"{free_daily} 次/天，全市场 86 家 / 3,545 款", read("pricing.html"))
 
     def test_library_has_no_duplicate_pricing_cards(self):
         library = read("library.html")

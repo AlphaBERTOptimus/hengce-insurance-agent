@@ -249,7 +249,7 @@ class SitePages(unittest.TestCase):
     def test_login_page_compact_and_consistent(self):
         text = (WEB / "login.html").read_text(encoding="utf-8")
         for marker in ["一问一答收集情况", "算清家庭保障缺口", "注册送 1 份报告额度",
-                       "条款问答每天 5 次（免费库 30 款）",
+                       "条款问答每天 5 次（全市场 86 家 / 3,545 款）",
                        "试运行期间，系统重启后可能清空，请勿填证件号、银行卡。",
                        "/brand/logo-horizontal-on-dark.svg"]:
             self.assertIn(marker, text, marker)
