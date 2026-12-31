@@ -25,7 +25,7 @@ a{color:var(--pine-2)}button,input,select,textarea{font:inherit;color:inherit}
 .btn-primary{background:var(--pine);color:#f1ecdf}.btn-primary:disabled{opacity:.6;cursor:wait}.btn-ghost{border-color:var(--line);background:transparent;color:var(--ink)}
 input,textarea,select{width:100%;border:1px solid var(--line);background:#fff;border-radius:4px;padding:9px 12px;outline:none}input:focus,textarea:focus{border-color:var(--pine-2);box-shadow:0 0 0 3px var(--pine-soft)}
 label{font-size:13px;color:var(--ink-2);font-weight:600;display:block;margin:0 0 6px}
-.msg{border-radius:4px;padding:10px 14px;font-size:14px;margin:12px 0;display:none}.msg.err{display:block;background:#f7e6e0;color:var(--clay)}.msg.ok{display:block;background:var(--pine-soft);color:var(--pine)}
+.msg{border-radius:4px;padding:10px 14px;font-size:14px;margin:12px 0;display:none}.msg.err{display:block;background:#f7e6e0;color:var(--clay)}.msg.ok{display:block;background:var(--pine-soft);color:var(--pine)}.msg.wait{display:block;background:var(--brass-soft);color:var(--brass)}
 
 .wrap{min-height:100vh;display:grid;grid-template-columns:1.05fr 1fr}
 .side{background:var(--pine);color:#efe9da;padding:34px 52px;display:flex;flex-direction:column;position:sticky;top:0;align-self:start;height:100vh;height:100dvh}
@@ -137,18 +137,26 @@ $('t-login').onclick = () => setMode('login'); $('t-reg').onclick = () => setMod
 if (dest === '/apply' || dest.indexOf('/apply?') === 0) { $('apply-next').hidden = false; document.title = '登录后继续申请专业版 · __BRAND_NAME__'; }
 const cap = mountCaptcha({img:'cap', status:'cap-status', button:'cap-new'});
 fetch('/api/me').then(r=>r.json()).then(me => { if (me.logged_in) location.href = dest; }).catch(() => {});
+// 免费实例闲置会休眠：登录页停留时每 10 分钟 ping 一次 /api/meta 保活，
+// 避免用户填完表单点登录时正好撞上冷启动。
+function keepAlive() { fetch('/api/meta').catch(() => {}); }
+keepAlive();
+setInterval(keepAlive, 10 * 60 * 1000);
 $('f').onsubmit = async e => { e.preventDefault(); const m = $('msg');
   if ($('go').disabled) return;
   if (mode==='reg' && $('pw').value !== $('pw2').value) { m.className='msg err'; m.textContent='两次输入的密码不一致。'; return; }
   if (!cap.id()) { m.className='msg err'; m.textContent = $('cap-status').textContent || '请先完成人机校验'; return; }
   $('go').disabled = true;
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 20000);
+  // 免费实例冷启动可达 90 秒以上：20 秒就 abort 会把一次能成功的登录误判为失败。
+  // 改为 120 秒，20 秒未返回时先显示唤醒状态，而不是直接报错。
+  const timer = setTimeout(() => ctrl.abort(), 120000);
+  const wake = setTimeout(() => { m.className='msg wait'; m.textContent='服务正在唤醒，请稍候…'; }, 20000);
   try { const payload = {email:$('email').value, password:$('pw').value, captcha_id: cap.id(), captcha_answer: $('cap-answer').value}; if (mode==='reg') { payload.consent = $('consent').checked; payload.phone = $('phone').value; payload.wechat = $('wechat').value; }
     const r = await fetch(mode==='login'?'/api/login':'/api/register', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload), signal: ctrl.signal});
     const d = await r.json(); if (d.ok) { m.className='msg ok'; m.textContent = d.message || '登录成功'; setTimeout(()=>location.href=dest, 400); return; }
     m.className='msg err'; m.textContent = d.message || '出错了'; await cap.reload();
-  } catch(_) { m.className='msg err'; m.textContent='网络异常或服务正在唤醒，请再试一次。'; await cap.reload(); }
-  finally { clearTimeout(timer); }
+  } catch(_) { m.className='msg err'; m.textContent = ctrl.signal.aborted ? '服务唤醒超时（120 秒），请再试一次。' : '网络异常或服务正在唤醒，请再试一次。'; await cap.reload(); }
+  finally { clearTimeout(timer); clearTimeout(wake); }
   $('go').disabled = false; };
 </script></body></html>

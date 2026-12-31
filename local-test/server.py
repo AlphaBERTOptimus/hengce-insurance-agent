@@ -1187,6 +1187,17 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         fn = routes.get(path)
         if not fn:
             return self.json(404, {"ok": False, "message": "接口不存在"})
+        if path == "/api/login":
+            # 登录超时诊断：Render 免费实例冷启动时，请求可能在到达处理函数前就挂起。
+            # 开始/结束两行日志用于区分“请求没到处理函数”和“处理函数本身慢”。
+            started = time.monotonic()
+            sys.stderr.write("[auth-timing] /api/login handler start\n")
+            sys.stderr.flush()
+            try:
+                return fn(data)
+            finally:
+                sys.stderr.write("[auth-timing] /api/login handler done %.0fms\n" % ((time.monotonic() - started) * 1000))
+                sys.stderr.flush()
         return fn(data)
 
     def meta(self):
