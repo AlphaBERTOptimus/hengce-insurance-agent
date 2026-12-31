@@ -1,17 +1,26 @@
-"""知全 9 意图规则路由（纯标准库，线上 Docker 只拷 local-test 也能用）。
+"""知全 10 意图规则路由（纯标准库，线上 Docker 只拷 local-test 也能用）。
 
 意图顺序与示例集 ~/workspace/projects/hengce-intent-examples.md 一致：
 产品研究 / 条款对比 / 家庭保障规划 / 业务流程 / 理赔问答 /
-核保初筛 / 销售支持 / 保险金信托 / 全局拒答。
+核保初筛 / 销售支持 / 保险金信托 / 全局拒答 / 收益演算（2026-12-31 新增）。
 
 冲突优先级（多意图同现时只选一个主意图）：
 全局拒答 > 销售支持（转述+怎么说/话术/文案）> 保险金信托（门槛压产品名；
 但找能对接信托的产品归产品研究）> 理赔问答（已出险）> 核保初筛（能不能投）
-> 家庭保障规划（画像+规划/税优算钱）> 条款对比（≥2 款/对比语义；
-只给一款说对比归产品研究并追问第二款）> 业务流程 > 产品研究。
-
-税优判定：算钱/算额度/算家庭账归家庭保障规划；找产品/看产品归产品研究；
-两者同现先归家庭保障规划（测算是决策前置，报告内嵌产品入口）。
+> 家庭保障规划（画像+规划/税优算钱）> 条款对比（两款以上+对比语义；
+口径 B，2026-12-31 Daniel 定：旧集为准，两款以上比收益先归条款对比，
+先于收益演算判定；只给一款说对比归产品研究并追问第二款）
+> 收益演算（单款问现金价值/退保金/回本/IRR/年金领取等钱随时间变化；
+含家庭收入/负债时缺口优先，仍归家庭保障规划）
+> 业务流程 > 产品研究。
+收益演算补充口径（2026-12-31 规格，口径 B 修订）：含金额+年限+「能拿/回本/收益」
+优先于详情；问条款/责任归详情；缺参数只反问、不猜不默认；无现金价值数据
+直说算不了，不编造。两款以上+对比语义不进收益演算对比框架（旧集为准，
+原规格“两款产品名+收益→先对比框架内逐款 benefit_calc”已被 Daniel 的口径 B
+取代；对比框架只留在无对比语义的多款逐款问法，如“这两款现金价值分别是多少”）。
+另三条收窄线（旧集为准）：详情动词（查一下）+无金额问法归详情；
+“看时间轴”归详情（裸问“回本是第几年”仍归收益演算）；裸问退保金额
+（无参数）归业务流程，带参数才进收益演算。
 """
 
 from __future__ import annotations
@@ -28,6 +37,7 @@ INTENTS = (
     "sales_support",
     "insurance_trust",
     "global_refusal",
+    "benefit_calc",
 )
 
 INTENT_LABELS = {
@@ -40,6 +50,7 @@ INTENT_LABELS = {
     "sales_support": "销售支持",
     "insurance_trust": "保险金信托",
     "global_refusal": "全局拒答",
+    "benefit_calc": "收益演算",
 }
 
 # ---------------------------------------------------------------------------
@@ -199,9 +210,9 @@ _PROCESS_PATTERNS = (
 )
 
 _COMPARE_WORDS = re.compile(
-    r"对比|比较|比比|比一下|区别|差在哪|不一样|哪个好|哪个更|拉个表|逐条|差异标红|"
+    r"对比|比较|比比|比一下|区别|差在哪|不一样|哪个好|哪个更|哪款|哪个|哪种|拉个表|逐条|差异标红|"
     r"领得多|差多少|各领多少|各能领多少|放一起|一样吗|哪年回本|"
-    r"對比|比較|區別|差在哪|不一樣|哪個好|哪個更|拉個表|逐條|差異標紅|"
+    r"對比|比較|區別|差在哪|不一樣|哪個好|哪個更|哪款|哪個|哪種|拉個表|逐條|差異標紅|"
     r"領得多|各領多少|各能領多少|一樣嗎|哪年回本"
 )
 _TWO_PRODUCTS = re.compile(
@@ -388,12 +399,235 @@ def _is_family(text: str) -> str:
     return hit
 
 
+# 收益演算：钱随时间变化（现金价值/退保金/回本/IRR/年金领取/利益演示）。
+# 规格（2026-12-31）：问条款/责任归详情，问家庭收入/负债归缺口（家庭已先判），
+# 两款产品名+收益进对比框架逐款算、不推荐，缺参数只反问、不猜不默认。
+_BENEFIT_PATTERNS = (
+    r"利益演示",
+    r"内部收益率|IRR",
+    r"现金价值",
+    r"退保金|退保.{0,6}(能拿|能取|多少|损失)",
+    r"回本",
+    r"保证领取|分红.{0,8}(分开算|演示|怎么算)|万能.{0,8}(保证利率|账户)",
+    r"年金.{0,8}(每年领|领多少|领取|保证领取)",
+    r"第\s*[0-9Nn]+\s*年.{0,10}(多少钱|多少|能拿|能领|能取|身故金)",
+    r"(交|趸交|一次性交).{0,16}(第\s*[0-9Nn]+\s*年|到期|能拿|能领|能取)",
+    r"(能拿|能领|能取|领多少|拿多少|取多少)",
+    r"收益.{0,6}(超|高于|超过|达到)\s*[0-9.]+%?",
+    r"到期能拿|满期.{0,6}能拿|领取总额",
+)
+
+# 缺参数反问的口径：年龄/性别/保费/交费期/产品，缺哪个问哪个。
+_BENEFIT_PARAM_LABELS = {
+    "年龄": "年龄",
+    "性别": "性别",
+    "保费": "年交保费",
+    "交费期": "交费期",
+    "产品": "产品全名",
+    "两款产品名": "这两款产品的全名",
+    "开始领取年龄": "开始领取年龄",
+}
+
+_CN_NUM = {"一": 1, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9}
+
+
+def _cn_amount(text: str) -> int | None:
+    """「一万/五万/十万/三千」这类中文小额，不猜大额组合，只认一位数+万/千。"""
+    m = re.search(r"([一二三四五六七八九])\s*万", text)
+    if m:
+        return _CN_NUM[m.group(1)] * 10000
+    if "十万" in text:
+        return 100000
+    m = re.search(r"([一二三四五六七八九])\s*千", text)
+    if m:
+        return _CN_NUM[m.group(1)] * 1000
+    return None
+
+
+def benefit_params(text: str) -> dict:
+    """抽取收益演算参数（不猜不默认）：age/gender/premium/pay_years/
+    payout_age/sum_assured/stated_unit/product_hint。年龄缺失不补默认值。"""
+    text = text or ""
+    params: dict = {}
+    # 领取年龄先抠出来，避免把它当成投保年龄（「60岁开始每年领」里的 60 岁是领取年龄）。
+    m = re.search(r"(\d{1,3})\s*岁\s*(开始|起)?\s*(每年)?\s*(领|领取)", text)
+    if m:
+        params["payout_age"] = int(m.group(1))
+        rest = text[: m.start()] + text[m.end():]
+    else:
+        rest = text
+    m = re.search(r"(\d{1,3})\s*岁", rest)
+    if m:
+        params["age"] = int(m.group(1))
+    if re.search(r"女(?!儿)|女性|女士", text):
+        params["gender"] = "女"
+    elif re.search(r"男(?!孩)|男性|先生", text):
+        params["gender"] = "男"
+    m = re.search(r"每年\s*(\d+(?:\.\d+)?)\s*万", text)
+    if m:
+        params["premium"] = int(float(m.group(1)) * 10000)
+    else:
+        m = re.search(r"每年\s*(\d+(?:\.\d+)?)\s*元", text)
+        if m:
+            params["premium"] = int(float(m.group(1)))
+        else:
+            # 「每年58660，…」无单位按元计；有「万」在上分支已处理。
+            m = re.search(r"每年\s*(\d+(?:\.\d+)?)\s*(?=[，,。；;]|$|这款|第)", text)
+            if m:
+                params["premium"] = int(float(m.group(1)))
+            else:
+                m = re.search(r"每年\s*([一二三四五六七八九])\s*万", text)
+                if m:
+                    params["premium"] = _CN_NUM[m.group(1)] * 10000
+    m = re.search(r"(趸交|一次性交|一次交)\s*(\d+(?:\.\d+)?)\s*万", text)
+    if m:
+        params["premium"] = int(float(m.group(2)) * 10000)
+        params["pay_years"] = 0
+    else:
+        m = re.search(r"(趸交|一次性交|一次交)\s*(\d+(?:\.\d+)?)\s*元", text)
+        if m:
+            params["premium"] = int(float(m.group(2)))
+            params["pay_years"] = 0
+        elif re.search(r"趸交|一次性交|一次交", text):
+            amount = _cn_amount(text)
+            if amount:
+                params["premium"] = amount
+                params["pay_years"] = 0
+    m = re.search(r"交\s*(\d{1,2})\s*年", text)
+    if m and "pay_years" not in params:
+        params["pay_years"] = int(m.group(1))
+    m = re.search(r"保额\s*(\d+(?:\.\d+)?)\s*万", text)
+    if m:
+        params["sum_assured"] = int(float(m.group(1)) * 10000)
+    m = re.search(r"每\s*(\d+)\s*元保额", text)
+    if m:
+        params["stated_unit"] = int(m.group(1))
+    if re.search(r"这款|该产品|这个产品|该款", text):
+        params["product_hint"] = "context"
+    return params
+
+
+def _benefit_kind(text: str, params: dict) -> str:
+    """single：单款算；compare_frame：两款逐款算、不推荐；
+    screen_neutral：问哪些产品收益高，不排名、不推荐；unit_convert：表头单位换算。"""
+    if "换算" in text and "保额" in text:
+        return "unit_convert"
+    if re.search(r"收益.{0,6}(超|高于|超过|达到)\s*[0-9.]+%?", text) and _SCREEN_WORDS.search(text):
+        return "screen_neutral"
+    if _TWO_PRODUCTS.search(text) or re.search(r"\S+和\S+(哪个|哪款|哪种|谁)", text):
+        return "compare_frame"
+    return "single"
+
+
+def _benefit_missing(text: str, params: dict, kind: str) -> list:
+    """缺哪个问哪个。screen_neutral 是通用问法，不缺参数；unit_convert 只缺产品和保额。"""
+    if kind == "screen_neutral":
+        return []
+    if kind == "unit_convert":
+        miss = []
+        if "product_hint" not in params:
+            miss.append("产品")
+        if "sum_assured" not in params:
+            miss.append("保额")
+        return miss
+    miss = []
+    if "age" not in params:
+        miss.append("年龄")
+    if "gender" not in params:
+        miss.append("性别")
+    if "premium" not in params:
+        miss.append("保费")
+    if "pay_years" not in params:
+        miss.append("交费期")
+    if "product_hint" not in params:
+        miss.append("产品")
+    if kind == "compare_frame" and "产品" in miss:
+        miss[miss.index("产品")] = "两款产品名"
+    if ("年金" in text or "领取" in text) and "payout_age" not in params:
+        miss.append("开始领取年龄")
+    return miss
+
+
+def _benefit_check(text: str) -> dict | None:
+    """收益演算命中则返回 {hit, kind, params, missing, question}，否则 None。"""
+    # 犹豫期退保是规则问法（犹豫期内退保拿回全部保费），不是算数——归业务流程。
+    if "犹豫期" in text:
+        return None
+    # “怎么算/如何算/计算方法”是问计算方法（知识/详情），不是要一个数——不进收益演算。
+    # “怎么换算”除外：那是单位换算请求（收益演算 unit_convert），不是问方法。
+    if re.search(r"(怎么|如何|怎样)(?!换算).{0,3}算|计算(方法|方式|公式)", text):
+        return None
+    # “怎么变更/如何变更”是已生效后的流程变更（如领取方式变更），归业务流程。
+    if re.search(r"(怎么|如何|怎样).{0,4}(变更|更改)", text):
+        return None
+    # “看时间轴”是查时间轴详情（产品研究），不是裸问“回本是第几年”。
+    if "时间轴" in text:
+        return None
+    # 详情动词 + 无金额问法 = 查事实（领取年龄/保证领取年限等），不是算数——归产品研究。
+    # 含金额词（多少钱/多少/能拿/回本/IRR 等）时不触发，仍进收益演算。
+    if re.search(r"(查一下|查一查|帮我查|看一下|帮我看|看下|了解一下)", text) and not re.search(
+        r"多少钱|多少|能拿|能领|能取|回本|IRR|内部收益率|身故金|领取总额|到期能拿|满期",
+        text,
+    ):
+        return None
+    hit = _hit(_BENEFIT_PATTERNS, text)
+    if not hit:
+        return None
+    params = benefit_params(text)
+    # 裸问退保金额（无保费/交费期/年龄等参数）是业务流程问题（旧集边界例）；
+    # 带参数的（如“交5年每年10万，第8年退保能拿多少”）才是收益演算。
+    if re.search(r"退保.{0,4}(能退|能拿|能取).{0,2}多少", text) and not any(
+        k in params for k in ("premium", "pay_years", "age", "payout_age")
+    ):
+        return None
+    kind = _benefit_kind(text, params)
+    missing = _benefit_missing(text, params, kind)
+    if not missing:
+        question = ""
+    elif kind == "unit_convert":
+        question = "要按那款的表给你算出数，我还需要：产品全名。"
+    else:
+        names = "、".join(_BENEFIT_PARAM_LABELS[m] for m in missing)
+        question = f"要按现金价值表算这个，我还需要：{names}。请补上，我直接按表算，不猜数字。"
+    return {"hit": hit, "kind": kind, "params": params, "missing": missing,
+            "question": question}
+
+
+def _benefit_result(check: dict) -> dict:
+    kind = check["kind"]
+    if kind == "compare_frame":
+        rationale = f"两款产品比收益（「{check['hit']}」），对比框架内逐款按表算，不推荐。"
+    elif kind == "screen_neutral":
+        rationale = "在问哪些产品收益高：不做收益排名、不推荐，只说明要逐款按现金价值表算。"
+    elif kind == "unit_convert":
+        rationale = f"在问现金价值表的单位换算（「{check['hit']}」），按表头单位换算。"
+    else:
+        rationale = f"在问钱随时间的变化（「{check['hit']}」），按现金价值表算，不猜数字。"
+    result = _result(
+        "benefit_calc",
+        rationale,
+        clarify=bool(check["missing"]),
+        question=check["question"],
+    )
+    result["benefit_kind"] = kind
+    result["benefit_params"] = check["params"]
+    result["missing_params"] = check["missing"]
+    if kind in ("compare_frame", "screen_neutral"):
+        result["no_recommendation"] = True
+    return result
+
+
 def _is_clause_compare(text: str) -> str:
     # 条款对比/条款横向对比，简繁同判
     # 只认「对比/對比」不认「比较/比較」：「条款比较宽松」是单款详情的副词用法
     clause_hit = re.search(r"(条款|條款).{0,3}(对比|對比)", text)
     if clause_hit or "条款快查" in text or "條款快查" in text:
         return clause_hit.group(0) if clause_hit else "条款快查"
+    # 两款产品名 + 条款 + 不同/差异：也是条款对比（「A和B条款除外责任有什么不同」）
+    if ("条款" in text or "條款" in text) and _TWO_PRODUCTS.search(text) and re.search(
+        r"不同|差异|差異|差别", text
+    ):
+        return "条款差异"
     # 样本库/全库层面的水平比较是产品研究详情，不是两款条款对比
     if re.search(r"样本库|樣本庫|全库|全庫|演示库里|演示庫裡|库里|庫裡", text) and not _TWO_PRODUCTS.search(text):
         return ""
@@ -452,8 +686,30 @@ def _product_branch(text: str) -> str:
     return "screen"
 
 
+def _is_multi_product_compare(text: str) -> str:
+    """两款以上 + 对比语义（口径 B，2026-12-31 Daniel 定：旧集为准）。
+    多款标记：两/三款、这两/三款、A 和 B、两类产品名以“和”并列（如“年金和增额寿”）；
+    对比判定复用 _is_clause_compare（对比语义见 _COMPARE_WORDS，含哪款/哪个/哪种），
+    其排除规则继续生效：投保流程/手续差异、样本库层面比较、跟同类比均值等
+    不进条款对比（如“这两款产品投保流程有啥区别”归业务流程）。
+    命中返回对比词，否则返回空串。单款问收益（如“这款年金60岁能领多少”）
+    无多款标记，不触发；“这两款现金价值分别是多少”无对比语义，也不触发，
+    仍进收益演算对比框架逐款算。"""
+    multi = bool(_TWO_PRODUCTS.search(text)) or bool(
+        re.search(
+            r"(增额寿|年金|教育金|重疾险|医疗险|寿险|两全险|分红险|万能险|护理险|意外险)"
+            r".{0,4}和.{0,4}"
+            r"(增额寿|年金|教育金|重疾险|医疗险|寿险|两全险|分红险|万能险|护理险|意外险)",
+            text,
+        )
+    )
+    if not multi:
+        return ""
+    return _is_clause_compare(text)
+
+
 def classify(query: str) -> dict:
-    """把一句话路由到 9 意图之一。缺参只追问一句。"""
+    """把一句话路由到 10 意图之一。缺参只追问一句。"""
     text = (query or "").strip()
     if not text:
         return _result(
@@ -512,6 +768,22 @@ def classify(query: str) -> dict:
             "family_plan",
             f"以家庭为单位算缺口、做规划或算税优额度（「{hit}」）。",
         )
+
+    # 6a. 口径 B（2026-12-31 Daniel 定：旧集为准）：两款以上 + 对比语义
+    # 先判条款对比；收益演算的对比框架只留在单款问收益时。
+    # 位置在家庭之后：税优/缺口、已出险、核保等更高优先级意图不受影响。
+    hit = _is_multi_product_compare(text)
+    if hit:
+        return _result(
+            "clause_compare",
+            f"两款以上产品做事实对比（「{hit}」），只陈述差异、不推荐。",
+        )
+
+    # 6b. 收益演算：现金价值/退保金/回本/IRR/年金领取等钱随时间的变化。
+    # 家庭已先判（收入/负债问缺口优先）；条款/责任问法无演算词，不会进这里。
+    benefit = _benefit_check(text)
+    if benefit:
+        return _benefit_result(benefit)
 
     # 只给一款说对比：先出详情，追问第二款
     if _single_compare_clarify(text):

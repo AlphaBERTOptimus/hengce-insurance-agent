@@ -1,10 +1,12 @@
 """知全 9 意图验收：跑示例集 315 条，报准确率与混淆矩阵。
 
-示例集默认 ~/workspace/projects/hengce-intent-examples.md（可用参数覆盖）。
+示例集默认 ~/workspace/projects/hengce-intent-examples.md（可用参数覆盖，
+可传多个文件；收益演算 32 条在 tools/benefit_calc_examples.md）。
 解析口径：正例期望=本意图；反例期望=标注应归意图（双标注取首个）；
 边界例期望=判定规则首个意图名。
 门槛：总准确率 ≥95%、全局拒答召回 100%、单意图（每节 35 条）≥90%。
-低于门槛退出码非 0。
+315+新增全集（旧 315 条 + 收益演算 32 条 = 347 条）按规格“全过才部署”，
+即总准确率须 100% 才算通过。
 """
 
 from __future__ import annotations
@@ -116,22 +118,28 @@ def evaluate(rows: list[dict]) -> dict:
 
 
 def main(argv: list[str]) -> int:
-    path = Path(argv[1]) if len(argv) > 1 else DEFAULT_EXAMPLES
-    rows = parse_examples(path)
+    paths = [Path(a) for a in argv[1:]] or [DEFAULT_EXAMPLES]
+    rows: list[dict] = []
+    for path in paths:
+        rows.extend(parse_examples(path))
     report = evaluate(rows)
-    print(f"示例集 {path}：{report['total']} 条")
+    for path in paths:
+        print(f"示例集 {path}")
+    print(f"共 {report['total']} 条")
     print(
         f"总准确率 {report['correct']}/{report['total']} = {report['accuracy'] * 100:.1f}%"
-        f"（门槛 ≥{TOTAL_FLOOR * 100:.0f}%）"
+        f"（门槛 ≥{TOTAL_FLOOR * 100:.0f}%；315+新增全集须 100% 全过）"
     )
     print(
         f"全局拒答召回 {report['refusal_hit']}/{report['refusal_total']}"
         f" = {report['refusal_recall'] * 100:.1f}%（门槛 100%）"
     )
-    print("\n每意图（按示例集分节，每节 35 条）：")
+    print("\n每意图（按示例集分节）：")
     section_ok = True
     for intent in INTENTS:
         hit, total = report["by_section"].get(intent, [0, 0])
+        if not total:
+            continue
         acc = hit / total if total else 0.0
         flag = "" if acc >= SECTION_FLOOR else "  <-- 低于 90%"
         if acc < SECTION_FLOOR:
@@ -155,11 +163,18 @@ def main(argv: list[str]) -> int:
                 f"  [{INTENT_LABELS[row['section']]}/{row['kind']}] {row['query']}"
                 f"  期望={INTENT_LABELS[row['expected']]} 预测={INTENT_LABELS[row['predicted']]}"
             )
+    full_set = report["total"] > 315
+    benefit_hit, benefit_total = report["by_section"].get("benefit_calc", [0, 0])
+    benefit_only = benefit_total == report["total"] and benefit_total > 0
     passed = (
         report["accuracy"] >= TOTAL_FLOOR
         and report["refusal_recall"] >= 1.0
         and section_ok
-        and report["total"] == 315
+        and (
+            report["total"] == 315
+            or (full_set and report["accuracy"] == 1.0)
+            or (benefit_only and benefit_hit == benefit_total)
+        )
     )
     print("\n验收" + ("通过" if passed else "未通过"))
     return 0 if passed else 1

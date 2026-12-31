@@ -252,6 +252,22 @@ CAT = Catalog(CFG["catalog"])
 
 MISSING_NOTE = "要点文件未提取到，以条款原文为准"
 BENEFIT_SUPPLEMENT = "数据补充中。没有可展示的年度现金价值表（已入库说明书的利益演示列错位，或现金价值数字无法逐项对上正文），不显示利益数字。"
+# 收益演算意图规格（2026-12-31）：产品无公开现金价值表时直说算不了，不编造、
+# 不假设收益率、不用同类产品代替。
+NO_CASH_VALUE_TABLE = "该产品无公开现金价值表，算不了。"
+
+
+def _drop_contained(items):
+    """同一位置只保留最长的产品名命中：短名是长名的子串时不算独立命中
+    （如「重大疾病保险」藏在「中英人寿爱守护C款重大疾病保险」里）。
+    items 为 (pos, -len(name), span, row)，已按出现位置排好序。"""
+    kept = []
+    for pos, neglen, span, m in items:
+        if any(kpos <= pos and pos + span <= kpos + kspan
+               for kpos, _n, kspan, _k in kept):
+            continue
+        kept.append((pos, neglen, span, m))
+    return [m for _p, _n, _s, m in kept]
 
 
 def _published_benefit() -> dict:
@@ -2068,15 +2084,19 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
 
     def _match_products(self, question: str, allowed: set) -> tuple[list, list]:
         """从问题里匹配库内产品名（全名包含匹配 + 去公司前缀的核心名匹配）。
-        返回 (库内命中行, 未入库命中行)，按出现位置排序。"""
+        返回 (库内命中行, 未入库命中行)，按出现位置排序。
+        同一位置只保留最长的命中：短名是长名的子串时不算独立命中
+        （如「重大疾病保险」藏在「中英人寿爱守护C款重大疾病保险」里）。"""
         matched, outside = [], []
         for m in CAT.rows.values():
             name = m["product_name"]
             if not name:
                 continue
             pos = question.find(name)
+            span = len(name)
             if pos < 0 and m["product_id"] in question:
                 pos = question.find(m["product_id"])
+                span = len(m["product_id"])
             if pos < 0:
                 core = name
                 for prefix in (m["insurer"], m["insurer"].removesuffix("有限公司"),
@@ -2087,12 +2107,13 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
                 core = re.sub(r"(重大疾病保险|医疗保险|年金保险|人寿保险|保险)$", "", core)
                 if len(core) >= 4:
                     pos = question.find(core)
+                    span = len(core)
             if pos < 0:
                 continue
-            (matched if name in allowed else outside).append((pos, -len(name), m))
+            (matched if name in allowed else outside).append((pos, -len(name), span, m))
         matched.sort(key=lambda t: (t[0], t[1]))
         outside.sort(key=lambda t: (t[0], t[1]))
-        return [m for _p, _l, m in matched], [m for _p, _l, m in outside]
+        return _drop_contained(matched), _drop_contained(outside)
 
     def _report_download(self, user, kind: str, ids: list):
         """详情 / 对比报告下载：与 gap_pdf 同口径门控——¥39 报告额度（同输入
@@ -2260,7 +2281,9 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             return self.json(200, {**meta, "refused": True,
                                    "message": cls.get("refusal_redirect") or
                                    "这类问题我不能直接回答。可以改问某款产品的责任免除、给付比例要点，或把几款产品并排对比事实差异。"})
-        if re.search(r"保单整理|整理.{0,6}保单|保障年检|保单年检|年检报告", question):
+        if intent == "benefit_calc":
+            mode = "benefit"
+        elif re.search(r"保单整理|整理.{0,6}保单|保障年检|保单年检|年检报告", question):
             mode = "policy"
         elif re.search(r"税优|双额度|个人养老金.{0,12}(省|税|额度)|个养.{0,12}(省|税)", question) \
                 and not re.search(r"(找|筛|列|哪些|有没有).{0,14}(税优|识别码)", question):
@@ -2278,9 +2301,9 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         else:
             mode = "other"
 
-        if mode in ("sales", "trust", "tax", "policy") and self.plan_of(user) != "pro":
+        if mode in ("sales", "trust", "tax", "policy", "benefit") and self.plan_of(user) != "pro":
             names = {"sales": "话术库", "trust": "保险金信托", "tax": "税优双额度测算",
-                     "policy": "保单整理 / 家庭保障年检"}
+                     "policy": "保单整理 / 家庭保障年检", "benefit": "收益演算"}
             return self.json(403, {**meta, "ok": False, "error": "pro_only",
                                    "message": f"「{names[mode]}」是专业版功能。" + UPGRADE_HINT,
                                    "offer": PLAN_OFFER, "contact_path": "/pricing",
@@ -2301,6 +2324,9 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
                                        "clarifying_question": ask})
             ids = [m["product_id"] for m in matched[:1 if mode == "detail" else 3]]
             return self._report_download(user, mode, ids)
+
+        if mode == "benefit":
+            return self._benefit_ask(user, question, cls, meta)
 
         if mode == "screen":
             allowed = self.allowed(user)
@@ -2356,6 +2382,96 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
                                "message": f"已识别意图「{label or intent or '其他'}」，对应入口：{entry}。",
                                "needs_clarification": bool(cls.get("needs_clarification")),
                                "clarifying_question": cls.get("clarifying_question") or ""})
+
+    def _benefit_ask(self, user, question, cls, meta):
+        """收益演算意图（2026-12-31 规格）：参数齐按现金价值表算；缺参数反问，
+        不猜不默认；无公开现金价值表直说算不了；保证/非保证分开列示；
+        两款逐款算、不推荐；收益排名类问题只说明逐款按表算。"""
+        from hengce_core import intent9 as intent9mod
+        kind = str(cls.get("benefit_kind") or "single")
+        params = intent9mod.benefit_params(question)
+        if kind == "screen_neutral":
+            return self.json(200, {**meta, "benefit_kind": kind, "no_recommendation": True,
+                                   "message": "收益率不能这样直接比，也不推荐具体产品：没有一张全市场收益榜。每款产品的收益都要按它自己的现金价值表逐款算。告诉我产品全名和年龄、性别、年交保费、交费期，我按表帮你算这款的。",
+                                   "disclaimer": benmod.DISCLAIMER})
+        # 单位换算：换算倍数只看表头单位和保额，不用等其他参数。
+        unit_note = ""
+        if kind == "unit_convert" and params.get("stated_unit") and params.get("sum_assured"):
+            unit, amount = params["stated_unit"], params["sum_assured"]
+            if amount % unit == 0:
+                unit_note = f"表头每{unit}元保额，你的保额{amount}元是表上数字的 {amount // unit} 倍。"
+            else:
+                unit_note = f"表头每{unit}元保额，保额{amount}元不是表头单位的整数倍，不能按比例换算。"
+        allowed = self.allowed(user)
+        matched, outside = self._match_products(question, allowed)
+        if not matched and outside:
+            return self.json(200, {**meta, "ok": False, "error": "outside_free_library",
+                                   "message": f"「{outside[0]['product_name']}」不在免费库 30 款内，专业版可查全库。" + UPGRADE_HINT})
+        if kind == "compare_frame":
+            if len(matched) < 2:
+                return self.json(200, {**meta, "benefit_kind": kind, "no_recommendation": True,
+                                       "needs_clarification": True,
+                                       "clarifying_question": "请告诉我这两款产品的全名，我逐款按现金价值表算，不推荐。"})
+            pids = [m["product_id"] for m in matched[:2]]
+        else:
+            if not matched:
+                return self.json(200, {**meta, "benefit_kind": kind,
+                                       "needs_clarification": True,
+                                       "clarifying_question": str(cls.get("clarifying_question") or
+                                                                 "请告诉我产品全名（保险公司 + 产品名），我再按表算。"),
+                                       **({"unit_note": unit_note} if unit_note else {})})
+            pids = [matched[0]["product_id"]]
+        # 缺参数：产品已匹配的不再问；其余缺哪个问哪个。
+        missing = [m for m in (cls.get("missing_params") or [])
+                   if m not in ("产品", "两款产品名")]
+        if missing:
+            names = "、".join(intent9mod._BENEFIT_PARAM_LABELS.get(m, m) for m in missing)
+            return self.json(200, {**meta, "benefit_kind": kind,
+                                   "needs_clarification": True,
+                                   "clarifying_question": f"要按现金价值表算这个，我还需要：{names}。请补上，我直接按表算，不猜数字。",
+                                   **({"unit_note": unit_note} if unit_note else {})})
+        args, err = self._benefit_args({"age": params.get("age"),
+                                        "pay_years": params.get("pay_years"),
+                                        "gender": params.get("gender")})
+        if not args:
+            return self.json(200, {**meta, "benefit_kind": kind,
+                                   "needs_clarification": True, "clarifying_question": err,
+                                   **({"unit_note": unit_note} if unit_note else {})})
+        age, gender, pay = args
+        extra = {}
+        if params.get("sum_assured") is not None:
+            extra["sum_assured"] = params["sum_assured"]
+        if params.get("premium") is not None:
+            extra["premium"] = params["premium"]
+        results = []
+        for pid in pids:
+            m = CAT.rows[pid]
+            res = benmod.demo(BENEFIT, pid, age, gender, pay, **extra)
+            if res.get("source") and not res["source"].get("url"):
+                res["source"]["url"] = m.get("cash_value_url") or ""
+            res.setdefault("product_name", m["product_name"])
+            res.setdefault("insurer", m["insurer"])
+            if not res["ok"] and res.get("status") == "not_collected":
+                # 规格口径：无公开现金价值表直说算不了；原因为什么对不上放 detail 备查。
+                res = {**res, "message": NO_CASH_VALUE_TABLE, "detail": res["message"]}
+            results.append(res)
+        payout_note = ""
+        if "payout_age" in params or ("年金" in question and "领" in question):
+            # 领取金额尚未结构化：只给现金价值表算出的数，不编领取金额。
+            payout_note = "每年领多少要按这款的领取表算，领取金额暂未结构化；这里只给现金价值表算出的数，不编领取金额。"
+        if kind == "compare_frame":
+            return self.json(200, {**meta, "benefit_kind": kind, "no_recommendation": True,
+                                   "results": results,
+                                   "message": "两款的数字都是按各自现金价值表算的，只列事实，不推荐。",
+                                   **({"payout_note": payout_note} if payout_note else {}),
+                                   "disclaimer": benmod.DISCLAIMER})
+        res = results[0]
+        out = {**meta, "benefit_kind": kind, **res}
+        if unit_note:
+            out["unit_note"] = unit_note
+        if payout_note:
+            out["payout_note"] = payout_note
+        return self.json(200, out)
 
     # ---- 专业版：利益演示 / 数据 / 获客（全部 pro 专用，免费版 403）
     def pro_user(self):

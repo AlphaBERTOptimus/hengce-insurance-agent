@@ -63,7 +63,7 @@ class FeatureEntry(unittest.TestCase):
         self.assertIn("def sample_report", server)
         self.assertIn("完整示例 · 免登录", server)
         self.assertIn("一键生成你自己的报告", server)
-        self.assertIn('mode in ("sales", "trust", "tax", "policy")', server)
+        self.assertIn('mode in ("sales", "trust", "tax", "policy", "benefit")', server)
         self.assertIn('"/examples/product-detail", "/examples/product-compare"', server)  # sitemap
         # 对比示例两款都有给付比例要点（免费库内），内部词不露客户面
         self.assertIn('["HC-F30-01", "HC-F30-02"]', server)
