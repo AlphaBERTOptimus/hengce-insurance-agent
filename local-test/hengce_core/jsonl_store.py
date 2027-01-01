@@ -36,6 +36,8 @@ import json
 import os
 import re
 import sys
+import threading
+import time
 import urllib.error
 from collections import OrderedDict
 from pathlib import Path
@@ -520,6 +522,8 @@ class JsonlStore:
         self._mem: OrderedDict = OrderedDict()
         self._readable_cache: set | None = None
         self._scan_detail: dict | None = None
+        self._scan_lock = threading.Lock()
+        self._scan_thread: threading.Thread | None = None
         self._bad_lines = 0
         # 名字 -> pid（只认唯一名字；重名时该名字不参与行匹配，必须用 product_id）。
         name_to_pids: dict[str, list] = {}
@@ -822,10 +826,41 @@ class JsonlStore:
         return None
 
     # -- 可读性扫描 -------------------------------------------------------
+    def _index_readable(self) -> set | None:
+        """index 里 build/入库时已验证的 readable 标记（bool）。任一款带
+        标记才认整表标记口径；没标记的款不算可读（不猜）。无标记返回 None。"""
+        flagged = {pid for pid, e in self.manifest.items()
+                   if isinstance(e, dict) and isinstance(e.get("readable"), bool)}
+        if not flagged:
+            return None
+        return {pid for pid in flagged if self.manifest[pid].get("readable")}
+
+    def _start_background_scan(self, delay: float = 60.0) -> None:
+        """后台全清单扫描验证/预热，不阻塞启动与 /api/meta 健康检查。
+        2027-01-01 教训：meta 同步触发全扫描（逐批下载+渲染+load_book）
+        超过 Render 健康检查时限，部署连续失败 15m40s。延迟启动避免
+        与启动期请求抢 CPU；扫描结果覆盖标记口径并写 sidecar。"""
+        with self._scan_lock:
+            if self._scan_thread is not None and self._scan_thread.is_alive():
+                return
+            def _run():
+                if delay:
+                    time.sleep(delay)
+                try:
+                    readable, detail = self._scan()
+                    self._readable_cache = readable
+                    self._scan_detail = detail
+                except Exception as exc:  # noqa: BLE001 - 后台扫描失败不拖垮服务
+                    _log(f"JSONL 后台扫描失败：{exc}，保留 index 标记口径")
+            self._scan_thread = threading.Thread(
+                target=_run, name="zhiquan-readable-scan", daemon=True)
+            self._scan_thread.start()
+
     def readable_pids(self) -> set:
-        """清单里可读的款（benefit_products 用）。第一次调用做一次全清单
-        扫描（逐批流式解析 + 渲染 + load_book），结果写 sidecar；之后直接
-        读 sidecar，不再重复扫描。"""
+        """清单里可读的款（benefit_products 用），永不阻塞：只读内存缓存、
+        sidecar 或 index 的 readable 标记，全清单扫描转后台延迟验证。
+        无标记无缓存时先返回空集（已验证口径，不冒充），后台扫完后
+        meta 自动变全。"""
         if self._readable_cache is not None:
             return set(self._readable_cache)
         sidecar = self.cache_dir / "_readable.json"
@@ -839,10 +874,11 @@ class JsonlStore:
                     return set(self._readable_cache)
             except (OSError, ValueError, KeyError, AttributeError):
                 pass
-        readable, detail = self._scan()
-        self._readable_cache = readable
-        self._scan_detail = detail
-        return set(readable)
+        indexed = self._index_readable()
+        self._start_background_scan()
+        if indexed is not None:
+            return indexed
+        return set()
 
     def scan_detail(self) -> dict:
         """最近一次扫描的逐款明细（readable_pids() 之后才有；之前 {}）。
