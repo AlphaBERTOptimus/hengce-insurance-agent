@@ -479,6 +479,24 @@ def benefit_params(text: str) -> dict:
                 m = re.search(r"每年\s*([一二三四五六七八九])\s*万", text)
                 if m:
                     params["premium"] = _CN_NUM[m.group(1)] * 10000
+    # 「年交10万 / 年缴5万 / 每年交10万」：真问题常用「年交」不写「每年」，
+    # 上面的每年分支抠不到，保费缺失会反问。只在 premium 未抠到时补。
+    if "premium" not in params:
+        m = re.search(r"(?:每年交|年[交缴])\s*(?:保费)?\s*(\d+(?:\.\d+)?)\s*万", text)
+        if m:
+            params["premium"] = int(float(m.group(1)) * 10000)
+        else:
+            m = re.search(r"(?:每年交|年[交缴])\s*(?:保费)?\s*(\d+(?:\.\d+)?)\s*元", text)
+            if m:
+                params["premium"] = int(float(m.group(1)))
+            else:
+                m = re.search(r"(?:每年交|年[交缴])\s*(?:保费)?\s*(\d+(?:\.\d+)?)\s*(?=[，,。；;]|$|这款|第)", text)
+                if m:
+                    params["premium"] = int(float(m.group(1)))
+                else:
+                    m = re.search(r"(?:每年交|年[交缴])\s*(?:保费)?\s*([一二三四五六七八九])\s*万", text)
+                    if m:
+                        params["premium"] = _CN_NUM[m.group(1)] * 10000
     m = re.search(r"(趸交|一次性交|一次交)\s*(\d+(?:\.\d+)?)\s*万", text)
     if m:
         params["premium"] = int(float(m.group(2)) * 10000)
