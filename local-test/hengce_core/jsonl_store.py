@@ -28,6 +28,7 @@ data/ 下的 JSONL.gz 批次文件（现金价值单元格，一行一格）。�
 """
 from __future__ import annotations
 
+import base64
 import gzip
 import hashlib
 import io
@@ -535,7 +536,12 @@ class JsonlStore:
         key = _sha256(f"{self.manifest_sha}:{batch_path}".encode("utf-8"))[:16]
         return self.cache_dir / "_batches" / f"{key}.gz"
 
-    def _fetch_batch(self, batch_path: str) -> bytes:
+    def _fetch_batch(self, batch_path) -> bytes:
+        if isinstance(batch_path, (list, tuple)):
+            data = b"".join(self._fetch_batch(f) for f in batch_path)
+            if batch_path and ".b64" in str(batch_path[0]):
+                return base64.b64decode(b"".join(data.split()))
+            return data
         """取回一个批次文件的 gz bytes（磁盘缓存 -> 本地 / API -> raw）。
         失败抛错（调用方记 batch_fetch_failed，不猜）。"""
         cache_file = self._batch_cache_file(batch_path)
@@ -700,7 +706,7 @@ class JsonlStore:
         """单款懒加载用：流式读它所在的批次，只留这一款的行，渲染。返回
         (text, detail)。批次取不到时抛错（调用方走离线兜底）；渲不出来时
         text 为 None。"""
-        data = self._fetch_batch(entry["file"])
+        data = self._fetch_batch(entry.get("files") or entry["file"])
         items = []
         skipped: dict[str, int] = {}
         for row in self._iter_rows(data):
@@ -829,7 +835,7 @@ class JsonlStore:
         返回 (readable_set, detail_dict)，同时写 sidecar。"""
         by_batch: dict[str, list] = {}
         for pid, entry in self.manifest.items():
-            by_batch.setdefault(entry["file"], []).append(pid)
+            by_batch.setdefault(tuple(entry.get("files") or [entry["file"]]), []).append(pid)
         detail: dict = {}
         readable: set = set()
         for batch_path in sorted(by_batch):
@@ -843,7 +849,7 @@ class JsonlStore:
                                    "reason": "batch_fetch_failed",
                                    "protection": self.manifest[pid].get("product_type")
                                    in PROTECTION_TYPES,
-                                   "batch": batch_path}
+                                   "batch": str(batch_path)}
                 continue
             buckets, basis_list, stats, rows_dir = self._bucket_batch(data, pids)
             _log(f"JSONL 批次已取 {batch_path}：{len(pids)} 款，"
@@ -854,7 +860,7 @@ class JsonlStore:
                     pid, entry, buckets.get(pid), basis_list,
                     stats.get("skipped_by_pid", {}).get(pid, {}))
                 d["protection"] = entry.get("product_type") in PROTECTION_TYPES
-                d["batch"] = batch_path
+                d["batch"] = str(batch_path)
                 if text is None:
                     detail[pid] = {"readable": False, **d}
                     continue
