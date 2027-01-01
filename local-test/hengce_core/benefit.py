@@ -20,16 +20,33 @@ from hengce_core import shard_store as shardmod
 DIR = Path(__file__).resolve().parent.parent / "kb" / "benefit"
 
 
-def _load_shard_index(location: str) -> dict:
-    """读分片索引：本地文件或 http(s) URL（私有仓 raw 需带 token）。"""
+def _load_shard_index(location: str) -> tuple[dict, str]:
+    """读分片索引，返回 (index, via)，via 为 'api' / 'raw' / 'local'。
+    URL 是 GitHub raw 地址时先走 GitHub API contents（带 token），失败再试 raw 一次；
+    仍失败时抛错，消息里含两路的 HTTP 状态（401=token 无效，404=仓/路径不对或无权访问，
+    无 token 时私有仓 API 一律 404）。非 GitHub 的 URL 沿用旧路直接 GET；本地路径读文件。"""
     if location.startswith(("http://", "https://")):
+        gh = shardmod.parse_github_raw_url(location)
+        if gh is not None:
+            owner, repo, branch, path = gh
+            token = os.environ.get("ZHQUAN_BENEFIT_DATA_TOKEN", "")
+            try:
+                data = shardmod.github_api_get_file(owner, repo, branch, path, token)
+                return json.loads(data.decode("utf-8")), "api"
+            except Exception as api_exc:  # noqa: BLE001 - API 失败就试 raw
+                try:
+                    data = shardmod.fetch_url_bytes(location, token)
+                    return json.loads(data.decode("utf-8")), "raw"
+                except Exception as raw_exc:  # noqa: BLE001 - 两路都失败才抛
+                    raise RuntimeError(
+                        f"GitHub API 失败（{api_exc}）；raw 失败（{raw_exc}）") from api_exc
         req = urllib.request.Request(location)
         token = os.environ.get("ZHQUAN_BENEFIT_DATA_TOKEN", "")
         if token:
             req.add_header("Authorization", f"Bearer {token}")
         with urllib.request.urlopen(req, timeout=30) as resp:
-            return json.loads(resp.read().decode("utf-8"))
-    return shardmod.load_index(location)
+            return json.loads(resp.read().decode("utf-8")), "raw"
+    return shardmod.load_index(location), "local"
 
 
 def _safe_log_location(location: str) -> str:
@@ -53,22 +70,25 @@ def _init_cash():
     环境变量：ZHQUAN_SHARD_INDEX（索引文件路径或 URL）、
     ZHQUAN_SHARD_SOURCE（分片根目录或 raw 根地址；缺省取索引所在目录）、
     ZHQUAN_SHARD_CACHE（磁盘缓存目录；缺省系统临时目录下）。
+    索引与分片默认先走 GitHub API contents（带 token），失败再试 raw 一次；
     启动日志（stderr，[benefit] 前缀）：三条路各打一行，只含计数与脱敏地址，
     不含 token/密钥——线上仍 12 时靠这行定位是没配索引、索引读失败，
-    还是索引里可读的款本来就少。"""
+    还是索引里可读的款本来就少。API 失败时日志含 HTTP 状态（401=token 无效，
+    404=仓/路径不对或无权访问）。"""
     location = os.environ.get("ZHQUAN_SHARD_INDEX", "")
     if not location:
         print("[benefit] 未配 ZHQUAN_SHARD_INDEX，回退到 load_all()", file=sys.stderr)
         return cashmod.load_all()
     try:
-        index = _load_shard_index(location)
+        index, via = _load_shard_index(location)
     except Exception as exc:  # noqa: BLE001 - 索引读不到就回退旧路，不让启动直接崩
         print(f"[benefit] 分片索引读不到 ({_safe_log_location(location)})：{exc}，回退到 load_all()",
               file=sys.stderr)
         return cashmod.load_all()
     products = index.get("products", []) if isinstance(index, dict) else []
     readable = sum(1 for e in products if isinstance(e, dict) and e.get("readable"))
-    print(f"[benefit] 分片索引已读 ({_safe_log_location(location)})：LazyCash，"
+    via_text = {"api": "API", "raw": "raw", "local": "本地"}[via]
+    print(f"[benefit] {via_text} 索引已读 ({_safe_log_location(location)})：LazyCash，"
           f"索引 {len(products)} 款，可读 {readable} 款", file=sys.stderr)
     source_env = os.environ.get("ZHQUAN_SHARD_SOURCE", "")
     if source_env:

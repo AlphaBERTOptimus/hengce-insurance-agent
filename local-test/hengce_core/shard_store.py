@@ -24,9 +24,14 @@
   https://raw.githubusercontent.com/<owner>/zhiquan-benefit-data/<commit>/…
   私有仓必须带 token（Authorization: Bearer <token>），未认证限流 60 次/小时，
   带 token 5000 次/小时；55 款首次加载最多 55 次索引 + 分片请求，够用。
+  2027-01-01 改：GitHub 地址默认先走 GitHub API contents（带 token），失败再试
+  raw 一次——raw 曾长期 404，API 报错更清楚（401=token 无效，404=仓/路径不对
+  或无权访问）。API 细节见 github_api_get_file；raw 根地址的 host 与 API 地址
+  可用环境变量覆盖（仅供本地测试，生产默认官方地址）。
 """
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import os
@@ -36,6 +41,7 @@ import urllib.request
 from collections import OrderedDict
 from collections.abc import Mapping
 from pathlib import Path
+from urllib.parse import quote, urljoin, urlsplit
 
 from hengce_core import cash_table as cashmod
 
@@ -45,6 +51,9 @@ PART_MAX_BYTES = 20 * 1024 * 1024
 # LRU 淘汰，淘汰后从磁盘缓存重读，不重新取分片。
 DEFAULT_MAX_MEM_BOOKS = 10
 INDEX_VERSION = 1
+# GitHub API 与 raw 的官方地址；环境变量覆盖仅供本地测试（mock 服务），生产不动。
+GITHUB_API_BASE = os.environ.get("ZHQUAN_GITHUB_API_BASE", "https://api.github.com")
+GITHUB_RAW_HOST = os.environ.get("ZHQUAN_RAW_HOST", "raw.githubusercontent.com")
 
 
 def _sha256(data: bytes) -> str:
@@ -118,6 +127,139 @@ def load_index(path: Path | str) -> dict:
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
+def parse_github_raw_url(url: str) -> tuple[str, str, str, str] | None:
+    """解析 GitHub raw 地址 {scheme}://{GITHUB_RAW_HOST}/{owner}/{repo}/{branch}/{path...}
+    返回 (owner, repo, branch, path)；不是 raw 地址或格式不对返回 None。
+    注：branch 取第一段——分支名本身含 / 时解析会错，本项目分支是 main，不影响。"""
+    for scheme in ("https", "http"):
+        prefix = f"{scheme}://{GITHUB_RAW_HOST}/"
+        if url.startswith(prefix):
+            rest = url[len(prefix):].strip("/")
+            parts = rest.split("/")
+            if len(parts) >= 3 and all(parts[:3]):
+                return (parts[0], parts[1], parts[2], "/".join(parts[3:]))
+            return None
+    return None
+
+
+class _NoAutoRedirect(urllib.request.HTTPRedirectHandler):
+    """禁止自动跟随重定向：由 _http_request 手动跟随，以便换 host 时去掉
+    Authorization 头，避免 token 被带到重定向目标。"""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def _http_request(url: str, headers: dict | None = None, timeout: float = 30.0,
+                  max_redirects: int = 5) -> bytes:
+    """发一次 HTTP GET，手动跟随重定向（换 host 时去掉 Authorization 头）。
+    成功返回 body；HTTP 错误原样抛 urllib.error.HTTPError（带 .code）；
+    网络错误抛 URLError。token 永不进异常消息（URL 里也没有 token）。"""
+    opener = urllib.request.build_opener(_NoAutoRedirect)
+    current = url
+    hdrs = dict(headers or {})
+    for _ in range(max_redirects + 1):
+        req = urllib.request.Request(current, headers=hdrs)
+        try:
+            with opener.open(req, timeout=timeout) as resp:
+                if resp.status in (301, 302, 303, 307, 308):
+                    loc = resp.headers.get("Location")
+                    if not loc:
+                        raise urllib.error.HTTPError(
+                            current, resp.status, "重定向无 Location", resp.headers, None)
+                    nxt = urljoin(current, loc)
+                    if urlsplit(nxt).netloc != urlsplit(current).netloc:
+                        hdrs = {k: v for k, v in hdrs.items()
+                                if k.lower() != "authorization"}
+                    current = nxt
+                    continue
+                return resp.read()
+        except urllib.error.HTTPError as exc:
+            if exc.code in (301, 302, 303, 307, 308):
+                loc = exc.headers.get("Location") if exc.headers else None
+                if loc:
+                    nxt = urljoin(current, loc)
+                    if urlsplit(nxt).netloc != urlsplit(current).netloc:
+                        hdrs = {k: v for k, v in hdrs.items()
+                                if k.lower() != "authorization"}
+                    current = nxt
+                    continue
+            raise
+    raise RuntimeError(f"重定向过多（>{max_redirects}）：{url}")
+
+
+def _api_error_text(exc: urllib.error.HTTPError, token: str) -> str:
+    """把 API 的 HTTP 错误译成人话（只含状态，不含 token）。
+    注意：未带 token 时私有仓的 API 一律返回 404，不是 401——401 只在 token
+    无效/过期时出现。"""
+    code = getattr(exc, "code", None)
+    if code == 401:
+        return "GitHub API 401（token 无效或已过期）"
+    if code == 403:
+        return "GitHub API 403（token 无权访问该仓，或触发限流）"
+    if code == 404:
+        if not token:
+            return "GitHub API 404（未带 token：ZHQUAN_BENEFIT_DATA_TOKEN 未设；私有仓无 token 时一律 404）"
+        return "GitHub API 404（仓/路径不对，或 token 无权访问该仓）"
+    return f"GitHub API HTTP {code}（{exc.reason}）"
+
+
+def github_api_get_file(owner: str, repo: str, branch: str, path: str,
+                        token: str = "", timeout: float = 30.0) -> bytes:
+    """走 GitHub API contents 取一个文件（私有仓需 token）。返回文件 bytes。
+    小文件走 content（base64 解码）；大文件（API 不返回 content，>1MB）走
+    download_url（带 token 取，重定向换 host 时不带 token）。
+    失败抛 RuntimeError，消息含 HTTP 状态：401=token 无效，404=仓/路径不对
+    或无权访问（无 token 时私有仓一律 404）。"""
+    api_url = (f"{GITHUB_API_BASE}/repos/{quote(owner, safe='')}/{quote(repo, safe='')}"
+               f"/contents/{quote(path, safe='/')}?ref={quote(branch, safe='')}")
+    headers = {"Accept": "application/vnd.github+json"}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    try:
+        raw = _http_request(api_url, headers, timeout)
+    except urllib.error.HTTPError as exc:
+        raise RuntimeError(_api_error_text(exc, token)) from exc
+    except urllib.error.URLError as exc:
+        raise RuntimeError(f"GitHub API 请求失败：{exc.reason}") from exc
+    try:
+        doc = json.loads(raw.decode("utf-8"))
+    except (ValueError, UnicodeDecodeError) as exc:
+        raise RuntimeError(f"GitHub API 返回非 JSON：{exc}") from exc
+    if not isinstance(doc, dict):
+        raise RuntimeError(f"GitHub API 返回非对象（{type(doc).__name__}），可能是目录")
+    content = doc.get("content")
+    if content:
+        try:
+            return base64.b64decode("".join(str(content).split()))
+        except Exception as exc:  # noqa: BLE001 - 解码失败要说明
+            raise RuntimeError(f"GitHub API content 解码失败：{exc}") from exc
+    dl = doc.get("download_url")
+    if not dl:
+        raise RuntimeError("GitHub API 返回无 content 且无 download_url（可能是目录或空文件）")
+    dl_headers = {"Authorization": f"Bearer {token}"} if token else {}
+    try:
+        return _http_request(dl, dl_headers, timeout)
+    except urllib.error.HTTPError as exc:
+        raise RuntimeError(f"GitHub API download_url HTTP {exc.code}（{exc.reason}）") from exc
+    except urllib.error.URLError as exc:
+        raise RuntimeError(f"GitHub API download_url 请求失败：{exc.reason}") from exc
+
+
+def fetch_url_bytes(url: str, token: str = "", timeout: float = 30.0) -> bytes:
+    """raw GET（带 Bearer token），供 benefit.py 的索引 raw 后备与测试用。
+    失败抛 RuntimeError，消息含 HTTP 状态；token 永不进消息。"""
+    headers = {}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    try:
+        return _http_request(url, headers, timeout)
+    except urllib.error.HTTPError as exc:
+        raise RuntimeError(f"raw HTTP {exc.code}（{exc.reason}）") from exc
+    except urllib.error.URLError as exc:
+        raise RuntimeError(f"raw 请求失败：{exc.reason}") from exc
+
+
 def verify_shard_tree(index: dict, shards_dir: Path) -> list[str]:
     """核对分片树：每片存在、大小与 sha256 与索引一致。返回问题清单（空 = 通过）。"""
     problems = []
@@ -154,7 +296,14 @@ class ShardStore:
         self.token = token or os.environ.get("ZHQUAN_BENEFIT_DATA_TOKEN", "")
         self.timeout = timeout
         self.max_mem_books = max_mem_books
+        # source 是 GitHub raw 根地址时记下仓坐标，分片先走 API contents 再试 raw；
+        # 本地目录或非 GitHub 地址时为 None，只走原路。
+        _gh_full = parse_github_raw_url(source) if isinstance(source, str) else None
+        self._gh = _gh_full[:3] if _gh_full is not None else None
+        self._api_dead = False  # 本实例里 API 已失败过一次，后面的分片直接走 raw
         self.fetch_count = 0      # 从 source 取分片的次数（按款计）
+        self.api_fetch_count = 0  # 其中走 API contents 取回的片数
+        self.raw_fallback_count = 0  # API 失败后走 raw 取回的片数
         self.hit_count = 0        # 磁盘缓存命中次数（按款计）
         self.mem_hit_count = 0    # 内存命中次数（按款计）
         self.fallback_count = 0   # 离线兜底次数
@@ -177,7 +326,9 @@ class ShardStore:
         raise RuntimeError(f"取分片失败 {url}: {last_exc}")
 
     def _fetch_table_bytes(self, entry: dict) -> bytes:
-        """从 source 取回某款的完整 cash_value.txt（拼片 + 验整表 sha）。"""
+        """从 source 取回某款的完整 cash_value.txt（拼片 + 验整表 sha）。
+        GitHub 地址先走 API contents，某片 API 失败再试 raw 一次；API 在本实例
+        里失败过一次后，后面的片直接走 raw（token/仓不对时失败模式相同，不重复试）。"""
         parts = entry.get("parts", [])
         chunks = []
         if isinstance(self.source, Path):
@@ -187,6 +338,20 @@ class ShardStore:
                 if not p.exists():
                     raise RuntimeError(f"本地分片缺失 {p}")
                 chunks.append(p.read_bytes())
+        elif self._gh is not None:
+            owner, repo, branch = self._gh
+            base = str(self.source).rstrip("/")
+            for part in parts:
+                if not self._api_dead:
+                    try:
+                        chunks.append(github_api_get_file(
+                            owner, repo, branch, part["path"], self.token, self.timeout))
+                        self.api_fetch_count += 1
+                        continue
+                    except Exception:
+                        self._api_dead = True
+                chunks.append(self._http_get(f"{base}/{part['path']}"))
+                self.raw_fallback_count += 1
         else:
             base = str(self.source).rstrip("/")
             for part in parts:
@@ -275,6 +440,8 @@ class ShardStore:
                 "max_mem_books": self.max_mem_books,
                 "fetch_count": self.fetch_count, "disk_hit_count": self.hit_count,
                 "mem_hit_count": self.mem_hit_count,
+                "api_fetch_count": self.api_fetch_count,
+                "raw_fallback_count": self.raw_fallback_count,
                 "fallback_count": self.fallback_count,
                 "evicted_count": self.evicted_count}
 
