@@ -2446,6 +2446,8 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             extra["sum_assured"] = params["sum_assured"]
         if params.get("premium") is not None:
             extra["premium"] = params["premium"]
+        if params.get("period") is not None:
+            extra["period"] = params["period"]
         results = []
         for pid in pids:
             m = CAT.rows[pid]
@@ -2500,7 +2502,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             elif book and book.kind == "formula":
                 status, cond, text = "已收录（合同公式）", {"formula": True}, "按合同公式计算"
             elif book and book.rows:
-                pay, gender, age = sorted(book.rows)[0]
+                pay, gender, age = sorted(book.rows, key=benmod.cashmod._row_sort_key)[0][:3]
                 cond = {"age": age, "gender": gender, "pay_years": pay}
                 basis = "基本保险金额" if book.kind == "sum" else "年交保费"
                 text = f"现金价值表 · {age} 周岁起 · {gender} · 每{book.unit}元{basis}"
@@ -2534,7 +2536,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         args, err = self._benefit_args(d)
         if not args:
             return self.json(400, {"ok": False, "message": err})
-        extra = {k: d.get(k) for k in ("sum_assured", "premium", "elapsed_days", "cover_days") if d.get(k) not in (None, "")}
+        extra = {k: d.get(k) for k in ("sum_assured", "premium", "elapsed_days", "cover_days", "period") if d.get(k) not in (None, "")}
         res = benmod.demo(BENEFIT, pid, *args, **extra)
         if res.get("source") and not res["source"].get("url"):
             res["source"]["url"] = m.get("cash_value_url") or ""

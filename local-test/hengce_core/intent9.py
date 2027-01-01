@@ -504,6 +504,18 @@ def benefit_params(text: str) -> dict:
         params["stated_unit"] = int(m.group(1))
     if re.search(r"这款|该产品|这个产品|该款", text):
         params["product_hint"] = "context"
+    # 保险期间（多期间表用）：「保30年」「保险期间30年」-> 30；「保至70岁」-> "保至70周岁"；
+    # 「保终身」-> "终身"。只认带「保/保险期间/保障期间」前缀的写法，不与「交X年」（交费期）、
+    # 「第X年」（查询年度）混淆；产品名里的「终身」（如终身寿险）不算期间。
+    m = re.search(r"(?:保险期间|保障期间|保障|保)\s*(\d{1,3})\s*年", text)
+    if m:
+        params["period"] = int(m.group(1))
+    else:
+        m = re.search(r"保(?:至|到)\s*(\d{1,3})\s*岁", text)
+        if m:
+            params["period"] = f"保至{int(m.group(1))}周岁"
+        elif re.search(r"(?:保险期间|保障期间|保终身|保至终身)", text):
+            params["period"] = "终身"
     return params
 
 
