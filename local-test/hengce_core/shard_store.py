@@ -290,7 +290,7 @@ def _normalize_index(index):
     out = {}
     if isinstance(index, dict):
         for pid, e in index.items():
-            if isinstance(e, dict) and e.get("file"):
+            if isinstance(e, dict) and (e.get("file") or e.get("files")):
                 out[pid] = {**e, "product_id": pid, "readable": e.get("readable", True)}
     return out
 
@@ -505,10 +505,14 @@ class ShardStore:
             return None
         if entry.get("status") == "missing_source":
             return None
-        if entry.get("file"):
-            data = self._fetch_file_bytes(entry["file"])
+        if entry.get("file") or entry.get("files"):
+            files = entry.get("files") or [entry["file"]]
+            data = b"".join(self._fetch_file_bytes(f) for f in files)
+            if files[0].endswith(".b64"):
+                data = base64.b64decode(b"".join(data.split()))
             self.fetch_count += 1
-            book = _book_from_jsonl(pid, data, entry["file"])
+            fname = files[0][:-4] if files[0].endswith(".b64") else files[0]
+            book = _book_from_jsonl(pid, data, fname)
             self._remember(pid, book)
             return book
         cache_file = self._cache_file(pid)
@@ -546,7 +550,7 @@ class ShardStore:
         entry = self.index.get(pid)
         if entry is None or entry.get("status") == "missing_source":
             return None
-        if entry.get("file"):
+        if entry.get("file") or entry.get("files"):
             return (entry.get("product_name") or pid)
         cache_file = self._cache_file(pid)
         if cache_file.exists():
