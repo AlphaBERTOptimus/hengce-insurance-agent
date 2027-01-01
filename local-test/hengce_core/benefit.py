@@ -7,13 +7,75 @@
 from __future__ import annotations
 
 import json
+import os
 import re
+import sys
+import urllib.request
 from pathlib import Path
 
 from hengce_core import cash_table as cashmod
+from hengce_core import shard_store as shardmod
 
 DIR = Path(__file__).resolve().parent.parent / "kb" / "benefit"
-CASH = cashmod.load_all()
+
+
+def _load_shard_index(location: str) -> dict:
+    """读分片索引：本地文件或 http(s) URL（私有仓 raw 需带 token）。"""
+    if location.startswith(("http://", "https://")):
+        req = urllib.request.Request(location)
+        token = os.environ.get("ZHQUAN_BENEFIT_DATA_TOKEN", "")
+        if token:
+            req.add_header("Authorization", f"Bearer {token}")
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    return shardmod.load_index(location)
+
+
+def _init_cash():
+    """分片试点接线（2027-01-01）：import 时不再全量 load_all()。
+
+    配了 ZHQUAN_SHARD_INDEX 就走 LazyCash（按款取分片 + 两层缓存）；
+    没配索引，或索引读不到，就回退到旧的 load_all()（行为与原来一致，
+    只是启动慢——部署时务必配索引，见 SHARDED-DEPLOY-WIRING-REPORT.md）。
+    环境变量：ZHQUAN_SHARD_INDEX（索引文件路径或 URL）、
+    ZHQUAN_SHARD_SOURCE（分片根目录或 raw 根地址；缺省取索引所在目录）、
+    ZHQUAN_SHARD_CACHE（磁盘缓存目录；缺省系统临时目录下）。"""
+    location = os.environ.get("ZHQUAN_SHARD_INDEX", "")
+    if not location:
+        return cashmod.load_all()
+    try:
+        index = _load_shard_index(location)
+    except Exception as exc:  # noqa: BLE001 - 索引读不到就回退旧路，不让启动直接崩
+        print(f"[benefit] 分片索引读不到 ({location})：{exc}，回退到 load_all()",
+              file=sys.stderr)
+        return cashmod.load_all()
+    source_env = os.environ.get("ZHQUAN_SHARD_SOURCE", "")
+    if source_env:
+        source = source_env if source_env.startswith(("http://", "https://")) \
+            else Path(source_env)
+    elif location.startswith(("http://", "https://")):
+        source = location.rsplit("/index.json", 1)[0]
+    else:
+        source = Path(location).parent
+    import tempfile
+    cache_dir = Path(os.environ.get("ZHQUAN_SHARD_CACHE", "") or
+                     Path(tempfile.gettempdir()) / "zhiquan-shard-cache")
+    store = shardmod.ShardStore(index, source, cache_dir,
+                                local_dir=cashmod.SOURCES)
+    return shardmod.LazyCash(store)
+
+
+CASH = _init_cash()
+
+
+def indexed_readable_pids() -> set:
+    """server.py meta() 用：分片索引里 readable 的款。
+
+    没配索引（CASH 是旧的全量 dict）时回退到原来的算法——全量 CASH 里
+    rows 非空或 formula 的款。"""
+    if isinstance(CASH, shardmod.LazyCash):
+        return {pid for pid, e in CASH.store.index.items() if e.get("readable")}
+    return {pid for pid, book in CASH.items() if book.rows or book.kind == "formula"}
 DISCLAIMER = ("利益演示数字摘自保险公司公开的产品说明书示例，内部收益率与含金量为本工具按说明书现金价值计算，"
               "仅供查询参考，不构成投保建议，以保险合同及保险公司出具的计划书为准。")
 IRR_DEF = "内部收益率：保费按每个保单年度初交，在该年末按现金价值退保，使现金流净现值为 0 的年化利率。"
@@ -235,8 +297,17 @@ def demo(docs: dict, pid: str, age, gender, pay_years, sum_assured=None, premium
                      f"数据补充中。这款产品只收录了说明书示例条件（{condition_text(c)}）的现金价值。"
                      f"你填的条件（{age} 周岁 · {gender} · {pay_years} 年交）没有现金价值表，不做推算。"
                      "需要保险公司官方现金价值表或该条件的计划书。")
-    text_path = cashmod.SOURCES / pid / "cash_value.txt"
-    if text_path.exists() and "分红" in text_path.read_text(encoding="utf-8", errors="replace")[:1200]:
+    # 分片接线：已加载的 book 自带原文（.text），先查它，不再直接读本地 SOURCES；
+    # book 不存在（表读不懂、load_book 返回 None）时，若该款在分片索引里，
+    # 用分片原文判分红（线上没有本地 SOURCES）；不在索引里的款仍按旧路读本地表。
+    book_text = book.text if book is not None else None
+    if book_text is None and isinstance(CASH, shardmod.LazyCash):
+        book_text = CASH.store.raw_text(pid)
+    if book_text is None:
+        text_path = cashmod.SOURCES / pid / "cash_value.txt"
+        if text_path.exists():
+            book_text = text_path.read_text(encoding="utf-8", errors="replace")
+    if book_text and "分红" in book_text[:1200]:
         return _miss("not_collected",
                      "数据补充中。这款是分红型，红利演示不展示。保证现金价值表里同一年龄和交费期对应多档保险期间，"
                      "对不上唯一一格，所以保证部分也不展示。")
@@ -256,7 +327,7 @@ def summary(docs: dict, pid: str) -> dict | None:
     book = CASH.get(pid)
     if not book or not book.rows:
         return None
-    pay, gender, age = sorted(book.rows)[0]
+    pay, gender, age = sorted(book.rows, key=cashmod._row_sort_key)[0][:3]
     shown = _table_demo(book, pid, age, gender, pay, None, None)
     if not shown.get("ok"):
         return None

@@ -1231,7 +1231,10 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             "product_count": n,
             "catalog_products": st["catalog_products"],
             "kb_products": st["kb_products"],
-            "benefit_products": sorted(set(BENEFIT) | {pid for pid, book in benmod.CASH.items() if book.rows or book.kind == "formula"}),
+            # 分片接线：benefit_products 改读索引里的 readable 标记，不调 CASH.items()
+            #（LazyCash 的 .items() 会逐款加载全量表，调一次就把懒加载的意义丢了）。
+            # 没配索引时 indexed_readable_pids() 回退到旧算法（全量 CASH 里可读的款）。
+            "benefit_products": sorted(set(BENEFIT) | benmod.indexed_readable_pids()),
             "note": f"{brand()['name']}。条款收录的是真实在售产品（全市场 {n} 款，免费版同查完整结果）。家庭缺口的虚构案例可免费体验；真实客户案例只用称呼，导出 PDF 按份开通。",
         })
 
