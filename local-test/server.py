@@ -123,6 +123,14 @@ FORGOT_NO_MAIL_MSG = "试运行期间暂未开通邮件找回，请重新注册�
 _login_fails: dict[str, list[float]] = {}
 _login_guard = threading.Lock()
 
+# 待确认的产品反问：模糊匹配问“你问的是《X》吗”后，用户回“是”即按 X 精确算。
+# 单进程内存态，10 分钟过期；用户问新问题或确认后清除。
+_pending_clarify: dict[int, tuple[str, str, float]] = {}
+_clarify_guard = threading.Lock()
+_CLARIFY_TTL = 600.0
+_CONFIRM_WORDS = {"是", "是的", "对", "对的", "没错", "就是", "就是这款", "就是这个",
+                  "是这个", "确认", "好", "可以", "嗯", "是的，就是这款", "是的，就是这个"}
+
 # ---------------------------------------------------------------- config
 
 def resolve_model_name(env_get, ini_value: str, default: str = "glm-5.3-flash") -> str:
@@ -545,6 +553,11 @@ def rate_limited(key: str, limit: int, window: float) -> bool:
         arr.append(nowt)
         _rate_hits[key] = arr
         return False
+
+
+def _is_confirmation(text: str) -> bool:
+    """短确认回复，如“是”“就是这款”。"""
+    return len(text.strip()) <= 8 and text.strip() in _CONFIRM_WORDS
 
 
 def sign_session(user_id: int, epoch: int, exp: int) -> str:
@@ -1924,13 +1937,29 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             return self.json(401, {"ok": False, "error": "login_required", "message": "请先登录或注册后再使用问答和测算。"})
         if len(q) < 2:
             return self.json(400, {"ok": False, "message": "请输入问题。"})
+        uid = u["id"]
+        with _clarify_guard:
+            pending = _pending_clarify.get(uid)
+            if pending and time.monotonic() - pending[2] > _CLARIFY_TTL:
+                pending = None
+                _pending_clarify.pop(uid, None)
+        if pending and _is_confirmation(q):
+            q = pending[1] + " " + pending[0]
+            with _clarify_guard:
+                _pending_clarify.pop(uid, None)
+        elif pending:
+            with _clarify_guard:
+                _pending_clarify.pop(uid, None)
         allowed = self.allowed(u)
         res = CAT.index.search(q, top_k=4, allowed=allowed)
         if res.get("clarify"):
+            if res.get("clarify_product"):
+                with _clarify_guard:
+                    _pending_clarify[uid] = (res["clarify_product"], q, time.monotonic())
             st = self.status(u)
             return self.json(200, {"ok": True, "counted": False, "mode": "clarify", "product": None, "passages": [],
                                    "answer": res["clarify"],
-                                   "notes": ["名称接近但不是精确匹配，先确认产品，不把回答限定在这一款。"],
+                                   "notes": ["名称接近但不是精确匹配，先确认产品，不把回答限定在这一款。回“是”就按这款算。"],
                                    "used_today": st["used_today"], "daily_limit": st["daily_limit"],
                                    "disclaimer": "内容仅供查询参考，不构成投保建议。"})
         hits = res["hits"]
@@ -2086,7 +2115,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
                 "clarifying_question": "你想查哪款产品的详情、对比哪几款，还是先按险种筛选产品列表？"}
 
     def _match_products(self, question: str, allowed: set) -> tuple[list, list]:
-        """从问题里匹配库内产品名（全名包含匹配 + 去公司前缀的核心名匹配）。
+        """从问题里匹配库内产品名（全名包含匹配 + 去公司前缀、去括号及险种后缀的简称匹配）。
         返回 (库内命中行, 未入库命中行)，按出现位置排序。
         同一位置只保留最长的命中：短名是长名的子串时不算独立命中
         （如「重大疾病保险」藏在「中英人寿爱守护C款重大疾病保险」里）。"""
@@ -2107,7 +2136,8 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
                     if prefix and core.startswith(prefix):
                         core = core[len(prefix):]
                         break
-                core = re.sub(r"(重大疾病保险|医疗保险|年金保险|人寿保险|保险)$", "", core)
+                core = re.sub(r"（[^）]*）", "", core)
+                core = re.sub(r"(款终身寿险|终身寿险|定期寿险|终身重疾险|重大疾病保险|医疗保险|终身年金保险|年金保险|两全保险|人寿保险|保险)$", "", core)
                 if len(core) >= 4:
                     pos = question.find(core)
                     span = len(core)

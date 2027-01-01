@@ -89,6 +89,22 @@ def _core_name(name: str) -> str:
     return core
 
 
+_TYPE_SUFFIXES = ("款终身寿险", "终身寿险", "定期寿险", "终身重疾险", "重大疾病保险",
+                  "终身年金保险", "年金保险", "两全保险", "医疗保险", "意外伤害保险",
+                  "护理保险", "防癌保险", "保险")
+
+
+def _short_name(name: str) -> str:
+    """去险种后缀后的简称，如“瑞泰鸿利盛世A款终身寿险（分红型）”→“瑞泰鸿利盛世A”。
+    题面常只写简称，全名匹配不到时用简称再试一次。"""
+    short = _core_name(name)
+    for suffix in _TYPE_SUFFIXES:
+        if short.endswith(suffix):
+            short = short[: -len(suffix)]
+            break
+    return short
+
+
 def question_type(query: str) -> str:
     for asks, label in QUESTION_TYPES:
         if any(a in query for a in asks):
@@ -236,10 +252,17 @@ class KnowledgeIndex:
         return out
 
     def match_product(self, query: str, allowed: set[str] | None = None) -> tuple[str, str]:
-        """返回 (产品名, exact|fuzzy|'')。重合度够但不是原文里的全名时，不要当成已经点名。"""
+        """返回 (产品名, exact|fuzzy|'')。全名在题面里算 exact；题面只写简称时，
+        去险种后缀后的简称（≥5 字）在题面里也算 exact，如“瑞泰鸿利盛世A”。
+        重合度够但既非全名也非简称时只给 fuzzy，由调用方先确认，不当成已点名。"""
         names = [n for n in self.products if allowed is None or n in allowed]
         for name in sorted(names, key=len, reverse=True):
             if name and name in query:
+                return name, "exact"
+        shorts = sorted(((_short_name(n), n) for n in names),
+                        key=lambda t: (len(t[0]), len(t[1])), reverse=True)
+        for short, name in shorts:
+            if len(short) >= 5 and short in query:
                 return name, "exact"
         best, best_score = "", 0.0
         q = _bigrams(query)
@@ -280,7 +303,8 @@ class KnowledgeIndex:
     def search(self, query: str, top_k: int = 4, allowed: set[str] | None = None) -> dict:
         product, kind = self.match_product(query, allowed)
         if kind == "fuzzy":
-            return {"product": "", "hits": [], "clarify": f"你问的是《{product}》吗"}
+            return {"product": "", "hits": [], "clarify": f"你问的是《{product}》吗",
+                    "clarify_product": product}
         if product:
             pool = (self._product_passages(product) if self.lazy
                     else [p for p in self.passages if p.product == product])
