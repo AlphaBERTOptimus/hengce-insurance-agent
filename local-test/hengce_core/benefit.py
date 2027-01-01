@@ -12,6 +12,7 @@ import re
 import sys
 import urllib.request
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from hengce_core import cash_table as cashmod
 from hengce_core import shard_store as shardmod
@@ -31,6 +32,18 @@ def _load_shard_index(location: str) -> dict:
     return shardmod.load_index(location)
 
 
+def _safe_log_location(location: str) -> str:
+    """日志用地址：URL 只留 scheme://host/path（去 userinfo/query/fragment），
+    本地路径原样。token 走请求头，不在地址里；即便如此也不把原始 URL 原样打日志。"""
+    if location.startswith(("http://", "https://")):
+        parts = urlsplit(location)
+        host = parts.hostname or ""
+        if parts.port:
+            host = f"{host}:{parts.port}"
+        return f"{parts.scheme}://{host}{parts.path}"
+    return location
+
+
 def _init_cash():
     """分片试点接线（2027-01-01）：import 时不再全量 load_all()。
 
@@ -39,16 +52,24 @@ def _init_cash():
     只是启动慢——部署时务必配索引，见 SHARDED-DEPLOY-WIRING-REPORT.md）。
     环境变量：ZHQUAN_SHARD_INDEX（索引文件路径或 URL）、
     ZHQUAN_SHARD_SOURCE（分片根目录或 raw 根地址；缺省取索引所在目录）、
-    ZHQUAN_SHARD_CACHE（磁盘缓存目录；缺省系统临时目录下）。"""
+    ZHQUAN_SHARD_CACHE（磁盘缓存目录；缺省系统临时目录下）。
+    启动日志（stderr，[benefit] 前缀）：三条路各打一行，只含计数与脱敏地址，
+    不含 token/密钥——线上仍 12 时靠这行定位是没配索引、索引读失败，
+    还是索引里可读的款本来就少。"""
     location = os.environ.get("ZHQUAN_SHARD_INDEX", "")
     if not location:
+        print("[benefit] 未配 ZHQUAN_SHARD_INDEX，回退到 load_all()", file=sys.stderr)
         return cashmod.load_all()
     try:
         index = _load_shard_index(location)
     except Exception as exc:  # noqa: BLE001 - 索引读不到就回退旧路，不让启动直接崩
-        print(f"[benefit] 分片索引读不到 ({location})：{exc}，回退到 load_all()",
+        print(f"[benefit] 分片索引读不到 ({_safe_log_location(location)})：{exc}，回退到 load_all()",
               file=sys.stderr)
         return cashmod.load_all()
+    products = index.get("products", []) if isinstance(index, dict) else []
+    readable = sum(1 for e in products if isinstance(e, dict) and e.get("readable"))
+    print(f"[benefit] 分片索引已读 ({_safe_log_location(location)})：LazyCash，"
+          f"索引 {len(products)} 款，可读 {readable} 款", file=sys.stderr)
     source_env = os.environ.get("ZHQUAN_SHARD_SOURCE", "")
     if source_env:
         source = source_env if source_env.startswith(("http://", "https://")) \
