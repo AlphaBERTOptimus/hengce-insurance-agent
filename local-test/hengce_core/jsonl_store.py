@@ -995,3 +995,5 @@ class JsonlStore:
                 "render_count": self.render_count,
                 "readable_cached": None if self._readable_cache is None
                 else len(self._readable_cache)}
+
+# redeploy 2027-01-01 index655 refresh
