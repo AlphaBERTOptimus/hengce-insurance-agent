@@ -15,6 +15,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from hengce_core import cash_table as cashmod
+from hengce_core import jsonl_store as jsonlmod
 from hengce_core import shard_store as shardmod
 
 DIR = Path(__file__).resolve().parent.parent / "kb" / "benefit"
@@ -69,9 +70,13 @@ def _init_cash():
     配了 ZHQUAN_SHARD_INDEX 就走 LazyCash（按款取分片 + 两层缓存）；
     没配索引，或索引读不到，就回退到旧的 load_all()（行为与原来一致，
     只是启动慢——部署时务必配索引，见 SHARDED-DEPLOY-WIRING-REPORT.md）。
-    环境变量：ZHQUAN_SHARD_INDEX（索引文件路径或 URL）、
-    ZHQUAN_SHARD_SOURCE（分片根目录或 raw 根地址；缺省取索引所在目录）、
-    ZHQUAN_SHARD_CACHE（磁盘缓存目录；缺省系统临时目录下）。
+    索引有两种格式：分片索引 {"products": [...]} 走 ShardStore；
+    dict 形 JSONL 清单 {product_id: {file, insurer, product_name,
+    product_type}} 走 JsonlStore（按 file 取 data/*.jsonl.gz 批次，
+    渲染成 cash_value.txt 再读，可读性由 load_book 判定，见
+    hengce_core/jsonl_store.py）。环境变量：ZHQUAN_SHARD_INDEX（索引文件
+    路径或 URL）、ZHQUAN_SHARD_SOURCE（分片/批次根目录或 raw 根地址；缺省
+    取索引所在目录）、ZHQUAN_SHARD_CACHE（磁盘缓存目录；缺省系统临时目录下）。
     索引与分片默认先走 GitHub API contents（带 token），失败再试 raw 一次；
     启动日志（stderr，[benefit] 前缀）：三条路各打一行，只含计数与脱敏地址，
     不含 token/密钥——线上仍 12 时靠这行定位是没配索引、索引读失败，
@@ -88,8 +93,26 @@ def _init_cash():
               file=sys.stderr)
         return cashmod.load_all()
     products = index.get("products", []) if isinstance(index, dict) else []
-    readable = sum(1 for e in products if isinstance(e, dict) and e.get("readable"))
     via_text = {"api": "API", "raw": "raw", "local": "本地"}[via]
+    if jsonlmod.is_jsonl_manifest(index):
+        # dict 形 JSONL 清单（116 款）：按 file 取批次渲染，不走分片路径。
+        print(f"[benefit] {via_text} 清单已读 ({_safe_log_location(location)})："
+              f"LazyCash(JSONL)，清单 {len(index)} 款", file=sys.stderr)
+        source_env = os.environ.get("ZHQUAN_SHARD_SOURCE", "")
+        if source_env:
+            source = source_env if source_env.startswith(("http://", "https://")) \
+                else Path(source_env)
+        elif location.startswith(("http://", "https://")):
+            source = location.rsplit("/index.json", 1)[0]
+        else:
+            source = Path(location).parent
+        import tempfile
+        cache_dir = Path(os.environ.get("ZHQUAN_SHARD_CACHE", "") or
+                         Path(tempfile.gettempdir()) / "zhiquan-shard-cache")
+        store = jsonlmod.JsonlStore(index, source, cache_dir,
+                                    local_dir=cashmod.SOURCES)
+        return shardmod.LazyCash(store)
+    readable = sum(1 for e in products if isinstance(e, dict) and e.get("readable"))
     print(f"[benefit] {via_text} 索引已读 ({_safe_log_location(location)})：LazyCash，"
           f"索引 {len(products)} 款，可读 {readable} 款", file=sys.stderr)
     source_env = os.environ.get("ZHQUAN_SHARD_SOURCE", "")
@@ -112,11 +135,16 @@ CASH = _init_cash()
 
 
 def indexed_readable_pids() -> set:
-    """server.py meta() 用：分片索引里 readable 的款。
+    """server.py meta() 用：分片索引里 readable 的款，或 JSONL 清单里扫描后
+    可读的款。JsonlStore 的 readable_pids() 第一次调用时做一次全清单扫描
+    （之后读 sidecar）；ShardStore 没有该方法时走原来的索引 readable 标记。
 
     没配索引（CASH 是旧的全量 dict）时回退到原来的算法——全量 CASH 里
     rows 非空或 formula 的款。"""
     if isinstance(CASH, shardmod.LazyCash):
+        readable = getattr(CASH.store, "readable_pids", None)
+        if callable(readable):
+            return set(readable())
         return {pid for pid, e in CASH.store.index.items() if e.get("readable")}
     return {pid for pid, book in CASH.items() if book.rows or book.kind == "formula"}
 DISCLAIMER = ("利益演示数字摘自保险公司公开的产品说明书示例，内部收益率与含金量为本工具按说明书现金价值计算，"
@@ -240,49 +268,13 @@ def _scale(unit: int, amount) -> tuple[int, str] | None:
     return amount // unit, ""
 
 
-def _norm_period(period):
-    """调用方给的保险期间 -> 系列 key 里的 period token：年数（int），或原文字符串
-    （终身/保至70周岁等）；None/空 -> None。写法与建表时的 _period_token 同一套归一，
-    「5」「5年」「5 年」都算 5。"""
-    if period is None or period == "":
-        return None
-    if isinstance(period, bool):
-        return None
-    if isinstance(period, int):
-        return period
-    if isinstance(period, float) and period.is_integer():
-        return int(period)
-    return cashmod._period_token(str(period))
-
-
-def _period_label(period) -> str:
-    """保险期间展示：年数加「年」，原文期间原样。"""
-    return f"{period}年" if isinstance(period, int) else str(period)
-
-
-def _table_demo(book: cashmod.CashBook, pid: str, age, gender, pay_years, sum_assured, premium,
-                period=None) -> dict:
-    period = _norm_period(period)
-    series = book.series(pay_years, gender, age, period)
+def _table_demo(book: cashmod.CashBook, pid: str, age, gender, pay_years, sum_assured, premium) -> dict:
+    series = book.series(pay_years, gender, age)
     if not series:
         span = book.conditions()
-        cond_text = (f"{age} 周岁 · {gender} · "
-                     f"{'趸交' if pay_years == 0 else str(pay_years) + ' 年交'}")
-        avail = book.periods_for(pay_years, gender, age)
-        if avail:
-            avail_text = "、".join(_period_label(p) for p in avail)
-            if period is not None:
-                return _miss("condition_mismatch",
-                             f"数据补充中。现金价值表里没有这一格（{cond_text} · "
-                             f"保险期间 {_period_label(period)}）。"
-                             f"这一条件可选的保险期间：{avail_text}。不外推，也不插值。")
-            return _miss("condition_mismatch",
-                         f"数据补充中。现金价值表里这一格（{cond_text}）对应多档保险期间"
-                         f"（{avail_text}），请指定保险期间，不猜是哪一档。"
-                         f"表内年龄 {span['ages'][0]}–{span['ages'][1]} 周岁，交费期 {span['pay_years']}。"
-                         "不外推，也不插值。")
         return _miss("condition_mismatch",
-                     f"数据补充中。现金价值表里没有这一格（{cond_text}）。"
+                     f"数据补充中。现金价值表里没有这一格（{age} 周岁 · {gender} · "
+                     f"{'趸交' if pay_years == 0 else str(pay_years) + ' 年交'}）。"
                      f"表内年龄 {span['ages'][0]}–{span['ages'][1]} 周岁，交费期 {span['pay_years']}。"
                      "不外推，也不插值。")
     if book.kind == "sum":
@@ -313,13 +305,10 @@ def _table_demo(book: cashmod.CashBook, pid: str, age, gender, pay_years, sum_as
             row["gold"] = round(shown / paid, 4) if paid else None
         rows.append(row)
     label = f"{age} 周岁 · {gender} · {'趸交' if pay_years == 0 else str(pay_years) + ' 年交'} · {basis}"
-    if period is not None:
-        label += f" · 保险期间 {_period_label(period)}"
     if factor != 1:
         label += f" · 按表头换算为 {amount} 元"
     note = "保证部分，不含红利。" if book.guaranteed_only else "现金价值表原格。"
     return {"ok": True, "product_id": pid, "mode": "table", "condition_text": label,
-            **({"period": period} if period is not None else {}),
             "rows": rows, "breakeven_year": first_breakeven([r for r in rows if r["cum_premium"]]),
             "source": {"doc": "现金价值表", "url": "", "pages": [], "timing": note + "每个数字都能在原表里找到。"},
             "scope": basis, "irr_def": IRR_DEF, "gold_def": GOLD_DEF, "disclaimer": DISCLAIMER,
@@ -355,11 +344,8 @@ def _formula_demo(book: cashmod.CashBook, pid: str, premium, elapsed_days, cover
 
 
 def demo(docs: dict, pid: str, age, gender, pay_years, sum_assured=None, premium=None,
-         elapsed_days=None, cover_days=None, period=None) -> dict:
-    """返回 {"ok": True, ...} 或 {"ok": False, "status": "not_collected"|"condition_mismatch", "message": ...}
-    period：保险期间（年数 int，或「终身」「保至70周岁」等原文；「5」「5年」都算 5）。
-    多期间表指定期间时按四元组取系列；不指定时对应多档期间返回 condition_mismatch
-    并列出可选期间，不猜。单期间表不传 period 时行为不变；manual/公式路径不受 period 影响。"""
+         elapsed_days=None, cover_days=None) -> dict:
+    """返回 {"ok": True, ...} 或 {"ok": False, "status": "not_collected"|"condition_mismatch", "message": ...}"""
     doc = docs.get(pid)
     if doc and _manual_hit(doc, age, gender, pay_years, sum_assured):
         c = doc["condition"]
@@ -375,7 +361,7 @@ def demo(docs: dict, pid: str, age, gender, pay_years, sum_assured=None, premium
             res.setdefault("product_name", doc.get("product_name", ""))
         return res
     if book and book.rows:
-        return _table_demo(book, pid, age, gender, pay_years, sum_assured, premium, period)
+        return _table_demo(book, pid, age, gender, pay_years, sum_assured, premium)
     if doc:
         c = doc["condition"]
         return _miss("condition_mismatch",
