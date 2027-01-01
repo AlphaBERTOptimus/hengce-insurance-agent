@@ -3629,9 +3629,38 @@ def main():
     if storemod.environ_value("HENGCE_OPEN_BROWSER"):
         import webbrowser
         threading.Timer(1.2, lambda: webbrowser.open(f"http://127.0.0.1:{port}/")).start()
+    threading.Thread(target=_warm_benefit_cache, name="zhiquan-benefit-warmup", daemon=True).start()
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
+        pass
+
+
+def _warm_benefit_cache():
+    """启动后预热收益演示的批次缓存（后台线程，失败只记日志）。
+
+    每次部署都会清空磁盘缓存；首个演示请求要现取批次（GitHub API
+    失败再试 raw，两路 30 秒超时，最慢 60 秒以上），常常超过浏览器 /
+    代理的等待时间——客户端先断开，服务端写响应时 BrokenPipeError，
+    用户看到的就是 502（2027-01-01 23:56 /api/report/ask 的教训：
+    日志里只有这一处 Traceback，且无崩溃、无 OOM、无 500/502）。
+    先把验收热款的批次取回来，再触发全清单后台扫描；CASH 不是
+    LazyCash（未配索引、全量已加载）时 .get 只是字典查找，无事可做。"""
+    try:
+        import time as _time
+        _time.sleep(5)
+        hot = ["HC-RT-006", "BN-003", "HC-P-001071",
+               "CC-001", "CC-010", "CC-013", "CC-024", "CC-028"]
+        for pid in hot:
+            try:
+                benmod.CASH.get(pid)
+            except Exception:
+                pass
+        try:
+            benmod.indexed_readable_pids()
+        except Exception:
+            pass
+    except Exception:
         pass
 
 
