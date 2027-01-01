@@ -87,9 +87,8 @@ def _init_cash():
         print(f"[benefit] 分片索引读不到 ({_safe_log_location(location)})：{exc}，回退到 load_all()",
               file=sys.stderr)
         return cashmod.load_all()
-    _norm = shardmod._normalize_index(index) if isinstance(index, dict) else {}
-    products = list(_norm.values())
-    readable = sum(1 for e in products if e.get("readable"))
+    products = index.get("products", []) if isinstance(index, dict) else []
+    readable = sum(1 for e in products if isinstance(e, dict) and e.get("readable"))
     via_text = {"api": "API", "raw": "raw", "local": "本地"}[via]
     print(f"[benefit] {via_text} 索引已读 ({_safe_log_location(location)})：LazyCash，"
           f"索引 {len(products)} 款，可读 {readable} 款", file=sys.stderr)
@@ -241,39 +240,71 @@ def _scale(unit: int, amount) -> tuple[int, str] | None:
     return amount // unit, ""
 
 
-def _table_demo(book: cashmod.CashBook, pid: str, age, gender, pay_years, sum_assured, premium) -> dict:
-    series = book.series(pay_years, gender, age)
+def _norm_period(period):
+    """调用方给的保险期间 -> 系列 key 里的 period token：年数（int），或原文字符串
+    （终身/保至70周岁等）；None/空 -> None。写法与建表时的 _period_token 同一套归一，
+    「5」「5年」「5 年」都算 5。"""
+    if period is None or period == "":
+        return None
+    if isinstance(period, bool):
+        return None
+    if isinstance(period, int):
+        return period
+    if isinstance(period, float) and period.is_integer():
+        return int(period)
+    return cashmod._period_token(str(period))
+
+
+def _period_label(period) -> str:
+    """保险期间展示：年数加「年」，原文期间原样。"""
+    return f"{period}年" if isinstance(period, int) else str(period)
+
+
+def _table_demo(book: cashmod.CashBook, pid: str, age, gender, pay_years, sum_assured, premium,
+                period=None) -> dict:
+    period = _norm_period(period)
+    series = book.series(pay_years, gender, age, period)
     if not series:
         span = book.conditions()
+        cond_text = (f"{age} 周岁 · {gender} · "
+                     f"{'趸交' if pay_years == 0 else str(pay_years) + ' 年交'}")
+        avail = book.periods_for(pay_years, gender, age)
+        if avail:
+            avail_text = "、".join(_period_label(p) for p in avail)
+            if period is not None:
+                return _miss("condition_mismatch",
+                             f"数据补充中。现金价值表里没有这一格（{cond_text} · "
+                             f"保险期间 {_period_label(period)}）。"
+                             f"这一条件可选的保险期间：{avail_text}。不外推，也不插值。")
+            return _miss("condition_mismatch",
+                         f"数据补充中。现金价值表里这一格（{cond_text}）对应多档保险期间"
+                         f"（{avail_text}），请指定保险期间，不猜是哪一档。"
+                         f"表内年龄 {span['ages'][0]}–{span['ages'][1]} 周岁，交费期 {span['pay_years']}。"
+                         "不外推，也不插值。")
         return _miss("condition_mismatch",
-                     f"数据补充中。现金价值表里没有这一格（{age} 周岁 · {gender} · "
-                     f"{'趸交' if pay_years == 0 else str(pay_years) + ' 年交'}）。"
+                     f"数据补充中。现金价值表里没有这一格（{cond_text}）。"
                      f"表内年龄 {span['ages'][0]}–{span['ages'][1]} 周岁，交费期 {span['pay_years']}。"
                      "不外推，也不插值。")
-    _key = (pay_years, gender, age)
-    _unit = getattr(book, "series_units", {}).get(_key, book.unit)
-    _kind = getattr(book, "series_kinds", {}).get(_key, book.kind)
-    if _kind == "sum":
-        scaled = _scale(_unit, sum_assured)
-        amount = _unit if sum_assured in (None, "") else int(sum_assured)
-        basis = f"每{_unit}元基本保险金额"
+    if book.kind == "sum":
+        scaled = _scale(book.unit, sum_assured)
+        amount = book.unit if sum_assured in (None, "") else int(sum_assured)
+        basis = f"每{book.unit}元基本保险金额"
     else:
-        scaled = _scale(_unit, premium)
-        amount = _unit if premium in (None, "") else int(premium)
-        basis = f"每{_unit}元年交保费"
+        scaled = _scale(book.unit, premium)
+        amount = book.unit if premium in (None, "") else int(premium)
+        basis = f"每{book.unit}元年交保费"
     if not scaled:
         return _miss("condition_mismatch",
                      f"数据补充中。表头写的是{basis}。填写的金额不是这个单位的整数倍，不按比例另算。")
     factor, _ = scaled
     rows = []
-    _years = getattr(book, "series_years", {}).get(_key) or list(range(1, len(series) + 1))
-    for i, cell in zip(_years, series):
+    for i, cell in enumerate(series, 1):
         if not book.cell_in_source(cell):
             return _miss("not_collected", "数据补充中。这一格的数字在现金价值表原文里对不上，不展示。")
         shown = cell * factor
         row = {"year": i, "age": age + i, "cash_value": shown, "source_cell": cell,
                "premium": None, "cum_premium": None, "irr": None, "gold": None}
-        if _kind == "premium":
+        if book.kind == "premium":
             paid = amount if pay_years == 0 else amount * min(i, pay_years)
             row["cum_premium"] = paid
             row["premium"] = amount if pay_years == 0 or i <= pay_years else 0
@@ -282,10 +313,13 @@ def _table_demo(book: cashmod.CashBook, pid: str, age, gender, pay_years, sum_as
             row["gold"] = round(shown / paid, 4) if paid else None
         rows.append(row)
     label = f"{age} 周岁 · {gender} · {'趸交' if pay_years == 0 else str(pay_years) + ' 年交'} · {basis}"
+    if period is not None:
+        label += f" · 保险期间 {_period_label(period)}"
     if factor != 1:
         label += f" · 按表头换算为 {amount} 元"
     note = "保证部分，不含红利。" if book.guaranteed_only else "现金价值表原格。"
     return {"ok": True, "product_id": pid, "mode": "table", "condition_text": label,
+            **({"period": period} if period is not None else {}),
             "rows": rows, "breakeven_year": first_breakeven([r for r in rows if r["cum_premium"]]),
             "source": {"doc": "现金价值表", "url": "", "pages": [], "timing": note + "每个数字都能在原表里找到。"},
             "scope": basis, "irr_def": IRR_DEF, "gold_def": GOLD_DEF, "disclaimer": DISCLAIMER,
@@ -321,8 +355,11 @@ def _formula_demo(book: cashmod.CashBook, pid: str, premium, elapsed_days, cover
 
 
 def demo(docs: dict, pid: str, age, gender, pay_years, sum_assured=None, premium=None,
-         elapsed_days=None, cover_days=None) -> dict:
-    """返回 {"ok": True, ...} 或 {"ok": False, "status": "not_collected"|"condition_mismatch", "message": ...}"""
+         elapsed_days=None, cover_days=None, period=None) -> dict:
+    """返回 {"ok": True, ...} 或 {"ok": False, "status": "not_collected"|"condition_mismatch", "message": ...}
+    period：保险期间（年数 int，或「终身」「保至70周岁」等原文；「5」「5年」都算 5）。
+    多期间表指定期间时按四元组取系列；不指定时对应多档期间返回 condition_mismatch
+    并列出可选期间，不猜。单期间表不传 period 时行为不变；manual/公式路径不受 period 影响。"""
     doc = docs.get(pid)
     if doc and _manual_hit(doc, age, gender, pay_years, sum_assured):
         c = doc["condition"]
@@ -338,7 +375,7 @@ def demo(docs: dict, pid: str, age, gender, pay_years, sum_assured=None, premium
             res.setdefault("product_name", doc.get("product_name", ""))
         return res
     if book and book.rows:
-        return _table_demo(book, pid, age, gender, pay_years, sum_assured, premium)
+        return _table_demo(book, pid, age, gender, pay_years, sum_assured, premium, period)
     if doc:
         c = doc["condition"]
         return _miss("condition_mismatch",

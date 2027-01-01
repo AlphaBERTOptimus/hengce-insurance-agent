@@ -437,6 +437,15 @@ class CashBook:
             return self.rows[keys[0]]
         return None
 
+    def periods_for(self, pay_years: int, gender: str, age: int) -> list:
+        """该条件在文件里出现过的保险期间（去重保序）；key 是三元组（单期间表，
+        期间维已去掉）时返回 []。"""
+        seen: list = []
+        for k in self._by_cond.get((pay_years, gender, age), []):
+            if len(k) == 4 and k[3] not in seen:
+                seen.append(k[3])
+        return seen
+
     def cell_in_source(self, value: float) -> bool:
         forms = [f"{value:.2f}", f"{value:.2f}".rstrip("0").rstrip(".")]
         if float(value).is_integer():
