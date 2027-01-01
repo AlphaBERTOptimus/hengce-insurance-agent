@@ -611,3 +611,5 @@ class LazyCash(Mapping):
     @property
     def loaded(self) -> set:
         return set(self.store._mem)
+
+# index refresh trigger 2027-01-01
