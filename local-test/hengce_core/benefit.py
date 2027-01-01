@@ -30,6 +30,8 @@ def _load_shard_index(location: str) -> tuple[dict, str]:
         if gh is not None:
             owner, repo, branch, path = gh
             token = os.environ.get("ZHQUAN_BENEFIT_DATA_TOKEN", "")
+            print(f"[benefit] token {'已配置' if token else '未配置'}（ZHQUAN_BENEFIT_DATA_TOKEN）",
+                  file=sys.stderr)
             try:
                 data = shardmod.github_api_get_file(owner, repo, branch, path, token)
                 return json.loads(data.decode("utf-8")), "api"

@@ -35,6 +35,7 @@ import base64
 import hashlib
 import json
 import os
+import sys
 import time
 import urllib.error
 import urllib.request
@@ -294,6 +295,8 @@ class ShardStore:
         self.cache_dir.mkdir(parents=True, exist_ok=True)
         self.local_dir = Path(local_dir) if local_dir else None
         self.token = token or os.environ.get("ZHQUAN_BENEFIT_DATA_TOKEN", "")
+        print(f"[benefit] token {'已配置' if self.token else '未配置'}（ZHQUAN_BENEFIT_DATA_TOKEN）",
+              file=sys.stderr)
         self.timeout = timeout
         self.max_mem_books = max_mem_books
         # source 是 GitHub raw 根地址时记下仓坐标，分片先走 API contents 再试 raw；
