@@ -32,6 +32,8 @@
 from __future__ import annotations
 
 import base64
+import gzip
+import re
 import hashlib
 import json
 import os
@@ -279,6 +281,108 @@ def verify_shard_tree(index: dict, shards_dir: Path) -> list[str]:
     return problems
 
 
+
+def _normalize_index(index):
+    """兼容两种 index：{products:[{product_id,parts,readable}]} 与
+    顶层 product_id 字典 {pid:{file,insurer,product_name,product_type}}（表仓现行）。"""
+    if isinstance(index, dict) and isinstance(index.get("products"), list):
+        return {e["product_id"]: e for e in index["products"] if isinstance(e, dict) and e.get("product_id")}
+    out = {}
+    if isinstance(index, dict):
+        for pid, e in index.items():
+            if isinstance(e, dict) and e.get("file"):
+                out[pid] = {**e, "product_id": pid, "readable": e.get("readable", True)}
+    return out
+
+
+def _pay_years(term):
+    t = str(term or "")
+    if "趸交" in t or "一次交清" in t:
+        return 0
+    m = re.search(r"(\d+)\s*年交", t)
+    return int(m.group(1)) if m else None
+
+
+def _basis_kind_unit(basis, extra):
+    b = str(basis or "")
+    unit = 1000 if ("千元" in b or "1000元" in b) else 10000 if "万元" in b else None
+    if unit and ("保险费" in b or "保费" in b):
+        return "premium", unit
+    if unit and ("保险金额" in b or "保额" in b):
+        return "sum", unit
+    if "示例" in b or "实际金额" in b:
+        text = str((extra or {}).get("范例原文", ""))
+        m = re.search(r"年交保险费\s*([\d,]+(?:\.\d+)?)\s*(万)?元", text)
+        if m:
+            amt = float(m.group(1).replace(",", "")) * (10000 if m.group(2) else 1)
+            if amt > 0 and float(amt).is_integer():
+                return "premium", int(amt)
+    return None
+
+
+def _book_from_jsonl(pid, data: bytes, filename: str):
+    """结构化行 jsonl(.gz) -> CashBook。只收 basis 可判单位的系列，不猜。"""
+    raw = gzip.decompress(data) if filename.endswith(".gz") else data
+    groups = {}
+    names = []
+    for line in raw.decode("utf-8", errors="replace").splitlines():
+        if not line.strip():
+            continue
+        try:
+            r = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if r.get("product_id") != pid or r.get("cash_value") is None:
+            continue
+        pay = _pay_years(r.get("premium_term"))
+        sex = {"男性": "男", "女性": "女"}.get(r.get("sex") or (r.get("extra") or {}).get("性别"), r.get("sex") or (r.get("extra") or {}).get("性别"))
+        if pay is None or sex not in ("男", "女"):
+            continue
+        try:
+            year = int(r["policy_year"]); age = int(r["age"]); val = float(r["cash_value"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        ku = _basis_kind_unit(r.get("basis"), r.get("extra"))
+        if not ku:
+            continue
+        if r.get("product_name"):
+            names.append(str(r["product_name"]))
+        groups.setdefault((pay, sex, str(r.get("basis")), ku), []).append((year, age, val))
+    rows, units, kinds, years_map = {}, {}, {}, {}
+    for (pay, sex, basis, ku), items in groups.items():
+        ages = {a for _, a, _ in items}
+        diffs = {a - y for y, a, _ in items}
+        if len(ages) == 1:
+            entry = next(iter(ages))
+        elif len(diffs) == 1:
+            entry = next(iter(diffs)) + 1
+        else:
+            continue
+        by_year = {}
+        ok = True
+        for y, a, v in items:
+            if y in by_year and by_year[y] != v:
+                ok = False; break
+            by_year[y] = v
+        if not ok or not by_year or min(by_year) != 1:
+            continue
+        key = (pay, sex, entry)
+        if key in rows:
+            continue
+        rows[key] = [by_year[y] for y in sorted(by_year)]
+        units[key] = ku[1]; kinds[key] = ku[0]; years_map[key] = sorted(by_year)
+    if not rows:
+        return None
+    first = next(iter(rows))
+    text = (names[0] if names else pid) + " 基本保险金额对应 " + " ".join(
+        str(int(v)) if float(v).is_integer() else str(v) for s in rows.values() for v in s)
+    book = cashmod.CashBook(pid, kinds[first], units[first], text, rows, "结构化表")
+    book.series_units = units
+    book.series_kinds = kinds
+    book.series_years = years_map
+    return book
+
+
 class ShardStore:
     """按款取分片并缓存，返回 CashBook。解析仍调 cash_table.load_book。"""
 
@@ -289,7 +393,7 @@ class ShardStore:
         cache_dir：磁盘缓存目录。local_dir：离线兜底的 kb/sources 目录（可空）。
         token：私有仓读取 token（None 时不带 Authorization 头；本地 source 不用）。
         max_mem_books：内存常驻书上限（LRU 淘汰）。"""
-        self.index = {e["product_id"]: e for e in index.get("products", [])}
+        self.index = _normalize_index(index)
         self.source = source
         self.cache_dir = Path(cache_dir)
         self.cache_dir.mkdir(parents=True, exist_ok=True)
@@ -364,6 +468,21 @@ class ShardStore:
             raise RuntimeError(f"{entry['product_id']}: 取回的表大小或 sha 与索引不符")
         return data
 
+    def _fetch_file_bytes(self, path: str) -> bytes:
+        if isinstance(self.source, Path):
+            return (self.source / path).read_bytes()
+        if self._gh is not None:
+            owner, repo, branch = self._gh
+            if not self._api_dead:
+                try:
+                    data = github_api_get_file(owner, repo, branch, path, self.token, self.timeout)
+                    self.api_fetch_count += 1
+                    return data
+                except Exception:
+                    self._api_dead = True
+            return self._http_get(f"{str(self.source).rstrip('/')}/{quote(path)}")
+        return self._http_get(f"{str(self.source).rstrip('/')}/{quote(path)}")
+
     def _cache_file(self, pid: str) -> Path:
         return self.cache_dir / pid / "cash_value.txt"
 
@@ -386,6 +505,12 @@ class ShardStore:
             return None
         if entry.get("status") == "missing_source":
             return None
+        if entry.get("file"):
+            data = self._fetch_file_bytes(entry["file"])
+            self.fetch_count += 1
+            book = _book_from_jsonl(pid, data, entry["file"])
+            self._remember(pid, book)
+            return book
         cache_file = self._cache_file(pid)
         if cache_file.exists():
             data = cache_file.read_bytes()
@@ -421,6 +546,8 @@ class ShardStore:
         entry = self.index.get(pid)
         if entry is None or entry.get("status") == "missing_source":
             return None
+        if entry.get("file"):
+            return (entry.get("product_name") or pid)
         cache_file = self._cache_file(pid)
         if cache_file.exists():
             data = cache_file.read_bytes()

@@ -87,8 +87,9 @@ def _init_cash():
         print(f"[benefit] 分片索引读不到 ({_safe_log_location(location)})：{exc}，回退到 load_all()",
               file=sys.stderr)
         return cashmod.load_all()
-    products = index.get("products", []) if isinstance(index, dict) else []
-    readable = sum(1 for e in products if isinstance(e, dict) and e.get("readable"))
+    _norm = shardmod._normalize_index(index) if isinstance(index, dict) else {}
+    products = list(_norm.values())
+    readable = sum(1 for e in products if e.get("readable"))
     via_text = {"api": "API", "raw": "raw", "local": "本地"}[via]
     print(f"[benefit] {via_text} 索引已读 ({_safe_log_location(location)})：LazyCash，"
           f"索引 {len(products)} 款，可读 {readable} 款", file=sys.stderr)
@@ -249,26 +250,30 @@ def _table_demo(book: cashmod.CashBook, pid: str, age, gender, pay_years, sum_as
                      f"{'趸交' if pay_years == 0 else str(pay_years) + ' 年交'}）。"
                      f"表内年龄 {span['ages'][0]}–{span['ages'][1]} 周岁，交费期 {span['pay_years']}。"
                      "不外推，也不插值。")
-    if book.kind == "sum":
-        scaled = _scale(book.unit, sum_assured)
-        amount = book.unit if sum_assured in (None, "") else int(sum_assured)
-        basis = f"每{book.unit}元基本保险金额"
+    _key = (pay_years, gender, age)
+    _unit = getattr(book, "series_units", {}).get(_key, book.unit)
+    _kind = getattr(book, "series_kinds", {}).get(_key, book.kind)
+    if _kind == "sum":
+        scaled = _scale(_unit, sum_assured)
+        amount = _unit if sum_assured in (None, "") else int(sum_assured)
+        basis = f"每{_unit}元基本保险金额"
     else:
-        scaled = _scale(book.unit, premium)
-        amount = book.unit if premium in (None, "") else int(premium)
-        basis = f"每{book.unit}元年交保费"
+        scaled = _scale(_unit, premium)
+        amount = _unit if premium in (None, "") else int(premium)
+        basis = f"每{_unit}元年交保费"
     if not scaled:
         return _miss("condition_mismatch",
                      f"数据补充中。表头写的是{basis}。填写的金额不是这个单位的整数倍，不按比例另算。")
     factor, _ = scaled
     rows = []
-    for i, cell in enumerate(series, 1):
+    _years = getattr(book, "series_years", {}).get(_key) or list(range(1, len(series) + 1))
+    for i, cell in zip(_years, series):
         if not book.cell_in_source(cell):
             return _miss("not_collected", "数据补充中。这一格的数字在现金价值表原文里对不上，不展示。")
         shown = cell * factor
         row = {"year": i, "age": age + i, "cash_value": shown, "source_cell": cell,
                "premium": None, "cum_premium": None, "irr": None, "gold": None}
-        if book.kind == "premium":
+        if _kind == "premium":
             paid = amount if pay_years == 0 else amount * min(i, pay_years)
             row["cum_premium"] = paid
             row["premium"] = amount if pay_years == 0 or i <= pay_years else 0
