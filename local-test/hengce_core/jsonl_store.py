@@ -581,22 +581,28 @@ class JsonlStore:
     # -- 行流 -------------------------------------------------------------
     def _iter_rows(self, data: bytes):
         """流式解压 + 逐行解析 JSONL。坏行跳过并计数（self._bad_lines，
-        调用方在流读完后再读）。"""
+        调用方在流读完后再读）。
+
+        data 可能是 base64 编码的 gzip（分块文件内容是 base64 时取回的
+        就是 base64 文本），先按内容还原再解压——只认内容，不认文件名。
+        解压失败（包括 gzip 头在第一次读行时才报的 BadGzipFile，GzipFile
+        是惰性读头）统一转成 RuntimeError，由调用方按批次记、不冒泡。"""
         self._bad_lines = 0
+        data = shardmod.decode_maybe_b64_gzip(data)
         try:
             gz = gzip.GzipFile(fileobj=io.BytesIO(data))
+            for raw in gz:
+                line = raw.strip()
+                if not line:
+                    continue
+                try:
+                    row = json.loads(line.decode("utf-8"))
+                except (ValueError, UnicodeDecodeError):
+                    self._bad_lines += 1
+                    continue
+                yield row
         except Exception as exc:  # noqa: BLE001 - 解压失败是批次问题，调用方记
             raise RuntimeError(f"批次解压失败：{exc}") from exc
-        for raw in gz:
-            line = raw.strip()
-            if not line:
-                continue
-            try:
-                row = json.loads(line.decode("utf-8"))
-            except (ValueError, UnicodeDecodeError):
-                self._bad_lines += 1
-                continue
-            yield row
 
     def _row_product_key(self, row: dict) -> str | None:
         """一行属于清单里的哪款：先认 product_id（权威），没有再认产品名
@@ -665,6 +671,19 @@ class JsonlStore:
                     handles[pid] = fh
                 fh.write(f"{gender}\t{age}\t{pay}\t{_fmt_period(period)}\t"
                          f"{year}\t{_fmt_value(value)}\t{_basis_id(basis)}\n")
+        except Exception:
+            # 读一半失败（例如批次解压失败）：删掉本批已写的临时分桶，
+            # 不留半截文件；异常继续上抛，由 _scan 按批次记、跳过。
+            for path in buckets.values():
+                try:
+                    path.unlink()
+                except OSError:
+                    pass
+            try:
+                rows_dir.rmdir()
+            except OSError:
+                pass
+            raise
         finally:
             for fh in handles.values():
                 fh.close()
@@ -838,12 +857,14 @@ class JsonlStore:
             by_batch.setdefault(tuple(entry.get("files") or [entry["file"]]), []).append(pid)
         detail: dict = {}
         readable: set = set()
+        skipped_batches: list = []
         for batch_path in sorted(by_batch):
             pids = by_batch[batch_path]
             try:
                 data = self._fetch_batch(batch_path)
             except Exception as exc:  # noqa: BLE001 - 一批取不到只影响这一批的款
                 _log(f"JSONL 批次取不到 {batch_path}：{exc}，{len(pids)} 款暂不可读")
+                skipped_batches.append((str(batch_path), f"取不到：{exc}"))
                 for pid in pids:
                     detail[pid] = {"product_id": pid, "readable": False,
                                    "reason": "batch_fetch_failed",
@@ -851,32 +872,55 @@ class JsonlStore:
                                    in PROTECTION_TYPES,
                                    "batch": str(batch_path)}
                 continue
-            buckets, basis_list, stats, rows_dir = self._bucket_batch(data, pids)
+            try:
+                buckets, basis_list, stats, rows_dir = self._bucket_batch(data, pids)
+            except Exception as exc:
+                # noqa: BLE001 - 一批读不懂（解压/解析失败）只影响这一批的款；
+                # 绝不能冒泡到 readable_pids()/meta()，否则一次坏批次就拖垮
+                # 整个 /api/meta，健康检查超时、部署失败（2027-01-01 教训）。
+                _log(f"JSONL 批次读不懂 {batch_path}：{exc}，{len(pids)} 款暂不可读")
+                skipped_batches.append((str(batch_path), f"读不懂：{exc}"))
+                for pid in pids:
+                    detail[pid] = {"product_id": pid, "readable": False,
+                                   "reason": "batch_unreadable",
+                                   "protection": self.manifest[pid].get("product_type")
+                                   in PROTECTION_TYPES,
+                                   "batch": str(batch_path)}
+                continue
             _log(f"JSONL 批次已取 {batch_path}：{len(pids)} 款，"
                  f"{stats['rows_seen']} 行入桶 {stats['rows_matched']} 行")
             for pid in pids:
                 entry = self.manifest[pid]
-                text, d = self._render_from_bucket(
-                    pid, entry, buckets.get(pid), basis_list,
-                    stats.get("skipped_by_pid", {}).get(pid, {}))
-                d["protection"] = entry.get("product_type") in PROTECTION_TYPES
-                d["batch"] = str(batch_path)
-                if text is None:
-                    detail[pid] = {"readable": False, **d}
+                try:
+                    text, d = self._render_from_bucket(
+                        pid, entry, buckets.get(pid), basis_list,
+                        stats.get("skipped_by_pid", {}).get(pid, {}))
+                    d["protection"] = entry.get("product_type") in PROTECTION_TYPES
+                    d["batch"] = str(batch_path)
+                    if text is None:
+                        detail[pid] = {"readable": False, **d}
+                        continue
+                    cache_file = self._cache_file(pid)
+                    cache_file.parent.mkdir(parents=True, exist_ok=True)
+                    cache_file.write_text(text, encoding="utf-8")
+                    self.render_count += 1
+                    book = cashmod.load_book(pid, self.cache_dir)
+                    if book is None or not (book.rows or book.kind == "formula"):
+                        d["reason"] = "load_unreadable"
+                        detail[pid] = {"readable": False, **d}
+                        continue
+                    d["kind"] = book.kind
+                    d["rows"] = len(book.rows)
+                    detail[pid] = {"readable": True, **d}
+                    readable.add(pid)
+                except Exception as exc:  # noqa: BLE001 - 一款渲染失败只影响这一款
+                    _log(f"JSONL {pid} 渲染失败（{batch_path}）：{exc}，跳过")
+                    detail[pid] = {"product_id": pid, "readable": False,
+                                   "reason": "render_failed",
+                                   "protection": entry.get("product_type")
+                                   in PROTECTION_TYPES,
+                                   "batch": str(batch_path)}
                     continue
-                cache_file = self._cache_file(pid)
-                cache_file.parent.mkdir(parents=True, exist_ok=True)
-                cache_file.write_text(text, encoding="utf-8")
-                self.render_count += 1
-                book = cashmod.load_book(pid, self.cache_dir)
-                if book is None or not (book.rows or book.kind == "formula"):
-                    d["reason"] = "load_unreadable"
-                    detail[pid] = {"readable": False, **d}
-                    continue
-                d["kind"] = book.kind
-                d["rows"] = len(book.rows)
-                detail[pid] = {"readable": True, **d}
-                readable.add(pid)
             # 本批临时分桶文件用完即删（磁盘不留 1.4M 行的中间态）。
             for path in buckets.values():
                 try:
@@ -899,7 +943,8 @@ class JsonlStore:
                 reasons[d.get("reason", "?")] = reasons.get(d.get("reason", "?"), 0) + 1
         _log(f"JSONL 清单扫描完成：可读 {len(readable)}/{len(self.manifest)} 款"
              f"（收益 {len(readable) - n_prot}，保障 {n_prot}），"
-             f"不可读 {len(self.manifest) - len(readable)} 款{reasons}")
+             f"不可读 {len(self.manifest) - len(readable)} 款{reasons}"
+             + (f"，跳过批次 {skipped_batches}" if skipped_batches else ""))
         return readable, detail
 
     def stats(self) -> dict:

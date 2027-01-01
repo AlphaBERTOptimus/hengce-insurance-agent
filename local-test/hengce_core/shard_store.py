@@ -207,6 +207,32 @@ def _api_error_text(exc: urllib.error.HTTPError, token: str) -> str:
     return f"GitHub API HTTP {code}（{exc.reason}）"
 
 
+def decode_maybe_b64_gzip(data: bytes) -> bytes:
+    """把“可能是 base64 编码的 gzip”还原成 gzip bytes。
+
+    按内容识别，不看文件名：原始 gzip 以 1f 8b 开头，原样返回；base64 编码
+    的 gzip 以 H4s 开头（1f 8b 08 转 base64 的前 3 字固定是 H4s），解码后
+    校验确为 gzip 才返回解码结果。其他内容原样返回，调用方按原有逻辑报
+    错——本函数从不把非 gzip 猜成 gzip。
+
+    背景：2027-01-01 的部署失败就是缺这一步——b64 分块文件被直接喂给
+    gunzip，gzip 见到 base64 头 b'H4' 就抛 BadGzipFile，/api/meta 每次
+    探都崩，健康检查超时。文件名里有没有 “.b64” 不可靠（分块名可以不带），
+    所以只认内容。
+    """
+    if data[:2] == b"\x1f\x8b":
+        return data
+    stripped = b"".join(data.split())
+    if stripped[:3] == b"H4s":
+        try:
+            decoded = base64.b64decode(stripped, validate=True)
+        except Exception:
+            return data
+        if decoded[:2] == b"\x1f\x8b":
+            return decoded
+    return data
+
+
 def github_api_get_file(owner: str, repo: str, branch: str, path: str,
                         token: str = "", timeout: float = 30.0) -> bytes:
     """走 GitHub API contents 取一个文件（私有仓需 token）。返回文件 bytes。
@@ -321,8 +347,11 @@ def _basis_kind_unit(basis, extra):
 
 
 def _book_from_jsonl(pid, data: bytes, filename: str):
-    """结构化行 jsonl(.gz) -> CashBook。只收 basis 可判单位的系列，不猜。"""
-    raw = gzip.decompress(data) if filename.endswith(".gz") else data
+    """结构化行 jsonl(.gz) -> CashBook。只收 basis 可判单位的系列，不猜。
+    data 可能是 base64 编码的 gzip（分块名不带 .b64 时也会走到这里），
+    先按内容还原再解压。"""
+    raw = gzip.decompress(decode_maybe_b64_gzip(data)) \
+        if filename.endswith(".gz") else data
     groups = {}
     names = []
     for line in raw.decode("utf-8", errors="replace").splitlines():
