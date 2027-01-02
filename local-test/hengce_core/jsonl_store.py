@@ -75,7 +75,7 @@ def is_jsonl_manifest(index) -> bool:
     if not isinstance(index, dict) or not index or "products" in index:
         return False
     return all(
-        isinstance(v, dict) and isinstance(v.get("file"), str) and bool(v["file"])
+        isinstance(v, dict) and (bool(v.get("file")) or bool(v.get("files")))  # manifest IDs only; entries may use file or files list
         for v in index.values()
     )
 
