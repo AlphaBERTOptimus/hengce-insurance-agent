@@ -52,7 +52,7 @@ from hengce_core import cash_table as cashmod
 PART_MAX_BYTES = 20 * 1024 * 1024
 # 内存常驻书上限：55 款全进内存本地实测峰值 RSS 约 1.5GB，免费实例装不下；
 # LRU 淘汰，淘汰后从磁盘缓存重读，不重新取分片。
-DEFAULT_MAX_MEM_BOOKS = 10
+DEFAULT_MAX_MEM_BOOKS = 20  # small LRU: at most ~20 products parsed in memory
 INDEX_VERSION = 1
 # GitHub API 与 raw 的官方地址；环境变量覆盖仅供本地测试（mock 服务），生产不动。
 GITHUB_API_BASE = os.environ.get("ZHQUAN_GITHUB_API_BASE", "https://api.github.com")
