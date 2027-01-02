@@ -2098,7 +2098,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         base = {"label": "", "branch": "", "needs_clarification": False,
                 "clarifying_question": "", "rationale": "本地关键词兜底（intent9 未就绪）",
                 "refusal_redirect": ""}
-        if re.search(r"推荐.{0,6}买|买哪个好|哪款最好|保证收益|稳赚|必赔|收益最高", q):
+        if re.search(r"推荐.{0,6}买|买哪个好|哪款最好|(?<!非)保证收益|稳赚|必赔|收益最高", q):
             return {**base, "intent": "global_refusal", "label": "全局拒答",
                     "refusal_redirect": "这类问题我不能直接回答。可以改问：「某款产品的责任免除和给付比例要点是什么？」或「把这几款产品并排对比事实差异」。"}
         if "信托" in q:
