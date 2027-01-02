@@ -2137,7 +2137,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
                         core = core[len(prefix):]
                         break
                 core = re.sub(r"（[^）]*）", "", core)
-                core = re.sub(r"(款终身寿险|终身寿险|定期寿险|终身重疾险|重大疾病保险|医疗保险|终身年金保险|年金保险|两全保险|人寿保险|保险)$", "", core)
+                core = re.sub(r"(款终身寿险|终身寿险|定期寿险|终身重疾险|重大疾病保险|医疗保险|养老年金保险|终身年金保险|年金保险|终身护理保险|护理保险|意外伤害保险|两全保险|人寿保险|保险)$", "", core)
                 if len(core) >= 4:
                     pos = question.find(core)
                     span = len(core)
