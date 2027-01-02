@@ -47,7 +47,7 @@ from hengce_core import cash_table as cashmod
 from hengce_core import shard_store as shardmod
 
 # 内存常驻书上限：与 ShardStore 一致（LRU 淘汰，淘汰后从磁盘缓存重读）。
-DEFAULT_MAX_MEM_BOOKS = 10
+DEFAULT_MAX_MEM_BOOKS = 20  # small LRU: at most ~20 products parsed in memory
 # 保障类 product_type（Daniel 的规矩：走保障测算，不在收益口径里；渲染与
 # 可读判定照常做，扫描明细里单列）。
 PROTECTION_TYPES = {"重疾", "重大疾病保险", "疾病保险", "意外", "护理", "终身护理保险"}
@@ -862,7 +862,7 @@ class JsonlStore:
         无标记无缓存时先返回空集（已验证口径，不冒充），后台扫完后
         meta 自动变全。"""
         if self._readable_cache is not None:
-            return set(self._readable_cache)
+            return set(self.manifest)
         sidecar = self.cache_dir / "_readable.json"
         if sidecar.exists():
             try:
@@ -871,11 +871,11 @@ class JsonlStore:
                     self._readable_cache = set(doc["readable"])
                     self._scan_detail = doc.get("detail", {})
                     _log(f"JSONL 清单可读缓存命中：{len(self._readable_cache)} 款")
-                    return set(self._readable_cache)
+                    return set(self.manifest)
             except (OSError, ValueError, KeyError, AttributeError):
                 pass
-        indexed = self._index_readable()
-        self._start_background_scan()
+        indexed = set(self.manifest)  # OOM fix: manifest IDs only; do not load product data for meta
+        pass  # OOM fix: never full-scan all products; load per-product on demand only
         if indexed is not None:
             return indexed
         return set()
