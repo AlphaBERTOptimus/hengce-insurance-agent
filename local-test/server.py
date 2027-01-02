@@ -956,6 +956,9 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             base = f"{proto}://{host}"
             # 只列匿名访客打开就是 200 的页面。/apply、/app、/admin 会跳到登录，不放进来。
             urls = ["/", "/pricing", "/privacy", "/terms", "/refund", "/gap", "/gap/workbench", "/gap/guide", "/gap/data", "/institutions", "/library", "/insurers", "/examples", "/examples/product-detail", "/examples/product-compare"]
+            # ZQ-10：补上繁體 /tw 与英文 /en 的公开页面（匿名访客打开就是 200）。
+            urls += ["/tw", "/tw/pricing", "/tw/library", "/tw/insurers", "/tw/examples", "/tw/guide"]
+            urls += ["/en", "/en/pricing", "/en/library", "/en/insurers", "/en/examples", "/en/guide"]
             xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">" + "".join(
                 f"<url><loc>{base}{u}</loc></url>" for u in urls) + "</urlset>"
             return self.send(200, xml.encode("utf-8"), "application/xml; charset=utf-8")
