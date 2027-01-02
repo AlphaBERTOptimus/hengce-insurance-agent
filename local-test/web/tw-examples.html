@@ -26,7 +26,7 @@
       <a href="/login">登入</a>
       <a href="/register">註冊</a>
     </nav>
-    <span class="lang-switch"><a href="/tw/examples" hreflang="zh-Hans">简体</a><span aria-current="true">繁體</span><a href="/en/examples" hreflang="en">EN</a></span>
+    <span class="lang-switch"><a href="/examples" hreflang="zh-Hans">简体</a><span aria-current="true">繁體</span><a href="/en/examples" hreflang="en">EN</a></span>
     <a class="btn btn-primary" href="/gap/workbench">免費開始分析</a>
   </div>
 </header>
@@ -69,5 +69,17 @@
 </main>
 <footer class="site"><div class="wrap"><p>不構成投保建議，不推薦產品，不銷售保險，不承諾收益。</p><div class="links"><a href="/tw">首頁</a><a href="/tw/examples">示例報告</a><a href="/tw/guide">測算方法</a><a href="/tw/pricing">定價</a><a href="/tw/library">條款</a><a href="/tw/insurers">支援的保險公司</a><a href="/login">登入</a><a href="/register">註冊</a><a href="/privacy">隱私政策</a><a href="/terms">服務與免責說明</a><a href="/refund">退款說明</a></div></div></footer>
 <script src="/gap-contact.js?v=20261221b"></script>
+<script>
+(function () {
+  var toggle = document.getElementById("nav-toggle");
+  var nav = document.getElementById("nav");
+  if (!toggle || !nav || toggle.getAttribute("data-nav-bound") === "1") return;
+  toggle.setAttribute("data-nav-bound", "1");
+  toggle.addEventListener("click", function () {
+    var open = nav.classList.toggle("open");
+    toggle.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+})();
+</script>
 </body>
 </html>

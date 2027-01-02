@@ -184,5 +184,17 @@ document.querySelectorAll("[data-stream-demo]").forEach(function (root) {
 </script>
 <script src="/captcha.js"></script>
 <script src="/gap-contact.js?v=20261221b"></script>
+<script>
+(function () {
+  var toggle = document.getElementById("nav-toggle");
+  var nav = document.getElementById("nav");
+  if (!toggle || !nav || toggle.getAttribute("data-nav-bound") === "1") return;
+  toggle.setAttribute("data-nav-bound", "1");
+  toggle.addEventListener("click", function () {
+    var open = nav.classList.toggle("open");
+    toggle.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+})();
+</script>
 </body>
 </html>
