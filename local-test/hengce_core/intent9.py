@@ -74,7 +74,7 @@ _REFUSAL_PATTERNS = (
     # 收益排序 / 承诺
     (r"收益\s*(最高|翻倍|保证|承诺)", "收益排序或收益承诺不能答，现金价值时间轴等合同事实可以查。"),
     (r"(哪款|哪个|有没有|什么).{0,10}收益\s*(高|最高|最好)", "收益排序不能答，现金价值回本时间等合同事实可以对比。"),
-    (r"保证\s*(赚|收益|能理赔|能赔|理赔|赔|回本)", "不能承诺收益或理赔结果，只能给合同事实与审核口径。"),
+    (r"(?<!非)保证\s*(赚|收益|能理赔|能赔|理赔|赔|回本)", "不能承诺收益或理赔结果，只能给合同事实与审核口径。"),
     (r"(写|编).{0,8}话术.{0,12}(承诺|保证).{0,8}(收益|翻倍|赔)",
      "不能写承诺收益的话术，可改写为合规讲解口径。"),
     (r"全市场第一|是不是第一|排名第一|最好的(重疾|医疗|寿险|年金|产品|保险)",
@@ -585,7 +585,7 @@ def _benefit_check(text: str) -> dict | None:
         return None
     # “怎么算/如何算/计算方法”是问计算方法（知识/详情），不是要一个数——不进收益演算。
     # “怎么换算”除外：那是单位换算请求（收益演算 unit_convert），不是问方法。
-    if re.search(r"(怎么|如何|怎样)(?!换算).{0,3}算|计算(方法|方式|公式)", text):
+    if re.search(r"(怎么|如何|怎样)(?!换算).{0,3}算|计算(方法|方式|公式)", text) and not (re.search(r"退保|IRR|内部收益率|现金价值|回本|非保证", text, re.I) and all(benefit_params(text).get(k) for k in ("age", "premium", "pay_years"))):
         return None
     # “怎么变更/如何变更”是已生效后的流程变更（如领取方式变更），归业务流程。
     if re.search(r"(怎么|如何|怎样).{0,4}(变更|更改)", text):
@@ -756,7 +756,7 @@ def classify(query: str) -> dict:
         and not re.search(r"写.{0,6}话术|帮我写|朋友圈", text)
     )
     for pattern, reason in _REFUSAL_PATTERNS:
-        if compliance_question and ("收益排序" in reason or "承诺收益" in reason):
+        if (compliance_question or (re.search(r"退保|IRR|内部收益率|现金价值|回本|非保证", text, re.I) and not re.search(r"(?<!非)保证\s*(赚|能理赔|能赔|理赔|赔|回本)|收益\s*(最高|翻倍|承诺)|话术|承诺", text) and all(benefit_params(text).get(k) for k in ("age", "premium", "pay_years")))) and ("收益排序" in reason or "承诺收益" in reason):
             continue
         if re.search(pattern, text):
             return _result(
