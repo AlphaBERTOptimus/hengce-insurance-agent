@@ -84,14 +84,14 @@ def _init_cash():
     404=仓/路径不对或无权访问）。"""
     location = os.environ.get("ZHQUAN_SHARD_INDEX", "")
     if not location:
-        print("[benefit] 未配 ZHQUAN_SHARD_INDEX，回退到 load_all()", file=sys.stderr)
-        return cashmod.load_all()
+        print("[benefit] 未配 ZHQUAN_SHARD_INDEX，lazy empty, no load_all", file=sys.stderr)
+        return cashmod.load_all() if os.environ.get("ZHQUAN_BENEFIT_LOAD_ALL") == "1" else {}  # OOM fix: startup reads index manifest IDs only; per-product lazy load, never load_all by default
     try:
         index, via = _load_shard_index(location)
     except Exception as exc:  # noqa: BLE001 - 索引读不到就回退旧路，不让启动直接崩
-        print(f"[benefit] 分片索引读不到 ({_safe_log_location(location)})：{exc}，回退到 load_all()",
+        print(f"[benefit] 分片索引读不到 ({_safe_log_location(location)})：{exc}，lazy empty, no load_all",
               file=sys.stderr)
-        return cashmod.load_all()
+        return cashmod.load_all() if os.environ.get("ZHQUAN_BENEFIT_LOAD_ALL") == "1" else {}  # OOM fix: startup reads index manifest IDs only; per-product lazy load, never load_all by default
     products = index.get("products", []) if isinstance(index, dict) else []
     via_text = {"api": "API", "raw": "raw", "local": "本地"}[via]
     if jsonlmod.is_jsonl_manifest(index):
@@ -136,7 +136,7 @@ CASH = _init_cash()
 
 def indexed_readable_pids() -> set:
     """server.py meta() 用：分片索引里 readable 的款，或 JSONL 清单里扫描后
-    可读的款。JsonlStore 的 readable_pids() 第一次调用时做一次全清单扫描
+    可读的款。JsonlStore readable_pids() 只回 manifest ID，不扫描/加载产品数据 (OOM fix)
     （之后读 sidecar）；ShardStore 没有该方法时走原来的索引 readable 标记。
 
     没配索引（CASH 是旧的全量 dict）时回退到原来的算法——全量 CASH 里
@@ -145,7 +145,7 @@ def indexed_readable_pids() -> set:
         readable = getattr(CASH.store, "readable_pids", None)
         if callable(readable):
             return set(readable())
-        return {pid for pid, e in CASH.store.index.items() if e.get("readable")}
+        return set(CASH.store.index)  # OOM fix: manifest IDs only, no product data loaded
     return {pid for pid, book in CASH.items() if book.rows or book.kind == "formula"}
 DISCLAIMER = ("利益演示数字摘自保险公司公开的产品说明书示例，内部收益率与含金量为本工具按说明书现金价值计算，"
               "仅供查询参考，不构成投保建议，以保险合同及保险公司出具的计划书为准。")
