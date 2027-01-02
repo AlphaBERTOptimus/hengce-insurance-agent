@@ -264,6 +264,11 @@ class KnowledgeIndex:
         for short, name in shorts:
             if len(short) >= 5 and short in query:
                 return name, "exact"
+            core = short
+            for _w in ("人寿保险股份有限公司", "人寿保险有限公司", "人寿保险", "人寿", "保险股份有限公司", "保险有限公司", "保险公司", "保险", "股份有限公司", "有限公司", "股份公司", "公司"):
+                core = core.replace(_w, "")
+            if len(core) >= 4 and core in query:
+                return name, "exact"
         best, best_score = "", 0.0
         q = _bigrams(query)
         for name in names:
