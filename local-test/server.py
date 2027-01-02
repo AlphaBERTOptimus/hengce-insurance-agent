@@ -2437,6 +2437,8 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
                 unit_note = f"表头每{unit}元保额，保额{amount}元不是表头单位的整数倍，不能按比例换算。"
         allowed = self.allowed(user)
         matched, outside = self._match_products(question, allowed)
+        if len(matched) >= 2 and re.search(r"对比|比较|区别|差异|哪款|哪个更", question):
+            kind = "compare_frame"
         if not matched and outside:
             return self.json(200, {**meta, "ok": False, "error": "outside_free_library",
                                    "message": f"「{outside[0]['product_name']}」不在免费库 30 款内，专业版可查全库。" + UPGRADE_HINT})
@@ -2490,6 +2492,25 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
                 # 规格口径：无公开现金价值表直说算不了；原因为什么对不上放 detail 备查。
                 res = {**res, "message": NO_CASH_VALUE_TABLE, "detail": res["message"]}
             results.append(res)
+        _direct_years = [int(y) for y in re.findall(r"第\s*(\d{1,3})\s*年", question)]
+        if re.search(r"退保|回本|IRR|内部收益率|非保证|保证收益|现金价值", question, re.I) or _direct_years:
+            for _res in results:
+                _rows = _res.get("rows") or []
+                if not _rows:
+                    continue
+                _parts = []
+                _be = next((r for r in _rows if (r.get("cum_premium") or 0) > 0 and (r.get("cash_value") or 0) >= (r.get("cum_premium") or 0)), None)
+                for _y in (_direct_years or [10]):
+                    _row = next((r for r in _rows if r.get("year") == _y), None)
+                    if _row:
+                        _loss = (_row.get("cum_premium") or 0) - (_row.get("cash_value") or 0)
+                        _parts.append(f"{_res.get('product_name') or ''}第{_y}年：累计保费{_row.get('cum_premium'):,}元，现金价值{_row.get('cash_value'):,}元，退保损失{_loss:,}元，IRR {_row.get('irr')}%")
+                if "回本" in question:
+                    _parts.append(f"回本年：第{_be['year']}年（现金价值{_be.get('cash_value'):,}元，累计保费{_be.get('cum_premium'):,}元）" if _be else "回本年：演示期内现金价值未超过累计保费")
+                if re.search(r"非保证|保证", question):
+                    _parts.append("非保证说明：现金价值为保证利益；分红、万能结算等非保证利益不保证、不承诺，实际以保险公司公布为准，未计入上述现金价值与IRR")
+                if _parts:
+                    _res["message"] = "；".join(_parts) + "。"
         payout_note = ""
         if "payout_age" in params or ("年金" in question and "领" in question):
             # 领取金额尚未结构化：只给现金价值表算出的数，不编领取金额。
@@ -2497,7 +2518,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
         if kind == "compare_frame":
             return self.json(200, {**meta, "benefit_kind": kind, "no_recommendation": True,
                                    "results": results,
-                                   "message": "两款的数字都是按各自现金价值表算的，只列事实，不推荐。",
+                                   "message": ("；".join(r.get("message") or "" for r in results).strip("；") or "两款的数字都是按各自现金价值表算的，只列事实，不推荐。"),
                                    **({"payout_note": payout_note} if payout_note else {}),
                                    "disclaimer": benmod.DISCLAIMER})
         res = results[0]
