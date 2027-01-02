@@ -49,6 +49,25 @@
   ].join("");
   document.body.appendChild(root);
   document.body.classList.add("has-gap-contact");
+  // ZQ-09：繁體 /tw 与英文 /en 页面的右下角按钮用对应语言，简体页保持「问知全」
+  (function localizeLauncher() {
+    const lang = (document.documentElement.getAttribute("lang") || "").toLowerCase();
+    const path = location.pathname || "/";
+    const tw = lang.indexOf("zh-hant") === 0 || lang === "zh-tw" || path === "/tw" || path.indexOf("/tw/") === 0;
+    const en = !tw && (lang === "en" || lang.indexOf("en-") === 0 || path === "/en" || path.indexOf("/en/") === 0);
+    const btn = document.getElementById("gap-launcher");
+    const label = btn && btn.querySelector(".gap-launcher-label");
+    if (!btn || !label) return;
+    if (tw) {
+      label.textContent = "問知全";
+      btn.setAttribute("aria-label", "聯絡知全客服，打開自動回覆");
+      btn.setAttribute("title", "聯絡知全客服");
+    } else if (en) {
+      label.textContent = "Ask Zhiquan";
+      btn.setAttribute("aria-label", "Contact Zhiquan support, open automatic replies");
+      btn.setAttribute("title", "Contact Zhiquan support");
+    }
+  })();
 
   const pop = document.getElementById("gap-pop");
   const form = document.getElementById("gap-pop-form");
