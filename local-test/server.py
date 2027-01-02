@@ -1048,7 +1048,7 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
             "/en/insurers": "en-insurers.html",
             "/tw": "tw-home.html", "/tw/examples": "tw-examples.html",
             "/tw/pricing": "tw-pricing.html", "/tw/library": "tw-library.html",
-            "/tw/insurers": "tw-insurers.html", "/tw/guide": "tw-guide.html",
+            "/tw/insurers": "tw-insurers.html", "/tw/guide": "tw-guide.html", "/en/guide": "en-guide.html",
         }
         if path in _i18n_pages:
             event(vid, uid, "page", "三语页面 " + path)
@@ -3663,7 +3663,8 @@ def _warm_benefit_cache():
     try:
         import time as _time
         _time.sleep(5)
-        hot = ["HC-RT-006", "BN-003", "HC-P-001071",
+        # ZQ-01: 示例报告页用 HC-F30-01 / HC-F30-02，原预热名单不含它们，重启后首次打开要现取分片，慢到 502
+        hot = ["HC-F30-01", "HC-F30-02", "HC-RT-006", "BN-003", "HC-P-001071",
                "CC-001", "CC-010", "CC-013", "CC-024", "CC-028"]
         for pid in hot:
             try:

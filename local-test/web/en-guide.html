@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Zhiquan · How the calculation works</title>
+<meta name="description" content="How Zhiquan calculates a protection gap: needs analysis, the rule-of-thumb check and human life value, with every assumption and compliance boundary stated. Not insurance advice."/>
+<link rel="icon" href="/favicon.ico?v=20261220c"/>
+<link rel="stylesheet" href="/zhiquan.css?v=20261221k"/>
+<link rel="stylesheet" href="/gap.css?v=20261221c"/>
+</head>
+<body>
+<header class="nav" id="nav">
+  <div class="wrap">
+    <a class="logo" href="/en"><img src="__BRAND_LOGO__" width="166" height="102" alt="Zhiquan"></a>
+    <button type="button" class="btn btn-ghost nav-toggle" id="nav-toggle" aria-expanded="false">Menu</button>
+    <nav id="site-nav">
+      <a href="/en">Home</a>
+      <a href="/en/examples">Examples</a>
+      <a href="/en/guide" aria-current="page" class="on">How it works</a>
+      <a href="/en/pricing">Pricing</a>
+      <a href="/en/library">Clause</a>
+      <a href="/en/insurers">Insurers</a>
+      <a href="/login">Log in</a>
+      <a href="/register">Register</a>
+    </nav>
+    <span class="lang-switch"><a href="/gap/guide" hreflang="zh-Hans">简体</a><a href="/tw/guide" hreflang="zh-Hant">繁體</a><span aria-current="true">EN</span></span>
+    <a class="btn btn-primary" href="/gap/workbench">Start free</a>
+  </div>
+</header>
+<main class="panel">
+  <p class="kicker">How the calculation works</p>
+  <h1>How the gap is calculated, on one page</h1>
+  <p class="page-lead">Three methods cross-check each other, and every assumption is written in the report and can be changed in the meeting. All examples are fictional families, so feel free to try.</p>
+  <div class="method-strip">
+    <article><h3>Needs analysis · main breakdown</h3><p>List the mortgage, education and living costs item by item, then subtract assets and existing cover. Mr Zhang's gap: <b>¥770k</b>.</p></article>
+    <article><h3>Rule of thumb · sense of scale</h3><p>Life cover around 10 times annual income. Mr Zhang: <b>¥1.5m</b>.</p></article>
+    <article><h3>Human life value · comparison</h3><p>Future income discounted to age 60. Mr Zhang: <b>¥1.89m</b>; the suggested reference is the median, ¥1.5m.</p></article>
+  </div>
+  <div class="cta-row"><a class="primary" href="/gap/workbench">Start free analysis</a><a class="secondary" href="/en/examples">See sample reports</a></div>
+  <article class="card">
+    <p>This page needs no login, and the examples are fictional families. When trying a calculation, enter numbers only; do not enter real names, ID numbers, addresses or health details.</p>
+    <p>Cases are saved in this browser. When you calculate, the numbers are sent to the server and are not kept afterwards. Manual form entries are not sent to an outside model; when Professional uses one-sentence generation, that sentence is sent to a third-party model (DeepSeek) to recognise numbers and relationships.</p>
+    <p>With Professional, you send the client questionnaire link to your client, who can fill it in without logging in. Answers are stored on the server temporarily and deleted as soon as you import them into the workbench, and kept for at most 7 days. During the trial, a system restart may clear accounts and records, so back up important material yourself. Exporting a PDF requires login.</p>
+  </article>
+  <article class="card">
+    <h2>Three methods, cross-checked</h2>
+    <p><b>Needs analysis (main breakdown in the report)</b>: list each responsibility, such as the mortgage principal, children's education costs and years of living costs to cover, then subtract liquid assets and existing cover. What remains is the gap. Each item can be opened to see its basis, and the same money is never counted twice.</p>
+    <p><b>Rule of thumb</b>: life cover around 10 times annual income, critical-illness cover around 5 times, and a premium budget around 10% of family annual income. Rough, but useful for a quick sense of scale.</p>
+    <p><b>Human life value</b>: discount part of future income (70%) at 3% to age 60, to estimate a person's economic value to the family.</p>
+    <p>The three methods give different numbers because of their assumptions, not because of a calculation error. The report shows them side by side and suggests the median as a reference. How much to add is decided by the broker and the client together, and it does not have to be filled all at once.</p>
+    <h2>What happens when assumptions change</h2>
+    <p>Assumptions such as the cover period (3 years / 5 years compared), annual family living costs, years of education costs and treatment reserve are all stated in the report. They can be changed in the meeting, and the result is recalculated immediately. The report also shows one more scenario: how the gap changes if costs rise by one more step.</p>
+    <h2>Please note first</h2>
+    <p>Zhiquan only supports needs analysis: it is not insurance advice, does not recommend specific products, does not promise returns and does not sell insurance. Medical and accident cover is only checked for coverage, with no sum-insured gap calculated. Where disability income loss, support for parents or social-security survivor benefits are not included, the report says so. Unknown information is marked as to be verified and is not treated as 0. Do not surrender existing policies first; check the coverage, waiting period and cash value first.</p>
+  </article>
+  <article class="card">
+    <h2>How to use the workbench</h2>
+    <p>No manual needed. Watch the steps once: open a family → decide what to discuss first → change the years and recalculate on the spot → preview the PDF → download.</p>
+    <div class="guide-demo" data-stream-demo>
+      <div class="stream-phone" aria-label="How to use the workbench · demo (fictional example)">
+        <div class="stream-bar"><i></i><span>Zhiquan workbench · demo (fictional example)</span><em>Playing</em></div>
+        <div class="stream-view guide-stream-view"><div class="stream-feed">
+          <p class="msg-divider">Step 1 · Family overview</p>
+          <p class="msg msg-agent"><small>Zhiquan agent</small><span class="msg-text">Start by opening the Zhang family, or fill in your own. Household size, income, mortgage and existing cover, all on one page.</span></p>
+          <p class="msg msg-user"><small>Client</small><span class="msg-text">A family of three, child aged 6, ¥900k left on the mortgage. I can't remember whether we bought critical-illness cover.</span></p>
+          <p class="msg msg-agent"><small>Zhiquan agent</small><span class="msg-text">Anything not remembered is marked "to be verified" first, not guessed. Amounts can be entered in yuan or in units of 10,000 yuan.</span></p>
+          <p class="msg-divider">Step 2 · Priorities</p>
+          <p class="msg msg-broker"><small>Broker</small><span class="msg-text">Shall we talk about the mortgage first today, or the child's education?</span></p>
+          <p class="msg msg-user"><small>Client</small><span class="msg-text">Cover the mortgage first; education comes second.</span></p>
+          <p class="msg msg-agent"><small>Zhiquan agent</small><span class="msg-text">Order noted. It follows what you and the client decide, not a fixed ranking by gap size.</span></p>
+          <p class="msg-divider">Step 3 · Scenario analysis</p>
+          <p class="msg msg-agent"><small>Zhiquan agent</small><span class="msg-text">Mr Zhang death scenario: need ¥1.22m, existing support ¥450k, gap ¥770k.</span></p>
+          <p class="msg msg-user"><small>Client</small><span class="msg-text">What if living costs are counted for only 3 years?</span></p>
+          <p class="msg msg-agent"><small>Zhiquan agent</small><span class="msg-text">It recalculates immediately, with 3 and 5 years side by side. The two spouses' gaps are viewed separately and not added together; medical and accident cover is only checked for whether it exists.</span></p>
+          <p class="msg-divider">Step 4 · Preview the PDF, then download</p>
+          <p class="msg msg-broker"><small>Broker</small><span class="msg-text">I have checked the conclusion and confirm it with my signature.</span></p>
+          <p class="msg msg-agent"><small>Zhiquan agent</small><span class="msg-text">Preview the PDF first, page through it to confirm, then download. If the details change later, confirm again before exporting.</span></p>
+          <div class="msg pdf-preview" data-pdf-preview>
+            <h4>Family protection gap report · PDF preview</h4>
+            <p class="pdf-note">Fictional example · 3 pages. Use "Next" to page through, and download after confirming.</p>
+            <div class="pdf-pages">
+              <div class="pdf-page on">
+                <span class="pdf-brand">Zhiquan · Insurance Broker Assistant</span>
+                <h5>Protection gap report for the Zhang family</h5>
+                <p class="pdf-note">Cover · generated after the broker signs to confirm</p>
+                <div class="pdf-kpis"><div>Need<b>¥1.22m</b></div><div>Existing support<b>¥450k</b></div><div>Death gap<b>¥770k</b></div></div>
+                <ul class="pdf-lines"><li>Discussion order: mortgage first, education second</li><li>Not insurance advice; no product recommendation</li></ul>
+              </div>
+              <div class="pdf-page">
+                <span class="pdf-brand">Client one-page summary</span>
+                <h5>Where the gap comes from</h5>
+                <p class="pdf-note">Mortgage ¥900k + education ¥320k = need ¥1.22m</p>
+                <div class="pdf-bar"><i style="width:37%"></i></div>
+                <ul class="pdf-lines"><li>Existing support ¥450k, covering about 37%</li><li>Death gap ¥770k; see the details for the three-method comparison</li></ul>
+              </div>
+              <div class="pdf-page">
+                <span class="pdf-brand">Calculation details</span>
+                <h5>Assumptions and items not included</h5>
+                <ul class="pdf-lines"><li>Living costs compared over 3 years / 5 years</li><li>Critical-illness sum insured to be verified, not treated as 0</li><li>Medical and accident cover only checked for whether it exists</li><li>Conclusions are reviewed by the broker before discussing with the client</li></ul>
+              </div>
+            </div>
+            <div class="pdf-controls">
+              <button type="button" data-pdf-prev disabled>Previous</button>
+              <span class="pdf-page-no" data-pdf-no>Page 1 / 3</span>
+              <button type="button" data-pdf-next>Next</button>
+              <a class="pdf-download" href="/gap/workbench">Confirmed, download PDF</a>
+            </div>
+          </div>
+        </div></div>
+      </div>
+      <button type="button" class="btn btn-ghost guide-demo-toggle" aria-pressed="false">Pause demo</button>
+    </div>
+  </article>
+  <article class="card">
+    <h2>Practise with the Zhang family first</h2>
+    <p>The Zhang family is made up. Change the numbers and try freely; no real client is affected. Open it and follow along once to see how the report is produced.</p>
+    <div class="case-grid">
+      <article><h3>The Zhang family</h3><p>A dual-income family of three: see how the mortgage plus the child's education produce a ¥770k gap.</p><a href="/gap/workbench?demo=dual-income">Open the Zhang family →</a></article>
+    </div>
+  </article>
+  <article class="card">
+    <h2>Import, export and clear</h2>
+    <p>Cases can be exported to a file as a backup. Imports are checked first, and a file that fails the check will not overwrite your current case. Clearing only deletes records in this browser.</p>
+    <p>The exported PDF has a cover, a client one-page summary and calculation details. Conclusions should be reviewed by the broker before discussing with the client, and are not insurance advice.</p>
+    <h2>Works on phones too</h2>
+    <p>On a phone you can enter data, recalculate, export cases and download PDFs. Some in-app browsers block downloads; if that happens, open the page in the system browser.</p>
+    <div class="cta-row boundary-cta"><a class="primary" href="/gap/workbench">Start free analysis</a><button type="button" class="secondary" id="gap-leave">Leave a message</button></div>
+  </article>
+</main>
+<script>
+/* PDF 预览翻页：先翻看确认，再点下载 */
+document.querySelectorAll("[data-pdf-preview]").forEach(function(root){
+  var pages=root.querySelectorAll(".pdf-page"),prev=root.querySelector("[data-pdf-prev]"),
+      next=root.querySelector("[data-pdf-next]"),no=root.querySelector("[data-pdf-no]"),i=0;
+  function show(){pages.forEach(function(pg,j){pg.classList.toggle("on",j===i);});
+    no.textContent="Page "+(i+1)+" / "+pages.length;
+    prev.disabled=i===0; next.disabled=i===pages.length-1;}
+  prev.addEventListener("click",function(){if(i>0){i--;show();}});
+  next.addEventListener("click",function(){if(i<pages.length-1){i++;show();}});
+  show();
+});
+</script>
+<script>
+/* 测算方法页演示：逐行出现、循环播放、可暂停；减少动态偏好下静态展示完整对话 */
+document.querySelectorAll("[data-stream-demo]").forEach(function (root) {
+  var feed = root.querySelector(".stream-feed");
+  var view = root.querySelector(".stream-view");
+  var toggle = root.querySelector(".guide-demo-toggle");
+  if (!feed || !view || !toggle) return;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { toggle.hidden = true; return; }
+  var steps = Array.prototype.slice.call(feed.children);
+  var idx = 0, timer = null, userPaused = false, autoPaused = false;
+  feed.classList.add("anim");
+  function show() {
+    steps.forEach(function (el, i) { el.classList.toggle("shown", i <= idx); });
+    view.scrollTop = view.scrollHeight;
+  }
+  function tick() {
+    if (userPaused || autoPaused) return;
+    show();
+    idx += 1;
+    if (idx >= steps.length) {
+      timer = setTimeout(function () { idx = 0; feed.classList.add("resetting"); setTimeout(function () { feed.classList.remove("resetting"); tick(); }, 450); }, 3200);
+    } else {
+      timer = setTimeout(tick, 1150);
+    }
+  }
+  toggle.addEventListener("click", function () {
+    userPaused = !userPaused;
+    toggle.textContent = userPaused ? "Resume demo" : "Pause demo";
+    toggle.setAttribute("aria-pressed", userPaused ? "true" : "false");
+    if (!userPaused) { clearTimeout(timer); tick(); }
+  });
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(function (entries) {
+      var visible = entries[0].isIntersecting;
+      if (!visible && !autoPaused) { autoPaused = true; clearTimeout(timer); }
+      if (visible && autoPaused) { autoPaused = false; tick(); }
+    }, {threshold: 0.15}).observe(root);
+  }
+  tick();
+});
+</script>
+<script src="/captcha.js"></script>
+<script src="/gap-contact.js?v=20261221b"></script>
+<script>
+(function () {
+  var toggle = document.getElementById("nav-toggle");
+  var nav = document.getElementById("nav");
+  if (!toggle || !nav || toggle.getAttribute("data-nav-bound") === "1") return;
+  toggle.setAttribute("data-nav-bound", "1");
+  toggle.addEventListener("click", function () {
+    var open = nav.classList.toggle("open");
+    toggle.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+})();
+</script>
+</body>
+</html>

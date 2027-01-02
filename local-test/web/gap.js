@@ -916,7 +916,7 @@
     if (view && matched) box = `<p class="ok">确认仍然有效。经办人标记：${esc(state.confirmation.operator_label)}。记录留在这台浏览器里。</p>`;
     else if (view && !eligible) box = `<p class="bad">${esc(view.confirmation.reason)}</p>`;
     else if (view) box = "<p class=\"warn\">计算已完成。页面上的结果可以直接看。核对无误后，由经办人确认，才能导出 PDF。</p>";
-    const logs = (state.local_log || []).slice().reverse().map((item) => `<li>${esc(item.at)} ${esc(item.reason)}</li>`).join("");
+    const logs = (state.local_log || []).slice().reverse().map((item) => `<li>${esc(formatLogTime(item.at))} ${esc(item.reason)}</li>`).join("");
     return [
       '<article class="card">',
       "<h2>确认与导出</h2>",
@@ -945,6 +945,15 @@
       `<ul class="log">${logs || "<li>还没有记录。</li>"}</ul>`,
       "</article>"
     ].join("");
+  }
+
+  // ZQ-07: 本机修改记录按北京时间显示（存储仍是 ISO UTC，旧记录也能正确显示）
+  function formatLogTime(at) {
+    const d = new Date(at);
+    if (!at || Number.isNaN(d.getTime())) return at || "";
+    const parts = new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).formatToParts(d);
+    const get = (t) => (parts.find((x) => x.type === t) || {}).value || "";
+    return get("year") + "-" + get("month") + "-" + get("day") + " " + get("hour") + ":" + get("minute") + ":" + get("second") + "（北京时间）";
   }
 
   // ---- 一问一答收集情况：缺什么问什么，一次一问，答不上标记待核实 ----

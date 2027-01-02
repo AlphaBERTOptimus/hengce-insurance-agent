@@ -145,6 +145,9 @@ setInterval(keepAlive, 10 * 60 * 1000);
 $('f').onsubmit = async e => { e.preventDefault(); const m = $('msg');
   if ($('go').disabled) return;
   if (mode==='reg' && $('pw').value !== $('pw2').value) { m.className='msg err'; m.textContent='两次输入的密码不一致。'; return; }
+  if (!$('email').value.trim() || !$('pw').value) { m.className='msg err'; m.textContent = mode==='reg' ? '请先填写邮箱和密码，再注册。' : '请先填写邮箱和密码，再登录。'; ($('email').value.trim() ? $('pw') : $('email')).focus(); return; }
+  if (mode==='reg' && !$('consent').checked) { m.className='msg err'; m.textContent='请先阅读并同意《隐私政策》和《用户服务与免责说明》。'; return; }
+  if (cap.id() && !$('cap-answer').value.trim()) { m.className='msg err'; m.textContent='请填写图中的人机校验字符。'; $('cap-answer').focus(); return; }
   if (!cap.id()) { m.className='msg err'; m.textContent = $('cap-status').textContent || '请先完成人机校验'; return; }
   $('go').disabled = true;
   const ctrl = new AbortController();

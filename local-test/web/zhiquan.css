@@ -688,3 +688,14 @@ body:has(#gap-chat:not([hidden])) .gap-launcher { display: none; }
 .demo-chapter.on{border-color:#d4af37;color:#fff}
 .demo-chapter.on .demo-chapter-dot{background:#d4af37}
 .demo-hint{margin:8px 0 0!important;font-size:13px}
+
+/* ZQ-05: on phones the header (logo, menu, language switch, CTA) was wider than the screen and cut off the CTA */
+@media (max-width: 560px) {
+  .nav .wrap { gap: 6px; padding: 0 12px; }
+  .nav .logo img { height: 30px; }
+  .nav .lang-switch { margin-left: 0; gap: 3px; font-size: 13px; }
+  .nav .lang-switch a { padding: 2px 5px; }
+  .nav .lang-switch span[aria-current] { padding: 0 2px; }
+  .nav .btn, button.nav-toggle { margin-left: 0; padding: 0 10px; font-size: 15px; }
+  button.nav-toggle { margin-left: auto; }
+}

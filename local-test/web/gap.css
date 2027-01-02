@@ -417,3 +417,14 @@ th, td { border-bottom: 1px solid var(--line); text-align: left; padding: 8px 6p
   .sample-detail-btn { align-self: stretch; width: 100%; }
   .donut-wrap { flex-wrap: wrap; }
 }
+
+/* ZQ-05: guide pages load gap.css after zhiquan.css, so the phone header fix is repeated here */
+@media (max-width: 560px) {
+  .nav .wrap { gap: 6px; padding: 0 12px; }
+  .nav .logo img { height: 30px; }
+  .nav .lang-switch { margin-left: 0; gap: 3px; font-size: 13px; }
+  .nav .lang-switch a { padding: 2px 5px; }
+  .nav .lang-switch span[aria-current] { padding: 0 2px; }
+  .nav .btn, button.nav-toggle { margin-left: 0; padding: 0 10px; font-size: 15px; }
+  button.nav-toggle { margin-left: auto; }
+}
