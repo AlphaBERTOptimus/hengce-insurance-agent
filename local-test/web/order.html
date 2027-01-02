@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>下单 · __BRAND_NAME__</title>
+<meta name="robots" content="noindex"/>
+<link rel="icon" href="/favicon.ico"/>
+<link rel="stylesheet" href="/zhiquan.css"/>
+</head>
+<body>
+<header class="nav" id="nav">
+  <div class="wrap">
+    <a class="logo" href="/"><img src="__BRAND_LOGO__" width="166" height="102" alt="__BRAND_NAME__"></a>
+    <button type="button" class="btn btn-ghost nav-toggle" id="nav-toggle" aria-expanded="false">菜单</button>
+    <nav id="site-nav">
+      <a href="/">首页</a>
+      <a href="/gap#report">示例报告</a>
+      <a href="/gap/guide">测算方法</a>
+      <a href="/pricing">定价</a>
+      <a href="/library">条款</a>
+      <a href="/login">登录</a>
+      <a href="/register">注册</a>
+    </nav>
+    <a class="btn btn-primary" href="/account">我的账户</a>
+  </div>
+</header>
+<main class="screen">
+  <div class="wrap">
+    <p class="kicker">下单</p>
+    <h1>选择报告版或专业版</h1>
+    <p>目前没有在线支付。提交后请按页面上的方式付款，并在付款备注里写上订单号。管理员核对到账后为你开通。机构版请<a href="/library#contact">预约机构演示</a>。</p>
+    <form id="order-form" class="card">
+      <div class="field">
+        <label for="kind">要开通的</label>
+        <select id="kind">
+          <option value="report">报告版，¥39 / 份</option>
+          <option value="pack">报告 10 份包，¥299</option>
+          <option value="pro">专业版月付，¥249 / 月</option>
+          <option value="year">专业版年付，¥1,999 / 年</option>
+        </select>
+      </div>
+      <div class="field" id="qty-wrap">
+        <label for="qty">份数（1 到 10）</label>
+        <input id="qty" type="number" min="1" max="10" value="1">
+      </div>
+      <p id="due">应付金额：¥39</p>
+      <button class="btn btn-primary" type="submit">提交订单</button>
+    </form>
+    <div id="result"></div>
+    <div id="pay"></div>
+  </div>
+</main>
+<script src="/account-nav.js"></script>
+<script>
+document.getElementById("nav-toggle").addEventListener("click", function () {
+  var open = document.getElementById("nav").classList.toggle("open");
+  this.setAttribute("aria-expanded", open ? "true" : "false");
+});
+var kind = document.getElementById("kind");
+var qty = document.getElementById("qty");
+var qtyWrap = document.getElementById("qty-wrap");
+var due = document.getElementById("due");
+var preset = new URLSearchParams(location.search).get("plan");
+if (preset === "pro" || preset === "report") kind.value = preset;
+function money() {
+  if (kind.value === "pro") return 249;
+  if (kind.value === "year") return 1999;
+  if (kind.value === "pack") return 299;
+  var n = Math.min(9, Math.max(1, Number(qty.value) || 1));
+  return 39 * n;
+}
+function paintDue() {
+  qtyWrap.hidden = kind.value !== "report";
+  due.textContent = "应付金额：¥" + money();
+}
+kind.onchange = paintDue;
+qty.oninput = paintDue;
+paintDue();
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]; }); }
+function payBox(payment, orderNo) {
+  var box = document.getElementById("pay");
+  if (!payment || !payment.configured) {
+    box.innerHTML = '<article class="card"><p>付款方式还没设置好，请先给我们留言，我们会把付款方式发给你。</p><p><a class="btn btn-primary" href="/library#contact">去留言</a></p></article>';
+    return;
+  }
+  var qr = payment.has_qr ? '<p><img src="/payment-qr" alt="收款码" style="max-width:240px;height:auto;border:1px solid #e5dfd3"></p>' : "";
+  var note = orderNo ? "<p>请在付款备注里写上订单号 " + esc(orderNo) + "。</p>" : "<p>请在付款备注里写上订单号。</p>";
+  box.innerHTML = '<article class="card"><h2>付款方式</h2>' + qr + "<p>" + esc(payment.instructions || "") + "</p>" + note + "</article>";
+}
+fetch("/api/orders").then(function (r) { return r.json(); }).then(function (d) {
+  if (d.payment) payBox(d.payment, "");
+});
+document.getElementById("order-form").onsubmit = function (e) {
+  e.preventDefault();
+  var chosen = kind.value;
+  var body = chosen === "pack" ? {kind: "report", quantity: 10}
+    : chosen === "year" ? {kind: "pro", quantity: 12}
+    : chosen === "pro" ? {kind: "pro", quantity: 1}
+    : {kind: "report", quantity: Number(qty.value)};
+  fetch("/api/orders", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body)}).then(function (r) { return r.json(); }).then(function (d) {
+    var box = document.getElementById("result");
+    if (!d.ok) { box.innerHTML = '<article class="card"><p>' + esc(d.message || "没有提交成功。") + '</p></article>'; return; }
+    box.innerHTML = '<article class="card"><h2>已收到你的订单，我们核对到账后会为你开通。</h2><p>订单号 ' + esc(d.order_no) + '，应付金额 ¥' + esc(d.amount_cny) + '。</p></article>';
+    payBox(d.payment, d.order_no);
+  });
+};
+</script>
+</body>
+</html>
