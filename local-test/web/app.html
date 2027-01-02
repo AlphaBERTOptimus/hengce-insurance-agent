@@ -431,9 +431,9 @@ function askJson(d){
   if (d.note) h += '<p class="note">' + esc(d.note) + '</p>';
   if (d.privacy_note) h += '<p class="note">' + esc(d.privacy_note) + '</p>';
   const benRows = r => { if (!r || !r.rows || !r.rows.length) return ''; let s = '<h4>' + esc(r.product_name || r.name || '') + '</h4>'; if (r.condition_text) s += '<p class="note">' + esc(r.condition_text) + '</p>'; s += '<table><tr><th>保单年度</th><th>累计保费</th><th>现金价值</th><th>内部收益率</th></tr>'; r.rows.forEach(x => { s += '<tr><td>' + (x.year == null ? '—' : x.year) + '</td><td>' + (x.cum_premium == null ? '—' : Number(x.cum_premium).toLocaleString()) + '</td><td>' + (x.cash_value == null ? '—' : Number(x.cash_value).toLocaleString()) + '</td><td>' + (x.irr == null ? '—' : Number(x.irr).toLocaleString() + '%') + '</td></tr>'; }); return s + '</table>'; };
-  h += benRows(d);
+  if (d.message && !d.script && !d.answer) h += '<p><b>' + esc(d.message) + '</b></p>'; h += benRows(d);
   if (Array.isArray(d.results)) d.results.forEach(r => { h += r && r.rows && r.rows.length ? benRows(r) : (r && r.message ? '<p>' + esc(r.message) + '</p>' : ''); });
-  if (d.message && !d.script && !d.answer && !d.rows) h += '<p>' + esc(d.message) + '</p>';
+  /* direct message rendered above benefit table */
   if (d.entry) h += '<p><a href="' + esc(d.entry) + '">去对应入口 →</a></p>';
   if (d.disclaimer) h += '<p class="note">' + esc(d.disclaimer) + '</p>';
   box.innerHTML = h || '<pre>' + esc(JSON.stringify(d, null, 2)) + '</pre>';
