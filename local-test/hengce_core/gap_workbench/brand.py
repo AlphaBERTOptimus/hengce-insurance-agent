@@ -16,11 +16,11 @@ def _raw() -> dict:
 def brand(lang: str = "zh") -> dict[str, str]:
     data = _raw()
     zh = dict(data.get("zh") or {})
-    if lang != "en":
+    if lang == "zh" or lang not in ("en", "tw"):
         return zh
-    en = dict(data.get("en") or {})
+    pack = dict(data.get(lang) or {})
     merged = dict(zh)
-    merged.update({key: value for key, value in en.items() if value})
+    merged.update({key: value for key, value in pack.items() if value})
     return merged
 
 

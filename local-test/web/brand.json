@@ -18,5 +18,14 @@
     "role": "Insurance Broker Assistant",
     "product": "Family protection gap",
     "tagline": "Clarity, before coverage."
+  },
+  "tw": {
+    "name": "知全",
+    "seal": "知",
+    "signature": "知全 · 保險經紀人助理",
+    "assistant": "知全助手",
+    "role": "保險經紀人助理",
+    "product": "家庭保險缺口測算",
+    "tagline": "Clarity, before coverage."
   }
 }

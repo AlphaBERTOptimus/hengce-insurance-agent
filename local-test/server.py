@@ -849,8 +849,15 @@ class Handler(BaseHTTPRequestHandler):
             text = text.replace("__PRICING_CARDS__", (WEB / "pricing-cards.html").read_text(encoding="utf-8"))
         for key, value in (extra or {}).items():
             text = text.replace(key, value)
-        asked = (parse_qs(urlparse(self.path).query).get("lang") or ["zh"])[0]
-        text = apply_brand(text, asked if asked in ("zh", "en") else "zh")
+        path_only = urlparse(self.path).path or "/"
+        if path_only == "/en" or path_only.startswith("/en/"):
+            lang = "en"
+        elif path_only == "/tw" or path_only.startswith("/tw/"):
+            lang = "tw"
+        else:
+            asked = (parse_qs(urlparse(self.path).query).get("lang") or ["zh"])[0]
+            lang = asked if asked in ("zh", "en", "tw") else "zh"
+        text = apply_brand(text, lang)
         self.send(status, text.encode("utf-8"), "text/html; charset=utf-8")
 
     def insurers_csv(self):
