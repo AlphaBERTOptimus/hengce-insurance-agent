@@ -2521,24 +2521,17 @@ h1{{font-family:"Songti SC","SimSun",serif;color:#17352c;font-size:32px;margin:0
 
     def benefit_products(self, u):
         allowed = self.allowed(u)
+        # 只读索引判定已收录，绝不逐款CASH.get懒加载分片
+        indexed = benmod.indexed_readable_pids()
         items = []
         for m in CAT.rows.values():
             if m["product_name"] not in allowed:
                 continue
             doc = BENEFIT.get(m["product_id"])
-            book = benmod.CASH.get(m["product_id"])
             if doc:
                 status, cond, text = "已收录（说明书示例）", doc["condition"], benmod.condition_text(doc["condition"])
-            elif book and book.kind == "formula":
-                status, cond, text = "已收录（合同公式）", {"formula": True}, "按合同公式计算"
-            elif book and book.rows:
-                pay, gender, age = sorted(book.rows, key=benmod.cashmod._row_sort_key)[0][:3]
-                cond = {"age": age, "gender": gender, "pay_years": pay}
-                basis = "基本保险金额" if book.kind == "sum" else "年交保费"
-                text = f"现金价值表 · {age} 周岁起 · {gender} · 每{book.unit}元{basis}"
-                status = "已收录（现金价值表）"
-                if book.guaranteed_only:
-                    text += " · 保证部分，不含红利"
+            elif m["product_id"] in indexed:
+                status, cond, text = "已收录（现金价值表）", {"indexed": True}, "现金价值表已收录，填年龄/性别/年交保费/交费年期查看"
             else:
                 status, cond, text = "数据补充中", None, ""
             items.append({"id": m["product_id"], "name": m["product_name"], "insurer": m["insurer"], "category": m["category"],

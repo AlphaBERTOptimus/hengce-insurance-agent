@@ -321,7 +321,7 @@ function renderBen(){ const f = $('bfilter').value.trim(); const groups = {};
   $('blist').innerHTML = Object.entries(groups).map(([c, ps]) => '<h4>' + esc(c) + '</h4>' + ps.map(p => '<a data-id="' + esc(p.id) + '"' + (bpick === p.id ? ' style="background:var(--pine-soft);font-weight:600"' : '') + '>' + esc(p.name) + ' <small>' + (p.condition ? '· 已收录' : '· 数据补充中') + '</small></a>').join('')).join('');
   $('blist').querySelectorAll('a').forEach(a => a.onclick = () => { bpick = a.dataset.id; const p = bprods.find(x => x.id === bpick); renderBen(); $('bsave').disabled = true; $('bres').innerHTML = ''; $('bmsg').className = 'msg';
     $('bsel').innerHTML = '<b>' + esc(p.name) + '</b> · ' + esc(p.insurer) + '<br/>' + (p.condition ? '已收录说明书示例：' + esc(p.condition_text) + '。只有这组条件有现金价值表，其他条件不推算。' : '<span class="tag">数据补充中</span> ' + esc($('bsel').dataset.missing));
-    if (p.condition) { $('b-age').value = p.condition.age; $('b-gender').value = p.condition.gender; $('b-pay').value = p.condition.pay_years; } }); }
+    if (p.condition && p.condition.age != null) { $('b-age').value = p.condition.age; $('b-gender').value = p.condition.gender; $('b-pay').value = p.condition.pay_years; } }); }
 $('bfilter').oninput = () => bprods && renderBen();
 function benArgs(){ return {product_id: bpick, age: $('b-age').value, gender: $('b-gender').value, pay_years: $('b-pay').value, sum_assured: $('b-sum').value, premium: $('b-prem').value, elapsed_days: $('b-elapsed').value, cover_days: $('b-cover').value}; }
 $('bgo').onclick = async () => { const m = $('bmsg'); m.className = 'msg'; if (!bpick) { m.className = 'msg err'; m.textContent = '请先在左侧选一款产品。'; return; }
@@ -430,7 +430,10 @@ function askJson(d){
   if (d.products) h += '<p>共 ' + esc(d.total) + ' 款，先列前 ' + d.products.length + ' 款：</p><ul>' + d.products.map(p => '<li>' + esc(p.insurer) + ' · ' + esc(p.name) + '（' + esc(p.category) + '）</li>').join('') + '</ul>';
   if (d.note) h += '<p class="note">' + esc(d.note) + '</p>';
   if (d.privacy_note) h += '<p class="note">' + esc(d.privacy_note) + '</p>';
-  if (d.message && !d.script && !d.answer) h += '<p>' + esc(d.message) + '</p>';
+  const benRows = r => { if (!r || !r.rows || !r.rows.length) return ''; let s = '<h4>' + esc(r.product_name || r.name || '') + '</h4>'; if (r.condition_text) s += '<p class="note">' + esc(r.condition_text) + '</p>'; s += '<table><tr><th>保单年度</th><th>累计保费</th><th>现金价值</th><th>内部收益率</th></tr>'; r.rows.forEach(x => { s += '<tr><td>' + (x.year == null ? '—' : x.year) + '</td><td>' + (x.cum_premium == null ? '—' : Number(x.cum_premium).toLocaleString()) + '</td><td>' + (x.cash_value == null ? '—' : Number(x.cash_value).toLocaleString()) + '</td><td>' + (x.irr == null ? '—' : Number(x.irr).toLocaleString() + '%') + '</td></tr>'; }); return s + '</table>'; };
+  h += benRows(d);
+  if (Array.isArray(d.results)) d.results.forEach(r => { h += r && r.rows && r.rows.length ? benRows(r) : (r && r.message ? '<p>' + esc(r.message) + '</p>' : ''); });
+  if (d.message && !d.script && !d.answer && !d.rows) h += '<p>' + esc(d.message) + '</p>';
   if (d.entry) h += '<p><a href="' + esc(d.entry) + '">去对应入口 →</a></p>';
   if (d.disclaimer) h += '<p class="note">' + esc(d.disclaimer) + '</p>';
   box.innerHTML = h || '<pre>' + esc(JSON.stringify(d, null, 2)) + '</pre>';
